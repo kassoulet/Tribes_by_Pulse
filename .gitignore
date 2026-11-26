@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+re/tp7/
+re/golden*/
+# originals stay untracked
+/Tribes.exe
+/TRIBES.TP7

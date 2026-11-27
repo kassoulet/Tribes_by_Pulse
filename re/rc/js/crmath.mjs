@@ -36,3 +36,5 @@ const atanFix = t => { // t >= 0 fixed; returns atan(t)
 export const atan2 = (y, x) => { if (!isFinite(x) || !isFinite(y) || x === 0 || y === 0 || Math.abs(y / x) < 1e-30 || Math.abs(y / x) > 1e30) return Math.atan2(y, x);
   let a = atanFix(div(toFix(Math.abs(y)), toFix(Math.abs(x))));   // uses exact quotient, rounded at 2^-P
   if (x < 0) a = PI - a; return toDbl(y < 0 ? -a : a); };
+
+export const tan = x => { if (!isFinite(x) || Math.abs(x) < 1e-8 || Math.abs(x) > 1e15) return Math.tan(x); const [s, c] = sincos(x); return c === 0n ? Math.tan(x) : toDbl(div(s, c)); };

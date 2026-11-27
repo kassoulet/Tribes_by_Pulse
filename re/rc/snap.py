@@ -16,7 +16,7 @@ def snap():
             if any(b): pages.append(p); blob+=b
     st=[E.u32(regs['ESP']+4*i) for i in range(64)]
     fpu={'top':(E.mu.reg_read(UC_X86_REG_FPSW)>>11)&7,'cw':E.mu.reg_read(UC_X86_REG_FPCW),'fp':[list(E.mu.reg_read(UC_X86_REG_FP0+i)) for i in range(8)]}
-    json.dump({'fpu':fpu,'regs':regs,'pages':pages,'stack':st,'vec8':E.vectors.get(('pm',8)),'pit':T.pit[0]},open(out+'.json','w'))
+    json.dump({'fpu':fpu,'regs':regs,'pages':pages,'stack':st,'vec8':E.vectors.get(('pm',8)),'arena':E.arena_ptr[0],'nextfd':E.nextfd[0],'files':{str(k):[E.FN.get(k),v[1]] for k,v in E.files.items()},'dosptr':E.dosptr[0],'pit':T.pit[0]},open(out+'.json','w'))
     open(out+'.bin','wb').write(blob); print('SNAP max page',hex(max(pages)),'arena',hex(E.arena_ptr[0]),K,{k:hex(v) for k,v in regs.items()},len(pages),[hex(x) for x in st if 0x110000<=x<0x187000],flush=True)
     ev.append(T.TK[0])
 

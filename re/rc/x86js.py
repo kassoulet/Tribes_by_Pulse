@@ -11,7 +11,7 @@ NOROUND={int(x,16) for x in filter(None,os.environ.get('NOROUND','').split(','))
 FP24=os.environ.get('FP24')   # guest x87 runs with 24-bit precision control: sqrt rounds to float32 too (add/mul/... are rounded in x86rt)
 RNG=[tuple(int(y,16) for y in x.split('-')) for x in os.environ.get('RANGE','0-ffffffff').split(',')]; EXTS=set()
 def inrng(t): return any(a<=t<b for a,b in RNG)
-PATCH={int(kv.split('=',1)[0],16):kv.split('=',1)[1] for kv in filter(None,os.environ.get('PATCHES','').split('@@'))}
+PATCH={int(kv.split('=',1)[0],16):kv.split('=',1)[1] for kv in filter(None,(open(os.environ['PATCHFILE']).read() if os.environ.get('PATCHFILE') else os.environ.get('PATCHES','')).split('@@'))}
 def isext(t): return t in NATIVE or not inrng(t)
 R32=['eax','ecx','edx','ebx','esp','ebp','esi','edi']
 R16={'ax':'eax','cx':'ecx','dx':'edx','bx':'ebx','si':'esi','di':'edi','bp':'ebp','sp':'esp'}
@@ -147,7 +147,7 @@ def gen(a):
     if m=='cwde': return 'eax=(eax<<16)>>16;'
     if m=='cbw': return 'eax=(eax&~0xffff)|(((eax<<24>>24))&0xffff);'
     if m=='leave': return 'esp=ebp;a_=rd32(esp);esp=(esp+4)|0;ebp=a_;'
-    if m=='enter': return 'esp=(esp-4)|0;wr32(esp,ebp);ebp=esp;'
+    if m=='enter': return 'esp=(esp-4)|0;wr32(esp,ebp);ebp=esp;esp=(esp-%d)|0;'%num(ops[0])
     if m in('cld','fwait','sti','cli','pushf','popf'): return ''   # ISR: interrupt flag / chained-old-handler pushf+call far+iretd are net zero
     if m=='call' and 'FWORD' in o: return ''
     if m=='iret': return 'esp=(esp+12)|0;return;'
@@ -179,6 +179,9 @@ def gen(a):
     if m in('inc','dec'):
         d=opnd(ops[0]); sz=d[2]; op='+' if m=='inc' else '-'
         return 'a_=%s;t=(a_%s1)|0;zf=%s===0;sf=((%s)>>>%d&1)===1;of=%s;'%(zx(get(d),sz),op,zx('t',sz),zx('t',sz),sz-1,'a_===%s'%('0x7fffffff' if m=='inc' else '-0x80000000') if sz==32 else 'false')+put(d,'t')
+    if m=='int': return '{const o_=R.H.int(%d,{eax,ecx,edx,ebx,esi,edi,ebp,esp,cf});({eax,ecx,edx,ebx,esi,edi,ebp,cf}=o_);}'%num(ops[0])
+    if m=='lsl': return 'eax=0x44a1fff;'   # DS limit seen by the emulator (PMODE/W resize via int21/4A)
+    if m=='cwd': return 'edx=(edx&~0xffff)|((eax&0x8000)?0xffff:0);'
     if m=='cdq': return 'edx=eax>>31;'
     if m=='not': d=opnd(ops[0]); return put(d,'~(%s)'%get(d))
     if m=='shld' and re.match(r'^(0x)?[0-9a-f]+$',ops[2]):   # 32-bit, immediate count
@@ -304,7 +307,7 @@ def fpu_(a,b,m,o):
     if o0==0xd9:
         if reg==0: return 'fpush(f[sp+%d]);'%i
         if reg==1: return 'fxch(%d);'%i
-        t={(4,4):'fp_com(0);',(4,5):'R.fxam();',(5,1):'fpush(Math.log2(10));',(5,2):'fpush(Math.LOG2E);',(5,3):'fpush(Math.PI);',(5,4):'fpush(Math.log10(2));',(5,5):'fpush(Math.LN2);',(7,0):'R.fprem();',(6,0):'f[sp]=Math.pow(2,f[sp])-1;',(6,1):'R.fyl2x();',(6,3):'R.fpatan();',(7,5):'R.fscale();',(4,0):'f[sp]=-f[sp];',(4,1):'f[sp]=Math.abs(f[sp]);',(5,0):'fpush(1);',(5,6):'fpush(0);',(7,2):'f[sp]=Math.sqrt(f[sp]);',(7,6):'f[sp]=R.csin(f[sp]);',(7,7):'f[sp]=R.ccos(f[sp]);',(7,4):'f[sp]=R.rint(f[sp]);'}
+        t={(4,4):'fp_com(0);',(4,5):'R.fxam();',(5,1):'fpush(Math.log2(10));',(5,2):'fpush(Math.LOG2E);',(5,3):'fpush(Math.PI);',(5,4):'fpush(Math.log10(2));',(5,5):'fpush(Math.LN2);',(7,0):'R.fprem();',(6,0):'f[sp]=Math.pow(2,f[sp])-1;',(6,1):'R.fyl2x();',(6,3):'R.fpatan();',(6,2):'f[sp]=R.ctan(f[sp]);fpush(1);',(7,5):'R.fscale();',(4,0):'f[sp]=-f[sp];',(4,1):'f[sp]=Math.abs(f[sp]);',(5,0):'fpush(1);',(5,6):'fpush(0);',(7,2):'f[sp]=Math.sqrt(f[sp]);',(7,6):'f[sp]=R.csin(f[sp]);',(7,7):'f[sp]=R.ccos(f[sp]);',(7,4):'f[sp]=R.rint(f[sp]);'}
         if (reg,i) in t: return t[(reg,i)]
         raise Exception('fpu d9 %x %x @%x'%(reg,i,a))
     if o0==0xdd:

@@ -1,12 +1,12 @@
 // Runtime for the statically recompiled original code (sqr338.gen.mjs): flat memory + x87 stack. Adapted from ../_done/plastikx/web/js/x86rt.mjs. The guest x87 runs with 24-bit precision control: add/sub/mul/div/sqrt results are rounded to float32 (F). Memory = low 128 MB of the guest (re/snap2flat.py).
 const MEM=0x14000000; export const buf=new ArrayBuffer(MEM), m8=new Uint8Array(buf), dv=new DataView(buf);
-export const rd8=a=>m8[a],rd16=a=>dv.getUint16(a,true),rd32=a=>dv.getInt32(a,true),wr8=(a,v)=>{m8[a]=v;},wr16=(a,v)=>dv.setUint16(a,v,true),wr32=process.env.WATCH?(a,v)=>{const w=parseInt(process.env.WATCH,16);if(a<=w&&w<a+4)console.log('WR32',a.toString(16),(v>>>0).toString(16),new Error().stack.split('\n').slice(2,5).map(x=>x.trim().slice(0,40)).join(' | '));dv.setInt32(a,v,true);}:(a,v)=>dv.setInt32(a,v,true);
+export const rd8=a=>m8[a],rd16=a=>dv.getUint16(a,true),rd32=a=>dv.getInt32(a,true),wr8=(a,v)=>{m8[a]=v;},wr16=process.env.WATCH?(a,v)=>{const w=parseInt(process.env.WATCH,16);if(a<=w&&w<a+2)console.log('WR16',a.toString(16),v.toString(16),new Error().stack.split('\n').slice(2,5).join('|'));dv.setUint16(a,v,true);}:(a,v)=>dv.setUint16(a,v,true),wr32=process.env.WATCH?(a,v)=>{const w=parseInt(process.env.WATCH,16);if(a<=w&&w<a+4)console.log('WR32',a.toString(16),(v>>>0).toString(16),new Error().stack.split('\n').slice(2,5).map(x=>x.trim().slice(0,40)).join(' | '));dv.setInt32(a,v,true);}:(a,v)=>dv.setInt32(a,v,true);
 export const rdf32=a=>dv.getFloat32(a,true),rdf64=a=>dv.getFloat64(a,true),wrf32=(a,v)=>{if(process.env.WATCH){const w=parseInt(process.env.WATCH,16);if(a<=w&&w<a+4)console.log('WRF32',a.toString(16),v,new Error().stack.split('\n').slice(2,6).map(x=>x.trim().slice(3,30)).join(' | '));}if(v!==v&&globalThis.NANTRAP)throw new Error('NaN store32 at 0x'+a.toString(16));dv.setFloat32(a,v,true);},wrf64=(a,v)=>dv.setFloat64(a,v,true);
 export const f=new Float64Array(16), S={sp:8,fsw:0,cw:0x37f,pos:()=>0,present:()=>{},blk:()=>{}};
 export const fpush=v=>{f[--S.sp&7]=v;}, fxch=i=>{const t=f[(S.sp)&7];f[(S.sp)&7]=f[(S.sp+i)&7];f[(S.sp+i)&7]=t;}, sx16=v=>v<<16>>16;
 export const rint=v=>{switch((S.cw>>10)&3){case 1:return Math.floor(v);case 2:return Math.ceil(v);case 3:return Math.trunc(v);}const r=Math.round(v);return (Math.abs(v-Math.trunc(v))===0.5&&(r&1))?r-1:r;};   // rounds per control word RC (default nearest even)
 export const fist=v=>{if(!(Math.abs(v)<2147483648))return -2147483648;return rint(v)|0;};
-import * as CR from './crmath.mjs'; export const csin=CR.sin,ccos=CR.cos;
+import * as CR from './crmath.mjs'; export const csin=CR.sin,ccos=CR.cos,ctan=CR.tan;
 const F=Math.fround;
 const _d=new Float64Array(1),_u=new Uint32Array(_d.buffer);
 // 24-bit precision control: round a*b / a+b once to float32.  F(a*b) rounds twice (53 then 24 bits), which is wrong when the double result lands exactly on a float32 tie
@@ -70,7 +70,7 @@ export const SPL=[]; export const vlog2=(pc,edx,ebx)=>{SPL.push(S.sp);};
 
 // exact timer-tick placement: TKQ=[[eip,nth],...] in order; the ISR fires before the nth (0-based) execution of eip
 export const TKQ=[]; let ti=0; const TC={};
-export const tk=(a,eax,ecx,edx,ebx,esp,ebp,esi,edi)=>{const q=TKQ[ti];if(q&&q[0]===a&&q[2]===ecx&&q[3]===edx&&q[4]===ebx&&q[5]===esp&&q[6]===ebp&&q[7]===esi&&q[8]===edi){ti++;return true;}return false;};   // q=[eip,eax..edi] (tkpos.py), unsigned
+export const tk=(a,eax,ecx,edx,ebx,esp,ebp,esi,edi)=>{const q=TKQ[ti];if(q&&q[0]===a&&q[2]===ecx&&q[3]===edx&&q[4]===ebx&&q[5]===esp&&q[6]===ebp&&q[7]===esi&&q[8]===edi){ti++;return true;}if(q&&q[0]===a&&globalThis.TKDBG)console.log('tk miss',ti,[a,eax,ecx,edx,ebx,esp,ebp,esi,edi].map(x=>(x>>>0).toString(16)).join(' '),'want',q.map(x=>x.toString(16)).join(' '));return false;};   // q=[eip,eax..edi] (tkpos.py), unsigned
 export const tkDrain=(lo,hi)=>{let n=0;for(;TKQ[ti]&&TKQ[ti][0]>=lo&&TKQ[ti][0]<hi;ti++)n++;return n;};   // ticks that fell inside the native flip memcpy
 // debug: LG = log of [pc, st0, st1] at hooked pcs (VTP="@@pc=R.lg(0xpc);")
 export const LG=[]; export const lg=pc=>{LG.push([pc,f[(S.sp)&7],f[(S.sp+1)&7]]);};

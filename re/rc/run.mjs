@@ -13,7 +13,10 @@ let k = 0, ok = 0, bad = 0, stop = false;
 const isr = () => { const r = G.getRegs(); G.setRegs({ ...r, esp: (r.esp - 12) | 0 }); G.FN[0x177c29](); G.setRegs(r); };
 R.H.isr = isr;
 if (process.env.TKF) R.TKQ.push(...JSON.parse(fs.readFileSync(process.env.TKF)).map(q => q.map((x, i) => i ? x | 0 : x)));
+import * as DOS from './js/dos.mjs';
+DOS.install({ 'tribes.tp7': fs.readFileSync('../../TRIBES.TP7') }, j);
 R.H.inp = p => 0; R.H.out = () => {};
+globalThis.TKDBG=!!process.env.TKDBG;
 R.H.ind = a => { const f = G.FN[a]; if (!f) throw new Error('ind to non-function 0x' + a.toString(16)); f(); };
 const first = [];
 R.H.flip = (src, dst, n) => {
@@ -21,6 +24,7 @@ R.H.flip = (src, dst, n) => {
   if (process.env.TKF) for (let i = R.tkDrain(0x180880, 0x1808e0); i > 0; i--) isr();
   if (process.env.DUMP && k < 8) fs.writeFileSync(process.env.DUMP + k + '.bin', R.m8.subarray(src, src + 128000));
   if (process.env.DUMP && k < 3) console.log('flip src', src.toString(16));
+  if (process.env.DUMPK && k === +process.env.DUMPK) fs.writeFileSync('/tmp/tr/jsk.bin', R.m8.subarray(src, src + 128000));
   const g = gold.subarray(k * 128000, k * 128000 + 128000); let d = 0;
   for (let i = 0; i < 128000; i++) if (R.m8[src + i] !== g[i]) d++;
   if (d === 0) ok++; else { bad++; if (bad < 60) console.log('flip', k, 'differs in', d, 'bytes'); }
@@ -33,7 +37,7 @@ if (j.fpu) { R.S.sp = j.fpu.top; j.fpu.fp.forEach(([m, e], i) => { const v = m =
 for (let i = +(process.env.PRE || 0); i > 0; i--) isr();
 const t0 = Date.now();
 try { for (;;) { const s = G.getRegs(); G.setRegs({ ...s, esp: (s.esp - 4) | 0 }); G.FN[0x111368](); if (G.getRegs().eax & 0xff) { console.log('demo end'); break; } if (stop) { fs.writeFileSync(process.env.MEMOUT, R.m8.subarray(0, 0x4a00000)); break; } } }
-catch (e) { if (!(e instanceof Done)) { console.log('STOP:', e.message.split('\n')[0], 'at flip', k); console.log((e.stack || '').split('\n').slice(1, 4).join('\n')); } }
+catch (e) { if (!(e instanceof Done)) { console.log('STOP:', e.message.split('\n')[0], 'at flip', k); console.log((e.stack || '').split('\n').slice(1, 9).join('\n')); } }
 console.log('bit-exact flips', ok, 'differing', bad, 'reached flip', k, 'in', Date.now() - t0, 'ms');
 if (process.env.HIST) { const H = globalThis.HC; const a = process.argv[4] ? process.argv[4].split(',').map(x => parseInt(x, 16)) : []; for (const x of a) console.log(x.toString(16), H[x] | 0); }
 if (process.env.HISTOUT) fs.writeFileSync(process.env.HISTOUT, JSON.stringify(Object.fromEntries(Object.entries(globalThis.HC || {}).map(([k, v]) => ['0x' + (+k).toString(16), v]))));

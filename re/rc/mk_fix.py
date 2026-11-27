@@ -8,6 +8,7 @@ for l in open(dis):
         starts.add(int(p[0].strip().rstrip(':'),16))
         m=re.match(r'call\s+0x([0-9a-f]+)$',p[2].strip())
         if m: tg.add(int(m.group(1),16))
+tg|={int(x,16) for x in os.environ.get('ENTRIES','').split()}
 tg=sorted(t for t in tg if 0x110000<=t<0x187000); bad=[t for t in tg if t not in starts]; good=[t for t in tg if t in starts]
 f=open(flat,'rb'); res=[]
 for t in bad:

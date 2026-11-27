@@ -1,4 +1,5 @@
-// run.mjs SNAP GOLDPFX N : load snapshot, resume the call chain at the flip, diff the next N flips (320x200 RGB565) against the emulator's.
+// run.mjs SNAP N : load a snapshot taken at a dispatcher entry (snap.py), drive the main loop (call 0x111368 until al!=0) and diff the next N flips (320x200 RGB565) against the emulator's.
+// Ticks: after flip k the ISR 0x177c29 runs ev[k]-ev[k-1] times (one-frame lag, see acme_303 notes); NOLAG=1 injects before the frame instead.
 import fs from 'fs';
 import * as R from './js/x86rt.mjs';
 import * as G from './js/tribes.gen.mjs';
@@ -6,24 +7,34 @@ const [,, SNAP, N0] = process.argv, N = +N0;
 const j = JSON.parse(fs.readFileSync(SNAP + '.json')), bin = fs.readFileSync(SNAP + '.bin');
 const ev = JSON.parse(fs.readFileSync(SNAP + '.ev.json')), gold = fs.readFileSync(SNAP + '.frames.bin');
 j.pages.forEach((p, i) => R.m8.set(bin.subarray(i * 4096, i * 4096 + 4096), p));
+R.setPC53(!process.env.NOPC); if (process.env.NANTRAP) globalThis.NANTRAP = 1;
 class Done extends Error {}
-let k = 0, ok = 0, bad = 0, minD = 1e9;
-const isr = () => { const r = G.getRegs(); G.setRegs({ ...r, esp: (r.esp - 12) | 0 }); G.FN[0x177c29](); };
+let k = 0, ok = 0, bad = 0, stop = false;
+const isr = () => { const r = G.getRegs(); G.setRegs({ ...r, esp: (r.esp - 12) | 0 }); G.FN[0x177c29](); G.setRegs(r); };
+R.H.isr = isr;
+if (process.env.TKF) R.TKQ.push(...JSON.parse(fs.readFileSync(process.env.TKF)));
 R.H.inp = p => 0; R.H.out = () => {};
 R.H.ind = a => { const f = G.FN[a]; if (!f) throw new Error('ind to non-function 0x' + a.toString(16)); f(); };
+const first = [];
 R.H.flip = (src, dst, n) => {
-  if (n !== 128000) { return; }
+  if (n !== 128000) return;
+  if (process.env.TKF) for (let i = R.tkDrain(0x180880, 0x1808c0); i > 0; i--) isr();
+  if (process.env.DUMP && k < 8) fs.writeFileSync(process.env.DUMP + k + '.bin', R.m8.subarray(src, src + 128000));
+  if (process.env.DUMP && k < 3) console.log('flip src', src.toString(16));
   const g = gold.subarray(k * 128000, k * 128000 + 128000); let d = 0;
   for (let i = 0; i < 128000; i++) if (R.m8[src + i] !== g[i]) d++;
-  if (k > 0 || true) { if (d === 0) ok++; else { bad++; if (bad < 6) console.log('flip', k, 'differs in', d, 'bytes'); } }
-  if (k >= N) throw new Done();
-  const nt = ev[k + 1] - ev[k]; k++;
-  for (let i = 0; i < nt; i++) isr();
+  if (d === 0) ok++; else { bad++; if (bad < 60) console.log('flip', k, 'differs in', d, 'bytes'); }
+  k++; if (k >= N) { if (process.env.MEMOUT) stop = true; else throw new Done(); }
+  if (!process.env.NOLAG && !process.env.TKF) for (let i = ev[k] - ev[k - 1]; i > 0; i--) isr();
 };
 const r = j.regs; G.setRegs({ eax: r.EAX | 0, ecx: r.ECX | 0, edx: r.EDX | 0, ebx: r.EBX | 0, esp: (r.ESP + 4) | 0, ebp: r.EBP | 0, esi: r.ESI | 0, edi: r.EDI | 0 });
-const starts = Object.keys(G.FN).map(Number).sort((a, b) => a - b);
-const cont = a => { let f = 0; for (const s of starts) if (s <= a) f = s; return f; };
-const chain = [0x171fb6, 0x159334, 0x171f24, 0x127569, 0x13b255, 0x1259e0, 0x131009, 0x115508]; const t0 = Date.now();
-try { for (const ret of chain) { const f = cont(ret); console.log('resume f_' + f.toString(16), 'pc', ret.toString(16), 'esp', G.getRegs().esp.toString(16)); G.FN[f](ret); } }
+if (j.fpu) { R.S.sp = j.fpu.top; j.fpu.fp.forEach(([m, e], i) => { const v = m === 0 ? 0 : Math.pow(2, (e & 0x7fff) - 16383 - 63) * Number(BigInt(m)); R.f[i] = (e & 0x8000) ? -v : v; }); }
+for (let i = +(process.env.PRE || 0); i > 0; i--) isr();
+const t0 = Date.now();
+try { for (;;) { const s = G.getRegs(); G.setRegs({ ...s, esp: (s.esp - 4) | 0 }); G.FN[0x111368](); if (G.getRegs().eax & 0xff) { console.log('demo end'); break; } if (stop) { fs.writeFileSync(process.env.MEMOUT, R.m8.subarray(0, 0x4a00000)); break; } } }
 catch (e) { if (!(e instanceof Done)) { console.log('STOP:', e.message.split('\n')[0], 'at flip', k); console.log((e.stack || '').split('\n').slice(1, 4).join('\n')); } }
 console.log('bit-exact flips', ok, 'differing', bad, 'reached flip', k, 'in', Date.now() - t0, 'ms');
+if (process.env.HIST) { const H = globalThis.HC; const a = process.argv[4] ? process.argv[4].split(',').map(x => parseInt(x, 16)) : []; for (const x of a) console.log(x.toString(16), H[x] | 0); }
+if (process.env.HISTOUT) fs.writeFileSync(process.env.HISTOUT, JSON.stringify(Object.fromEntries(Object.entries(globalThis.HC || {}).map(([k, v]) => ['0x' + (+k).toString(16), v]))));
+if (process.env.VLOG) fs.writeFileSync(process.env.VLOG, JSON.stringify(R.VL));
+if (process.env.SPL) console.log(JSON.stringify(R.SPL.slice(0,200)));

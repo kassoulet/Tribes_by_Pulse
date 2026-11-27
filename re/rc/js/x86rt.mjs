@@ -1,10 +1,11 @@
 // Runtime for the statically recompiled original code (sqr338.gen.mjs): flat memory + x87 stack. Adapted from ../_done/plastikx/web/js/x86rt.mjs. The guest x87 runs with 24-bit precision control: add/sub/mul/div/sqrt results are rounded to float32 (F). Memory = low 128 MB of the guest (re/snap2flat.py).
 const MEM=0x14000000; export const buf=new ArrayBuffer(MEM), m8=new Uint8Array(buf), dv=new DataView(buf);
 export const rd8=a=>m8[a],rd16=a=>dv.getUint16(a,true),rd32=a=>dv.getInt32(a,true),wr8=(a,v)=>{m8[a]=v;},wr16=(a,v)=>dv.setUint16(a,v,true),wr32=(a,v)=>dv.setInt32(a,v,true);
-export const rdf32=a=>dv.getFloat32(a,true),rdf64=a=>dv.getFloat64(a,true),wrf32=(a,v)=>dv.setFloat32(a,v,true),wrf64=(a,v)=>dv.setFloat64(a,v,true);
-export const f=new Float64Array(16), S={sp:8,fsw:0,pos:()=>0,present:()=>{},blk:()=>{}};
-export const fpush=v=>{f[--S.sp]=v;}, fxch=i=>{const t=f[S.sp];f[S.sp]=f[S.sp+i];f[S.sp+i]=t;}, sx16=v=>v<<16>>16;
-export const fist=v=>{if(!(Math.abs(v)<2147483648))return -2147483648;const r=Math.round(v);return (Math.abs(v-Math.trunc(v))===0.5&&(r&1))?r-1:r|0;};   // round to nearest even
+export const rdf32=a=>dv.getFloat32(a,true),rdf64=a=>dv.getFloat64(a,true),wrf32=(a,v)=>{if(v!==v&&globalThis.NANTRAP)throw new Error('NaN store32 at 0x'+a.toString(16));dv.setFloat32(a,v,true);},wrf64=(a,v)=>dv.setFloat64(a,v,true);
+export const f=new Float64Array(16), S={sp:8,fsw:0,cw:0x37f,pos:()=>0,present:()=>{},blk:()=>{}};
+export const fpush=v=>{f[--S.sp&7]=v;}, fxch=i=>{const t=f[(S.sp)&7];f[(S.sp)&7]=f[(S.sp+i)&7];f[(S.sp+i)&7]=t;}, sx16=v=>v<<16>>16;
+export const rint=v=>{switch((S.cw>>10)&3){case 1:return Math.floor(v);case 2:return Math.ceil(v);case 3:return Math.trunc(v);}const r=Math.round(v);return (Math.abs(v-Math.trunc(v))===0.5&&(r&1))?r-1:r;};   // rounds per control word RC (default nearest even)
+export const fist=v=>{if(!(Math.abs(v)<2147483648))return -2147483648;return rint(v)|0;};
 const F=Math.fround;
 const _d=new Float64Array(1),_u=new Uint32Array(_d.buffer);
 // 24-bit precision control: round a*b / a+b once to float32.  F(a*b) rounds twice (53 then 24 bits), which is wrong when the double result lands exactly on a float32 tie
@@ -21,12 +22,12 @@ const divr=(a,b)=>{if(P53)return a/b;const p=a/b,r=F(p);if(F(a)===a&&F(b)===b||!
 const addr=(a,b)=>{if(P53)return a+b;const p=a+b,r=F(p);if(F(a)===a&&F(b)===b||!tie(p))return r;
  const bb=p-a,e=(a-(p-bb))+(b-bb);return e===0?r:nudge(p,(e>0)===(p>0));};
 
-export const fp_add=v=>{f[S.sp]=addr(f[S.sp],v);},fp_mul=v=>{f[S.sp]=mulr(f[S.sp],v);},fp_sub=v=>{f[S.sp]=addr(f[S.sp],-v);},fp_subr=v=>{f[S.sp]=addr(v,-f[S.sp]);},fp_div=v=>{f[S.sp]=divr(f[S.sp],v);},fp_div_raw=v=>{f[S.sp]=f[S.sp]/v;},fp_divr=v=>{f[S.sp]=divr(v,f[S.sp]);};
-export const fp_add_st=i=>{f[S.sp]=addr(f[S.sp],f[S.sp+i]);},fp_mul_st=i=>{f[S.sp]=mulr(f[S.sp],f[S.sp+i]);},fp_sub_st=i=>{f[S.sp]=addr(f[S.sp],-f[S.sp+i]);},fp_subr_st=i=>{f[S.sp]=addr(f[S.sp+i],-f[S.sp]);},fp_div_st=i=>{f[S.sp]=divr(f[S.sp],f[S.sp+i]);},fp_divr_st=i=>{f[S.sp]=divr(f[S.sp+i],f[S.sp]);};
-export const fp_add_to=i=>{f[S.sp+i]=addr(f[S.sp+i],f[S.sp]);},fp_mul_to=i=>{f[S.sp+i]=mulr(f[S.sp+i],f[S.sp]);},fp_sub_to=i=>{f[S.sp+i]=addr(f[S.sp+i],-f[S.sp]);},fp_subr_to=i=>{f[S.sp+i]=addr(f[S.sp],-f[S.sp+i]);},fp_div_to=i=>{f[S.sp+i]=divr(f[S.sp+i],f[S.sp]);},fp_divr_to=i=>{f[S.sp+i]=divr(f[S.sp],f[S.sp+i]);};
+export const fp_add=v=>{f[(S.sp)&7]=addr(f[(S.sp)&7],v);},fp_mul=v=>{f[(S.sp)&7]=mulr(f[(S.sp)&7],v);},fp_sub=v=>{f[(S.sp)&7]=addr(f[(S.sp)&7],-v);},fp_subr=v=>{f[(S.sp)&7]=addr(v,-f[(S.sp)&7]);},fp_div=v=>{f[(S.sp)&7]=divr(f[(S.sp)&7],v);},fp_div_raw=v=>{f[(S.sp)&7]=f[(S.sp)&7]/v;},fp_divr=v=>{f[(S.sp)&7]=divr(v,f[(S.sp)&7]);};
+export const fp_add_st=i=>{f[(S.sp)&7]=addr(f[(S.sp)&7],f[(S.sp+i)&7]);},fp_mul_st=i=>{f[(S.sp)&7]=mulr(f[(S.sp)&7],f[(S.sp+i)&7]);},fp_sub_st=i=>{f[(S.sp)&7]=addr(f[(S.sp)&7],-f[(S.sp+i)&7]);},fp_subr_st=i=>{f[(S.sp)&7]=addr(f[(S.sp+i)&7],-f[(S.sp)&7]);},fp_div_st=i=>{f[(S.sp)&7]=divr(f[(S.sp)&7],f[(S.sp+i)&7]);},fp_divr_st=i=>{f[(S.sp)&7]=divr(f[(S.sp+i)&7],f[(S.sp)&7]);};
+export const fp_add_to=i=>{f[(S.sp+i)&7]=addr(f[(S.sp+i)&7],f[(S.sp)&7]);},fp_mul_to=i=>{f[(S.sp+i)&7]=mulr(f[(S.sp+i)&7],f[(S.sp)&7]);},fp_sub_to=i=>{f[(S.sp+i)&7]=addr(f[(S.sp+i)&7],-f[(S.sp)&7]);},fp_subr_to=i=>{f[(S.sp+i)&7]=addr(f[(S.sp)&7],-f[(S.sp+i)&7]);},fp_div_to=i=>{f[(S.sp+i)&7]=divr(f[(S.sp+i)&7],f[(S.sp)&7]);},fp_divr_to=i=>{f[(S.sp+i)&7]=divr(f[(S.sp)&7],f[(S.sp+i)&7]);};
 const cmp=(a,b)=>{S.fsw=a!==a||b!==b?0x4500:a>b?0:a<b?0x100:0x4000;};
-export const fp_com=v=>cmp(f[S.sp],v), fp_com_st=i=>cmp(f[S.sp],f[S.sp+i]);
-export const n_fpatan=()=>{fxch(1);const x=f[S.sp],y=f[S.sp+1];f[S.sp+1]=Math.atan2(y,x);S.sp++;};
+export const fp_com=v=>cmp(f[(S.sp)&7],v), fp_com_st=i=>cmp(f[(S.sp)&7],f[(S.sp+i)&7]);
+export const n_fpatan=()=>{fxch(1);const x=f[(S.sp)&7],y=f[(S.sp+1)&7];f[(S.sp+1)&7]=Math.atan2(y,x);S.sp++;};
 export const n_pos=()=>S.pos(), n_present=()=>S.present();
 // hooks the driver fills in: out(port,val) VGA ports, n_poll() frame poll 0x1ca79, n_open/n_read file loader, present(buf), memset, ext(addr) = call into code that was not recompiled
 export const H={out(){},n_poll(){throw new Error('n_poll')},n_open(){throw new Error('n_open')},slurp(){throw new Error('slurp')},n_read(){},present(){},};
@@ -51,5 +52,22 @@ export const pow=(x,y)=>{
   }
   return exp((Math.log(Math.abs(x))/Math.log(2))*F(Math.LN2*y));
 };
-export const n_atan2=()=>{const a=f[S.sp],b=f[S.sp+1];S.sp++;f[S.sp]=Math.atan2(a,b);};   // fxch st1; fpatan
+export const n_atan2=()=>{const a=f[(S.sp)&7],b=f[(S.sp+1)&7];S.sp++;f[(S.sp)&7]=Math.atan2(a,b);};   // fxch st1; fpatan
 const FS=[]; export const fsave=()=>{FS.push([S.sp,Array.from(f)]);S.sp=8;}, frstor=()=>{const [sp,a]=FS.pop();S.sp=sp;f.set(a);};
+
+// 80-bit extended <-> double (precision beyond 53 bits is lost: ponytail, only the C runtime's tbyte spills and constants use it)
+export const rdf80=a=>{const lo=dv.getUint32(a,true),hi=dv.getUint32(a+4,true),se=dv.getUint16(a+8,true),e=se&0x7fff,sg=se&0x8000?-1:1;if(e===0&&hi===0&&lo===0)return sg*0;if(e===0x7fff)return (hi&0x7fffffff)||lo?NaN:sg*Infinity;return sg*(hi*4294967296+lo)*Math.pow(2,e-16383-63);};
+export const wrf80=(a,v)=>{if(v===0){dv.setUint32(a,0,true);dv.setUint32(a+4,0,true);dv.setUint16(a+8,Object.is(v,-0)?0x8000:0,true);return;}const sg=v<0?0x8000:0;v=Math.abs(v);if(!isFinite(v)){dv.setUint32(a,0,true);dv.setUint32(a+4,0x80000000,true);dv.setUint16(a+8,sg|0x7fff,true);return;}let e=Math.floor(Math.log2(v));if(Math.pow(2,e)>v)e--;if(Math.pow(2,e+1)<=v)e++;const m=v*Math.pow(2,63-e);dv.setUint32(a+4,Math.floor(m/4294967296),true);dv.setUint32(a,m%4294967296,true);dv.setUint16(a+8,sg|(e+16383),true);};
+export const fxam=()=>{const v=f[(S.sp)&7];let c=v!==v?0x100:!isFinite(v)?0x500:v===0?0x4000:0x400;if(v<0||Object.is(v,-0))c|=0x200;S.fsw=c;};
+export const fprem=()=>{const a=f[(S.sp)&7],b=f[(S.sp+1)&7];f[(S.sp)&7]=a-Math.trunc(a/b)*b;S.fsw&=~0x400;};
+export const fyl2x=()=>{const x=f[(S.sp)&7],y=f[(S.sp+1)&7];f[(S.sp+1)&7]=y*Math.log2(x);S.sp++;};
+export const fpatan=()=>{f[(S.sp+1)&7]=Math.atan2(f[(S.sp+1)&7],f[(S.sp)&7]);S.sp++;};
+export const fscale=()=>{f[(S.sp)&7]=f[(S.sp)&7]*Math.pow(2,Math.trunc(f[(S.sp+1)&7]));};
+// debug: first 6 hits per pc of regs + x87 stack + 4 dwords at 0x19633c (compare with re/rc/vtrace.py)
+export const VL=[]; const vc={}; export const vlog=(pc,eax,ecx,edx,ebx,esp,ebp,esi,edi)=>{if((vc[pc]|=0)>=6)return;vc[pc]++;VL.push({pc,regs:{EAX:eax>>>0,ECX:ecx>>>0,EDX:edx>>>0,EBX:ebx>>>0,ESP:esp>>>0,EBP:ebp>>>0,ESI:esi>>>0,EDI:edi>>>0},fp:Array.from(f.slice(S.sp,S.sp+8)),p:[rd32(0x14527a)>>>0,rd32(0x14530c)>>>0,rd32(0x145368)>>>0,rd32(0x145ebb)>>>0,rd32(0x145ec1)>>>0],m:[rd32(0x19633c)>>>0,rd32(0x196340)>>>0,rd32(0x196344)>>>0,rd32(0x196348)>>>0]});};
+export const SPL=[]; export const vlog2=(pc,edx,ebx)=>{SPL.push(S.sp);};
+
+// exact timer-tick placement: TKQ=[[eip,nth],...] in order; the ISR fires before the nth (0-based) execution of eip
+export const TKQ=[]; let ti=0; const TC={};
+export const tk=a=>{if(process.env.TKDBG&&!(TC[a]%50000))console.error("tk",a.toString(16),TC[a],ti);const c=TC[a]|0,q=TKQ[ti];if(q&&q[0]===a&&q[1]===c){ti++;return true;}TC[a]=c+1;return false;};
+export const tkDrain=(lo,hi)=>{let n=0;for(;TKQ[ti]&&TKQ[ti][0]>=lo&&TKQ[ti][0]<hi;ti++)n++;return n;};   // ticks that fell inside the native flip memcpy

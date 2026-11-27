@@ -1,11 +1,12 @@
 // Runtime for the statically recompiled original code (sqr338.gen.mjs): flat memory + x87 stack. Adapted from ../_done/plastikx/web/js/x86rt.mjs. The guest x87 runs with 24-bit precision control: add/sub/mul/div/sqrt results are rounded to float32 (F). Memory = low 128 MB of the guest (re/snap2flat.py).
 const MEM=0x14000000; export const buf=new ArrayBuffer(MEM), m8=new Uint8Array(buf), dv=new DataView(buf);
-export const rd8=a=>m8[a],rd16=a=>dv.getUint16(a,true),rd32=a=>dv.getInt32(a,true),wr8=(a,v)=>{m8[a]=v;},wr16=(a,v)=>dv.setUint16(a,v,true),wr32=(a,v)=>dv.setInt32(a,v,true);
-export const rdf32=a=>dv.getFloat32(a,true),rdf64=a=>dv.getFloat64(a,true),wrf32=(a,v)=>{if(v!==v&&globalThis.NANTRAP)throw new Error('NaN store32 at 0x'+a.toString(16));dv.setFloat32(a,v,true);},wrf64=(a,v)=>dv.setFloat64(a,v,true);
+export const rd8=a=>m8[a],rd16=a=>dv.getUint16(a,true),rd32=a=>dv.getInt32(a,true),wr8=(a,v)=>{m8[a]=v;},wr16=(a,v)=>dv.setUint16(a,v,true),wr32=process.env.WATCH?(a,v)=>{const w=parseInt(process.env.WATCH,16);if(a<=w&&w<a+4)console.log('WR32',a.toString(16),(v>>>0).toString(16),new Error().stack.split('\n').slice(2,5).map(x=>x.trim().slice(0,40)).join(' | '));dv.setInt32(a,v,true);}:(a,v)=>dv.setInt32(a,v,true);
+export const rdf32=a=>dv.getFloat32(a,true),rdf64=a=>dv.getFloat64(a,true),wrf32=(a,v)=>{if(process.env.WATCH){const w=parseInt(process.env.WATCH,16);if(a<=w&&w<a+4)console.log('WRF32',a.toString(16),v,new Error().stack.split('\n').slice(2,6).map(x=>x.trim().slice(3,30)).join(' | '));}if(v!==v&&globalThis.NANTRAP)throw new Error('NaN store32 at 0x'+a.toString(16));dv.setFloat32(a,v,true);},wrf64=(a,v)=>dv.setFloat64(a,v,true);
 export const f=new Float64Array(16), S={sp:8,fsw:0,cw:0x37f,pos:()=>0,present:()=>{},blk:()=>{}};
 export const fpush=v=>{f[--S.sp&7]=v;}, fxch=i=>{const t=f[(S.sp)&7];f[(S.sp)&7]=f[(S.sp+i)&7];f[(S.sp+i)&7]=t;}, sx16=v=>v<<16>>16;
 export const rint=v=>{switch((S.cw>>10)&3){case 1:return Math.floor(v);case 2:return Math.ceil(v);case 3:return Math.trunc(v);}const r=Math.round(v);return (Math.abs(v-Math.trunc(v))===0.5&&(r&1))?r-1:r;};   // rounds per control word RC (default nearest even)
 export const fist=v=>{if(!(Math.abs(v)<2147483648))return -2147483648;return rint(v)|0;};
+import * as CR from './crmath.mjs'; export const csin=CR.sin,ccos=CR.cos;
 const F=Math.fround;
 const _d=new Float64Array(1),_u=new Uint32Array(_d.buffer);
 // 24-bit precision control: round a*b / a+b once to float32.  F(a*b) rounds twice (53 then 24 bits), which is wrong when the double result lands exactly on a float32 tie
@@ -27,7 +28,7 @@ export const fp_add_st=i=>{f[(S.sp)&7]=addr(f[(S.sp)&7],f[(S.sp+i)&7]);},fp_mul_
 export const fp_add_to=i=>{f[(S.sp+i)&7]=addr(f[(S.sp+i)&7],f[(S.sp)&7]);},fp_mul_to=i=>{f[(S.sp+i)&7]=mulr(f[(S.sp+i)&7],f[(S.sp)&7]);},fp_sub_to=i=>{f[(S.sp+i)&7]=addr(f[(S.sp+i)&7],-f[(S.sp)&7]);},fp_subr_to=i=>{f[(S.sp+i)&7]=addr(f[(S.sp)&7],-f[(S.sp+i)&7]);},fp_div_to=i=>{f[(S.sp+i)&7]=divr(f[(S.sp+i)&7],f[(S.sp)&7]);},fp_divr_to=i=>{f[(S.sp+i)&7]=divr(f[(S.sp)&7],f[(S.sp+i)&7]);};
 const cmp=(a,b)=>{S.fsw=a!==a||b!==b?0x4500:a>b?0:a<b?0x100:0x4000;};
 export const fp_com=v=>cmp(f[(S.sp)&7],v), fp_com_st=i=>cmp(f[(S.sp)&7],f[(S.sp+i)&7]);
-export const n_fpatan=()=>{fxch(1);const x=f[(S.sp)&7],y=f[(S.sp+1)&7];f[(S.sp+1)&7]=Math.atan2(y,x);S.sp++;};
+export const n_fpatan=()=>{fxch(1);const x=f[(S.sp)&7],y=f[(S.sp+1)&7];f[(S.sp+1)&7]=CR.atan2(y,x);S.sp++;};
 export const n_pos=()=>S.pos(), n_present=()=>S.present();
 // hooks the driver fills in: out(port,val) VGA ports, n_poll() frame poll 0x1ca79, n_open/n_read file loader, present(buf), memset, ext(addr) = call into code that was not recompiled
 export const H={out(){},n_poll(){throw new Error('n_poll')},n_open(){throw new Error('n_open')},slurp(){throw new Error('slurp')},n_read(){},present(){},};
@@ -38,8 +39,8 @@ export const wrf64i=(a,v)=>{let r=Math.round(v);if(Math.abs(v-Math.trunc(v))===0
 let brk=0x6000000; export const MS={q:null,i:0};   // MS.q = [[size,addr]...]: replay the guest's own malloc results (guest-heap-layout-dependent reads past a buffer then see the same bytes as the original)
 export const malloc=n=>{if(MS.q){let j=MS.i;while(j<MS.q.length&&MS.q[j][0]!==(n>>>0))j++;if(j<MS.q.length){MS.i=j+1;const a=MS.q[j][1];if(MS.q[j][2]){wr32(a-4,MS.q[j][2]);if(MS.q[j][3])wr32(a-4+(MS.q[j][2]&~1),MS.q[j][3]);}if(MS.q[j][4]){const t=atob(MS.q[j][4]);m8.fill(0,a,a+n);for(let i=0;i<t.length;i++)m8[a+i]=t.charCodeAt(i);}return a;}}const p=brk;brk+=((n+15)&~15)+64;return p;}, memcpy=(d,s,n)=>{m8.copyWithin(d,s,s+n);return d;}, inp=p=>H.inp?H.inp(p):0, ind=a=>H.ind(a);
 // transcendental natives (the guest ran under QEMU/Unicorn: its x87 sin/exp are the host libm's double functions)
-export const cos=x=>Math.cos(x);
-export const sin=x=>{let r=Math.sin(x);if(H.tlog)H.tlog('s',x,r);return r;}, exp=x=>{   // 0x3c4c2 = fmul log2e; frndint; fsub; f2xm1; fld1; fadd; fscale at 24-bit precision: the product and the +1 round to float32
+export const cos=x=>CR.cos(x);
+export const sin=x=>{let r=CR.sin(x);if(H.tlog)H.tlog('s',x,r);return r;}, exp=x=>{   // 0x3c4c2 = fmul log2e; frndint; fsub; f2xm1; fld1; fadd; fscale at 24-bit precision: the product and the +1 round to float32
   if(x<=-709.7827128933839)return 0; const t=F(x*Math.LOG2E); let n=Math.round(t); if(Math.abs(t-Math.trunc(t))===0.5&&(n&1))n-=1;
   const r=F(Math.pow(2,F(t-n))-1+1)*Math.pow(2,n); if(H.tlog)H.tlog('e',x,r); return r;}, ln=x=>(Math.log(x)/Math.log(2))*Math.LN2;   // ln: fyl2x as Unicorn does it (host double log(x)/log(2)*ln2)
 // 0x3c354 = pow(st0=x, st1=y) of the Watcom runtime: integer y with 1<=|y|<2^240 uses square-and-multiply with every fmul rounded to float32 (24-bit precision control); otherwise exp(F(ln2*y) * log2|x|)
@@ -52,7 +53,7 @@ export const pow=(x,y)=>{
   }
   return exp((Math.log(Math.abs(x))/Math.log(2))*F(Math.LN2*y));
 };
-export const n_atan2=()=>{const a=f[(S.sp)&7],b=f[(S.sp+1)&7];S.sp++;f[(S.sp)&7]=Math.atan2(a,b);};   // fxch st1; fpatan
+export const n_atan2=()=>{const a=f[(S.sp)&7],b=f[(S.sp+1)&7];S.sp++;f[(S.sp)&7]=CR.atan2(a,b);};   // fxch st1; fpatan
 const FS=[]; export const fsave=()=>{FS.push([S.sp,Array.from(f)]);S.sp=8;}, frstor=()=>{const [sp,a]=FS.pop();S.sp=sp;f.set(a);};
 
 // 80-bit extended <-> double (precision beyond 53 bits is lost: ponytail, only the C runtime's tbyte spills and constants use it)
@@ -61,7 +62,7 @@ export const wrf80=(a,v)=>{if(v===0){dv.setUint32(a,0,true);dv.setUint32(a+4,0,t
 export const fxam=()=>{const v=f[(S.sp)&7];let c=v!==v?0x100:!isFinite(v)?0x500:v===0?0x4000:0x400;if(v<0||Object.is(v,-0))c|=0x200;S.fsw=c;};
 export const fprem=()=>{const a=f[(S.sp)&7],b=f[(S.sp+1)&7];f[(S.sp)&7]=a-Math.trunc(a/b)*b;S.fsw&=~0x400;};
 export const fyl2x=()=>{const x=f[(S.sp)&7],y=f[(S.sp+1)&7];f[(S.sp+1)&7]=y*Math.log2(x);S.sp++;};
-export const fpatan=()=>{f[(S.sp+1)&7]=Math.atan2(f[(S.sp+1)&7],f[(S.sp)&7]);S.sp++;};
+export const fpatan=()=>{f[(S.sp+1)&7]=CR.atan2(f[(S.sp+1)&7],f[(S.sp)&7]);S.sp++;};
 export const fscale=()=>{f[(S.sp)&7]=f[(S.sp)&7]*Math.pow(2,Math.trunc(f[(S.sp+1)&7]));};
 // debug: first 6 hits per pc of regs + x87 stack + 4 dwords at 0x19633c (compare with re/rc/vtrace.py)
 export const VL=[]; const vc={}; export const vlog=(pc,eax,ecx,edx,ebx,esp,ebp,esi,edi)=>{if((vc[pc]|=0)>=6)return;vc[pc]++;VL.push({pc,regs:{EAX:eax>>>0,ECX:ecx>>>0,EDX:edx>>>0,EBX:ebx>>>0,ESP:esp>>>0,EBP:ebp>>>0,ESI:esi>>>0,EDI:edi>>>0},fp:Array.from(f.slice(S.sp,S.sp+8)),p:[rd32(0x14527a)>>>0,rd32(0x14530c)>>>0,rd32(0x145368)>>>0,rd32(0x145ebb)>>>0,rd32(0x145ec1)>>>0],m:[rd32(0x19633c)>>>0,rd32(0x196340)>>>0,rd32(0x196344)>>>0,rd32(0x196348)>>>0]});};
@@ -69,5 +70,8 @@ export const SPL=[]; export const vlog2=(pc,edx,ebx)=>{SPL.push(S.sp);};
 
 // exact timer-tick placement: TKQ=[[eip,nth],...] in order; the ISR fires before the nth (0-based) execution of eip
 export const TKQ=[]; let ti=0; const TC={};
-export const tk=a=>{if(process.env.TKDBG&&!(TC[a]%50000))console.error("tk",a.toString(16),TC[a],ti);const c=TC[a]|0,q=TKQ[ti];if(q&&q[0]===a&&q[1]===c){ti++;return true;}TC[a]=c+1;return false;};
+export const tk=(a,eax,ecx,edx,ebx,esp,ebp,esi,edi)=>{const q=TKQ[ti];if(q&&q[0]===a&&q[2]===ecx&&q[3]===edx&&q[4]===ebx&&q[5]===esp&&q[6]===ebp&&q[7]===esi&&q[8]===edi){ti++;return true;}return false;};   // q=[eip,eax..edi] (tkpos.py), unsigned
 export const tkDrain=(lo,hi)=>{let n=0;for(;TKQ[ti]&&TKQ[ti][0]>=lo&&TKQ[ti][0]<hi;ti++)n++;return n;};   // ticks that fell inside the native flip memcpy
+// debug: LG = log of [pc, st0, st1] at hooked pcs (VTP="@@pc=R.lg(0xpc);")
+export const LG=[]; export const lg=pc=>{LG.push([pc,f[(S.sp)&7],f[(S.sp+1)&7]]);};
+export const tki=()=>ti;

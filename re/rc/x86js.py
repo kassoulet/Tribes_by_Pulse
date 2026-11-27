@@ -40,8 +40,21 @@ for fn in sys.argv[2:sys.argv.index('--')]:
     else: ins.update(parse_chunk(txt.split('\n')))
 addrs=sorted(ins); nxt={a:(addrs[i+1] if i+1<len(addrs) else a+len(ins[a][0])) for i,a in enumerate(addrs)}
 SENT={}   # sentinel value -> (address of the patched field in the code image, size): self-modifying code (span loops patch their immediates/displacements every polygon)
+def static_targets():
+    """absolute stores into the code image (mov ds:0xT,reg/imm): the code patches itself there, even if the snapshot has not seen it yet -> {T..T+size}"""
+    T=set(); R32={'eax','ecx','edx','ebx','esi','edi','ebp','esp'}; R16={'ax','cx','dx','bx','si','di','bp'}; R8={'al','cl','dl','bl','ah','ch','dh','bh'}
+    for a,(b,m,o) in ins.items():
+        if not m.startswith('mov') or not(0x110000<=a<0x187000): continue
+        mm=re.match(r'(?:(BYTE|WORD|DWORD) PTR )?ds:(0x[0-9a-f]+),(.*)',o)
+        if not mm: continue
+        t=int(mm.group(2),16)
+        if not(0x110000<=t<0x172000): continue
+        src=mm.group(3).strip(); sz={'BYTE':1,'WORD':2,'DWORD':4}.get(mm.group(1)) or (4 if src in R32 else 2 if src in R16 else 1 if src in R8 else 0)
+        for i in range(sz): T.add(t+i)
+    return T
 def patch_sites():
     import json
+    ST=static_targets()
     for pre in filter(None,os.environ.get('SNAPS','').split(',')):
         j=json.load(open(pre+'.json')); blob=open(pre+'.bin','rb').read(); pg={p:i for i,p in enumerate(j['pages'])}
         def rd(a):
@@ -49,7 +62,7 @@ def patch_sites():
         for a in sorted(ins):
             b,m,o=ins[a]
             if not(0x110000<=a<0x172000): continue
-            df={i for i in range(len(b)) if rd(a+i)!=b[i]}
+            df={i for i in range(len(b)) if rd(a+i)!=b[i] or a+i in ST}
             if not df or m=='(bad)': continue
             for tk in sorted(set(re.findall(r'(?<![0-9a-fx-])0x[0-9a-f]+',o))):
                 v=int(tk,16); sz=1 if v<=0xff else 4
@@ -291,7 +304,7 @@ def fpu_(a,b,m,o):
     if o0==0xd9:
         if reg==0: return 'fpush(f[sp+%d]);'%i
         if reg==1: return 'fxch(%d);'%i
-        t={(4,4):'fp_com(0);',(4,5):'R.fxam();',(5,1):'fpush(Math.log2(10));',(5,2):'fpush(Math.LOG2E);',(5,3):'fpush(Math.PI);',(5,4):'fpush(Math.log10(2));',(5,5):'fpush(Math.LN2);',(7,0):'R.fprem();',(6,0):'f[sp]=Math.pow(2,f[sp])-1;',(6,1):'R.fyl2x();',(6,3):'R.fpatan();',(7,5):'R.fscale();',(4,0):'f[sp]=-f[sp];',(4,1):'f[sp]=Math.abs(f[sp]);',(5,0):'fpush(1);',(5,6):'fpush(0);',(7,2):'f[sp]=Math.sqrt(f[sp]);',(7,6):'f[sp]=Math.sin(f[sp]);',(7,7):'f[sp]=Math.cos(f[sp]);',(7,4):'f[sp]=R.rint(f[sp]);'}
+        t={(4,4):'fp_com(0);',(4,5):'R.fxam();',(5,1):'fpush(Math.log2(10));',(5,2):'fpush(Math.LOG2E);',(5,3):'fpush(Math.PI);',(5,4):'fpush(Math.log10(2));',(5,5):'fpush(Math.LN2);',(7,0):'R.fprem();',(6,0):'f[sp]=Math.pow(2,f[sp])-1;',(6,1):'R.fyl2x();',(6,3):'R.fpatan();',(7,5):'R.fscale();',(4,0):'f[sp]=-f[sp];',(4,1):'f[sp]=Math.abs(f[sp]);',(5,0):'fpush(1);',(5,6):'fpush(0);',(7,2):'f[sp]=Math.sqrt(f[sp]);',(7,6):'f[sp]=R.csin(f[sp]);',(7,7):'f[sp]=R.ccos(f[sp]);',(7,4):'f[sp]=R.rint(f[sp]);'}
         if (reg,i) in t: return t[(reg,i)]
         raise Exception('fpu d9 %x %x @%x'%(reg,i,a))
     if o0==0xdd:

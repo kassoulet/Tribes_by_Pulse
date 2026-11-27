@@ -12,19 +12,20 @@ class Done extends Error {}
 let k = 0, ok = 0, bad = 0, stop = false;
 const isr = () => { const r = G.getRegs(); G.setRegs({ ...r, esp: (r.esp - 12) | 0 }); G.FN[0x177c29](); G.setRegs(r); };
 R.H.isr = isr;
-if (process.env.TKF) R.TKQ.push(...JSON.parse(fs.readFileSync(process.env.TKF)));
+if (process.env.TKF) R.TKQ.push(...JSON.parse(fs.readFileSync(process.env.TKF)).map(q => q.map((x, i) => i ? x | 0 : x)));
 R.H.inp = p => 0; R.H.out = () => {};
 R.H.ind = a => { const f = G.FN[a]; if (!f) throw new Error('ind to non-function 0x' + a.toString(16)); f(); };
 const first = [];
 R.H.flip = (src, dst, n) => {
   if (n !== 128000) return;
-  if (process.env.TKF) for (let i = R.tkDrain(0x180880, 0x1808c0); i > 0; i--) isr();
+  if (process.env.TKF) for (let i = R.tkDrain(0x180880, 0x1808e0); i > 0; i--) isr();
   if (process.env.DUMP && k < 8) fs.writeFileSync(process.env.DUMP + k + '.bin', R.m8.subarray(src, src + 128000));
   if (process.env.DUMP && k < 3) console.log('flip src', src.toString(16));
   const g = gold.subarray(k * 128000, k * 128000 + 128000); let d = 0;
   for (let i = 0; i < 128000; i++) if (R.m8[src + i] !== g[i]) d++;
   if (d === 0) ok++; else { bad++; if (bad < 60) console.log('flip', k, 'differs in', d, 'bytes'); }
-  k++; if (k >= N) { if (process.env.MEMOUT) stop = true; else throw new Done(); }
+  k++; if (k === 1) R.LG.length = 0; if (process.env.TKLOG) console.log('flip', k-1, 'ticks consumed', R.tki(), 'expected', ev[k-1]-ev[0]);
+  if (k >= N) { if (process.env.MEMOUT) stop = true; else throw new Done(); }
   if (!process.env.NOLAG && !process.env.TKF) for (let i = ev[k] - ev[k - 1]; i > 0; i--) isr();
 };
 const r = j.regs; G.setRegs({ eax: r.EAX | 0, ecx: r.ECX | 0, edx: r.EDX | 0, ebx: r.EBX | 0, esp: (r.ESP + 4) | 0, ebp: r.EBP | 0, esi: r.ESI | 0, edi: r.EDI | 0 });
@@ -37,4 +38,5 @@ console.log('bit-exact flips', ok, 'differing', bad, 'reached flip', k, 'in', Da
 if (process.env.HIST) { const H = globalThis.HC; const a = process.argv[4] ? process.argv[4].split(',').map(x => parseInt(x, 16)) : []; for (const x of a) console.log(x.toString(16), H[x] | 0); }
 if (process.env.HISTOUT) fs.writeFileSync(process.env.HISTOUT, JSON.stringify(Object.fromEntries(Object.entries(globalThis.HC || {}).map(([k, v]) => ['0x' + (+k).toString(16), v]))));
 if (process.env.VLOG) fs.writeFileSync(process.env.VLOG, JSON.stringify(R.VL));
+if (process.env.LGOUT) fs.writeFileSync(process.env.LGOUT, JSON.stringify(R.LG));
 if (process.env.SPL) console.log(JSON.stringify(R.SPL.slice(0,200)));

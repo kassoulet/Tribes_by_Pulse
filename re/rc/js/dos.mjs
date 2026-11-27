@@ -20,6 +20,7 @@ export function install(files, snap) {
     } else if (no === 0x31) {
       const bx = r.ebx & 0xffff, cx = r.ecx & 0xffff;
       if (ax === 0x0501) { const n = (bx << 16) | cx, a = st.arena; st.arena += (n + 0xfff) & ~0xfff; r.ebx = a >>> 16; r.ecx = a & 0xffff; r.esi = 0; r.edi = (a & 0xffff) | 1; return r; }
+      if (ax === 0x0300) { const a = r.edi >>> 0, ax2 = R.rd32(a + 0x1c) & 0xffff; if ((r.ebx & 0xff) === 0x10 && [0x4f05, 0x4f07, 0x4f09, 0x4f06, 0x4f08, 0x4f0a].includes(ax2)) { R.wr32(a + 0x1c, (R.rd32(a + 0x1c) & 0xffff0000) | 0x4f); return r; } throw new Error('unhandled DPMI 0300 int ' + (r.ebx & 0xff).toString(16) + ' ax=' + ax2.toString(16)); }
       if (ax === 0x0502 || ax === 0x0000 || ax === 0x0007 || ax === 0x0008 || ax === 0x0009 || ax === 0x000b || ax === 0x0003) return r;
     }
     throw new Error(`unhandled int ${no.toString(16)} ax=${ax.toString(16)}`);

@@ -22,8 +22,8 @@ def hk(uc,a,s,u):
     if st[0]==1 and a in hits and hits[a]<NH:
         hits[a]+=1
         top=(E.mu.reg_read(UC_X86_REG_FPSW)>>11)&7
-        fp=[]
-        log.append({'pc':a,'regs':{r:E.ireg(r) for r in 'EAX ECX EDX EBX ESP EBP ESI EDI'.split()},'fp':fp,'top':top,'m':[E.u32(0x19633c),E.u32(0x196340),E.u32(0x196344),E.u32(0x196348)],'tick':T.TK[0],'p':[E.u32(x) for x in (0x14527a,0x14530c,0x145368,0x145ebb,0x145ec1)]})
+        fp=[f80(*E.mu.reg_read(UC_X86_REG_FP0+((top+i)&7))) for i in range(2)]
+        log.append({'pc':a,'regs':{r:E.ireg(r) for r in 'EAX ECX EDX EBX ESP EBP ESI EDI'.split()},'fp':fp,'top':top,'m':[E.u32(x) for x in (0x1963f4,0x1963fc,0x196440,0x196448,0x196438,0x1963cc,0x1963c4,0x19640c,0x1963e8,0x196454,0x196458,0x19645c,0x196460)],'tick':T.TK[0],'p':[E.u32(x) for x in (0x14527a,0x14530c,0x145368,0x145ebb,0x145ec1)]})
 E.mu.hook_add(UC_HOOK_CODE,hk,begin=0x111368,end=0x111368)
 E.mu.hook_add(UC_HOOK_CODE,hk,begin=0x180880,end=0x180880)
 for p in PCS: E.mu.hook_add(UC_HOOK_CODE,hk,begin=p,end=p)

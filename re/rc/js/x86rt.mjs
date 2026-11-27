@@ -75,3 +75,6 @@ export const tkDrain=(lo,hi)=>{let n=0;for(;TKQ[ti]&&TKQ[ti][0]>=lo&&TKQ[ti][0]<
 // debug: LG = log of [pc, st0, st1] at hooked pcs (VTP="@@pc=R.lg(0xpc);")
 export const LG=[]; export const lg=pc=>{LG.push([pc,f[(S.sp)&7],f[(S.sp+1)&7]]);};
 export const tki=()=>ti;
+// debug: LW = [frame, pc, regs..., mem words] at hooked pcs (VTP="@@pc=R.lw(0xpc,eax,ecx,edx,ebx,esi,edi,ebp);"); env LWFRAME limits to one frame
+export const LW=[]; export const FK={k:0}; const LWA=[0x1963f4,0x1963fc,0x196440,0x196448,0x196438,0x1963cc,0x1963c4,0x19640c,0x1963e8,0x196454,0x196458,0x19645c,0x196460];
+export const lw=(pc,...r)=>{if(process.env.LWFRAME&&FK.k!==+process.env.LWFRAME)return;LW.push([pc,...r.map(x=>x>>>0),...LWA.map(a=>rd32(a)>>>0),f[(S.sp)&7],f[(S.sp+1)&7]]);};

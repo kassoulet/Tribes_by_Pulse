@@ -7,7 +7,7 @@ Approach: static recompile of the whole x86 code object to JS (`re/rc/`, same pi
 
 What is bit-exact today (honest list):
 - **Scene snapshot K=20 (one scene sequence, started from a memory snapshot of the emulator):** all **1001 captured golden frames (flips 0..1000, ~40 s of the demo, including a TRIBES.PIC load and two scene loads) have 0 differing bytes** against the golden. The flip-466 failure was a 64-bit x87 `fild/fistp qword` copy losing bits in a double, then a chain of unplaced timer ticks (details: `re/NOTES.md` session 9). The golden was captured for 1001 flips only, so exactness beyond is untested.
-- A second snapshot (K=300, another scene) has NOT been re-run since the loader fixes (int386x native, DPMI 0300/0801/4A, DS limit via `lsl`, 16-bit `lods`, `repz cmps`, wider switch tables); status unknown.
+- **Second snapshot (K=300, `/tmp/tr/g300`, 500 golden flips):** also **0 differing bytes** (re-run after the session-9 fixes; the K=20 run is still exact with the regenerated code, which now knows the patch sites of both snapshots).
 - Nothing else: no cold start (loader/JPEG/DOS calls unrecompiled), no other scene or snapshot (the self-modifying-code sites are found from the K=20 snapshot plus a static scan of stores into the code image), no audio, no web player, no seek.
 - The match depends on emulating what the *emulator* did, not the ideal maths: sin/cos/atan2 are correctly rounded (`re/rc/js/crmath.mjs`, BigInt) because Unicorn calls glibc, whose results differ from V8's Math.* in the last bit ~1.5 % of the time (the slerp's acos is ill-conditioned, so that tipped the camera/rotation after one frame).
 

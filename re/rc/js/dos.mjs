@@ -2,6 +2,7 @@
 // install(R, files{name->Buffer}, snap) sets R.H.int(no, regs) -> regs.  snap = the .json written by snap.py (arena, nextfd, files).
 import * as R from './x86rt.mjs';
 export function install(files, snap) {
+  if (snap.limit) R.LIM.v = snap.limit;
   const st = { arena: snap.arena || 0x10000000, fds: {}, next: snap.nextfd || 9, clk: 0 };
   const find = n => { const b = n.replace(/\\/g, '/').split('/').pop().toLowerCase(); return files[b]; };
   for (const [fd, [name, pos]] of Object.entries(snap.files || { 8: ['tribes.tp7', 5390089] })) { const f = name && find(name); if (f) st.fds[fd] = { f, pos }; }

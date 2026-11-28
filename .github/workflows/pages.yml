@@ -12,16 +12,19 @@ concurrency:
   cancel-in-progress: true
 jobs:
   deploy:
-    if: hashFiles('web/index.html') != ''
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      # no web player yet: skip everything below until web/index.html exists
+      - if: hashFiles('web/index.html') != ''
+        uses: actions/configure-pages@v5
+      - if: hashFiles('web/index.html') != ''
+        uses: actions/upload-pages-artifact@v3
         with:
           path: web
-      - id: deployment
+      - if: hashFiles('web/index.html') != ''
+        id: deployment
         uses: actions/deploy-pages@v4

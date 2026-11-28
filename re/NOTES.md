@@ -100,3 +100,6 @@ Flip 466 and everything after, in order of discovery (each hid the next):
 - Memory-diff method that found the first bug: `snap.py 486 /tmp/tr/s486` (K = 20 + flips, snapshot at the same point) vs `MEMOUT=js.bin node run.mjs g20 466` + `memdiff.py`. After the fixes the only differing bytes are uninitialised heap pointers, stack garbage and XM-state counters.
 - Gotcha: killing background runs with `pkill -f` / awk on `ps` from a command line that contains the pattern kills your own shell (exit 144); use a script file.
 - Run times: the K=20 run to flip 1001 takes ~3 min; every `iter.sh` round restarts from the snapshot.
+
+### Session 9, K=1020 status (not exact yet)
+g1020 (2000 golden flips, 17565 ticks) with patch-site snapshots s1150/s1400/s1700/s2000 added to SNAPS now passes flip 121 (earlier spin in span loop f_145eb7 was a missing self-modifying patch site) but stalls at flip 144 (ti about 1203, no flip for minutes). Not yet diagnosed: use TKWATCH=2e7 TKLOG=1 and t[ti] of g1020.tk.json to find the unplaced tick or the unpatched site. Frames of g1020 were not compared past that point. Not started: verr / les..fword / jp, cold start, audio, player.

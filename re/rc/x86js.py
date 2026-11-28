@@ -155,8 +155,14 @@ def gen(a):
     if m=='shrd' and re.match(r'^(0x)?[0-9a-f]+$',ops[2]):
         d=opnd(ops[0]); sr=opnd(ops[1]); k=num(ops[2])&31
         return 'a_=%s;t=((a_>>>%d)|((%s)<<%d))|0;'%(get(d),k,get(sr),32-k)+put(d,'t') if k else ''
-    if m=='lods': return 'eax=rd32(esi);esi=(esi+4)|0;'
+    if m=='lods':
+        o0=ops[0] if ops else ''
+        if o0.startswith('eax') or 'DWORD' in o0 or not o0: return 'eax=rd32(esi);esi=(esi+4)|0;'
+        if o0.startswith('ax') or ' WORD' in ' '+o0: return 'eax=(eax&~0xffff)|rd16(esi);esi=(esi+2)|0;'
+        return 'eax=(eax&~0xff)|rd8(esi);esi=(esi+1)|0;'
     if m in('repnz','repne') and ops and ops[0].startswith('scas'): return 'while(ecx!==0){ecx=(ecx-1)|0;a_=rd8(edi);edi=(edi+1)|0;if(a_===(eax&0xff))break;}'   # ponytail: flags after the scan not modelled
+    if m in('repz','repe') and ops and ops[0].startswith('cmps'):   # DF clear, byte compare
+        return 'while(ecx!==0){ecx=(ecx-1)|0;a_=rd8(esi);b_=rd8(edi);esi=(esi+1)|0;edi=(edi+1)|0;q_=a_-b_;t=q_&255;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=t===0;sf=(t>>>7&1)===1;if(!zf)break;}'
     if m=='fstsw': d=opnd(ops[0]); return put(d,'S.fsw')
     if m=='mov':
         d=opnd(ops[0]); s=opnd(ops[1],d[2]); return put(d,get(s))
@@ -180,7 +186,7 @@ def gen(a):
         d=opnd(ops[0]); sz=d[2]; op='+' if m=='inc' else '-'
         return 'a_=%s;t=(a_%s1)|0;zf=%s===0;sf=((%s)>>>%d&1)===1;of=%s;'%(zx(get(d),sz),op,zx('t',sz),zx('t',sz),sz-1,'a_===%s'%('0x7fffffff' if m=='inc' else '-0x80000000') if sz==32 else 'false')+put(d,'t')
     if m=='int': return '{const o_=R.H.int(%d,{eax,ecx,edx,ebx,esi,edi,ebp,esp,cf});({eax,ecx,edx,ebx,esi,edi,ebp,cf}=o_);}'%num(ops[0])
-    if m=='lsl': return 'eax=0x44a1fff;'   # DS limit seen by the emulator (PMODE/W resize via int21/4A)
+    if m=='lsl': return 'eax=R.LIM.v|0;'   # DS limit seen by the emulator (PMODE/W resize via int21/4A)
     if m=='cwd': return 'edx=(edx&~0xffff)|((eax&0x8000)?0xffff:0);'
     if m=='cdq': return 'edx=eax>>31;'
     if m=='not': d=opnd(ops[0]); return put(d,'~(%s)'%get(d))
@@ -354,7 +360,7 @@ def reach(entry):
                         fl=open(os.environ['FLAT'],'rb'); fl.seek(int(tm.group(2),16)); tb=[]
                         while len(tb)<64:
                             v=int.from_bytes(fl.read(4),'little')
-                            if not(0x110000<=v<0x147000 and v in ins): break
+                            if not(0x110000<=v<0x187000 and v in ins): break
                             tb.append(v)
                         todo.extend(tb); TBL[a]=tb
                     else: IND.add(a)

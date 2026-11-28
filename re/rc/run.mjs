@@ -37,7 +37,7 @@ if (j.fpu) { R.S.sp = j.fpu.top; j.fpu.fp.forEach(([m, e], i) => { const v = m =
 for (let i = +(process.env.PRE || 0); i > 0; i--) isr();
 const t0 = Date.now();
 try { for (;;) { const s = G.getRegs(); G.setRegs({ ...s, esp: (s.esp - 4) | 0 }); G.FN[0x111368](); if (G.getRegs().eax & 0xff) { console.log('demo end'); break; } if (stop) { fs.writeFileSync(process.env.MEMOUT, R.m8.subarray(0, 0x4a00000)); break; } } }
-catch (e) { if (!(e instanceof Done)) { console.log('STOP:', e.message.split('\n')[0], 'at flip', k); console.log((e.stack || '').split('\n').slice(1, 9).join('\n')); } }
+catch (e) { if (!(e instanceof Done)) { console.log('STOP:', e.message.split('\n')[0], 'at flip', k); console.log((e.stack || '').split('\n').slice(1, 80).join('\n')); } }
 console.log('bit-exact flips', ok, 'differing', bad, 'reached flip', k, 'in', Date.now() - t0, 'ms');
 if (process.env.HIST) { const H = globalThis.HC; const a = process.argv[4] ? process.argv[4].split(',').map(x => parseInt(x, 16)) : []; for (const x of a) console.log(x.toString(16), H[x] | 0); }
 if (process.env.HISTOUT) fs.writeFileSync(process.env.HISTOUT, JSON.stringify(Object.fromEntries(Object.entries(globalThis.HC || {}).map(([k, v]) => ['0x' + (+k).toString(16), v]))));

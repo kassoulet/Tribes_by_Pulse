@@ -20,7 +20,7 @@ globalThis.TKD2=!!process.env.TKD2;globalThis.TKDBG=!!process.env.TKDBG;
 R.H.ind = a => { const f = G.FN[a]; if (!f) throw new Error('ind to non-function 0x' + a.toString(16)); f(); };
 const first = [];
 R.H.flip = (src, dst, n) => {
-  if (n !== 128000) return;
+  if (n !== 128000) { if (process.env.FLIPLOG) console.log('other flip', n, src.toString(16), dst.toString(16), 'after', k); return; }
   if (process.env.TKF) for (let i = R.tkDrain(0x180880, 0x1808e0); i > 0; i--) isr();
   if (process.env.DUMP && k < 8) fs.writeFileSync(process.env.DUMP + k + '.bin', R.m8.subarray(src, src + 128000));
   if (process.env.DUMP && k < 3) console.log('flip src', src.toString(16));
@@ -36,7 +36,8 @@ const r = j.regs; G.setRegs({ eax: r.EAX | 0, ecx: r.ECX | 0, edx: r.EDX | 0, eb
 if (j.fpu) { R.S.sp = j.fpu.top; j.fpu.fp.forEach(([m, e], i) => { const v = m === 0 ? 0 : Math.pow(2, (e & 0x7fff) - 16383 - 63) * Number(BigInt(m)); R.f[i] = (e & 0x8000) ? -v : v; }); }
 for (let i = +(process.env.PRE || 0); i > 0; i--) isr();
 const t0 = Date.now();
-try { for (;;) { const s = G.getRegs(); G.setRegs({ ...s, esp: (s.esp - 4) | 0 }); G.FN[0x111368](); if (G.getRegs().eax & 0xff) { console.log('demo end'); break; } if (stop) { fs.writeFileSync(process.env.MEMOUT, R.m8.subarray(0, 0x4a00000)); break; } } }
+try { for (;;) { const s = G.getRegs(); G.setRegs({ ...s, esp: (s.esp - 4) | 0 }); G.FN[0x111368](); if (G.getRegs().eax & 0xff) { console.log('demo end'); break; }
+    /* main loop 0x113114 (call dispatcher; test al; je) is not recompiled: ticks that landed in it */ if (process.env.TKF) { const q = G.getRegs(); for (const pc of [0x113119, 0x11311b, 0x113114]) while (R.tk(pc, q.eax, q.ecx, q.edx, q.ebx, q.esp, q.ebp, q.esi, q.edi)) isr(); } if (stop) { fs.writeFileSync(process.env.MEMOUT, R.m8.subarray(0, 0x4a00000)); break; } } }
 catch (e) { if (!(e instanceof Done)) { console.log('STOP:', e.message.split('\n')[0], 'at flip', k); console.log((e.stack || '').split('\n').slice(1, 80).join('\n')); } }
 console.log('bit-exact flips', ok, 'differing', bad, 'reached flip', k, 'in', Date.now() - t0, 'ms');
 if (process.env.HIST) { const H = globalThis.HC; const a = process.argv[4] ? process.argv[4].split(',').map(x => parseInt(x, 16)) : []; for (const x of a) console.log(x.toString(16), H[x] | 0); }

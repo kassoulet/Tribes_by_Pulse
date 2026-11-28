@@ -12,6 +12,7 @@ export function install(files, snap) {
     if (no === 0x21) {
       if (ah === 0x4a) { if (process.env.DOSLOG) console.log((new Error().stack.split('\n').filter(l=>l.includes(' f_')).slice(0,12).map(l=>l.trim().split(' ')[1]).join(' '))); if (r.ebx) R.LIM.v = (r.ebx >>> 0) * 4096 - 1; return r; }
       if (ah === 0x25 || ah === 0x0c) return r;
+      if (ah === 0x0b) { r.eax = 0x0b00; return r; }   // kbhit: no key (harness: 0xff only while its key queue is non-empty)
       if (ah === 0x30) { r.eax = 5; return r; }
       if (ah === 0x44) { r.edx = 0x80; return r; }
       if (ah === 0x3d) { const f = find(cstr(r.edx)); if (!f) { r.eax = 2; r.cf = true; return r; } const fd = st.next++; st.fds[fd] = { f, pos: 0 }; r.eax = fd; return r; }

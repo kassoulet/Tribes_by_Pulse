@@ -3,6 +3,3529 @@ import * as R from './x86rt.mjs';
 const {rd8,rd16,rd32,wr8,wr16,wr32,rdf32,rdf64,wrf32,wrf64,f,fpush,fxch,fist,sx16,fp_add,fp_mul,fp_sub,fp_subr,fp_div,fp_div_raw,fp_divr,fp_com,fp_add_st,fp_mul_st,fp_sub_st,fp_subr_st,fp_div_st,fp_divr_st,fp_com_st,fp_add_to,fp_mul_to,fp_sub_to,fp_subr_to,fp_div_to,fp_divr_to}=R;
 const S=R.S;let k_=0,eax=0,ecx=0,edx=0,ebx=0,esp=0,ebp=0,esi=0,edi=0,cf=false,zf=false,sf=false,of=false,a_=0,b_=0,x_=0,t=0,q_=0,r_=0;
 // sp (x87 stack pointer) lives in S.sp: use accessor shims
+export function f_174485(pc0){let pc=pc0||0x174485;for(;;){switch(pc){
+case 0x174485:/*call 0x175816*/ esp=(esp-4)|0;f_175816();
+case 0x17448a:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_175816(pc0){let pc=pc0||0x175816;for(;;){switch(pc){
+case 0x175816:/*cmp al,0x80*/ a_=(eax&0xff);b_=128;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x175818:/*jbe 0x17581c*/ if((cf||zf)){pc=0x17581c;continue;}
+case 0x17581a:/*mov al,0x80*/ eax=(eax&~0xff)|((128)&0xff);
+case 0x17581c:/*mov ds:0x178c88,al*/ wr8(0x178c88,(eax&0xff));
+case 0x175821:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x175822:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
+case 0x175824:/*or WORD PTR [edx*2+0x178c8d],0x80*/ a_=rd16(((edx*2)+0x178c8d|0));b_=128;t=(a_|b_)&0xffff;wr16(((edx*2)+0x178c8d|0),t);
+case 0x17582e:/*inc edx*/ a_=(edx);t=(a_+1)|0;edx=(t)|0;
+case 0x17582f:/*cmp edx,DWORD PTR ds:0x178c89*/ a_=(edx)>>>0;b_=(rd32(0x178c89))>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x175835:/*jne 0x175824*/ if(!zf){pc=0x175824;continue;}
+case 0x175837:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
+case 0x175838:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_14f5b4(pc0){let pc=pc0||0x14f5b4;for(;;){switch(pc){
+case 0x14f5b4:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x14f5b5:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x14f5b6:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x14f5b7:/*mov ebx,eax*/ ebx=(eax)|0;
+case 0x14f5b9:/*cmp DWORD PTR [eax+0x186],0x0*/ a_=(rd32((eax+0x186|0)))>>>0;b_=(0)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x14f5c0:/*jne 0x14f5cb*/ if(!zf){pc=0x14f5cb;continue;}
+case 0x14f5c2:/*call 0x14f15c*/ esp=(esp-4)|0;f_14f15c();
+case 0x14f5c7:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x14f5c9:/*je 0x14f636*/ if(zf){pc=0x14f636;continue;}
+case 0x14f5cb:/*mov edx,DWORD PTR [ebx+0x19e]*/ edx=(rd32((ebx+0x19e|0)))|0;
+case 0x14f5d1:/*mov eax,DWORD PTR [edx+0x58]*/ eax=(rd32((edx+0x58|0)))|0;
+case 0x14f5d4:/*mov ecx,DWORD PTR [ebx+0x186]*/ ecx=(rd32((ebx+0x186|0)))|0;
+case 0x14f5da:/*add eax,0xd0*/ a_=(eax)>>>0;b_=(208)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;
+case 0x14f5df:/*cmp eax,ecx*/ a_=(eax)>>>0;b_=(ecx)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x14f5e1:/*jne 0x14f612*/ if(!zf){pc=0x14f612;continue;}
+case 0x14f5e3:/*mov eax,DWORD PTR [ebx]*/ eax=(rd32((ebx|0)))|0;
+case 0x14f5e5:/*mov DWORD PTR [eax+0x14],0x61*/ wr32((eax+0x14|0),97);
+case 0x14f5ec:/*mov eax,DWORD PTR [ebx+0x19e]*/ eax=(rd32((ebx+0x19e|0)))|0;
+case 0x14f5f2:/*mov edx,DWORD PTR [ebx]*/ edx=(rd32((ebx|0)))|0;
+case 0x14f5f4:/*mov eax,DWORD PTR [eax+0x58]*/ eax=(rd32((eax+0x58|0)))|0;
+case 0x14f5f7:/*mov DWORD PTR [edx+0x18],eax*/ wr32((edx+0x18|0),eax);
+case 0x14f5fa:/*mov ecx,DWORD PTR [ebx]*/ ecx=(rd32((ebx|0)))|0;
+case 0x14f5fc:/*mov edx,0x3*/ edx=(3)|0;
+case 0x14f601:/*mov eax,ebx*/ eax=(ebx)|0;
+case 0x14f603:/*call DWORD PTR [ecx+0x4]*/ r_=rd32((ecx+0x4|0));esp=(esp-4)|0;R.ind(r_);
+case 0x14f606:/*mov DWORD PTR [ebx+0x186],0x0*/ wr32((ebx+0x186|0),0);
+case 0x14f610:/*jmp 0x14f621*/ pc=0x14f621;continue;
+case 0x14f612:/*mov ecx,DWORD PTR [ebx+0x14]*/ ecx=(rd32((ebx+0x14|0)))|0;
+case 0x14f615:/*mov eax,ebx*/ eax=(ebx)|0;
+case 0x14f617:/*mov edx,DWORD PTR [edx+0x58]*/ edx=(rd32((edx+0x58|0)))|0;
+case 0x14f61a:/*call DWORD PTR [ecx+0x14]*/ r_=rd32((ecx+0x14|0));esp=(esp-4)|0;R.ind(r_);
+case 0x14f61d:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x14f61f:/*je 0x14f636*/ if(zf){pc=0x14f636;continue;}
+case 0x14f621:/*mov eax,DWORD PTR [ebx+0x19e]*/ eax=(rd32((ebx+0x19e|0)))|0;
+case 0x14f627:/*mov edx,DWORD PTR [eax+0x58]*/ edx=(rd32((eax+0x58|0)))|0;
+case 0x14f62a:/*inc edx*/ a_=(edx);t=(a_+1)|0;edx=(t)|0;
+case 0x14f62b:/*and edx,0x7*/ a_=(edx)>>>0;b_=(7)>>>0;t=(a_&b_)|0;edx=(t)|0;
+case 0x14f62e:/*mov DWORD PTR [eax+0x58],edx*/ wr32((eax+0x58|0),edx);
+case 0x14f631:/*mov eax,0x1*/ eax=(1)|0;
+case 0x14f636:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
+case 0x14f637:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x14f638:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
+case 0x14f639:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_14f15c(pc0){let pc=pc0||0x14f15c;for(;;){switch(pc){
+case 0x14f15c:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x14f15d:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x14f15e:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x14f15f:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x14f160:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x14f161:/*push ebp*/ r_=ebp;esp=(esp-4)|0;wr32(esp,r_);
+case 0x14f162:/*sub esp,0x4*/ a_=(esp)>>>0;b_=(4)>>>0;q_=a_-b_-0;t=q_|0;esp=(t)|0;
+case 0x14f165:/*mov edi,eax*/ edi=(eax)|0;
+case 0x14f167:/*mov esi,DWORD PTR [eax+0x14]*/ esi=(rd32((eax+0x14|0)))|0;
+case 0x14f16a:/*mov ecx,DWORD PTR [esi]*/ ecx=(rd32((esi|0)))|0;
+case 0x14f16c:/*mov ebx,DWORD PTR [esi+0x4]*/ ebx=(rd32((esi+0x4|0)))|0;
+case 0x14f16f:/*xor ebp,ebp*/ a_=(ebp)>>>0;b_=(ebp)>>>0;t=(a_^b_)|0;ebp=(t)|0;
+case 0x14f171:/*test ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x14f173:/*jne 0x14f187*/ if(!zf){pc=0x14f187;continue;}
+case 0x14f175:/*mov eax,edi*/ eax=(edi)|0;
+case 0x14f177:/*call DWORD PTR [esi+0xc]*/ r_=rd32((esi+0xc|0));esp=(esp-4)|0;R.ind(r_);
+case 0x14f17a:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x14f17c:/*je 0x14f25a*/ if(zf){pc=0x14f25a;continue;}
+case 0x14f182:/*mov ebx,DWORD PTR [esi+0x4]*/ ebx=(rd32((esi+0x4|0)))|0;
+case 0x14f185:/*mov ecx,DWORD PTR [esi]*/ ecx=(rd32((esi|0)))|0;
+case 0x14f187:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x14f189:/*dec ebx*/ a_=(ebx);t=(a_-1)|0;ebx=(t)|0;
+case 0x14f18a:/*mov al,BYTE PTR [ecx]*/ eax=(eax&~0xff)|((rd8((ecx|0)))&0xff);
+case 0x14f18c:/*inc ecx*/ a_=(ecx);t=(a_+1)|0;ecx=(t)|0;
+case 0x14f18d:/*cmp eax,0xff*/ a_=(eax)>>>0;b_=(255)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x14f192:/*je 0x14f1c5*/ if(zf){pc=0x14f1c5;continue;}
+case 0x14f194:/*mov eax,DWORD PTR [edi+0x19e]*/ eax=(rd32((edi+0x19e|0)))|0;
+case 0x14f19a:/*inc DWORD PTR [eax+0x5c]*/ a_=(rd32((eax+0x5c|0)));t=(a_+1)|0;wr32((eax+0x5c|0),t);
+case 0x14f19d:/*mov DWORD PTR [esi],ecx*/ wr32((esi|0),ecx);
+case 0x14f19f:/*mov DWORD PTR [esi+0x4],ebx*/ wr32((esi+0x4|0),ebx);
+case 0x14f1a2:/*test ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x14f1a4:/*jne 0x14f1b8*/ if(!zf){pc=0x14f1b8;continue;}
+case 0x14f1a6:/*mov eax,edi*/ eax=(edi)|0;
+case 0x14f1a8:/*call DWORD PTR [esi+0xc]*/ r_=rd32((esi+0xc|0));esp=(esp-4)|0;R.ind(r_);
+case 0x14f1ab:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x14f1ad:/*je 0x14f25a*/ if(zf){pc=0x14f25a;continue;}
+case 0x14f1b3:/*mov ebx,DWORD PTR [esi+0x4]*/ ebx=(rd32((esi+0x4|0)))|0;
+case 0x14f1b6:/*mov ecx,DWORD PTR [esi]*/ ecx=(rd32((esi|0)))|0;
+case 0x14f1b8:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x14f1ba:/*dec ebx*/ a_=(ebx);t=(a_-1)|0;ebx=(t)|0;
+case 0x14f1bb:/*mov al,BYTE PTR [ecx]*/ eax=(eax&~0xff)|((rd8((ecx|0)))&0xff);
+case 0x14f1bd:/*inc ecx*/ a_=(ecx);t=(a_+1)|0;ecx=(t)|0;
+case 0x14f1be:/*cmp eax,0xff*/ a_=(eax)>>>0;b_=(255)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x14f1c3:/*jne 0x14f194*/ if(!zf){pc=0x14f194;continue;}
+case 0x14f1c5:/*test ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x14f1c7:/*jne 0x14f1db*/ if(!zf){pc=0x14f1db;continue;}
+case 0x14f1c9:/*mov eax,edi*/ eax=(edi)|0;
+case 0x14f1cb:/*call DWORD PTR [esi+0xc]*/ r_=rd32((esi+0xc|0));esp=(esp-4)|0;R.ind(r_);
+case 0x14f1ce:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x14f1d0:/*je 0x14f25a*/ if(zf){pc=0x14f25a;continue;}
+case 0x14f1d6:/*mov ebx,DWORD PTR [esi+0x4]*/ ebx=(rd32((esi+0x4|0)))|0;
+case 0x14f1d9:/*mov ecx,DWORD PTR [esi]*/ ecx=(rd32((esi|0)))|0;
+case 0x14f1db:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x14f1dd:/*dec ebx*/ a_=(ebx);t=(a_-1)|0;ebx=(t)|0;
+case 0x14f1de:/*mov al,BYTE PTR [ecx]*/ eax=(eax&~0xff)|((rd8((ecx|0)))&0xff);
+case 0x14f1e0:/*inc ecx*/ a_=(ecx);t=(a_+1)|0;ecx=(t)|0;
+case 0x14f1e1:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);
+case 0x14f1e4:/*cmp eax,0xff*/ a_=(eax)>>>0;b_=(255)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x14f1e9:/*je 0x14f1c5*/ if(zf){pc=0x14f1c5;continue;}
+case 0x14f1eb:/*cmp ebp,eax*/ a_=(ebp)>>>0;b_=(eax)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x14f1ed:/*jne 0x14f203*/ if(!zf){pc=0x14f203;continue;}
+case 0x14f1ef:/*mov eax,DWORD PTR [edi+0x19e]*/ eax=(rd32((edi+0x19e|0)))|0;
+case 0x14f1f5:/*add DWORD PTR [eax+0x5c],0x2*/ a_=(rd32((eax+0x5c|0)))>>>0;b_=(2)>>>0;q_=a_+b_+0;t=q_|0;wr32((eax+0x5c|0),t);
+case 0x14f1f9:/*mov DWORD PTR [esi],ecx*/ wr32((esi|0),ecx);
+case 0x14f1fb:/*mov DWORD PTR [esi+0x4],ebx*/ wr32((esi+0x4|0),ebx);
+case 0x14f1fe:/*jmp 0x14f171*/ pc=0x14f171;continue;
+case 0x14f203:/*mov eax,DWORD PTR [edi+0x19e]*/ eax=(rd32((edi+0x19e|0)))|0;
+case 0x14f209:/*cmp DWORD PTR [eax+0x5c],0x0*/ a_=(rd32((eax+0x5c|0)))>>>0;b_=(0)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x14f20d:/*je 0x14f247*/ if(zf){pc=0x14f247;continue;}
+case 0x14f20f:/*mov eax,DWORD PTR [edi]*/ eax=(rd32((edi|0)))|0;
+case 0x14f211:/*mov DWORD PTR [eax+0x14],0x70*/ wr32((eax+0x14|0),112);
+case 0x14f218:/*mov eax,DWORD PTR [edi+0x19e]*/ eax=(rd32((edi+0x19e|0)))|0;
+case 0x14f21e:/*mov ebp,DWORD PTR [edi]*/ ebp=(rd32((edi|0)))|0;
+case 0x14f220:/*mov eax,DWORD PTR [eax+0x5c]*/ eax=(rd32((eax+0x5c|0)))|0;
+case 0x14f223:/*mov DWORD PTR [ebp+0x18],eax*/ wr32((ebp+0x18|0),eax);
+case 0x14f226:/*mov eax,DWORD PTR [edi]*/ eax=(rd32((edi|0)))|0;
+case 0x14f228:/*mov ebp,DWORD PTR [esp]*/ ebp=(rd32((esp|0)))|0;
+case 0x14f22b:/*mov DWORD PTR [eax+0x1c],ebp*/ wr32((eax+0x1c|0),ebp);
+case 0x14f22e:/*mov ebp,DWORD PTR [edi]*/ ebp=(rd32((edi|0)))|0;
+case 0x14f230:/*mov edx,0xffffffff*/ edx=(4294967295)|0;
+case 0x14f235:/*mov eax,edi*/ eax=(edi)|0;
+case 0x14f237:/*call DWORD PTR [ebp+0x4]*/ r_=rd32((ebp+0x4|0));esp=(esp-4)|0;R.ind(r_);
+case 0x14f23a:/*mov eax,DWORD PTR [edi+0x19e]*/ eax=(rd32((edi+0x19e|0)))|0;
+case 0x14f240:/*mov DWORD PTR [eax+0x5c],0x0*/ wr32((eax+0x5c|0),0);
+case 0x14f247:/*mov eax,DWORD PTR [esp]*/ eax=(rd32((esp|0)))|0;
+case 0x14f24a:/*mov DWORD PTR [edi+0x186],eax*/ wr32((edi+0x186|0),eax);
+case 0x14f250:/*mov DWORD PTR [esi],ecx*/ wr32((esi|0),ecx);
+case 0x14f252:/*mov eax,0x1*/ eax=(1)|0;
+case 0x14f257:/*mov DWORD PTR [esi+0x4],ebx*/ wr32((esi+0x4|0),ebx);
+case 0x14f25a:/*add esp,0x4*/ a_=(esp)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
+case 0x14f25d:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;
+case 0x14f25e:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
+case 0x14f25f:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
+case 0x14f260:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
+case 0x14f261:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x14f262:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
+case 0x14f263:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_15e770(pc0){let pc=pc0||0x15e770;for(;;){switch(pc){
+case 0x15e770:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x15e771:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x15e772:/*push ebp*/ r_=ebp;esp=(esp-4)|0;wr32(esp,r_);
+case 0x15e773:/*sub esp,0x38*/ a_=(esp)>>>0;b_=(56)>>>0;q_=a_-b_-0;t=q_|0;esp=(t)|0;
+case 0x15e776:/*mov esi,eax*/ esi=(eax)|0;
+case 0x15e778:/*mov DWORD PTR [esp+0x18],edx*/ wr32((esp+0x18|0),edx);
+case 0x15e77c:/*mov DWORD PTR [esp+0x10],ebx*/ wr32((esp+0x10|0),ebx);
+case 0x15e780:/*mov DWORD PTR [esp+0x14],ecx*/ wr32((esp+0x14|0),ecx);
+case 0x15e784:/*mov edx,DWORD PTR [esi+0x60]*/ edx=(rd32((esi+0x60|0)))|0;
+case 0x15e787:/*mov DWORD PTR [esp+0xc],edx*/ wr32((esp+0xc|0),edx);
+case 0x15e78b:/*mov edx,DWORD PTR [esi+0x12a]*/ edx=(rd32((esi+0x12a|0)))|0;
+case 0x15e791:/*mov eax,DWORD PTR [eax+0x1ae]*/ eax=(rd32((eax+0x1ae|0)))|0;
+case 0x15e797:/*mov DWORD PTR [esp+0x34],edx*/ wr32((esp+0x34|0),edx);
+case 0x15e79b:/*mov edx,DWORD PTR [eax+0x8]*/ edx=(rd32((eax+0x8|0)))|0;
+case 0x15e79e:/*mov DWORD PTR [esp+0x28],edx*/ wr32((esp+0x28|0),edx);
+case 0x15e7a2:/*mov edx,DWORD PTR [eax+0xc]*/ edx=(rd32((eax+0xc|0)))|0;
+case 0x15e7a5:/*mov DWORD PTR [esp+0x20],edx*/ wr32((esp+0x20|0),edx);
+case 0x15e7a9:/*mov edx,DWORD PTR [eax+0x10]*/ edx=(rd32((eax+0x10|0)))|0;
+case 0x15e7ac:/*mov eax,DWORD PTR [eax+0x14]*/ eax=(rd32((eax+0x14|0)))|0;
+case 0x15e7af:/*mov DWORD PTR [esp+0x24],eax*/ wr32((esp+0x24|0),eax);
+case 0x15e7b3:/*lea eax,[ebx*4+0x0]*/ eax=(((ebx*4)+0x0|0))|0;
+case 0x15e7ba:/*mov DWORD PTR [esp+0x2c],edx*/ wr32((esp+0x2c|0),edx);
+case 0x15e7be:/*mov DWORD PTR [esp+0x1c],eax*/ wr32((esp+0x1c|0),eax);
+case 0x15e7c2:/*mov edx,DWORD PTR [esp+0x48]*/ edx=(rd32((esp+0x48|0)))|0;
+case 0x15e7c6:/*dec edx*/ a_=(edx);t=(a_-1)|0;edx=(t)|0;
+case 0x15e7c7:/*mov DWORD PTR [esp+0x48],edx*/ wr32((esp+0x48|0),edx);
+case 0x15e7cb:/*test edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x15e7cd:/*jl 0x15e8bf*/ if((sf!==of)){pc=0x15e8bf;continue;}
+case 0x15e7d3:/*mov eax,DWORD PTR [esp+0x18]*/ eax=(rd32((esp+0x18|0)))|0;
+case 0x15e7d7:/*mov ecx,DWORD PTR [esp+0x1c]*/ ecx=(rd32((esp+0x1c|0)))|0;
+case 0x15e7db:/*mov eax,DWORD PTR [eax]*/ eax=(rd32((eax|0)))|0;
+case 0x15e7dd:/*add eax,ecx*/ a_=(eax)>>>0;b_=(ecx)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;
+case 0x15e7df:/*mov ebx,DWORD PTR [eax]*/ ebx=(rd32((eax|0)))|0;
+case 0x15e7e1:/*mov eax,DWORD PTR [esp+0x18]*/ eax=(rd32((esp+0x18|0)))|0;
+case 0x15e7e5:/*mov eax,DWORD PTR [eax+0x4]*/ eax=(rd32((eax+0x4|0)))|0;
+case 0x15e7e8:/*add eax,ecx*/ a_=(eax)>>>0;b_=(ecx)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;
+case 0x15e7ea:/*mov edi,DWORD PTR [eax]*/ edi=(rd32((eax|0)))|0;
+case 0x15e7ec:/*mov eax,DWORD PTR [esp+0x18]*/ eax=(rd32((esp+0x18|0)))|0;
+case 0x15e7f0:/*mov eax,DWORD PTR [eax+0x8]*/ eax=(rd32((eax+0x8|0)))|0;
+case 0x15e7f3:/*mov ebp,DWORD PTR [esp+0x14]*/ ebp=(rd32((esp+0x14|0)))|0;
+case 0x15e7f7:/*add eax,ecx*/ a_=(eax)>>>0;b_=(ecx)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;
+case 0x15e7f9:/*add ebp,0x4*/ a_=(ebp)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;ebp=(t)|0;
+case 0x15e7fc:/*lea edx,[ecx+0x4]*/ edx=((ecx+0x4|0))|0;
+case 0x15e7ff:/*mov esi,DWORD PTR [eax]*/ esi=(rd32((eax|0)))|0;
+case 0x15e801:/*mov eax,DWORD PTR [esp+0x14]*/ eax=(rd32((esp+0x14|0)))|0;
+case 0x15e805:/*mov ecx,DWORD PTR [esp+0x10]*/ ecx=(rd32((esp+0x10|0)))|0;
+case 0x15e809:/*mov DWORD PTR [esp+0x1c],edx*/ wr32((esp+0x1c|0),edx);
+case 0x15e80d:/*mov edx,DWORD PTR [esp+0xc]*/ edx=(rd32((esp+0xc|0)))|0;
+case 0x15e811:/*inc ecx*/ a_=(ecx);t=(a_+1)|0;ecx=(t)|0;
+case 0x15e812:/*mov DWORD PTR [esp+0x14],ebp*/ wr32((esp+0x14|0),ebp);
+case 0x15e816:/*mov eax,DWORD PTR [eax]*/ eax=(rd32((eax|0)))|0;
+case 0x15e818:/*mov DWORD PTR [esp+0x10],ecx*/ wr32((esp+0x10|0),ecx);
+case 0x15e81c:/*test edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x15e81e:/*jbe 0x15e7c2*/ if((cf||zf)){pc=0x15e7c2;continue;}
+case 0x15e820:/*mov ecx,DWORD PTR [esp+0xc]*/ ecx=(rd32((esp+0xc|0)))|0;
+case 0x15e824:/*add ecx,ebx*/ a_=(ecx)>>>0;b_=(ebx)>>>0;q_=a_+b_+0;t=q_|0;ecx=(t)|0;
+case 0x15e826:/*mov edx,ebx*/ edx=(ebx)|0;
+case 0x15e828:/*mov DWORD PTR [esp+0x30],ecx*/ wr32((esp+0x30|0),ecx);
+case 0x15e82c:/*xor ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_^b_)|0;ebx=(t)|0;
+case 0x15e82e:/*mov bl,BYTE PTR [edi]*/ ebx=(ebx&~0xff)|((rd8((edi|0)))&0xff);
+case 0x15e830:/*mov DWORD PTR [esp],ebx*/ wr32((esp|0),ebx);
+case 0x15e833:/*xor ebx,ebx*/ while(R.tk(0x15e833,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_^b_)|0;ebx=(t)|0;
+case 0x15e835:/*mov bl,BYTE PTR [esi]*/ while(R.tk(0x15e835,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();ebx=(ebx&~0xff)|((rd8((esi|0)))&0xff);
+case 0x15e837:/*shl ebx,0x2*/ while(R.tk(0x15e837,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=ebx;t=(a_<<2)|0;ebx=(t)|0;
+case 0x15e83a:/*mov DWORD PTR [esp+0x4],ebx*/ while(R.tk(0x15e83a,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();wr32((esp+0x4|0),ebx);
+case 0x15e83e:/*mov ebx,DWORD PTR [esp+0x28]*/ ebx=(rd32((esp+0x28|0)))|0;
+case 0x15e842:/*mov ebp,DWORD PTR [esp+0x4]*/ ebp=(rd32((esp+0x4|0)))|0;
+case 0x15e846:/*xor ecx,ecx*/ a_=(ecx)>>>0;b_=(ecx)>>>0;t=(a_^b_)|0;ecx=(t)|0;
+case 0x15e848:/*add ebx,ebp*/ a_=(ebx)>>>0;b_=(ebp)>>>0;q_=a_+b_+0;t=q_|0;ebx=(t)|0;
+case 0x15e84a:/*mov cl,BYTE PTR [edx]*/ while(R.tk(0x15e84a,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();ecx=(ecx&~0xff)|((rd8((edx|0)))&0xff);
+case 0x15e84c:/*mov ebx,DWORD PTR [ebx]*/ while(R.tk(0x15e84c,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();ebx=(rd32((ebx|0)))|0;
+case 0x15e84e:/*add ebx,ecx*/ a_=(ebx)>>>0;b_=(ecx)>>>0;q_=a_+b_+0;t=q_|0;ebx=(t)|0;
+case 0x15e850:/*mov DWORD PTR [esp+0x8],ebx*/ wr32((esp+0x8|0),ebx);
+case 0x15e854:/*mov ebx,DWORD PTR [esp+0x34]*/ ebx=(rd32((esp+0x34|0)))|0;
+case 0x15e858:/*add ebx,DWORD PTR [esp+0x8]*/ while(R.tk(0x15e858,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=(ebx)>>>0;b_=(rd32((esp+0x8|0)))>>>0;q_=a_+b_+0;t=q_|0;ebx=(t)|0;
+case 0x15e85c:/*mov bl,BYTE PTR [ebx]*/ while(R.tk(0x15e85c,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();ebx=(ebx&~0xff)|((rd8((ebx|0)))&0xff);
+case 0x15e85e:/*mov BYTE PTR [eax],bl*/ wr8((eax|0),(ebx&0xff));
+case 0x15e860:/*mov ebx,DWORD PTR [esp]*/ ebx=(rd32((esp|0)))|0;
+case 0x15e863:/*shl ebx,0x2*/ while(R.tk(0x15e863,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=ebx;t=(a_<<2)|0;ebx=(t)|0;
+case 0x15e866:/*mov DWORD PTR [esp+0x8],ebx*/ wr32((esp+0x8|0),ebx);
+case 0x15e86a:/*mov ebx,DWORD PTR [esp+0x24]*/ ebx=(rd32((esp+0x24|0)))|0;
+case 0x15e86e:/*add ebx,DWORD PTR [esp+0x8]*/ a_=(ebx)>>>0;b_=(rd32((esp+0x8|0)))>>>0;q_=a_+b_+0;t=q_|0;ebx=(t)|0;
+case 0x15e872:/*mov ebp,DWORD PTR [esp+0x2c]*/ ebp=(rd32((esp+0x2c|0)))|0;
+case 0x15e876:/*add ebp,DWORD PTR [esp+0x4]*/ a_=(ebp)>>>0;b_=(rd32((esp+0x4|0)))>>>0;q_=a_+b_+0;t=q_|0;ebp=(t)|0;
+case 0x15e87a:/*mov ebx,DWORD PTR [ebx]*/ while(R.tk(0x15e87a,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();ebx=(rd32((ebx|0)))|0;
+case 0x15e87c:/*add ebx,DWORD PTR [ebp+0x0]*/ while(R.tk(0x15e87c,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=(ebx)>>>0;b_=(rd32((ebp+0x0|0)))>>>0;q_=a_+b_+0;t=q_|0;ebx=(t)|0;
+case 0x15e87f:/*sar ebx,0x10*/ a_=(ebx);t=(a_>>16)|0;ebx=(t)|0;
+case 0x15e882:/*mov ebp,DWORD PTR [esp+0x34]*/ ebp=(rd32((esp+0x34|0)))|0;
+case 0x15e886:/*add ebx,ecx*/ a_=(ebx)>>>0;b_=(ecx)>>>0;q_=a_+b_+0;t=q_|0;ebx=(t)|0;
+case 0x15e888:/*add ebx,ebp*/ a_=(ebx)>>>0;b_=(ebp)>>>0;q_=a_+b_+0;t=q_|0;ebx=(t)|0;
+case 0x15e88a:/*mov bl,BYTE PTR [ebx]*/ while(R.tk(0x15e88a,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();ebx=(ebx&~0xff)|((rd8((ebx|0)))&0xff);
+case 0x15e88c:/*mov ebp,DWORD PTR [esp+0x8]*/ while(R.tk(0x15e88c,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();ebp=(rd32((esp+0x8|0)))|0;
+case 0x15e890:/*mov BYTE PTR [eax+0x1],bl*/ wr8((eax+0x1|0),(ebx&0xff));
+case 0x15e893:/*mov ebx,DWORD PTR [esp+0x20]*/ while(R.tk(0x15e893,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();ebx=(rd32((esp+0x20|0)))|0;
+case 0x15e897:/*add ebx,ebp*/ a_=(ebx)>>>0;b_=(ebp)>>>0;q_=a_+b_+0;t=q_|0;ebx=(t)|0;
+case 0x15e899:/*mov ebx,DWORD PTR [ebx]*/ ebx=(rd32((ebx|0)))|0;
+case 0x15e89b:/*add eax,0x3*/ while(R.tk(0x15e89b,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=(eax)>>>0;b_=(3)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;
+case 0x15e89e:/*add ebx,ecx*/ a_=(ebx)>>>0;b_=(ecx)>>>0;q_=a_+b_+0;t=q_|0;ebx=(t)|0;
+case 0x15e8a0:/*mov ecx,DWORD PTR [esp+0x34]*/ ecx=(rd32((esp+0x34|0)))|0;
+case 0x15e8a4:/*inc esi*/ while(R.tk(0x15e8a4,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=(esi);t=(a_+1)|0;esi=(t)|0;
+case 0x15e8a5:/*add ebx,ecx*/ a_=(ebx)>>>0;b_=(ecx)>>>0;q_=a_+b_+0;t=q_|0;ebx=(t)|0;
+case 0x15e8a7:/*inc edi*/ a_=(edi);t=(a_+1)|0;edi=(t)|0;
+case 0x15e8a8:/*inc edx*/ a_=(edx);t=(a_+1)|0;edx=(t)|0;
+case 0x15e8a9:/*mov bl,BYTE PTR [ebx]*/ ebx=(ebx&~0xff)|((rd8((ebx|0)))&0xff);
+case 0x15e8ab:/*mov ebp,DWORD PTR [esp+0x30]*/ while(R.tk(0x15e8ab,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();ebp=(rd32((esp+0x30|0)))|0;
+case 0x15e8af:/*mov BYTE PTR [eax-0x1],bl*/ while(R.tk(0x15e8af,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();wr8((eax-0x1|0),(ebx&0xff));
+case 0x15e8b2:/*cmp edx,ebp*/ a_=(edx)>>>0;b_=(ebp)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x15e8b4:/*jae 0x15e7c2*/ while(R.tk(0x15e8b4,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();if(!cf){pc=0x15e7c2;continue;}
+case 0x15e8ba:/*jmp 0x15e82c*/ while(R.tk(0x15e8ba,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();pc=0x15e82c;continue;
+case 0x15e8bf:/*add esp,0x38*/ a_=(esp)>>>0;b_=(56)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
+case 0x15e8c2:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;
+case 0x15e8c3:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
+case 0x15e8c4:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
+case 0x15e8c5:/*ret 0x4*/ esp=(esp+8)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_15ede4(pc0){let pc=pc0||0x15ede4;for(;;){switch(pc){
+case 0x15ede4:/*mov DWORD PTR [ecx],ebx*/ wr32((ecx|0),ebx);
+case 0x15ede6:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_15ec9c(pc0){let pc=pc0||0x15ec9c;for(;;){switch(pc){
+case 0x15ec9c:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x15ec9d:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x15ec9e:/*push ebp*/ r_=ebp;esp=(esp-4)|0;wr32(esp,r_);
+case 0x15ec9f:/*sub esp,0x18*/ a_=(esp)>>>0;b_=(24)>>>0;q_=a_-b_-0;t=q_|0;esp=(t)|0;
+case 0x15eca2:/*mov DWORD PTR [esp+0x8],eax*/ wr32((esp+0x8|0),eax);
+case 0x15eca6:/*mov DWORD PTR [esp+0x4],ebx*/ wr32((esp+0x4|0),ebx);
+case 0x15ecaa:/*mov eax,edx*/ eax=(edx)|0;
+case 0x15ecac:/*mov edx,DWORD PTR [esp+0x8]*/ edx=(rd32((esp+0x8|0)))|0;
+case 0x15ecb0:/*mov ebx,DWORD PTR [esp+0x8]*/ ebx=(rd32((esp+0x8|0)))|0;
+case 0x15ecb4:/*mov edx,DWORD PTR [edx+0x1aa]*/ edx=(rd32((edx+0x1aa|0)))|0;
+case 0x15ecba:/*mov ecx,DWORD PTR [ebx+0x11e]*/ ecx=(rd32((ebx+0x11e|0)))|0;
+case 0x15ecc0:/*mov DWORD PTR [esp],edx*/ wr32((esp|0),edx);
+case 0x15ecc3:/*cmp ecx,DWORD PTR [edx+0x5c]*/ a_=(ecx)>>>0;b_=(rd32((edx+0x5c|0)))>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x15ecc6:/*jg 0x15ed4e*/ if((!zf&&sf===of)){pc=0x15ed4e;continue;}
+case 0x15eccc:/*mov edi,DWORD PTR [ebx+0xc8]*/ edi=(rd32((ebx+0xc8|0)))|0;
+case 0x15ecd2:/*xor esi,esi*/ a_=(esi)>>>0;b_=(esi)>>>0;t=(a_^b_)|0;esi=(t)|0;
+case 0x15ecd4:/*mov ebp,DWORD PTR [ebx+0x20]*/ ebp=(rd32((ebx+0x20|0)))|0;
+case 0x15ecd7:/*mov DWORD PTR [esp+0xc],esi*/ wr32((esp+0xc|0),esi);
+case 0x15ecdb:/*test ebp,ebp*/ a_=(ebp)>>>0;b_=(ebp)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x15ecdd:/*jle 0x15ed44*/ if((zf||sf!==of)){pc=0x15ed44;continue;}
+case 0x15ecdf:/*mov esi,DWORD PTR [esp]*/ esi=(rd32((esp|0)))|0;
+case 0x15ece2:/*mov DWORD PTR [esp+0x10],eax*/ wr32((esp+0x10|0),eax);
+case 0x15ece6:/*mov eax,DWORD PTR [esp]*/ eax=(rd32((esp|0)))|0;
+case 0x15ece9:/*add esi,0xc*/ a_=(esi)>>>0;b_=(12)>>>0;q_=a_+b_+0;t=q_|0;esi=(t)|0;
+case 0x15ecec:/*mov DWORD PTR [esp+0x14],eax*/ wr32((esp+0x14|0),eax);
+case 0x15ecf0:/*mov eax,DWORD PTR [esp+0x4]*/ eax=(rd32((esp+0x4|0)))|0;
+case 0x15ecf4:/*mov ebp,DWORD PTR [esp+0x14]*/ ebp=(rd32((esp+0x14|0)))|0;
+case 0x15ecf8:/*mov eax,DWORD PTR [eax]*/ eax=(rd32((eax|0)))|0;
+case 0x15ecfa:/*imul eax,DWORD PTR [ebp+0x64]*/ eax=(Math.imul(eax,rd32((ebp+0x64|0))))|0;
+case 0x15ecfe:/*mov ecx,esi*/ ecx=(esi)|0;
+case 0x15ed00:/*lea ebx,[eax*4+0x0]*/ ebx=(((eax*4)+0x0|0))|0;
+case 0x15ed07:/*mov edx,edi*/ edx=(edi)|0;
+case 0x15ed09:/*mov eax,DWORD PTR [esp+0x10]*/ eax=(rd32((esp+0x10|0)))|0;
+case 0x15ed0d:/*add esi,0x4*/ a_=(esi)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;esi=(t)|0;
+case 0x15ed10:/*add ebp,0x4*/ a_=(ebp)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;ebp=(t)|0;
+case 0x15ed13:/*mov eax,DWORD PTR [eax]*/ eax=(rd32((eax|0)))|0;
+case 0x15ed15:/*add edi,0x54*/ a_=(edi)>>>0;b_=(84)>>>0;q_=a_+b_+0;t=q_|0;edi=(t)|0;
+case 0x15ed18:/*add ebx,eax*/ a_=(ebx)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;ebx=(t)|0;
+case 0x15ed1a:/*mov eax,DWORD PTR [esp+0x8]*/ eax=(rd32((esp+0x8|0)))|0;
+case 0x15ed1e:/*mov DWORD PTR [esp+0x14],ebp*/ wr32((esp+0x14|0),ebp);
+case 0x15ed22:/*call DWORD PTR [ebp+0x30]*/ r_=rd32((ebp+0x30|0));esp=(esp-4)|0;R.ind(r_);
+case 0x15ed25:/*mov ecx,DWORD PTR [esp+0x10]*/ ecx=(rd32((esp+0x10|0)))|0;
+case 0x15ed29:/*mov eax,DWORD PTR [esp+0xc]*/ eax=(rd32((esp+0xc|0)))|0;
+case 0x15ed2d:/*mov edx,DWORD PTR [esp+0x8]*/ edx=(rd32((esp+0x8|0)))|0;
+case 0x15ed31:/*add ecx,0x4*/ a_=(ecx)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;ecx=(t)|0;
+case 0x15ed34:/*inc eax*/ a_=(eax);t=(a_+1)|0;eax=(t)|0;
+case 0x15ed35:/*mov ebx,DWORD PTR [edx+0x20]*/ ebx=(rd32((edx+0x20|0)))|0;
+case 0x15ed38:/*mov DWORD PTR [esp+0x10],ecx*/ wr32((esp+0x10|0),ecx);
+case 0x15ed3c:/*mov DWORD PTR [esp+0xc],eax*/ wr32((esp+0xc|0),eax);
+case 0x15ed40:/*cmp eax,ebx*/ a_=(eax)>>>0;b_=(ebx)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x15ed42:/*jl 0x15ecf0*/ while(R.tk(0x15ed42,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();if((sf!==of)){pc=0x15ecf0;continue;}
+case 0x15ed44:/*mov eax,DWORD PTR [esp]*/ eax=(rd32((esp|0)))|0;
+case 0x15ed47:/*mov DWORD PTR [eax+0x5c],0x0*/ wr32((eax+0x5c|0),0);
+case 0x15ed4e:/*mov eax,DWORD PTR [esp]*/ eax=(rd32((esp|0)))|0;
+case 0x15ed51:/*mov esi,DWORD PTR [esp+0x8]*/ esi=(rd32((esp+0x8|0)))|0;
+case 0x15ed55:/*mov ecx,DWORD PTR [eax+0x5c]*/ ecx=(rd32((eax+0x5c|0)))|0;
+case 0x15ed58:/*mov esi,DWORD PTR [esi+0x11e]*/ esi=(rd32((esi+0x11e|0)))|0;
+case 0x15ed5e:/*mov edi,DWORD PTR [eax+0x60]*/ edi=(rd32((eax+0x60|0)))|0;
+case 0x15ed61:/*sub esi,ecx*/ a_=(esi)>>>0;b_=(ecx)>>>0;q_=a_-b_-0;t=q_|0;esi=(t)|0;
+case 0x15ed63:/*cmp esi,edi*/ a_=(esi)>>>0;b_=(edi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x15ed65:/*jbe 0x15ed69*/ if((cf||zf)){pc=0x15ed69;continue;}
+case 0x15ed67:/*mov esi,edi*/ esi=(edi)|0;
+case 0x15ed69:/*mov eax,DWORD PTR [esp+0x2c]*/ eax=(rd32((esp+0x2c|0)))|0;
+case 0x15ed6d:/*mov ebp,DWORD PTR [esp+0x30]*/ ebp=(rd32((esp+0x30|0)))|0;
+case 0x15ed71:/*mov eax,DWORD PTR [eax]*/ eax=(rd32((eax|0)))|0;
+case 0x15ed73:/*sub ebp,eax*/ a_=(ebp)>>>0;b_=(eax)>>>0;q_=a_-b_-0;t=q_|0;ebp=(t)|0;
+case 0x15ed75:/*mov DWORD PTR [esp+0x30],ebp*/ wr32((esp+0x30|0),ebp);
+case 0x15ed79:/*cmp esi,ebp*/ a_=(esi)>>>0;b_=(ebp)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x15ed7b:/*jbe 0x15ed7f*/ if((cf||zf)){pc=0x15ed7f;continue;}
+case 0x15ed7d:/*mov esi,ebp*/ esi=(ebp)|0;
+case 0x15ed7f:/*mov edi,DWORD PTR [esp+0x8]*/ edi=(rd32((esp+0x8|0)))|0;
+case 0x15ed83:/*mov ecx,DWORD PTR [esp+0x2c]*/ ecx=(rd32((esp+0x2c|0)))|0;
+case 0x15ed87:/*mov edx,DWORD PTR [esp+0x28]*/ edx=(rd32((esp+0x28|0)))|0;
+case 0x15ed8b:/*mov ebx,DWORD PTR [esp]*/ ebx=(rd32((esp|0)))|0;
+case 0x15ed8e:/*mov eax,DWORD PTR [esp+0x8]*/ eax=(rd32((esp+0x8|0)))|0;
+case 0x15ed92:/*mov ecx,DWORD PTR [ecx]*/ ecx=(rd32((ecx|0)))|0;
+case 0x15ed94:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x15ed95:/*shl ecx,0x2*/ a_=ecx;t=(a_<<2)|0;ecx=(t)|0;
+case 0x15ed98:/*mov edi,DWORD PTR [edi+0x1ae]*/ edi=(rd32((edi+0x1ae|0)))|0;
+case 0x15ed9e:/*add ecx,edx*/ a_=(ecx)>>>0;b_=(edx)>>>0;q_=a_+b_+0;t=q_|0;ecx=(t)|0;
+case 0x15eda0:/*mov edx,DWORD PTR [esp+0x4]*/ edx=(rd32((esp+0x4|0)))|0;
+case 0x15eda4:/*mov ebx,DWORD PTR [ebx+0x5c]*/ ebx=(rd32((ebx+0x5c|0)))|0;
+case 0x15eda7:/*add edx,0xc*/ a_=(edx)>>>0;b_=(12)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;
+case 0x15edaa:/*call DWORD PTR [edi+0x4]*/ r_=rd32((edi+0x4|0));esp=(esp-4)|0;R.ind(r_);
+case 0x15edad:/*mov eax,DWORD PTR [esp+0x2c]*/ eax=(rd32((esp+0x2c|0)))|0;
+case 0x15edb1:/*add DWORD PTR [eax],esi*/ a_=(rd32((eax|0)))>>>0;b_=(esi)>>>0;q_=a_+b_+0;t=q_|0;wr32((eax|0),t);
+case 0x15edb3:/*mov eax,DWORD PTR [esp]*/ eax=(rd32((esp|0)))|0;
+case 0x15edb6:/*mov ecx,DWORD PTR [eax+0x60]*/ ecx=(rd32((eax+0x60|0)))|0;
+case 0x15edb9:/*mov edi,DWORD PTR [eax+0x5c]*/ edi=(rd32((eax+0x5c|0)))|0;
+case 0x15edbc:/*sub ecx,esi*/ a_=(ecx)>>>0;b_=(esi)>>>0;q_=a_-b_-0;t=q_|0;ecx=(t)|0;
+case 0x15edbe:/*add edi,esi*/ a_=(edi)>>>0;b_=(esi)>>>0;q_=a_+b_+0;t=q_|0;edi=(t)|0;
+case 0x15edc0:/*mov DWORD PTR [eax+0x60],ecx*/ wr32((eax+0x60|0),ecx);
+case 0x15edc3:/*mov edx,DWORD PTR [esp+0x8]*/ edx=(rd32((esp+0x8|0)))|0;
+case 0x15edc7:/*mov DWORD PTR [eax+0x5c],edi*/ wr32((eax+0x5c|0),edi);
+case 0x15edca:/*cmp edi,DWORD PTR [edx+0x11e]*/ a_=(edi)>>>0;b_=(rd32((edx+0x11e|0)))>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x15edd0:/*jl 0x15edd8*/ if((sf!==of)){pc=0x15edd8;continue;}
+case 0x15edd2:/*mov eax,DWORD PTR [esp+0x4]*/ eax=(rd32((esp+0x4|0)))|0;
+case 0x15edd6:/*inc DWORD PTR [eax]*/ a_=(rd32((eax|0)));t=(a_+1)|0;wr32((eax|0),t);
+case 0x15edd8:/*add esp,0x18*/ a_=(esp)>>>0;b_=(24)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
+case 0x15eddb:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;
+case 0x15eddc:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
+case 0x15eddd:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
+case 0x15edde:/*ret 0xc*/ esp=(esp+16)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_15ec80(pc0){let pc=pc0||0x15ec80;for(;;){switch(pc){
+case 0x15ec80:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x15ec81:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x15ec82:/*mov edx,DWORD PTR [eax+0x1aa]*/ edx=(rd32((eax+0x1aa|0)))|0;
+case 0x15ec88:/*mov ebx,DWORD PTR [eax+0x11e]*/ ebx=(rd32((eax+0x11e|0)))|0;
+case 0x15ec8e:/*mov DWORD PTR [edx+0x5c],ebx*/ wr32((edx+0x5c|0),ebx);
+case 0x15ec91:/*mov eax,DWORD PTR [eax+0x64]*/ eax=(rd32((eax+0x64|0)))|0;
+case 0x15ec94:/*mov DWORD PTR [edx+0x60],eax*/ wr32((edx+0x60|0),eax);
+case 0x15ec97:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
+case 0x15ec98:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
+case 0x15ec99:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_15e76c(pc0){let pc=pc0||0x15e76c;for(;;){switch(pc){
+case 0x15e76c:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_14e65c(pc0){let pc=pc0||0x14e65c;for(;;){switch(pc){
+case 0x14e65c:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x14e65d:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x14e65e:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x14e65f:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x14e660:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x14e661:/*push ebp*/ r_=ebp;esp=(esp-4)|0;wr32(esp,r_);
+case 0x14e662:/*sub esp,0x1c*/ a_=(esp)>>>0;b_=(28)>>>0;q_=a_-b_-0;t=q_|0;esp=(t)|0;
+case 0x14e665:/*mov edi,eax*/ edi=(eax)|0;
+case 0x14e667:/*mov esi,DWORD PTR [eax+0x14]*/ esi=(rd32((eax+0x14|0)))|0;
+case 0x14e66a:/*mov ebx,DWORD PTR [esi+0x4]*/ ebx=(rd32((esi+0x4|0)))|0;
+case 0x14e66d:/*mov ecx,DWORD PTR [esi]*/ ecx=(rd32((esi|0)))|0;
+case 0x14e66f:/*test ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x14e671:/*jne 0x14e683*/ if(!zf){pc=0x14e683;continue;}
+case 0x14e673:/*call DWORD PTR [esi+0xc]*/ r_=rd32((esi+0xc|0));esp=(esp-4)|0;R.ind(r_);
+case 0x14e676:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x14e678:/*je 0x14e812*/ if(zf){pc=0x14e812;continue;}
+case 0x14e67e:/*mov ebx,DWORD PTR [esi+0x4]*/ ebx=(rd32((esi+0x4|0)))|0;
+case 0x14e681:/*mov ecx,DWORD PTR [esi]*/ ecx=(rd32((esi|0)))|0;
+case 0x14e683:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x14e685:/*mov al,BYTE PTR [ecx]*/ eax=(eax&~0xff)|((rd8((ecx|0)))&0xff);
+case 0x14e687:/*dec ebx*/ a_=(ebx);t=(a_-1)|0;ebx=(t)|0;
+case 0x14e688:/*shl eax,0x8*/ a_=eax;t=(a_<<8)|0;eax=(t)|0;
+case 0x14e68b:/*inc ecx*/ a_=(ecx);t=(a_+1)|0;ecx=(t)|0;
+case 0x14e68c:/*mov DWORD PTR [esp+0x14],eax*/ wr32((esp+0x14|0),eax);
+case 0x14e690:/*test ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x14e692:/*jne 0x14e6a6*/ if(!zf){pc=0x14e6a6;continue;}
+case 0x14e694:/*mov eax,edi*/ eax=(edi)|0;
+case 0x14e696:/*call DWORD PTR [esi+0xc]*/ r_=rd32((esi+0xc|0));esp=(esp-4)|0;R.ind(r_);
+case 0x14e699:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x14e69b:/*je 0x14e812*/ if(zf){pc=0x14e812;continue;}
+case 0x14e6a1:/*mov ebx,DWORD PTR [esi+0x4]*/ ebx=(rd32((esi+0x4|0)))|0;
+case 0x14e6a4:/*mov ecx,DWORD PTR [esi]*/ ecx=(rd32((esi|0)))|0;
+case 0x14e6a6:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x14e6a8:/*mov edx,DWORD PTR [esp+0x14]*/ edx=(rd32((esp+0x14|0)))|0;
+case 0x14e6ac:/*mov al,BYTE PTR [ecx]*/ eax=(eax&~0xff)|((rd8((ecx|0)))&0xff);
+case 0x14e6ae:/*add edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;
+case 0x14e6b0:/*dec ebx*/ a_=(ebx);t=(a_-1)|0;ebx=(t)|0;
+case 0x14e6b1:/*mov DWORD PTR [esp+0x14],edx*/ wr32((esp+0x14|0),edx);
+case 0x14e6b5:/*lea ebp,[edx-0x2]*/ ebp=((edx-0x2|0))|0;
+case 0x14e6b8:/*inc ecx*/ a_=(ecx);t=(a_+1)|0;ecx=(t)|0;
+case 0x14e6b9:/*mov DWORD PTR [esp+0x14],ebp*/ wr32((esp+0x14|0),ebp);
+case 0x14e6bd:/*cmp ebp,0xc*/ a_=(ebp)>>>0;b_=(12)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x14e6c0:/*jl 0x14e7da*/ if((sf!==of)){pc=0x14e7da;continue;}
+case 0x14e6c6:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
+case 0x14e6c8:/*test ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x14e6ca:/*jne 0x14e6de*/ if(!zf){pc=0x14e6de;continue;}
+case 0x14e6cc:/*mov eax,edi*/ eax=(edi)|0;
+case 0x14e6ce:/*call DWORD PTR [esi+0xc]*/ r_=rd32((esi+0xc|0));esp=(esp-4)|0;R.ind(r_);
+case 0x14e6d1:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x14e6d3:/*je 0x14e812*/ if(zf){pc=0x14e812;continue;}
+case 0x14e6d9:/*mov ebx,DWORD PTR [esi+0x4]*/ ebx=(rd32((esi+0x4|0)))|0;
+case 0x14e6dc:/*mov ecx,DWORD PTR [esi]*/ ecx=(rd32((esi|0)))|0;
+case 0x14e6de:/*dec ebx*/ a_=(ebx);t=(a_-1)|0;ebx=(t)|0;
+case 0x14e6df:/*inc edx*/ a_=(edx);t=(a_+1)|0;edx=(t)|0;
+case 0x14e6e0:/*mov al,BYTE PTR [ecx]*/ eax=(eax&~0xff)|((rd8((ecx|0)))&0xff);
+case 0x14e6e2:/*inc ecx*/ a_=(ecx);t=(a_+1)|0;ecx=(t)|0;
+case 0x14e6e3:/*mov BYTE PTR [esp+edx*1-0x1],al*/ wr8((esp+(edx*1)-0x1|0),(eax&0xff));
+case 0x14e6e7:/*cmp edx,0xc*/ a_=(edx)>>>0;b_=(12)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x14e6ea:/*jl 0x14e6c8*/ if((sf!==of)){pc=0x14e6c8;continue;}
+case 0x14e6ec:/*mov edx,DWORD PTR [esp+0x14]*/ edx=(rd32((esp+0x14|0)))|0;
+case 0x14e6f0:/*sub edx,0xc*/ a_=(edx)>>>0;b_=(12)>>>0;q_=a_-b_-0;t=q_|0;edx=(t)|0;
+case 0x14e6f3:/*mov ah,BYTE PTR [esp]*/ eax=(eax&~0xff00)|(((rd8((esp|0)))&0xff)<<8);
+case 0x14e6f6:/*mov DWORD PTR [esp+0x14],edx*/ wr32((esp+0x14|0),edx);
+case 0x14e6fa:/*cmp ah,0x41*/ a_=((eax>>8)&0xff);b_=65;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x14e6fd:/*jne 0x14e7c3*/ if(!zf){pc=0x14e7c3;continue;}
+case 0x14e703:/*cmp BYTE PTR [esp+0x1],0x64*/ a_=rd8((esp+0x1|0));b_=100;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x14e708:/*jne 0x14e7c3*/ if(!zf){pc=0x14e7c3;continue;}
+case 0x14e70e:/*cmp BYTE PTR [esp+0x2],0x6f*/ a_=rd8((esp+0x2|0));b_=111;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x14e713:/*jne 0x14e7c3*/ if(!zf){pc=0x14e7c3;continue;}
+case 0x14e719:/*cmp BYTE PTR [esp+0x3],0x62*/ a_=rd8((esp+0x3|0));b_=98;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x14e71e:/*jne 0x14e7c3*/ if(!zf){pc=0x14e7c3;continue;}
+case 0x14e724:/*cmp BYTE PTR [esp+0x4],0x65*/ a_=rd8((esp+0x4|0));b_=101;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x14e729:/*jne 0x14e7c3*/ if(!zf){pc=0x14e7c3;continue;}
+case 0x14e72f:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x14e731:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
+case 0x14e733:/*mov al,BYTE PTR [esp+0x5]*/ eax=(eax&~0xff)|((rd8((esp+0x5|0)))&0xff);
+case 0x14e737:/*mov dl,BYTE PTR [esp+0x6]*/ edx=(edx&~0xff)|((rd8((esp+0x6|0)))&0xff);
+case 0x14e73b:/*shl eax,0x8*/ a_=eax;t=(a_<<8)|0;eax=(t)|0;
+case 0x14e73e:/*add edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;
+case 0x14e740:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x14e742:/*mov al,BYTE PTR [esp+0x7]*/ eax=(eax&~0xff)|((rd8((esp+0x7|0)))&0xff);
+case 0x14e746:/*shl eax,0x8*/ a_=eax;t=(a_<<8)|0;eax=(t)|0;
+case 0x14e749:/*mov DWORD PTR [esp+0x18],eax*/ wr32((esp+0x18|0),eax);
+case 0x14e74d:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x14e74f:/*mov ebp,DWORD PTR [esp+0x18]*/ ebp=(rd32((esp+0x18|0)))|0;
+case 0x14e753:/*mov al,BYTE PTR [esp+0x8]*/ eax=(eax&~0xff)|((rd8((esp+0x8|0)))&0xff);
+case 0x14e757:/*add ebp,eax*/ a_=(ebp)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;ebp=(t)|0;
+case 0x14e759:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x14e75b:/*mov al,BYTE PTR [esp+0x9]*/ eax=(eax&~0xff)|((rd8((esp+0x9|0)))&0xff);
+case 0x14e75f:/*shl eax,0x8*/ a_=eax;t=(a_<<8)|0;eax=(t)|0;
+case 0x14e762:/*mov DWORD PTR [esp+0x10],ebp*/ wr32((esp+0x10|0),ebp);
+case 0x14e766:/*mov DWORD PTR [esp+0x18],eax*/ wr32((esp+0x18|0),eax);
+case 0x14e76a:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x14e76c:/*mov ebp,DWORD PTR [esp+0x18]*/ ebp=(rd32((esp+0x18|0)))|0;
+case 0x14e770:/*mov al,BYTE PTR [esp+0xa]*/ eax=(eax&~0xff)|((rd8((esp+0xa|0)))&0xff);
+case 0x14e774:/*add ebp,eax*/ a_=(ebp)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;ebp=(t)|0;
+case 0x14e776:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x14e778:/*mov al,BYTE PTR [esp+0xb]*/ eax=(eax&~0xff)|((rd8((esp+0xb|0)))&0xff);
+case 0x14e77c:/*mov DWORD PTR [esp+0xc],eax*/ wr32((esp+0xc|0),eax);
+case 0x14e780:/*mov eax,DWORD PTR [edi]*/ eax=(rd32((edi|0)))|0;
+case 0x14e782:/*add eax,0x18*/ a_=(eax)>>>0;b_=(24)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;
+case 0x14e785:/*mov DWORD PTR [eax],edx*/ wr32((eax|0),edx);
+case 0x14e787:/*mov DWORD PTR [eax+0x8],ebp*/ wr32((eax+0x8|0),ebp);
+case 0x14e78a:/*mov edx,DWORD PTR [esp+0x10]*/ edx=(rd32((esp+0x10|0)))|0;
+case 0x14e78e:/*mov DWORD PTR [eax+0x4],edx*/ wr32((eax+0x4|0),edx);
+case 0x14e791:/*mov edx,DWORD PTR [esp+0xc]*/ edx=(rd32((esp+0xc|0)))|0;
+case 0x14e795:/*mov DWORD PTR [eax+0xc],edx*/ wr32((eax+0xc|0),edx);
+case 0x14e798:/*mov eax,DWORD PTR [edi]*/ eax=(rd32((edi|0)))|0;
+case 0x14e79a:/*mov DWORD PTR [eax+0x14],0x4b*/ wr32((eax+0x14|0),75);
+case 0x14e7a1:/*mov ebp,DWORD PTR [edi]*/ ebp=(rd32((edi|0)))|0;
+case 0x14e7a3:/*mov edx,0x1*/ edx=(1)|0;
+case 0x14e7a8:/*mov eax,edi*/ eax=(edi)|0;
+case 0x14e7aa:/*call DWORD PTR [ebp+0x4]*/ r_=rd32((ebp+0x4|0));esp=(esp-4)|0;R.ind(r_);
+case 0x14e7ad:/*mov al,BYTE PTR [esp+0xc]*/ eax=(eax&~0xff)|((rd8((esp+0xc|0)))&0xff);
+case 0x14e7b1:/*mov DWORD PTR [edi+0x111],0x1*/ wr32((edi+0x111|0),1);
+case 0x14e7bb:/*mov BYTE PTR [edi+0x115],al*/ wr8((edi+0x115|0),(eax&0xff));
+case 0x14e7c1:/*jmp 0x14e7f4*/ pc=0x14e7f4;continue;
+case 0x14e7c3:/*mov eax,DWORD PTR [edi]*/ eax=(rd32((edi|0)))|0;
+case 0x14e7c5:/*mov DWORD PTR [eax+0x14],0x4d*/ wr32((eax+0x14|0),77);
+case 0x14e7cc:/*mov edx,DWORD PTR [esp+0x14]*/ edx=(rd32((esp+0x14|0)))|0;
+case 0x14e7d0:/*mov eax,DWORD PTR [edi]*/ eax=(rd32((edi|0)))|0;
+case 0x14e7d2:/*add edx,0xc*/ a_=(edx)>>>0;b_=(12)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;
+case 0x14e7d5:/*mov DWORD PTR [eax+0x18],edx*/ wr32((eax+0x18|0),edx);
+case 0x14e7d8:/*jmp 0x14e7e8*/ pc=0x14e7e8;continue;
+case 0x14e7da:/*mov eax,DWORD PTR [edi]*/ eax=(rd32((edi|0)))|0;
+case 0x14e7dc:/*mov DWORD PTR [eax+0x14],0x4d*/ wr32((eax+0x14|0),77);
+case 0x14e7e3:/*mov eax,DWORD PTR [edi]*/ eax=(rd32((edi|0)))|0;
+case 0x14e7e5:/*mov DWORD PTR [eax+0x18],ebp*/ wr32((eax+0x18|0),ebp);
+case 0x14e7e8:/*mov ebp,DWORD PTR [edi]*/ ebp=(rd32((edi|0)))|0;
+case 0x14e7ea:/*mov edx,0x1*/ edx=(1)|0;
+case 0x14e7ef:/*mov eax,edi*/ eax=(edi)|0;
+case 0x14e7f1:/*call DWORD PTR [ebp+0x4]*/ r_=rd32((ebp+0x4|0));esp=(esp-4)|0;R.ind(r_);
+case 0x14e7f4:/*mov DWORD PTR [esi+0x4],ebx*/ wr32((esi+0x4|0),ebx);
+case 0x14e7f7:/*mov ebx,DWORD PTR [esp+0x14]*/ ebx=(rd32((esp+0x14|0)))|0;
+case 0x14e7fb:/*mov DWORD PTR [esi],ecx*/ wr32((esi|0),ecx);
+case 0x14e7fd:/*test ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x14e7ff:/*jle 0x14e80d*/ if((zf||sf!==of)){pc=0x14e80d;continue;}
+case 0x14e801:/*mov ebx,DWORD PTR [edi+0x14]*/ ebx=(rd32((edi+0x14|0)))|0;
+case 0x14e804:/*mov edx,DWORD PTR [esp+0x14]*/ edx=(rd32((esp+0x14|0)))|0;
+case 0x14e808:/*mov eax,edi*/ eax=(edi)|0;
+case 0x14e80a:/*call DWORD PTR [ebx+0x10]*/ r_=rd32((ebx+0x10|0));esp=(esp-4)|0;R.ind(r_);
+case 0x14e80d:/*mov eax,0x1*/ eax=(1)|0;
+case 0x14e812:/*add esp,0x1c*/ a_=(esp)>>>0;b_=(28)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
+case 0x14e815:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;
+case 0x14e816:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
+case 0x14e817:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
+case 0x14e818:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
+case 0x14e819:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x14e81a:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
+case 0x14e81b:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_1362a8(pc0){let pc=pc0||0x1362a8;for(;;){switch(pc){
+case 0x1362a8:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1362a9:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1362aa:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1362ab:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1362ac:/*push ebp*/ r_=ebp;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1362ad:/*mov ecx,eax*/ ecx=(eax)|0;
+case 0x1362af:/*mov ebx,DWORD PTR [eax+0x14]*/ ebx=(rd32((eax+0x14|0)))|0;
+case 0x1362b2:/*test edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1362b4:/*jle 0x1362d6*/ if((zf||sf!==of)){pc=0x1362d6;continue;}
+case 0x1362b6:/*mov esi,DWORD PTR [ebx+0x4]*/ esi=(rd32((ebx+0x4|0)))|0;
+case 0x1362b9:/*cmp edx,esi*/ a_=(edx)>>>0;b_=(esi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1362bb:/*jle 0x1362c8*/ if((zf||sf!==of)){pc=0x1362c8;continue;}
+case 0x1362bd:/*mov eax,ecx*/ eax=(ecx)|0;
+case 0x1362bf:/*call 0x13622c*/ esp=(esp-4)|0;f_13622c();
+case 0x1362c4:/*sub edx,esi*/ a_=(edx)>>>0;b_=(esi)>>>0;q_=a_-b_-0;t=q_|0;edx=(t)|0;
+case 0x1362c6:/*jmp 0x1362b6*/ pc=0x1362b6;continue;
+case 0x1362c8:/*mov ebp,DWORD PTR [ebx+0x4]*/ ebp=(rd32((ebx+0x4|0)))|0;
+case 0x1362cb:/*mov edi,DWORD PTR [ebx]*/ edi=(rd32((ebx|0)))|0;
+case 0x1362cd:/*sub ebp,edx*/ a_=(ebp)>>>0;b_=(edx)>>>0;q_=a_-b_-0;t=q_|0;ebp=(t)|0;
+case 0x1362cf:/*add edi,edx*/ a_=(edi)>>>0;b_=(edx)>>>0;q_=a_+b_+0;t=q_|0;edi=(t)|0;
+case 0x1362d1:/*mov DWORD PTR [ebx+0x4],ebp*/ wr32((ebx+0x4|0),ebp);
+case 0x1362d4:/*mov DWORD PTR [ebx],edi*/ wr32((ebx|0),edi);
+case 0x1362d6:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;
+case 0x1362d7:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
+case 0x1362d8:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
+case 0x1362d9:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x1362da:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
+case 0x1362db:/*nop */ 
+case 0x1362dc:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_13622c(pc0){let pc=pc0||0x13622c;for(;;){switch(pc){
+case 0x13622c:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x13622d:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x13622e:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x13622f:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x136230:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x136231:/*mov esi,eax*/ esi=(eax)|0;
+case 0x136233:/*mov edi,DWORD PTR [eax+0x14]*/ edi=(rd32((eax+0x14|0)))|0;
+case 0x136236:/*mov ebx,0x1000*/ ebx=(4096)|0;
+case 0x13623b:/*mov edx,0x1*/ edx=(1)|0;
+case 0x136240:/*mov ecx,DWORD PTR [edi+0x1c]*/ ecx=(rd32((edi+0x1c|0)))|0;
+case 0x136243:/*mov eax,DWORD PTR [edi+0x20]*/ eax=(rd32((edi+0x20|0)))|0;
+case 0x136246:/*call 0x11cb74*/ esp=(esp-4)|0;f_11cb74();
+case 0x13624b:/*mov edx,eax*/ edx=(eax)|0;
+case 0x13624d:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x13624f:/*ja 0x13628d*/ if((!cf&&!zf)){pc=0x13628d;continue;}
+case 0x136251:/*cmp DWORD PTR [edi+0x24],0x0*/ a_=(rd32((edi+0x24|0)))>>>0;b_=(0)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x136255:/*je 0x136266*/ if(zf){pc=0x136266;continue;}
+case 0x136257:/*mov eax,DWORD PTR [esi]*/ eax=(rd32((esi|0)))|0;
+case 0x136259:/*mov DWORD PTR [eax+0x14],0x29*/ wr32((eax+0x14|0),41);
+case 0x136260:/*mov edx,DWORD PTR [esi]*/ edx=(rd32((esi|0)))|0;
+case 0x136262:/*mov eax,esi*/ eax=(esi)|0;
+case 0x136264:/*call DWORD PTR [edx]*/ r_=rd32((edx|0));esp=(esp-4)|0;R.ind(r_);
+case 0x136266:/*mov eax,DWORD PTR [esi]*/ eax=(rd32((esi|0)))|0;
+case 0x136268:/*mov DWORD PTR [eax+0x14],0x74*/ wr32((eax+0x14|0),116);
+case 0x13626f:/*mov ecx,DWORD PTR [esi]*/ ecx=(rd32((esi|0)))|0;
+case 0x136271:/*mov edx,0xffffffff*/ edx=(4294967295)|0;
+case 0x136276:/*mov eax,esi*/ eax=(esi)|0;
+case 0x136278:/*call DWORD PTR [ecx+0x4]*/ r_=rd32((ecx+0x4|0));esp=(esp-4)|0;R.ind(r_);
+case 0x13627b:/*mov eax,DWORD PTR [edi+0x20]*/ eax=(rd32((edi+0x20|0)))|0;
+case 0x13627e:/*mov BYTE PTR [eax],0xff*/ wr8((eax|0),255);
+case 0x136281:/*mov eax,DWORD PTR [edi+0x20]*/ eax=(rd32((edi+0x20|0)))|0;
+case 0x136284:/*mov edx,0x2*/ edx=(2)|0;
+case 0x136289:/*mov BYTE PTR [eax+0x1],0xd9*/ wr8((eax+0x1|0),217);
+case 0x13628d:/*mov DWORD PTR [edi+0x24],0x0*/ wr32((edi+0x24|0),0);
+case 0x136294:/*mov eax,DWORD PTR [edi+0x20]*/ eax=(rd32((edi+0x20|0)))|0;
+case 0x136297:/*mov DWORD PTR [edi+0x4],edx*/ wr32((edi+0x4|0),edx);
+case 0x13629a:/*mov DWORD PTR [edi],eax*/ wr32((edi|0),eax);
+case 0x13629c:/*mov eax,0x1*/ eax=(1)|0;
+case 0x1362a1:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
+case 0x1362a2:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
+case 0x1362a3:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
+case 0x1362a4:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x1362a5:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
+case 0x1362a6:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_11cb74(pc0){let pc=pc0||0x11cb74;for(;;){switch(pc){
+case 0x11cb74:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x11cb75:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x11cb76:/*push ebp*/ r_=ebp;esp=(esp-4)|0;wr32(esp,r_);
+case 0x11cb77:/*sub esp,0x8*/ a_=(esp)>>>0;b_=(8)>>>0;q_=a_-b_-0;t=q_|0;esp=(t)|0;
+case 0x11cb7a:/*push eax*/ r_=eax;esp=(esp-4)|0;wr32(esp,r_);
+case 0x11cb7b:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x11cb7c:/*mov ebp,ecx*/ ebp=(ecx)|0;
+case 0x11cb7e:/*test BYTE PTR [ecx+0xc],0x1*/ a_=rd8((ecx+0xc|0));b_=1;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x11cb82:/*jne 0x11cb9e*/ if(!zf){pc=0x11cb9e;continue;}
+case 0x11cb84:/*mov eax,0x4*/ eax=(4)|0;
+case 0x11cb89:/*call 0x13520f*/ esp=(esp-4)|0;f_13520f();
+case 0x11cb8e:/*mov dh,BYTE PTR [ecx+0xc]*/ edx=(edx&~0xff00)|(((rd8((ecx+0xc|0)))&0xff)<<8);
+case 0x11cb91:/*or dh,0x20*/ a_=((edx>>8)&0xff);b_=32;t=(a_|b_)&0xff;edx=(edx&~0xff00)|(((t)&0xff)<<8);
+case 0x11cb94:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x11cb96:/*mov BYTE PTR [ecx+0xc],dh*/ wr8((ecx+0xc|0),((edx>>8)&0xff));
+case 0x11cb99:/*jmp 0x11cd48*/ pc=0x11cd48;continue;
+case 0x11cb9e:/*imul ebx,edx*/ ebx=(Math.imul(ebx,edx))|0;
+case 0x11cba1:/*test ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x11cba3:/*jne 0x11cbac*/ if(!zf){pc=0x11cbac;continue;}
+case 0x11cba5:/*mov eax,ebx*/ eax=(ebx)|0;
+case 0x11cba7:/*jmp 0x11cd48*/ pc=0x11cd48;continue;
+case 0x11cbac:/*cmp DWORD PTR [ecx+0x8],0x0*/ a_=(rd32((ecx+0x8|0)))>>>0;b_=(0)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x11cbb0:/*jne 0x11cbb9*/ if(!zf){pc=0x11cbb9;continue;}
+case 0x11cbb2:/*mov eax,ebp*/ eax=(ebp)|0;
+case 0x11cbb4:/*call 0x1353d0*/ esp=(esp-4)|0;f_1353d0();
+case 0x11cbb9:/*xor esi,esi*/ a_=(esi)>>>0;b_=(esi)>>>0;t=(a_^b_)|0;esi=(t)|0;
+case 0x11cbbb:/*mov dl,BYTE PTR [ebp+0xc]*/ edx=(edx&~0xff)|((rd8((ebp+0xc|0)))&0xff);
+case 0x11cbbe:/*mov DWORD PTR [esp+0x8],esi*/ wr32((esp+0x8|0),esi);
+case 0x11cbc2:/*test dl,0x40*/ a_=(edx&0xff);b_=64;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x11cbc5:/*je 0x11ccc9*/ if(zf){pc=0x11ccc9;continue;}
+case 0x11cbcb:/*mov DWORD PTR [esp+0xc],ebx*/ wr32((esp+0xc|0),ebx);
+case 0x11cbcf:/*mov edx,DWORD PTR [ebp+0x4]*/ edx=(rd32((ebp+0x4|0)))|0;
+case 0x11cbd2:/*test edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x11cbd4:/*je 0x11cc2a*/ if(zf){pc=0x11cc2a;continue;}
+case 0x11cbd6:/*mov ebx,DWORD PTR [esp+0xc]*/ ebx=(rd32((esp+0xc|0)))|0;
+case 0x11cbda:/*cmp edx,ebx*/ a_=(edx)>>>0;b_=(ebx)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x11cbdc:/*jbe 0x11cbe0*/ if((cf||zf)){pc=0x11cbe0;continue;}
+case 0x11cbde:/*mov edx,ebx*/ edx=(ebx)|0;
+case 0x11cbe0:/*mov edi,DWORD PTR [esp+0x4]*/ edi=(rd32((esp+0x4|0)))|0;
+case 0x11cbe4:/*mov ecx,edx*/ ecx=(edx)|0;
+case 0x11cbe6:/*mov esi,DWORD PTR [ebp+0x0]*/ esi=(rd32((ebp+0x0|0)))|0;
+case 0x11cbe9:/*mov ebx,DWORD PTR [esp+0x8]*/ ebx=(rd32((esp+0x8|0)))|0;
+case 0x11cbed:/*push es*/ esp=(esp-4)|0;wr32(esp,0x10);
+case 0x11cbee:/*mov eax,ds*/ eax=(0x10)|0;
+case 0x11cbf0:/*mov es,eax*/ 
+case 0x11cbf2:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x11cbf3:/*mov eax,ecx*/ eax=(ecx)|0;
+case 0x11cbf5:/*shr ecx,0x2*/ a_=(ecx);t=(a_>>>2)|0;ecx=(t)|0;
+case 0x11cbf8:/*repnz movs DWORD PTR es:[edi],DWORD PTR ds:[esi]*/ while(ecx!==0){wr32(edi,rd32(esi));esi=(esi+4)|0;edi=(edi+4)|0;ecx=(ecx-1)|0;}
+case 0x11cbfa:/*mov cl,al*/ ecx=(ecx&~0xff)|(((eax&0xff))&0xff);
+case 0x11cbfc:/*and cl,0x3*/ a_=(ecx&0xff);b_=3;t=(a_&b_)&0xff;ecx=(ecx&~0xff)|((t)&0xff);
+case 0x11cbff:/*repnz movs BYTE PTR es:[edi],BYTE PTR ds:[esi]*/ while(ecx!==0){wr8(edi,rd8(esi));esi=(esi+1)|0;edi=(edi+1)|0;ecx=(ecx-1)|0;}
+case 0x11cc01:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
+case 0x11cc02:/*pop es*/ esp=(esp+4)|0;
+case 0x11cc03:/*mov eax,DWORD PTR [esp+0xc]*/ eax=(rd32((esp+0xc|0)))|0;
+case 0x11cc07:/*mov ecx,DWORD PTR [ebp+0x0]*/ ecx=(rd32((ebp+0x0|0)))|0;
+case 0x11cc0a:/*lea esi,[edi+edx*1]*/ esi=((edi+(edx*1)|0))|0;
+case 0x11cc0d:/*add ebx,edx*/ a_=(ebx)>>>0;b_=(edx)>>>0;q_=a_+b_+0;t=q_|0;ebx=(t)|0;
+case 0x11cc0f:/*mov DWORD PTR [esp+0x4],esi*/ wr32((esp+0x4|0),esi);
+case 0x11cc13:/*mov DWORD PTR [esp+0x8],ebx*/ wr32((esp+0x8|0),ebx);
+case 0x11cc17:/*mov edi,DWORD PTR [ebp+0x4]*/ edi=(rd32((ebp+0x4|0)))|0;
+case 0x11cc1a:/*add ecx,edx*/ a_=(ecx)>>>0;b_=(edx)>>>0;q_=a_+b_+0;t=q_|0;ecx=(t)|0;
+case 0x11cc1c:/*sub eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;q_=a_-b_-0;t=q_|0;eax=(t)|0;
+case 0x11cc1e:/*sub edi,edx*/ a_=(edi)>>>0;b_=(edx)>>>0;q_=a_-b_-0;t=q_|0;edi=(t)|0;
+case 0x11cc20:/*mov DWORD PTR [ebp+0x0],ecx*/ wr32((ebp+0x0|0),ecx);
+case 0x11cc23:/*mov DWORD PTR [esp+0xc],eax*/ wr32((esp+0xc|0),eax);
+case 0x11cc27:/*mov DWORD PTR [ebp+0x4],edi*/ wr32((ebp+0x4|0),edi);
+case 0x11cc2a:/*mov ecx,DWORD PTR [esp+0xc]*/ ecx=(rd32((esp+0xc|0)))|0;
+case 0x11cc2e:/*test ecx,ecx*/ a_=(ecx)>>>0;b_=(ecx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x11cc30:/*je 0x11cd3d*/ if(zf){pc=0x11cd3d;continue;}
+case 0x11cc36:/*cmp ecx,DWORD PTR [ebp+0x14]*/ a_=(ecx)>>>0;b_=(rd32((ebp+0x14|0)))>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x11cc39:/*jae 0x11cc45*/ if(!cf){pc=0x11cc45;continue;}
+case 0x11cc3b:/*test BYTE PTR [ebp+0xd],0x4*/ a_=rd8((ebp+0xd|0));b_=4;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x11cc3f:/*je 0x11ccb5*/ if(zf){pc=0x11ccb5;continue;}
+case 0x11cc45:/*mov DWORD PTR [ebp+0x4],0x0*/ wr32((ebp+0x4|0),0);
+case 0x11cc4c:/*mov ebx,DWORD PTR [esp+0xc]*/ ebx=(rd32((esp+0xc|0)))|0;
+case 0x11cc50:/*mov eax,DWORD PTR [ebp+0x8]*/ eax=(rd32((ebp+0x8|0)))|0;
+case 0x11cc53:/*mov cl,BYTE PTR [ebp+0xd]*/ ecx=(ecx&~0xff)|((rd8((ebp+0xd|0)))&0xff);
+case 0x11cc56:/*mov DWORD PTR [ebp+0x0],eax*/ wr32((ebp+0x0|0),eax);
+case 0x11cc59:/*test cl,0x4*/ a_=(ecx&0xff);b_=4;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x11cc5c:/*jne 0x11cc6b*/ if(!zf){pc=0x11cc6b;continue;}
+case 0x11cc5e:/*cmp ebx,0x200*/ a_=(ebx)>>>0;b_=(512)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x11cc64:/*jbe 0x11cc6b*/ if((cf||zf)){pc=0x11cc6b;continue;}
+case 0x11cc66:/*xor bl,bl*/ a_=(ebx&0xff);b_=(ebx&0xff);t=(a_^b_)&0xff;ebx=(ebx&~0xff)|((t)&0xff);
+case 0x11cc68:/*and bh,0xfe*/ a_=((ebx>>8)&0xff);b_=254;t=(a_&b_)&0xff;ebx=(ebx&~0xff00)|(((t)&0xff)<<8);
+case 0x11cc6b:/*mov edx,DWORD PTR [esp+0x4]*/ edx=(rd32((esp+0x4|0)))|0;
+case 0x11cc6f:/*mov eax,DWORD PTR [ebp+0x10]*/ eax=(rd32((ebp+0x10|0)))|0;
+case 0x11cc72:/*call 0x135720*/ esp=(esp-4)|0;f_135720();
+case 0x11cc77:/*cmp eax,0xffffffff*/ a_=(eax)>>>0;b_=(4294967295)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x11cc7a:/*jne 0x11cc85*/ if(!zf){pc=0x11cc85;continue;}
+case 0x11cc7c:/*or BYTE PTR [ebp+0xc],0x20*/ a_=rd8((ebp+0xc|0));b_=32;t=(a_|b_)&0xff;wr8((ebp+0xc|0),t);
+case 0x11cc80:/*jmp 0x11cd3d*/ pc=0x11cd3d;continue;
+case 0x11cc85:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x11cc87:/*jne 0x11cc92*/ if(!zf){pc=0x11cc92;continue;}
+case 0x11cc89:/*or BYTE PTR [ebp+0xc],0x10*/ a_=rd8((ebp+0xc|0));b_=16;t=(a_|b_)&0xff;wr8((ebp+0xc|0),t);
+case 0x11cc8d:/*jmp 0x11cd3d*/ pc=0x11cd3d;continue;
+case 0x11cc92:/*mov edx,DWORD PTR [esp+0x4]*/ edx=(rd32((esp+0x4|0)))|0;
+case 0x11cc96:/*mov ebx,DWORD PTR [esp+0xc]*/ ebx=(rd32((esp+0xc|0)))|0;
+case 0x11cc9a:/*mov ecx,DWORD PTR [esp+0x8]*/ ecx=(rd32((esp+0x8|0)))|0;
+case 0x11cc9e:/*add edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;
+case 0x11cca0:/*sub ebx,eax*/ a_=(ebx)>>>0;b_=(eax)>>>0;q_=a_-b_-0;t=q_|0;ebx=(t)|0;
+case 0x11cca2:/*add ecx,eax*/ a_=(ecx)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;ecx=(t)|0;
+case 0x11cca4:/*mov DWORD PTR [esp+0x4],edx*/ wr32((esp+0x4|0),edx);
+case 0x11cca8:/*mov DWORD PTR [esp+0xc],ebx*/ wr32((esp+0xc|0),ebx);
+case 0x11ccac:/*mov DWORD PTR [esp+0x8],ecx*/ wr32((esp+0x8|0),ecx);
+case 0x11ccb0:/*jmp 0x11cbcf*/ pc=0x11cbcf;continue;
+case 0x11ccb5:/*mov eax,ebp*/ eax=(ebp)|0;
+case 0x11ccb7:/*call 0x1357f7*/ esp=(esp-4)|0;f_1357f7();
+case 0x11ccbc:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x11ccbe:/*je 0x11cd3d*/ if(zf){pc=0x11cd3d;continue;}
+case 0x11ccc4:/*jmp 0x11cbcf*/ pc=0x11cbcf;continue;
+case 0x11ccc9:/*mov edx,DWORD PTR [esp+0x4]*/ edx=(rd32((esp+0x4|0)))|0;
+case 0x11cccd:/*add ebx,edx*/ a_=(ebx)>>>0;b_=(edx)>>>0;q_=a_+b_+0;t=q_|0;ebx=(t)|0;
+case 0x11cccf:/*cmp DWORD PTR [ebp+0x4],0x0*/ a_=(rd32((ebp+0x4|0)))>>>0;b_=(0)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x11ccd3:/*jne 0x11cce0*/ if(!zf){pc=0x11cce0;continue;}
+case 0x11ccd5:/*mov eax,ebp*/ eax=(ebp)|0;
+case 0x11ccd7:/*call 0x1357f7*/ esp=(esp-4)|0;f_1357f7();
+case 0x11ccdc:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x11ccde:/*je 0x11cd3d*/ if(zf){pc=0x11cd3d;continue;}
+case 0x11cce0:/*mov ecx,DWORD PTR [ebp+0x4]*/ ecx=(rd32((ebp+0x4|0)))|0;
+case 0x11cce3:/*mov eax,DWORD PTR [ebp+0x0]*/ eax=(rd32((ebp+0x0|0)))|0;
+case 0x11cce6:/*dec ecx*/ a_=(ecx);t=(a_-1)|0;ecx=(t)|0;
+case 0x11cce7:/*lea esi,[eax+0x1]*/ esi=((eax+0x1|0))|0;
+case 0x11ccea:/*mov DWORD PTR [ebp+0x4],ecx*/ wr32((ebp+0x4|0),ecx);
+case 0x11cced:/*mov DWORD PTR [ebp+0x0],esi*/ wr32((ebp+0x0|0),esi);
+case 0x11ccf0:/*mov al,BYTE PTR [eax]*/ eax=(eax&~0xff)|((rd8((eax|0)))&0xff);
+case 0x11ccf2:/*and eax,0xff*/ a_=(eax)>>>0;b_=(255)>>>0;t=(a_&b_)|0;eax=(t)|0;
+case 0x11ccf7:/*cmp eax,0xd*/ a_=(eax)>>>0;b_=(13)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x11ccfa:/*jne 0x11cd24*/ if(!zf){pc=0x11cd24;continue;}
+case 0x11ccfc:/*cmp DWORD PTR [ebp+0x4],0x0*/ a_=(rd32((ebp+0x4|0)))>>>0;b_=(0)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x11cd00:/*jne 0x11cd0d*/ if(!zf){pc=0x11cd0d;continue;}
+case 0x11cd02:/*mov eax,ebp*/ eax=(ebp)|0;
+case 0x11cd04:/*call 0x1357f7*/ esp=(esp-4)|0;f_1357f7();
+case 0x11cd09:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x11cd0b:/*je 0x11cd3d*/ if(zf){pc=0x11cd3d;continue;}
+case 0x11cd0d:/*mov edi,DWORD PTR [ebp+0x4]*/ edi=(rd32((ebp+0x4|0)))|0;
+case 0x11cd10:/*mov eax,DWORD PTR [ebp+0x0]*/ eax=(rd32((ebp+0x0|0)))|0;
+case 0x11cd13:/*dec edi*/ a_=(edi);t=(a_-1)|0;edi=(t)|0;
+case 0x11cd14:/*lea esi,[eax+0x1]*/ esi=((eax+0x1|0))|0;
+case 0x11cd17:/*mov DWORD PTR [ebp+0x4],edi*/ wr32((ebp+0x4|0),edi);
+case 0x11cd1a:/*mov DWORD PTR [ebp+0x0],esi*/ wr32((ebp+0x0|0),esi);
+case 0x11cd1d:/*mov al,BYTE PTR [eax]*/ eax=(eax&~0xff)|((rd8((eax|0)))&0xff);
+case 0x11cd1f:/*and eax,0xff*/ a_=(eax)>>>0;b_=(255)>>>0;t=(a_&b_)|0;eax=(t)|0;
+case 0x11cd24:/*cmp eax,0x1a*/ a_=(eax)>>>0;b_=(26)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x11cd27:/*je 0x11cc89*/ if(zf){pc=0x11cc89;continue;}
+case 0x11cd2d:/*mov BYTE PTR [edx],al*/ wr8((edx|0),(eax&0xff));
+case 0x11cd2f:/*mov eax,DWORD PTR [esp+0x8]*/ eax=(rd32((esp+0x8|0)))|0;
+case 0x11cd33:/*inc eax*/ a_=(eax);t=(a_+1)|0;eax=(t)|0;
+case 0x11cd34:/*inc edx*/ a_=(edx);t=(a_+1)|0;edx=(t)|0;
+case 0x11cd35:/*mov DWORD PTR [esp+0x8],eax*/ wr32((esp+0x8|0),eax);
+case 0x11cd39:/*cmp edx,ebx*/ a_=(edx)>>>0;b_=(ebx)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x11cd3b:/*jne 0x11cccf*/ if(!zf){pc=0x11cccf;continue;}
+case 0x11cd3d:/*mov eax,DWORD PTR [esp+0x8]*/ eax=(rd32((esp+0x8|0)))|0;
+case 0x11cd41:/*mov esi,DWORD PTR [esp]*/ esi=(rd32((esp|0)))|0;
+case 0x11cd44:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
+case 0x11cd46:/*div esi*/ k_=esi>>>0;if(edx===0){q_=Math.floor((eax>>>0)/k_);r_=(eax>>>0)-q_*k_;}else{b_=((BigInt(edx>>>0)<<32n)|BigInt(eax>>>0));q_=Number(b_/BigInt(k_));r_=Number(b_%BigInt(k_));}eax=q_|0;edx=r_|0;
+case 0x11cd48:/*add esp,0x10*/ a_=(esp)>>>0;b_=(16)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
+case 0x11cd4b:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;
+case 0x11cd4c:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
+case 0x11cd4d:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
+case 0x11cd4e:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_13520f(pc0){let pc=pc0||0x13520f;for(;;){switch(pc){
+case 0x13520f:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x135210:/*mov edx,eax*/ edx=(eax)|0;
+case 0x135212:/*call 0x13f9d4*/ esp=(esp-4)|0;f_13f9d4();
+case 0x135217:/*mov DWORD PTR [eax],edx*/ wr32((eax|0),edx);
+case 0x135219:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
+case 0x13521a:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_13f9d4(pc0){let pc=pc0||0x13f9d4;for(;;){switch(pc){
+case 0x13f9d4:/*mov eax,0x1c618c*/ eax=(1859980)|0;
+case 0x13f9d9:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_1357f7(pc0){let pc=pc0||0x1357f7;for(;;){switch(pc){
+case 0x1357f7:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1357f8:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1357f9:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1357fa:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1357fb:/*mov ecx,eax*/ ecx=(eax)|0;
+case 0x1357fd:/*cmp DWORD PTR [eax+0x8],0x0*/ a_=(rd32((eax+0x8|0)))>>>0;b_=(0)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x135801:/*jne 0x135808*/ if(!zf){pc=0x135808;continue;}
+case 0x135803:/*call 0x1353d0*/ esp=(esp-4)|0;f_1353d0();
+case 0x135808:/*mov ah,BYTE PTR [ecx+0xd]*/ eax=(eax&~0xff00)|(((rd8((ecx+0xd|0)))&0xff)<<8);
+case 0x13580b:/*test ah,0x20*/ a_=((eax>>8)&0xff);b_=32;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x13580e:/*je 0x13581f*/ if(zf){pc=0x13581f;continue;}
+case 0x135810:/*test ah,0x6*/ a_=((eax>>8)&0xff);b_=6;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x135813:/*je 0x13581f*/ if(zf){pc=0x13581f;continue;}
+case 0x135815:/*mov eax,0x2000*/ eax=(8192)|0;
+case 0x13581a:/*call 0x1353a1*/ esp=(esp-4)|0;f_1353a1();
+case 0x13581f:/*mov edx,DWORD PTR [ecx+0x8]*/ edx=(rd32((ecx+0x8|0)))|0;
+case 0x135822:/*mov DWORD PTR [ecx],edx*/ wr32((ecx|0),edx);
+case 0x135824:/*mov dh,BYTE PTR [ecx+0xc]*/ edx=(edx&~0xff00)|(((rd8((ecx+0xc|0)))&0xff)<<8);
+case 0x135827:/*mov eax,DWORD PTR [ecx+0xc]*/ eax=(rd32((ecx+0xc|0)))|0;
+case 0x13582a:/*and dh,0xfb*/ a_=((edx>>8)&0xff);b_=251;t=(a_&b_)&0xff;edx=(edx&~0xff00)|(((t)&0xff)<<8);
+case 0x13582d:/*and eax,0x2400*/ a_=(eax)>>>0;b_=(9216)>>>0;t=(a_&b_)|0;eax=(t)|0;
+case 0x135832:/*mov BYTE PTR [ecx+0xc],dh*/ wr8((ecx+0xc|0),((edx>>8)&0xff));
+case 0x135835:/*cmp eax,0x2400*/ a_=(eax)>>>0;b_=(9216)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x13583a:/*jne 0x13585f*/ if(!zf){pc=0x13585f;continue;}
+case 0x13583c:/*mov ebx,DWORD PTR [ecx+0x10]*/ ebx=(rd32((ecx+0x10|0)))|0;
+case 0x13583f:/*test ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x135841:/*jne 0x13585f*/ if(!zf){pc=0x13585f;continue;}
+case 0x135843:/*mov DWORD PTR [ecx+0x4],ebx*/ wr32((ecx+0x4|0),ebx);
+case 0x135846:/*call 0x14cfcb*/ esp=(esp-4)|0;f_14cfcb();
+case 0x13584b:/*mov edx,eax*/ edx=(eax)|0;
+case 0x13584d:/*cmp eax,0xffffffff*/ a_=(eax)>>>0;b_=(4294967295)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x135850:/*je 0x13587c*/ if(zf){pc=0x13587c;continue;}
+case 0x135852:/*mov eax,DWORD PTR [ecx]*/ eax=(rd32((ecx|0)))|0;
+case 0x135854:/*mov BYTE PTR [eax],dl*/ wr8((eax|0),(edx&0xff));
+case 0x135856:/*mov DWORD PTR [ecx+0x4],0x1*/ wr32((ecx+0x4|0),1);
+case 0x13585d:/*jmp 0x13587c*/ pc=0x13587c;continue;
+case 0x13585f:/*test BYTE PTR [ecx+0xd],0x4*/ a_=rd8((ecx+0xd|0));b_=4;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x135863:/*je 0x13586c*/ if(zf){pc=0x13586c;continue;}
+case 0x135865:/*mov ebx,0x1*/ ebx=(1)|0;
+case 0x13586a:/*jmp 0x13586f*/ pc=0x13586f;continue;
+case 0x13586c:/*mov ebx,DWORD PTR [ecx+0x14]*/ ebx=(rd32((ecx+0x14|0)))|0;
+case 0x13586f:/*mov edx,DWORD PTR [ecx]*/ edx=(rd32((ecx|0)))|0;
+case 0x135871:/*mov eax,DWORD PTR [ecx+0x10]*/ eax=(rd32((ecx+0x10|0)))|0;
+case 0x135874:/*call 0x135720*/ esp=(esp-4)|0;f_135720();
+case 0x135879:/*mov DWORD PTR [ecx+0x4],eax*/ wr32((ecx+0x4|0),eax);
+case 0x13587c:/*mov esi,DWORD PTR [ecx+0x4]*/ esi=(rd32((ecx+0x4|0)))|0;
+case 0x13587f:/*test esi,esi*/ a_=(esi)>>>0;b_=(esi)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x135881:/*jg 0x13589b*/ if((!zf&&sf===of)){pc=0x13589b;continue;}
+case 0x135883:/*jne 0x13588b*/ if(!zf){pc=0x13588b;continue;}
+case 0x135885:/*or BYTE PTR [ecx+0xc],0x10*/ a_=rd8((ecx+0xc|0));b_=16;t=(a_|b_)&0xff;wr8((ecx+0xc|0),t);
+case 0x135889:/*jmp 0x13589b*/ pc=0x13589b;continue;
+case 0x13588b:/*mov bh,BYTE PTR [ecx+0xc]*/ ebx=(ebx&~0xff00)|(((rd8((ecx+0xc|0)))&0xff)<<8);
+case 0x13588e:/*mov DWORD PTR [ecx+0x4],0x0*/ wr32((ecx+0x4|0),0);
+case 0x135895:/*or bh,0x20*/ a_=((ebx>>8)&0xff);b_=32;t=(a_|b_)&0xff;ebx=(ebx&~0xff00)|(((t)&0xff)<<8);
+case 0x135898:/*mov BYTE PTR [ecx+0xc],bh*/ wr8((ecx+0xc|0),((ebx>>8)&0xff));
+case 0x13589b:/*mov eax,DWORD PTR [ecx+0x4]*/ eax=(rd32((ecx+0x4|0)))|0;
+case 0x13589e:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
+case 0x13589f:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
+case 0x1358a0:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x1358a1:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
+case 0x1358a2:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_14cfcb(pc0){let pc=pc0||0x14cfcb;for(;;){switch(pc){
+case 0x14cfcb:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x14cfcc:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
+case 0x14cfce:/*mov eax,ds:0x1959e8*/ eax=(rd32(0x1959e8))|0;
+case 0x14cfd3:/*mov DWORD PTR ds:0x1959e8,edx*/ wr32(0x1959e8,edx);
+case 0x14cfd9:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x14cfdb:/*jne 0x14cfe6*/ if(!zf){pc=0x14cfe6;continue;}
+case 0x14cfdd:/*mov ah,0x1*/ eax=(eax&~0xff00)|(((1)&0xff)<<8);
+case 0x14cfdf:/*int 0x21*/ {const o_=R.H.int(33,{eax,ecx,edx,ebx,esi,edi,ebp,esp,cf});({eax,ecx,edx,ebx,esi,edi,ebp,cf}=o_);}
+case 0x14cfe1:/*and eax,0xff*/ a_=(eax)>>>0;b_=(255)>>>0;t=(a_&b_)|0;eax=(t)|0;
+case 0x14cfe6:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
+case 0x14cfe7:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_135720(pc0){let pc=pc0||0x135720;for(;;){switch(pc){
+case 0x135720:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x135721:/*mov ecx,ebx*/ ecx=(ebx)|0;
+case 0x135723:/*mov ebx,eax*/ ebx=(eax)|0;
+case 0x135725:/*mov ah,0x3f*/ eax=(eax&~0xff00)|(((63)&0xff)<<8);
+case 0x135727:/*int 0x21*/ {const o_=R.H.int(33,{eax,ecx,edx,ebx,esi,edi,ebp,esp,cf});({eax,ecx,edx,ebx,esi,edi,ebp,cf}=o_);}
+case 0x135729:/*rcl eax,1*/ a_=(eax)&4294967295;t=(((a_<<1)|(cf?1:0))&4294967295)|0;cf=((a_>>>31)&1)===1;eax=(t)|0;
+case 0x13572b:/*ror eax,1*/ a_=eax>>>0;k_=1;t=k_?((a_>>>k_|a_<<(32-k_))|0):a_|0;eax=(t)|0;
+case 0x13572d:/*mov edx,eax*/ edx=(eax)|0;
+case 0x13572f:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x135731:/*jge 0x13573d*/ if((sf===of)){pc=0x13573d;continue;}
+case 0x135733:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x135735:/*mov ax,dx*/ eax=(eax&~0xffff)|(((edx&0xffff))&0xffff);
+case 0x135738:/*call 0x135249*/ esp=(esp-4)|0;f_135249();
+case 0x13573d:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x13573e:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_135249(pc0){let pc=pc0||0x135249;for(;;){switch(pc){
+case 0x135249:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x13524a:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x13524b:/*mov ebx,eax*/ ebx=(eax)|0;
+case 0x13524d:/*mov dl,al*/ edx=(edx&~0xff)|(((eax&0xff))&0xff);
+case 0x13524f:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x135251:/*mov al,bl*/ eax=(eax&~0xff)|(((ebx&0xff))&0xff);
+case 0x135253:/*call 0x135232*/ esp=(esp-4)|0;f_135232();
+case 0x135258:/*cmp ebx,0x100*/ a_=(ebx)>>>0;b_=(256)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x13525e:/*jae 0x1352a3*/ if(!cf){pc=0x1352a3;continue;}
+case 0x135260:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x135262:/*mov al,ds:0x1959ff*/ eax=(eax&~0xff)|((rd8(0x1959ff))&0xff);
+case 0x135267:/*cmp eax,0x3*/ a_=(eax)>>>0;b_=(3)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x13526a:/*jl 0x135289*/ if((sf!==of)){pc=0x135289;continue;}
+case 0x13526c:/*xor ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_^b_)|0;ebx=(t)|0;
+case 0x13526e:/*mov bl,dl*/ ebx=(ebx&~0xff)|(((edx&0xff))&0xff);
+case 0x135270:/*cmp ebx,0x50*/ a_=(ebx)>>>0;b_=(80)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x135273:/*jne 0x135279*/ if(!zf){pc=0x135279;continue;}
+case 0x135275:/*mov dl,0xe*/ edx=(edx&~0xff)|((14)&0xff);
+case 0x135277:/*jmp 0x135289*/ pc=0x135289;continue;
+case 0x135279:/*cmp ebx,0x22*/ a_=(ebx)>>>0;b_=(34)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x13527c:/*jl 0x135282*/ if((sf!==of)){pc=0x135282;continue;}
+case 0x13527e:/*mov dl,0x13*/ edx=(edx&~0xff)|((19)&0xff);
+case 0x135280:/*jmp 0x135289*/ pc=0x135289;continue;
+case 0x135282:/*cmp ebx,0x20*/ a_=(ebx)>>>0;b_=(32)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x135285:/*jl 0x135289*/ if((sf!==of)){pc=0x135289;continue;}
+case 0x135287:/*mov dl,0x5*/ edx=(edx&~0xff)|((5)&0xff);
+case 0x135289:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x13528b:/*mov al,dl*/ eax=(eax&~0xff)|(((edx&0xff))&0xff);
+case 0x13528d:/*cmp eax,0x13*/ a_=(eax)>>>0;b_=(19)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x135290:/*jle 0x135294*/ if((zf||sf!==of)){pc=0x135294;continue;}
+case 0x135292:/*mov dl,0x13*/ edx=(edx&~0xff)|((19)&0xff);
+case 0x135294:/*xor ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_^b_)|0;ebx=(t)|0;
+case 0x135296:/*mov bl,dl*/ ebx=(ebx&~0xff)|(((edx&0xff))&0xff);
+case 0x135298:/*mov eax,DWORD PTR [ebx+0x195ee5]*/ eax=(rd32((ebx+0x195ee5|0)))|0;
+case 0x13529e:/*sar eax,0x18*/ a_=(eax);t=(a_>>24)|0;eax=(t)|0;
+case 0x1352a1:/*jmp 0x1352ad*/ pc=0x1352ad;continue;
+case 0x1352a3:/*mov eax,ebx*/ eax=(ebx)|0;
+case 0x1352a5:/*shr eax,0x8*/ a_=(eax);t=(a_>>>8)|0;eax=(t)|0;
+case 0x1352a8:/*and eax,0xff*/ a_=(eax)>>>0;b_=(255)>>>0;t=(a_&b_)|0;eax=(t)|0;
+case 0x1352ad:/*call 0x13520f*/ esp=(esp-4)|0;f_13520f();
+case 0x1352b2:/*mov eax,0xffffffff*/ eax=(4294967295)|0;
+case 0x1352b7:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
+case 0x1352b8:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
+case 0x1352b9:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_135232(pc0){let pc=pc0||0x135232;for(;;){switch(pc){
+case 0x135232:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x135233:/*mov edx,eax*/ edx=(eax)|0;
+case 0x135235:/*call 0x13f9da*/ esp=(esp-4)|0;f_13f9da();
+case 0x13523a:/*mov DWORD PTR [eax],edx*/ wr32((eax|0),edx);
+case 0x13523c:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
+case 0x13523d:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_13f9da(pc0){let pc=pc0||0x13f9da;for(;;){switch(pc){
+case 0x13f9da:/*mov eax,0x1c6190*/ eax=(1859984)|0;
+case 0x13f9df:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_1353a1(pc0){let pc=pc0||0x1353a1;for(;;){switch(pc){
+case 0x1353a1:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1353a2:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1353a3:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1353a4:/*mov ecx,eax*/ ecx=(eax)|0;
+case 0x1353a6:/*mov edx,DWORD PTR ds:0x1c5d18*/ edx=(rd32(0x1c5d18))|0;
+case 0x1353ac:/*xor ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_^b_)|0;ebx=(t)|0;
+case 0x1353ae:/*jmp 0x1353c6*/ pc=0x1353c6;continue;
+case 0x1353b0:/*mov eax,DWORD PTR [edx+0x4]*/ eax=(rd32((edx+0x4|0)))|0;
+case 0x1353b3:/*test DWORD PTR [eax+0xc],ecx*/ a_=(rd32((eax+0xc|0)))>>>0;b_=(ecx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1353b6:/*je 0x1353c4*/ if(zf){pc=0x1353c4;continue;}
+case 0x1353b8:/*inc ebx*/ a_=(ebx);t=(a_+1)|0;ebx=(t)|0;
+case 0x1353b9:/*test BYTE PTR [eax+0xd],0x10*/ a_=rd8((eax+0xd|0));b_=16;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x1353bd:/*je 0x1353c4*/ if(zf){pc=0x1353c4;continue;}
+case 0x1353bf:/*call 0x1352c3*/ esp=(esp-4)|0;f_1352c3();
+case 0x1353c4:/*mov edx,DWORD PTR [edx]*/ edx=(rd32((edx|0)))|0;
+case 0x1353c6:/*test edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1353c8:/*jne 0x1353b0*/ if(!zf){pc=0x1353b0;continue;}
+case 0x1353ca:/*mov eax,ebx*/ eax=(ebx)|0;
+case 0x1353cc:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
+case 0x1353cd:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x1353ce:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
+case 0x1353cf:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_1352c3(pc0){let pc=pc0||0x1352c3;for(;;){switch(pc){
+case 0x1352c3:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1352c4:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1352c5:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1352c6:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1352c7:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1352c8:/*push ebp*/ r_=ebp;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1352c9:/*mov ecx,eax*/ ecx=(eax)|0;
+case 0x1352cb:/*mov ah,BYTE PTR [eax+0xd]*/ eax=(eax&~0xff00)|(((rd8((eax+0xd|0)))&0xff)<<8);
+case 0x1352ce:/*xor ebp,ebp*/ a_=(ebp)>>>0;b_=(ebp)>>>0;t=(a_^b_)|0;ebp=(t)|0;
+case 0x1352d0:/*test ah,0x10*/ a_=((eax>>8)&0xff);b_=16;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x1352d3:/*je 0x13534f*/ if(zf){pc=0x13534f;continue;}
+case 0x1352d9:/*mov bh,BYTE PTR [ecx+0xd]*/ ebx=(ebx&~0xff00)|(((rd8((ecx+0xd|0)))&0xff)<<8);
+case 0x1352dc:/*and bh,0xef*/ a_=((ebx>>8)&0xff);b_=239;t=(a_&b_)&0xff;ebx=(ebx&~0xff00)|(((t)&0xff)<<8);
+case 0x1352df:/*mov al,BYTE PTR [ecx+0xc]*/ eax=(eax&~0xff)|((rd8((ecx+0xc|0)))&0xff);
+case 0x1352e2:/*mov BYTE PTR [ecx+0xd],bh*/ wr8((ecx+0xd|0),((ebx>>8)&0xff));
+case 0x1352e5:/*test al,0x2*/ a_=(eax&0xff);b_=2;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x1352e7:/*je 0x135387*/ if(zf){pc=0x135387;continue;}
+case 0x1352ed:/*mov ebx,DWORD PTR [ecx+0x8]*/ ebx=(rd32((ecx+0x8|0)))|0;
+case 0x1352f0:/*test ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1352f2:/*je 0x135387*/ if(zf){pc=0x135387;continue;}
+case 0x1352f8:/*mov edi,ebx*/ edi=(ebx)|0;
+case 0x1352fa:/*mov esi,DWORD PTR [ecx+0x4]*/ esi=(rd32((ecx+0x4|0)))|0;
+case 0x1352fd:/*test esi,esi*/ a_=(esi)>>>0;b_=(esi)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1352ff:/*je 0x135387*/ if(zf){pc=0x135387;continue;}
+case 0x135305:/*test ebp,ebp*/ a_=(ebp)>>>0;b_=(ebp)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x135307:/*jne 0x135387*/ if(!zf){pc=0x135387;continue;}
+case 0x13530d:/*mov ebx,esi*/ ebx=(esi)|0;
+case 0x13530f:/*mov edx,edi*/ edx=(edi)|0;
+case 0x135311:/*mov eax,DWORD PTR [ecx+0x10]*/ eax=(rd32((ecx+0x10|0)))|0;
+case 0x135314:/*call 0x13f960*/ esp=(esp-4)|0;f_13f960();
+case 0x135319:/*mov edx,eax*/ edx=(eax)|0;
+case 0x13531b:/*cmp eax,0xffffffff*/ a_=(eax)>>>0;b_=(4294967295)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x13531e:/*jne 0x13532d*/ if(!zf){pc=0x13532d;continue;}
+case 0x135320:/*mov bl,BYTE PTR [ecx+0xc]*/ ebx=(ebx&~0xff)|((rd8((ecx+0xc|0)))&0xff);
+case 0x135323:/*or bl,0x20*/ a_=(ebx&0xff);b_=32;t=(a_|b_)&0xff;ebx=(ebx&~0xff)|((t)&0xff);
+case 0x135326:/*mov ebp,eax*/ ebp=(eax)|0;
+case 0x135328:/*mov BYTE PTR [ecx+0xc],bl*/ wr8((ecx+0xc|0),(ebx&0xff));
+case 0x13532b:/*jmp 0x135349*/ pc=0x135349;continue;
+case 0x13532d:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x13532f:/*jne 0x135349*/ if(!zf){pc=0x135349;continue;}
+case 0x135331:/*mov eax,0xc*/ eax=(12)|0;
+case 0x135336:/*call 0x13520f*/ esp=(esp-4)|0;f_13520f();
+case 0x13533b:/*mov ah,BYTE PTR [ecx+0xc]*/ eax=(eax&~0xff00)|(((rd8((ecx+0xc|0)))&0xff)<<8);
+case 0x13533e:/*or ah,0x20*/ a_=((eax>>8)&0xff);b_=32;t=(a_|b_)&0xff;eax=(eax&~0xff00)|(((t)&0xff)<<8);
+case 0x135341:/*mov ebp,0xffffffff*/ ebp=(4294967295)|0;
+case 0x135346:/*mov BYTE PTR [ecx+0xc],ah*/ wr8((ecx+0xc|0),((eax>>8)&0xff));
+case 0x135349:/*add edi,edx*/ a_=(edi)>>>0;b_=(edx)>>>0;q_=a_+b_+0;t=q_|0;edi=(t)|0;
+case 0x13534b:/*sub esi,edx*/ a_=(esi)>>>0;b_=(edx)>>>0;q_=a_-b_-0;t=q_|0;esi=(t)|0;
+case 0x13534d:/*jmp 0x1352fd*/ pc=0x1352fd;continue;
+case 0x13534f:/*cmp DWORD PTR [ecx+0x8],0x0*/ a_=(rd32((ecx+0x8|0)))>>>0;b_=(0)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x135353:/*je 0x135387*/ if(zf){pc=0x135387;continue;}
+case 0x135355:/*and BYTE PTR [ecx+0xc],0xef*/ a_=rd8((ecx+0xc|0));b_=239;t=(a_&b_)&0xff;wr8((ecx+0xc|0),t);
+case 0x135359:/*test BYTE PTR [ecx+0xd],0x20*/ a_=rd8((ecx+0xd|0));b_=32;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x13535d:/*jne 0x135387*/ if(!zf){pc=0x135387;continue;}
+case 0x13535f:/*mov eax,DWORD PTR [ecx+0x4]*/ eax=(rd32((ecx+0x4|0)))|0;
+case 0x135362:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x135364:/*je 0x135377*/ if(zf){pc=0x135377;continue;}
+case 0x135366:/*mov edx,eax*/ edx=(eax)|0;
+case 0x135368:/*mov ebx,0x1*/ ebx=(1)|0;
+case 0x13536d:/*neg edx*/ a_=edx;t=(-a_)|0;edx=(t)|0;
+case 0x13536f:/*mov eax,DWORD PTR [ecx+0x10]*/ eax=(rd32((ecx+0x10|0)))|0;
+case 0x135372:/*call 0x1358a3*/ esp=(esp-4)|0;f_1358a3();
+case 0x135377:/*cmp eax,0xffffffff*/ a_=(eax)>>>0;b_=(4294967295)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x13537a:/*jne 0x135387*/ if(!zf){pc=0x135387;continue;}
+case 0x13537c:/*mov bl,BYTE PTR [ecx+0xc]*/ ebx=(ebx&~0xff)|((rd8((ecx+0xc|0)))&0xff);
+case 0x13537f:/*or bl,0x20*/ a_=(ebx&0xff);b_=32;t=(a_|b_)&0xff;ebx=(ebx&~0xff)|((t)&0xff);
+case 0x135382:/*mov ebp,eax*/ ebp=(eax)|0;
+case 0x135384:/*mov BYTE PTR [ecx+0xc],bl*/ wr8((ecx+0xc|0),(ebx&0xff));
+case 0x135387:/*mov eax,DWORD PTR [ecx+0x8]*/ eax=(rd32((ecx+0x8|0)))|0;
+case 0x13538a:/*mov DWORD PTR [ecx+0x4],0x0*/ wr32((ecx+0x4|0),0);
+case 0x135391:/*mov DWORD PTR [ecx],eax*/ wr32((ecx|0),eax);
+case 0x135393:/*mov eax,ebp*/ eax=(ebp)|0;
+case 0x135395:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;
+case 0x135396:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
+case 0x135397:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
+case 0x135398:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
+case 0x135399:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x13539a:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
+case 0x13539b:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_1358a3(pc0){let pc=pc0||0x1358a3;for(;;){switch(pc){
+case 0x1358a3:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1358a4:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1358a5:/*sub esp,0x4*/ a_=(esp)>>>0;b_=(4)>>>0;q_=a_-b_-0;t=q_|0;esp=(t)|0;
+case 0x1358a8:/*mov ecx,eax*/ ecx=(eax)|0;
+case 0x1358aa:/*mov edi,esp*/ edi=(esp)|0;
+case 0x1358ac:/*mov al,bl*/ eax=(eax&~0xff)|(((ebx&0xff))&0xff);
+case 0x1358ae:/*mov ebx,ecx*/ ebx=(ecx)|0;
+case 0x1358b0:/*mov ah,0x42*/ eax=(eax&~0xff00)|(((66)&0xff)<<8);
+case 0x1358b2:/*mov ecx,edx*/ ecx=(edx)|0;
+case 0x1358b4:/*shr ecx,0x10*/ a_=(ecx);t=(a_>>>16)|0;cf=((a_>>>15)&1)===1;zf=(t)===0;sf=(((t))>>>31&1)===1;of=false;ecx=(t)|0;
+case 0x1358b7:/*int 0x21*/ {const o_=R.H.int(33,{eax,ecx,edx,ebx,esi,edi,ebp,esp,cf});({eax,ecx,edx,ebx,esi,edi,ebp,cf}=o_);}
+case 0x1358b9:/*mov WORD PTR ss:[edi],ax*/ wr16((edi|0),(eax&0xffff));
+case 0x1358bd:/*mov WORD PTR ss:[edi+0x2],dx*/ wr16((edi+0x2|0),(edx&0xffff));
+case 0x1358c2:/*rcl eax,1*/ a_=(eax)&4294967295;t=(((a_<<1)|(cf?1:0))&4294967295)|0;cf=((a_>>>31)&1)===1;eax=(t)|0;
+case 0x1358c4:/*ror eax,1*/ a_=eax>>>0;k_=1;t=k_?((a_>>>k_|a_<<(32-k_))|0):a_|0;eax=(t)|0;
+case 0x1358c6:/*mov edx,eax*/ edx=(eax)|0;
+case 0x1358c8:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1358ca:/*jge 0x1358dd*/ if((sf===of)){pc=0x1358dd;continue;}
+case 0x1358cc:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x1358ce:/*mov ax,dx*/ eax=(eax&~0xffff)|(((edx&0xffff))&0xffff);
+case 0x1358d1:/*call 0x135249*/ esp=(esp-4)|0;f_135249();
+case 0x1358d6:/*mov eax,0xffffffff*/ eax=(4294967295)|0;
+case 0x1358db:/*jmp 0x1358e0*/ pc=0x1358e0;continue;
+case 0x1358dd:/*mov eax,DWORD PTR [esp]*/ eax=(rd32((esp|0)))|0;
+case 0x1358e0:/*add esp,0x4*/ a_=(esp)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
+case 0x1358e3:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
+case 0x1358e4:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x1358e5:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_13f960(pc0){let pc=pc0||0x13f960;for(;;){switch(pc){
+case 0x13f960:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x13f961:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x13f962:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x13f963:/*push ebp*/ r_=ebp;esp=(esp-4)|0;wr32(esp,r_);
+case 0x13f964:/*sub esp,0x4*/ a_=(esp)>>>0;b_=(4)>>>0;q_=a_-b_-0;t=q_|0;esp=(t)|0;
+case 0x13f967:/*mov esi,eax*/ esi=(eax)|0;
+case 0x13f969:/*mov ebp,edx*/ ebp=(edx)|0;
+case 0x13f96b:/*mov edi,ebx*/ edi=(ebx)|0;
+case 0x13f96d:/*call 0x1351a0*/ esp=(esp-4)|0;f_1351a0();
+case 0x13f972:/*test al,0x80*/ a_=(eax&0xff);b_=128;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x13f974:/*je 0x13f9a5*/ if(zf){pc=0x13f9a5;continue;}
+case 0x13f976:/*mov al,0x2*/ eax=(eax&~0xff)|((2)&0xff);
+case 0x13f978:/*mov ebx,esi*/ ebx=(esi)|0;
+case 0x13f97a:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
+case 0x13f97c:/*mov ah,0x42*/ eax=(eax&~0xff00)|(((66)&0xff)<<8);
+case 0x13f97e:/*mov ecx,edx*/ ecx=(edx)|0;
+case 0x13f980:/*shr ecx,0x10*/ a_=(ecx);t=(a_>>>16)|0;cf=((a_>>>15)&1)===1;zf=(t)===0;sf=(((t))>>>31&1)===1;of=false;ecx=(t)|0;
+case 0x13f983:/*int 0x21*/ {const o_=R.H.int(33,{eax,ecx,edx,ebx,esi,edi,ebp,esp,cf});({eax,ecx,edx,ebx,esi,edi,ebp,cf}=o_);}
+case 0x13f985:/*rcl dx,1*/ a_=((edx&0xffff))&65535;t=(((a_<<1)|(cf?1:0))&65535);cf=((a_>>>15)&1)===1;edx=(edx&~0xffff)|((t)&0xffff);
+case 0x13f988:/*ror dx,1*/ a_=(edx&0xffff)&65535;k_=(1)%16;t=k_?((a_>>>k_|a_<<(16-k_)))&65535:a_;edx=(edx&~0xffff)|((t)&0xffff);
+case 0x13f98b:/*shl edx,0x10*/ a_=edx;t=(a_<<16)|0;edx=(t)|0;
+case 0x13f98e:/*mov dx,ax*/ edx=(edx&~0xffff)|(((eax&0xffff))&0xffff);
+case 0x13f991:/*mov DWORD PTR [esp],edx*/ wr32((esp|0),edx);
+case 0x13f994:/*test edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x13f996:/*jge 0x13f9a5*/ if((sf===of)){pc=0x13f9a5;continue;}
+case 0x13f998:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x13f99a:/*mov ax,WORD PTR [esp]*/ eax=(eax&~0xffff)|((rd16((esp|0)))&0xffff);
+case 0x13f99e:/*call 0x135249*/ esp=(esp-4)|0;f_135249();
+case 0x13f9a3:/*jmp 0x13f9cc*/ pc=0x13f9cc;continue;
+case 0x13f9a5:/*mov ecx,edi*/ ecx=(edi)|0;
+case 0x13f9a7:/*mov edx,ebp*/ edx=(ebp)|0;
+case 0x13f9a9:/*mov ebx,esi*/ ebx=(esi)|0;
+case 0x13f9ab:/*mov ah,0x40*/ eax=(eax&~0xff00)|(((64)&0xff)<<8);
+case 0x13f9ad:/*int 0x21*/ {const o_=R.H.int(33,{eax,ecx,edx,ebx,esi,edi,ebp,esp,cf});({eax,ecx,edx,ebx,esi,edi,ebp,cf}=o_);}
+case 0x13f9af:/*rcl eax,1*/ a_=(eax)&4294967295;t=(((a_<<1)|(cf?1:0))&4294967295)|0;cf=((a_>>>31)&1)===1;eax=(t)|0;
+case 0x13f9b1:/*ror eax,1*/ a_=eax>>>0;k_=1;t=k_?((a_>>>k_|a_<<(32-k_))|0):a_|0;eax=(t)|0;
+case 0x13f9b3:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);
+case 0x13f9b6:/*mov edx,eax*/ edx=(eax)|0;
+case 0x13f9b8:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x13f9ba:/*jl 0x13f998*/ if((sf!==of)){pc=0x13f998;continue;}
+case 0x13f9bc:/*cmp eax,edi*/ a_=(eax)>>>0;b_=(edi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x13f9be:/*je 0x13f9ca*/ if(zf){pc=0x13f9ca;continue;}
+case 0x13f9c0:/*mov eax,0xc*/ eax=(12)|0;
+case 0x13f9c5:/*call 0x13520f*/ esp=(esp-4)|0;f_13520f();
+case 0x13f9ca:/*mov eax,edx*/ eax=(edx)|0;
+case 0x13f9cc:/*add esp,0x4*/ a_=(esp)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
+case 0x13f9cf:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;
+case 0x13f9d0:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
+case 0x13f9d1:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
+case 0x13f9d2:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x13f9d3:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_1351a0(pc0){let pc=pc0||0x1351a0;for(;;){switch(pc){
+case 0x1351a0:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1351a1:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1351a2:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1351a3:/*mov edx,eax*/ edx=(eax)|0;
+case 0x1351a5:/*cmp eax,DWORD PTR ds:0x195e90*/ a_=(eax)>>>0;b_=(rd32(0x195e90))>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1351ab:/*jb 0x1351b3*/ if(cf){pc=0x1351b3;continue;}
+case 0x1351ad:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x1351af:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
+case 0x1351b0:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x1351b1:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
+case 0x1351b2:/*ret */ esp=(esp+4)|0;return;
+case 0x1351b3:/*cmp eax,0x5*/ a_=(eax)>>>0;b_=(5)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1351b6:/*jg 0x1351e9*/ if((!zf&&sf===of)){pc=0x1351e9;continue;}
+case 0x1351b8:/*mov ebx,eax*/ ebx=(eax)|0;
+case 0x1351ba:/*mov eax,ds:0x195ee4*/ eax=(rd32(0x195ee4))|0;
+case 0x1351bf:/*shl ebx,0x2*/ a_=ebx;t=(a_<<2)|0;ebx=(t)|0;
+case 0x1351c2:/*add eax,ebx*/ a_=(eax)>>>0;b_=(ebx)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;
+case 0x1351c4:/*mov cl,BYTE PTR [eax+0x1]*/ ecx=(ecx&~0xff)|((rd8((eax+0x1|0)))&0xff);
+case 0x1351c7:/*test cl,0x40*/ a_=(ecx&0xff);b_=64;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x1351ca:/*jne 0x1351e9*/ if(!zf){pc=0x1351e9;continue;}
+case 0x1351cc:/*mov ch,cl*/ ecx=(ecx&~0xff00)|((((ecx&0xff))&0xff)<<8);
+case 0x1351ce:/*or ch,0x40*/ a_=((ecx>>8)&0xff);b_=64;t=(a_|b_)&0xff;ecx=(ecx&~0xff00)|(((t)&0xff)<<8);
+case 0x1351d1:/*mov BYTE PTR [eax+0x1],ch*/ wr8((eax+0x1|0),((ecx>>8)&0xff));
+case 0x1351d4:/*mov eax,edx*/ eax=(edx)|0;
+case 0x1351d6:/*call 0x14cfa4*/ esp=(esp-4)|0;f_14cfa4();
+case 0x1351db:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1351dd:/*je 0x1351e9*/ if(zf){pc=0x1351e9;continue;}
+case 0x1351df:/*mov eax,ds:0x195ee4*/ eax=(rd32(0x195ee4))|0;
+case 0x1351e4:/*or BYTE PTR [ebx+eax*1+0x1],0x20*/ a_=rd8((ebx+(eax*1)+0x1|0));b_=32;t=(a_|b_)&0xff;wr8((ebx+(eax*1)+0x1|0),t);
+case 0x1351e9:/*mov eax,ds:0x195ee4*/ eax=(rd32(0x195ee4))|0;
+case 0x1351ee:/*mov eax,DWORD PTR [eax+edx*4]*/ eax=(rd32((eax+(edx*4)|0)))|0;
+case 0x1351f1:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
+case 0x1351f2:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x1351f3:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
+case 0x1351f4:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_14cfa4(pc0){let pc=pc0||0x14cfa4;for(;;){switch(pc){
+case 0x14cfa4:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x14cfa5:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x14cfa6:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x14cfa7:/*mov ebx,eax*/ ebx=(eax)|0;
+case 0x14cfa9:/*mov al,0x0*/ eax=(eax&~0xff)|((0)&0xff);
+case 0x14cfab:/*mov ah,0x44*/ eax=(eax&~0xff00)|(((68)&0xff)<<8);
+case 0x14cfad:/*int 0x21*/ {const o_=R.H.int(33,{eax,ecx,edx,ebx,esi,edi,ebp,esp,cf});({eax,ecx,edx,ebx,esi,edi,ebp,cf}=o_);}
+case 0x14cfaf:/*rcl edx,1*/ a_=(edx)&4294967295;t=(((a_<<1)|(cf?1:0))&4294967295)|0;cf=((a_>>>31)&1)===1;edx=(t)|0;
+case 0x14cfb1:/*ror edx,1*/ a_=edx>>>0;k_=1;t=k_?((a_>>>k_|a_<<(32-k_))|0):a_|0;edx=(t)|0;
+case 0x14cfb3:/*xor dh,dh*/ a_=((edx>>8)&0xff);b_=((edx>>8)&0xff);t=(a_^b_)&0xff;edx=(edx&~0xff00)|(((t)&0xff)<<8);
+case 0x14cfb5:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x14cfb7:/*and dl,0x80*/ a_=(edx&0xff);b_=128;t=(a_&b_)&0xff;edx=(edx&~0xff)|((t)&0xff);
+case 0x14cfba:/*mov ax,dx*/ eax=(eax&~0xffff)|(((edx&0xffff))&0xffff);
+case 0x14cfbd:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x14cfbf:/*setne al*/ eax=(eax&~0xff)|(((!zf)?1:0)&0xff);
+case 0x14cfc2:/*and eax,0xff*/ a_=(eax)>>>0;b_=(255)>>>0;t=(a_&b_)|0;eax=(t)|0;
+case 0x14cfc7:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
+case 0x14cfc8:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x14cfc9:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
+case 0x14cfca:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_1353d0(pc0){let pc=pc0||0x1353d0;for(;;){switch(pc){
+case 0x1353d0:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1353d1:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1353d2:/*mov edx,eax*/ edx=(eax)|0;
+case 0x1353d4:/*call 0x1356ef*/ esp=(esp-4)|0;f_1356ef();
+case 0x1353d9:/*cmp DWORD PTR [edx+0x14],0x0*/ a_=(rd32((edx+0x14|0)))>>>0;b_=(0)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1353dd:/*jne 0x135405*/ if(!zf){pc=0x135405;continue;}
+case 0x1353df:/*mov ah,BYTE PTR [edx+0xd]*/ eax=(eax&~0xff00)|(((rd8((edx+0xd|0)))&0xff)<<8);
+case 0x1353e2:/*test ah,0x2*/ a_=((eax>>8)&0xff);b_=2;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x1353e5:/*je 0x1353f0*/ if(zf){pc=0x1353f0;continue;}
+case 0x1353e7:/*mov DWORD PTR [edx+0x14],0x86*/ wr32((edx+0x14|0),134);
+case 0x1353ee:/*jmp 0x135405*/ pc=0x135405;continue;
+case 0x1353f0:/*test ah,0x4*/ a_=((eax>>8)&0xff);b_=4;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x1353f3:/*je 0x1353fe*/ if(zf){pc=0x1353fe;continue;}
+case 0x1353f5:/*mov DWORD PTR [edx+0x14],0x1*/ wr32((edx+0x14|0),1);
+case 0x1353fc:/*jmp 0x135405*/ pc=0x135405;continue;
+case 0x1353fe:/*mov DWORD PTR [edx+0x14],0x1000*/ wr32((edx+0x14|0),4096);
+case 0x135405:/*mov eax,DWORD PTR [edx+0x14]*/ eax=(rd32((edx+0x14|0)))|0;
+case 0x135408:/*call 0x115a94*/ esp=(esp-4)|0;f_115a94();
+case 0x13540d:/*mov DWORD PTR [edx+0x8],eax*/ wr32((edx+0x8|0),eax);
+case 0x135410:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x135412:/*jne 0x135434*/ if(!zf){pc=0x135434;continue;}
+case 0x135414:/*mov cl,BYTE PTR [edx+0xd]*/ ecx=(ecx&~0xff)|((rd8((edx+0xd|0)))&0xff);
+case 0x135417:/*mov DWORD PTR [edx+0x14],0x1*/ wr32((edx+0x14|0),1);
+case 0x13541e:/*and cl,0xf8*/ a_=(ecx&0xff);b_=248;t=(a_&b_)&0xff;ecx=(ecx&~0xff)|((t)&0xff);
+case 0x135421:/*lea eax,[edx+0x18]*/ eax=((edx+0x18|0))|0;
+case 0x135424:/*mov BYTE PTR [edx+0xd],cl*/ wr8((edx+0xd|0),(ecx&0xff));
+case 0x135427:/*mov ch,cl*/ ecx=(ecx&~0xff00)|((((ecx&0xff))&0xff)<<8);
+case 0x135429:/*mov DWORD PTR [edx+0x8],eax*/ wr32((edx+0x8|0),eax);
+case 0x13542c:/*or ch,0x4*/ a_=((ecx>>8)&0xff);b_=4;t=(a_|b_)&0xff;ecx=(ecx&~0xff00)|(((t)&0xff)<<8);
+case 0x13542f:/*mov BYTE PTR [edx+0xd],ch*/ wr8((edx+0xd|0),((ecx>>8)&0xff));
+case 0x135432:/*jmp 0x135438*/ pc=0x135438;continue;
+case 0x135434:/*or BYTE PTR [edx+0xc],0x8*/ a_=rd8((edx+0xc|0));b_=8;t=(a_|b_)&0xff;wr8((edx+0xc|0),t);
+case 0x135438:/*mov eax,DWORD PTR [edx+0x8]*/ eax=(rd32((edx+0x8|0)))|0;
+case 0x13543b:/*mov DWORD PTR [edx+0x4],0x0*/ wr32((edx+0x4|0),0);
+case 0x135442:/*mov DWORD PTR [edx],eax*/ wr32((edx|0),eax);
+case 0x135444:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
+case 0x135445:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x135446:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_1356ef(pc0){let pc=pc0||0x1356ef;for(;;){switch(pc){
+case 0x1356ef:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1356f0:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1356f1:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1356f2:/*mov edx,eax*/ edx=(eax)|0;
+case 0x1356f4:/*test BYTE PTR [eax+0xd],0x20*/ a_=rd8((eax+0xd|0));b_=32;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x1356f8:/*jne 0x13571c*/ if(!zf){pc=0x13571c;continue;}
+case 0x1356fa:/*mov eax,DWORD PTR [edx+0x10]*/ eax=(rd32((edx+0x10|0)))|0;
+case 0x1356fd:/*call 0x14cfa4*/ esp=(esp-4)|0;f_14cfa4();
+case 0x135702:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x135704:/*je 0x13571c*/ if(zf){pc=0x13571c;continue;}
+case 0x135706:/*mov bl,BYTE PTR [edx+0xd]*/ ebx=(ebx&~0xff)|((rd8((edx+0xd|0)))&0xff);
+case 0x135709:/*or bl,0x20*/ a_=(ebx&0xff);b_=32;t=(a_|b_)&0xff;ebx=(ebx&~0xff)|((t)&0xff);
+case 0x13570c:/*mov BYTE PTR [edx+0xd],bl*/ wr8((edx+0xd|0),(ebx&0xff));
+case 0x13570f:/*test bl,0x7*/ a_=(ebx&0xff);b_=7;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x135712:/*jne 0x13571c*/ if(!zf){pc=0x13571c;continue;}
+case 0x135714:/*mov cl,bl*/ ecx=(ecx&~0xff)|(((ebx&0xff))&0xff);
+case 0x135716:/*or cl,0x2*/ a_=(ecx&0xff);b_=2;t=(a_|b_)&0xff;ecx=(ecx&~0xff)|((t)&0xff);
+case 0x135719:/*mov BYTE PTR [edx+0xd],cl*/ wr8((edx+0xd|0),(ecx&0xff));
+case 0x13571c:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
+case 0x13571d:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x13571e:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
+case 0x13571f:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_115a94(pc0){let pc=pc0||0x115a94;for(;;){switch(pc){
+case 0x115a94:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x115a95:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x115a96:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x115a97:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x115a98:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x115a99:/*push es*/ esp=(esp-4)|0;wr32(esp,0x10);
+case 0x115a9a:/*push fs*/ esp=(esp-4)|0;wr32(esp,0x10);
+case 0x115a9c:/*push gs*/ esp=(esp-4)|0;wr32(esp,0x10);
+case 0x115a9e:/*push ebp*/ r_=ebp;esp=(esp-4)|0;wr32(esp,r_);
+case 0x115a9f:/*sub esp,0x4*/ a_=(esp)>>>0;b_=(4)>>>0;q_=a_-b_-0;t=q_|0;esp=(t)|0;
+case 0x115aa2:/*mov esi,eax*/ esi=(eax)|0;
+case 0x115aa4:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x115aa6:/*je 0x115aad*/ if(zf){pc=0x115aad;continue;}
+case 0x115aa8:/*cmp eax,0xffffffd4*/ a_=(eax)>>>0;b_=(4294967252)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x115aab:/*jbe 0x115ab4*/ if((cf||zf)){pc=0x115ab4;continue;}
+case 0x115aad:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x115aaf:/*jmp 0x115b68*/ pc=0x115b68;continue;
+case 0x115ab4:/*mov ebp,0x194964*/ ebp=(1657188)|0;
+case 0x115ab9:/*lea edi,[esi+0x3]*/ edi=((esi+0x3|0))|0;
+case 0x115abc:/*xor ah,ah*/ a_=((eax>>8)&0xff);b_=((eax>>8)&0xff);t=(a_^b_)&0xff;eax=(eax&~0xff00)|(((t)&0xff)<<8);
+case 0x115abe:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
+case 0x115ac0:/*mov BYTE PTR [esp],ah*/ wr8((esp|0),((eax>>8)&0xff));
+case 0x115ac3:/*and di,0xfffc*/ a_=(edi&0xffff);b_=65532;t=(a_&b_)&0xffff;edi=(edi&~0xffff)|((t)&0xffff);
+case 0x115ac7:/*mov eax,edi*/ eax=(edi)|0;
+case 0x115ac9:/*cmp edi,0xc*/ a_=(edi)>>>0;b_=(12)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x115acc:/*jae 0x115ad3*/ if(!cf){pc=0x115ad3;continue;}
+case 0x115ace:/*mov eax,0xc*/ eax=(12)|0;
+case 0x115ad3:/*cmp eax,DWORD PTR ds:0x19496c*/ a_=(eax)>>>0;b_=(rd32(0x19496c))>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x115ad9:/*jbe 0x115af3*/ if((cf||zf)){pc=0x115af3;continue;}
+case 0x115adb:/*mov ecx,DWORD PTR ds:0x194968*/ ecx=(rd32(0x194968))|0;
+case 0x115ae1:/*test ecx,ecx*/ a_=(ecx)>>>0;b_=(ecx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x115ae3:/*jne 0x115b2b*/ if(!zf){pc=0x115b2b;continue;}
+case 0x115ae5:/*mov DWORD PTR ds:0x19496c,ecx*/ wr32(0x19496c,ecx);
+case 0x115aeb:/*mov ecx,DWORD PTR ds:0x194964*/ ecx=(rd32(0x194964))|0;
+case 0x115af1:/*jmp 0x115b2b*/ pc=0x115b2b;continue;
+case 0x115af3:/*xor ecx,ecx*/ a_=(ecx)>>>0;b_=(ecx)>>>0;t=(a_^b_)|0;ecx=(t)|0;
+case 0x115af5:/*jmp 0x115ae5*/ pc=0x115ae5;continue;
+case 0x115af7:/*mov edx,ds*/ edx=(0x10)|0;
+case 0x115af9:/*mov eax,ebp*/ eax=(ebp)|0;
+case 0x115afb:/*mov DWORD PTR ds:0x194968,ecx*/ wr32(0x194968,ecx);
+case 0x115b01:/*and edx,0xffff*/ a_=(edx)>>>0;b_=(65535)>>>0;t=(a_&b_)|0;edx=(t)|0;
+case 0x115b07:/*mov ebx,ecx*/ ebx=(ecx)|0;
+case 0x115b09:/*mov eax,esi*/ eax=(esi)|0;
+case 0x115b0b:/*call 0x12905c*/ esp=(esp-4)|0;f_12905c();
+case 0x115b10:/*mov edx,eax*/ edx=(eax)|0;
+case 0x115b12:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x115b14:/*jne 0x115b5e*/ if(!zf){pc=0x115b5e;continue;}
+case 0x115b16:/*mov ebx,DWORD PTR ds:0x19496c*/ ebx=(rd32(0x19496c))|0;
+case 0x115b1c:/*mov eax,DWORD PTR [ecx+0x14]*/ eax=(rd32((ecx+0x14|0)))|0;
+case 0x115b1f:/*cmp eax,ebx*/ a_=(eax)>>>0;b_=(ebx)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x115b21:/*jbe 0x115b28*/ if((cf||zf)){pc=0x115b28;continue;}
+case 0x115b23:/*mov ds:0x19496c,eax*/ wr32(0x19496c,eax);
+case 0x115b28:/*mov ecx,DWORD PTR [ecx+0x8]*/ ecx=(rd32((ecx+0x8|0)))|0;
+case 0x115b2b:/*test ecx,ecx*/ a_=(ecx)>>>0;b_=(ecx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x115b2d:/*jne 0x115af7*/ if(!zf){pc=0x115af7;continue;}
+case 0x115b2f:/*cmp BYTE PTR [esp],0x0*/ a_=rd8((esp|0));b_=0;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x115b33:/*jne 0x115b40*/ if(!zf){pc=0x115b40;continue;}
+case 0x115b35:/*mov eax,esi*/ eax=(esi)|0;
+case 0x115b37:/*call 0x129600*/ esp=(esp-4)|0;f_129600();
+case 0x115b3c:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x115b3e:/*jne 0x115b55*/ if(!zf){pc=0x115b55;continue;}
+case 0x115b40:/*mov eax,esi*/ eax=(esi)|0;
+case 0x115b42:/*call 0x1297c9*/ esp=(esp-4)|0;f_1297c9();
+case 0x115b47:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x115b49:/*je 0x115b5e*/ if(zf){pc=0x115b5e;continue;}
+case 0x115b4b:/*xor cl,cl*/ a_=(ecx&0xff);b_=(ecx&0xff);t=(a_^b_)&0xff;ecx=(ecx&~0xff)|((t)&0xff);
+case 0x115b4d:/*mov BYTE PTR [esp],cl*/ wr8((esp|0),(ecx&0xff));
+case 0x115b50:/*jmp 0x115ac7*/ pc=0x115ac7;continue;
+case 0x115b55:/*mov BYTE PTR [esp],0x1*/ wr8((esp|0),1);
+case 0x115b59:/*jmp 0x115ac7*/ pc=0x115ac7;continue;
+case 0x115b5e:/*xor ch,ch*/ a_=((ecx>>8)&0xff);b_=((ecx>>8)&0xff);t=(a_^b_)&0xff;ecx=(ecx&~0xff00)|(((t)&0xff)<<8);
+case 0x115b60:/*mov eax,edx*/ eax=(edx)|0;
+case 0x115b62:/*mov BYTE PTR ds:0x1c2c28,ch*/ wr8(0x1c2c28,((ecx>>8)&0xff));
+case 0x115b68:/*add esp,0x4*/ a_=(esp)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
+case 0x115b6b:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;
+case 0x115b6c:/*pop gs*/ esp=(esp+4)|0;
+case 0x115b6e:/*pop fs*/ esp=(esp+4)|0;
+case 0x115b70:/*pop es*/ esp=(esp+4)|0;
+case 0x115b71:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
+case 0x115b72:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
+case 0x115b73:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
+case 0x115b74:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x115b75:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
+case 0x115b76:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_12905c(pc0){let pc=pc0||0x12905c;for(;;){switch(pc){
+case 0x12905c:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x12905d:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x12905e:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x12905f:/*push ds*/ esp=(esp-4)|0;wr32(esp,0x10);
+case 0x129060:/*mov ds,edx*/ 
+case 0x129062:/*or eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_|b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;eax=(t)|0;
+case 0x129064:/*je 0x1290ab*/ if(zf){pc=0x1290ab;continue;}
+case 0x129066:/*add eax,0xb*/ a_=(eax)>>>0;b_=(11)>>>0;q_=a_+b_+0;t=q_|0;cf=q_>0xffffffff;of=(((a_^t)&(b_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;eax=(t)|0;
+case 0x129069:/*jb 0x1290ab*/ if(cf){pc=0x1290ab;continue;}
+case 0x12906b:/*and al,0xf8*/ a_=(eax&0xff);b_=248;t=(a_&b_)&0xff;eax=(eax&~0xff)|((t)&0xff);
+case 0x12906d:/*mov edx,0x10*/ edx=(16)|0;
+case 0x129072:/*sub eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;eax=(t)|0;
+case 0x129074:/*cmc */ cf=!cf;
+case 0x129075:/*sbb ecx,ecx*/ a_=(ecx)>>>0;b_=(ecx)>>>0;q_=a_-b_-(cf?1:0);t=q_|0;ecx=(t)|0;
+case 0x129077:/*and eax,ecx*/ a_=(eax)>>>0;b_=(ecx)>>>0;t=(a_&b_)|0;eax=(t)|0;
+case 0x129079:/*add eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;
+case 0x12907b:/*cmp eax,DWORD PTR [ebx+0x14]*/ a_=(eax)>>>0;b_=(rd32((ebx+0x14|0)))>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12907e:/*ja 0x1290ab*/ if((!cf&&!zf)){pc=0x1290ab;continue;}
+case 0x129080:/*mov esi,DWORD PTR [ebx+0xc]*/ esi=(rd32((ebx+0xc|0)))|0;
+case 0x129083:/*mov edi,DWORD PTR [ebx+0x10]*/ edi=(rd32((ebx+0x10|0)))|0;
+case 0x129086:/*cmp eax,edi*/ a_=(eax)>>>0;b_=(edi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x129088:/*ja 0x12908f*/ if((!cf&&!zf)){pc=0x12908f;continue;}
+case 0x12908a:/*mov esi,DWORD PTR [ebx+0x28]*/ esi=(rd32((ebx+0x28|0)))|0;
+case 0x12908d:/*sub edi,edi*/ a_=(edi)>>>0;b_=(edi)>>>0;q_=a_-b_-0;t=q_|0;edi=(t)|0;
+case 0x12908f:/*mov edx,DWORD PTR [esi]*/ edx=(rd32((esi|0)))|0;
+case 0x129091:/*cmp eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x129093:/*jbe 0x1290af*/ if((cf||zf)){pc=0x1290af;continue;}
+case 0x129095:/*sub edi,edx*/ a_=(edi)>>>0;b_=(edx)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;edi=(t)|0;
+case 0x129097:/*cmc */ cf=!cf;
+case 0x129098:/*sbb ecx,ecx*/ a_=(ecx)>>>0;b_=(ecx)>>>0;q_=a_-b_-(cf?1:0);t=q_|0;ecx=(t)|0;
+case 0x12909a:/*and edi,ecx*/ a_=(edi)>>>0;b_=(ecx)>>>0;t=(a_&b_)|0;edi=(t)|0;
+case 0x12909c:/*add edi,edx*/ a_=(edi)>>>0;b_=(edx)>>>0;q_=a_+b_+0;t=q_|0;edi=(t)|0;
+case 0x12909e:/*lea edx,[ebx+0x20]*/ edx=((ebx+0x20|0))|0;
+case 0x1290a1:/*mov esi,DWORD PTR [esi+0x8]*/ esi=(rd32((esi+0x8|0)))|0;
+case 0x1290a4:/*cmp esi,edx*/ a_=(esi)>>>0;b_=(edx)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1290a6:/*jne 0x12908f*/ if(!zf){pc=0x12908f;continue;}
+case 0x1290a8:/*mov DWORD PTR [ebx+0x14],edi*/ wr32((ebx+0x14|0),edi);
+case 0x1290ab:/*sub eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;q_=a_-b_-0;t=q_|0;eax=(t)|0;
+case 0x1290ad:/*jmp 0x1290fa*/ pc=0x1290fa;continue;
+case 0x1290af:/*sub edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_-b_-0;t=q_|0;edx=(t)|0;
+case 0x1290b1:/*mov DWORD PTR [ebx+0x10],edi*/ wr32((ebx+0x10|0),edi);
+case 0x1290b4:/*inc DWORD PTR [ebx+0x18]*/ a_=(rd32((ebx+0x18|0)));t=(a_+1)|0;wr32((ebx+0x18|0),t);
+case 0x1290b7:/*mov ecx,DWORD PTR [esi+0x8]*/ ecx=(rd32((esi+0x8|0)))|0;
+case 0x1290ba:/*cmp edx,0x10*/ a_=(edx)>>>0;b_=(16)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1290bd:/*jb 0x1290dd*/ if(cf){pc=0x1290dd;continue;}
+case 0x1290bf:/*mov edi,esi*/ edi=(esi)|0;
+case 0x1290c1:/*add edi,eax*/ a_=(edi)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;edi=(t)|0;
+case 0x1290c3:/*mov DWORD PTR [ebx+0xc],edi*/ wr32((ebx+0xc|0),edi);
+case 0x1290c6:/*mov DWORD PTR [edi],edx*/ wr32((edi|0),edx);
+case 0x1290c8:/*mov DWORD PTR [esi],eax*/ wr32((esi|0),eax);
+case 0x1290ca:/*mov ebx,DWORD PTR [esi+0x4]*/ ebx=(rd32((esi+0x4|0)))|0;
+case 0x1290cd:/*mov DWORD PTR [edi+0x4],ebx*/ wr32((edi+0x4|0),ebx);
+case 0x1290d0:/*mov DWORD PTR [edi+0x8],ecx*/ wr32((edi+0x8|0),ecx);
+case 0x1290d3:/*mov DWORD PTR [ebx+0x8],edi*/ wr32((ebx+0x8|0),edi);
+case 0x1290d6:/*mov ebx,ecx*/ ebx=(ecx)|0;
+case 0x1290d8:/*mov DWORD PTR [ebx+0x4],edi*/ wr32((ebx+0x4|0),edi);
+case 0x1290db:/*jmp 0x1290f2*/ pc=0x1290f2;continue;
+case 0x1290dd:/*dec DWORD PTR [ebx+0x1c]*/ a_=(rd32((ebx+0x1c|0)));t=(a_-1)|0;wr32((ebx+0x1c|0),t);
+case 0x1290e0:/*mov eax,esi*/ eax=(esi)|0;
+case 0x1290e2:/*mov edi,ecx*/ edi=(ecx)|0;
+case 0x1290e4:/*mov esi,DWORD PTR [esi+0x4]*/ esi=(rd32((esi+0x4|0)))|0;
+case 0x1290e7:/*mov DWORD PTR [esi+0x8],edi*/ wr32((esi+0x8|0),edi);
+case 0x1290ea:/*mov DWORD PTR [edi+0x4],esi*/ wr32((edi+0x4|0),esi);
+case 0x1290ed:/*mov DWORD PTR [ebx+0xc],esi*/ wr32((ebx+0xc|0),esi);
+case 0x1290f0:/*mov esi,eax*/ esi=(eax)|0;
+case 0x1290f2:/*or DWORD PTR [esi],0x1*/ a_=(rd32((esi|0)))>>>0;b_=(1)>>>0;t=(a_|b_)|0;wr32((esi|0),t);
+case 0x1290f5:/*mov eax,esi*/ eax=(esi)|0;
+case 0x1290f7:/*add eax,0x4*/ a_=(eax)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;
+case 0x1290fa:/*pop ds*/ esp=(esp+4)|0;
+case 0x1290fb:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x1290fc:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
+case 0x1290fd:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
+case 0x1290fe:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_1297c9(pc0){let pc=pc0||0x1297c9;for(;;){switch(pc){
+case 0x1297c9:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x1297cb:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_129600(pc0){let pc=pc0||0x129600;for(;;){switch(pc){
+case 0x129600:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x129601:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x129602:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x129603:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x129604:/*push ebp*/ r_=ebp;esp=(esp-4)|0;wr32(esp,r_);
+case 0x129605:/*push eax*/ r_=eax;esp=(esp-4)|0;wr32(esp,r_);
+case 0x129606:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x129608:/*mov al,ds:0x1959f6*/ eax=(eax&~0xff)|((rd8(0x1959f6))&0xff);
+case 0x12960d:/*cmp eax,0x1*/ a_=(eax)>>>0;b_=(1)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x129610:/*jne 0x12961b*/ if(!zf){pc=0x12961b;continue;}
+case 0x129612:/*cmp BYTE PTR ds:0x1959f7,0x0*/ a_=rd8(0x1959f7);b_=0;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x129619:/*je 0x129627*/ if(zf){pc=0x129627;continue;}
+case 0x12961b:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x12961d:/*mov al,ds:0x1959f6*/ eax=(eax&~0xff)|((rd8(0x1959f6))&0xff);
+case 0x129622:/*cmp eax,0x9*/ a_=(eax)>>>0;b_=(9)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x129625:/*jne 0x129634*/ if(!zf){pc=0x129634;continue;}
+case 0x129627:/*mov eax,DWORD PTR [esp]*/ eax=(rd32((esp|0)))|0;
+case 0x12962a:/*call 0x129550*/ esp=(esp-4)|0;f_129550();
+case 0x12962f:/*jmp 0x129743*/ pc=0x129743;continue;
+case 0x129634:/*cmp DWORD PTR ds:0x196000,0x0*/ a_=(rd32(0x196000))>>>0;b_=(0)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12963b:/*jne 0x129644*/ if(!zf){pc=0x129644;continue;}
+case 0x12963d:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x12963f:/*jmp 0x129743*/ pc=0x129743;continue;
+case 0x129644:/*cmp DWORD PTR ds:0x1959c8,0xfffffffe*/ a_=(rd32(0x1959c8))>>>0;b_=(4294967294)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12964b:/*je 0x12963d*/ if(zf){pc=0x12963d;continue;}
+case 0x12964d:/*mov eax,esp*/ eax=(esp)|0;
+case 0x12964f:/*call 0x12974c*/ esp=(esp-4)|0;f_12974c();
+case 0x129654:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x129656:/*je 0x129743*/ if(zf){pc=0x129743;continue;}
+case 0x12965c:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x12965e:/*mov al,ds:0x1959f6*/ eax=(eax&~0xff)|((rd8(0x1959f6))&0xff);
+case 0x129663:/*cmp eax,0x2*/ a_=(eax)>>>0;b_=(2)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x129666:/*jl 0x129684*/ if((sf!==of)){pc=0x129684;continue;}
+case 0x129668:/*cmp eax,0x8*/ a_=(eax)>>>0;b_=(8)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12966b:/*jg 0x129684*/ if((!zf&&sf===of)){pc=0x129684;continue;}
+case 0x12966d:/*cmp BYTE PTR ds:0x1959f8,0x0*/ a_=rd8(0x1959f8);b_=0;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x129674:/*jne 0x129684*/ if(!zf){pc=0x129684;continue;}
+case 0x129676:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x129678:/*mov ax,ds*/ eax=(eax&~0xffff)|((0x10)&0xffff);
+case 0x12967b:/*lsl eax,eax*/ eax=R.LIM.v|0;
+case 0x12967e:/*inc eax*/ a_=(eax);t=(a_+1)|0;eax=(t)|0;
+case 0x12967f:/*mov ds:0x1959c8,eax*/ wr32(0x1959c8,eax);
+case 0x129684:/*mov edx,DWORD PTR [esp]*/ edx=(rd32((esp|0)))|0;
+case 0x129687:/*mov ecx,DWORD PTR ds:0x1959c8*/ ecx=(rd32(0x1959c8))|0;
+case 0x12968d:/*add edx,ecx*/ a_=(edx)>>>0;b_=(ecx)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;
+case 0x12968f:/*cmp edx,ecx*/ a_=(edx)>>>0;b_=(ecx)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x129691:/*jae 0x129698*/ if(!cf){pc=0x129698;continue;}
+case 0x129693:/*mov edx,0xfffffffe*/ edx=(4294967294)|0;
+case 0x129698:/*mov eax,edx*/ eax=(edx)|0;
+case 0x12969a:/*call 0x13f7eb*/ esp=(esp-4)|0;f_13f7eb();
+case 0x12969f:/*cmp eax,0xffffffff*/ a_=(eax)>>>0;b_=(4294967295)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1296a2:/*je 0x12963d*/ if(zf){pc=0x12963d;continue;}
+case 0x1296a4:/*mov ebx,eax*/ ebx=(eax)|0;
+case 0x1296a6:/*cmp eax,0xfffffff8*/ a_=(eax)>>>0;b_=(4294967288)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1296a9:/*ja 0x12963d*/ if((!cf&&!zf)){pc=0x12963d;continue;}
+case 0x1296ab:/*cmp edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1296ad:/*jbe 0x12963d*/ if((cf||zf)){pc=0x12963d;continue;}
+case 0x1296af:/*sub edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_-b_-0;t=q_|0;edx=(t)|0;
+case 0x1296b1:/*mov DWORD PTR [esp],edx*/ wr32((esp|0),edx);
+case 0x1296b4:/*lea eax,[edx-0x4]*/ eax=((edx-0x4|0))|0;
+case 0x1296b7:/*cmp eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1296b9:/*ja 0x12963d*/ if((!cf&&!zf)){pc=0x12963d;continue;}
+case 0x1296bb:/*mov edx,DWORD PTR ds:0x194964*/ edx=(rd32(0x194964))|0;
+case 0x1296c1:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);
+case 0x1296c4:/*jmp 0x1296d8*/ pc=0x1296d8;continue;
+case 0x1296c6:/*mov ebp,DWORD PTR [edx+0x8]*/ ebp=(rd32((edx+0x8|0)))|0;
+case 0x1296c9:/*test ebp,ebp*/ a_=(ebp)>>>0;b_=(ebp)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1296cb:/*je 0x1296dc*/ if(zf){pc=0x1296dc;continue;}
+case 0x1296cd:/*cmp edx,ebx*/ a_=(edx)>>>0;b_=(ebx)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1296cf:/*ja 0x1296d5*/ if((!cf&&!zf)){pc=0x1296d5;continue;}
+case 0x1296d1:/*cmp ebx,ebp*/ a_=(ebx)>>>0;b_=(ebp)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1296d3:/*jb 0x1296dc*/ if(cf){pc=0x1296dc;continue;}
+case 0x1296d5:/*mov edx,DWORD PTR [edx+0x8]*/ edx=(rd32((edx+0x8|0)))|0;
+case 0x1296d8:/*test edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1296da:/*jne 0x1296c6*/ if(!zf){pc=0x1296c6;continue;}
+case 0x1296dc:/*test edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1296de:/*je 0x129706*/ if(zf){pc=0x129706;continue;}
+case 0x1296e0:/*mov eax,DWORD PTR [edx]*/ eax=(rd32((edx|0)))|0;
+case 0x1296e2:/*lea ecx,[ebx-0x4]*/ ecx=((ebx-0x4|0))|0;
+case 0x1296e5:/*add eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;
+case 0x1296e7:/*cmp ecx,eax*/ a_=(ecx)>>>0;b_=(eax)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1296e9:/*jne 0x129706*/ if(!zf){pc=0x129706;continue;}
+case 0x1296eb:/*mov esi,DWORD PTR [esp]*/ esi=(rd32((esp|0)))|0;
+case 0x1296ee:/*add esi,0x4*/ a_=(esi)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;esi=(t)|0;
+case 0x1296f1:/*mov DWORD PTR [esp],esi*/ wr32((esp|0),esi);
+case 0x1296f4:/*add DWORD PTR [edx],esi*/ a_=(rd32((edx|0)))>>>0;b_=(esi)>>>0;q_=a_+b_+0;t=q_|0;wr32((edx|0),t);
+case 0x1296f6:/*mov ebp,DWORD PTR [esp]*/ ebp=(rd32((esp|0)))|0;
+case 0x1296f9:/*mov ebx,eax*/ ebx=(eax)|0;
+case 0x1296fb:/*lea ecx,[eax+ebp*1]*/ ecx=((eax+(ebp*1)|0))|0;
+case 0x1296fe:/*mov DWORD PTR [ecx],0xffffffff*/ wr32((ecx|0),4294967295);
+case 0x129704:/*jmp 0x129725*/ pc=0x129725;continue;
+case 0x129706:/*cmp DWORD PTR [esp],0x38*/ a_=(rd32((esp|0)))>>>0;b_=(56)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12970a:/*jb 0x12963d*/ if(cf){pc=0x12963d;continue;}
+case 0x129710:/*mov eax,DWORD PTR [esp]*/ eax=(rd32((esp|0)))|0;
+case 0x129713:/*mov DWORD PTR [ebx],eax*/ wr32((ebx|0),eax);
+case 0x129715:/*mov eax,ebx*/ eax=(ebx)|0;
+case 0x129717:/*mov edx,ebx*/ edx=(ebx)|0;
+case 0x129719:/*call 0x1293bb*/ esp=(esp-4)|0;f_1293bb();
+case 0x12971e:/*mov ebx,eax*/ ebx=(eax)|0;
+case 0x129720:/*mov eax,DWORD PTR [eax]*/ eax=(rd32((eax|0)))|0;
+case 0x129722:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);
+case 0x129725:/*mov eax,DWORD PTR [esp]*/ eax=(rd32((esp|0)))|0;
+case 0x129728:/*or al,0x1*/ a_=(eax&0xff);b_=1;t=(a_|b_)&0xff;eax=(eax&~0xff)|((t)&0xff);
+case 0x12972a:/*mov DWORD PTR [ebx],eax*/ wr32((ebx|0),eax);
+case 0x12972c:/*inc DWORD PTR [edx+0x18]*/ a_=(rd32((edx+0x18|0)));t=(a_+1)|0;wr32((edx+0x18|0),t);
+case 0x12972f:/*lea eax,[ebx+0x4]*/ eax=((ebx+0x4|0))|0;
+case 0x129732:/*mov DWORD PTR [edx+0x14],0xffffffff*/ wr32((edx+0x14|0),4294967295);
+case 0x129739:/*call 0x11af41*/ esp=(esp-4)|0;f_11af41();
+case 0x12973e:/*mov eax,0x1*/ eax=(1)|0;
+case 0x129743:/*add esp,0x4*/ a_=(esp)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
+case 0x129746:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;
+case 0x129747:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
+case 0x129748:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
+case 0x129749:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x12974a:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
+case 0x12974b:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_1293bb(pc0){let pc=pc0||0x1293bb;for(;;){switch(pc){
+case 0x1293bb:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1293bc:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1293bd:/*mov edx,eax*/ edx=(eax)|0;
+case 0x1293bf:/*mov eax,ds:0x194964*/ eax=(rd32(0x194964))|0;
+case 0x1293c4:/*xor ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_^b_)|0;ebx=(t)|0;
+case 0x1293c6:/*jmp 0x1293d1*/ pc=0x1293d1;continue;
+case 0x1293c8:/*cmp edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1293ca:/*jb 0x1293d5*/ if(cf){pc=0x1293d5;continue;}
+case 0x1293cc:/*mov ebx,eax*/ ebx=(eax)|0;
+case 0x1293ce:/*mov eax,DWORD PTR [eax+0x8]*/ eax=(rd32((eax+0x8|0)))|0;
+case 0x1293d1:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1293d3:/*jne 0x1293c8*/ if(!zf){pc=0x1293c8;continue;}
+case 0x1293d5:/*mov DWORD PTR [edx+0x4],ebx*/ wr32((edx+0x4|0),ebx);
+case 0x1293d8:/*mov DWORD PTR [edx+0x8],eax*/ wr32((edx+0x8|0),eax);
+case 0x1293db:/*test ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1293dd:/*je 0x1293e4*/ if(zf){pc=0x1293e4;continue;}
+case 0x1293df:/*mov DWORD PTR [ebx+0x8],edx*/ wr32((ebx+0x8|0),edx);
+case 0x1293e2:/*jmp 0x1293ea*/ pc=0x1293ea;continue;
+case 0x1293e4:/*mov DWORD PTR ds:0x194964,edx*/ wr32(0x194964,edx);
+case 0x1293ea:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1293ec:/*je 0x1293f1*/ if(zf){pc=0x1293f1;continue;}
+case 0x1293ee:/*mov DWORD PTR [eax+0x4],edx*/ wr32((eax+0x4|0),edx);
+case 0x1293f1:/*lea ebx,[edx+0x20]*/ ebx=((edx+0x20|0))|0;
+case 0x1293f4:/*mov eax,DWORD PTR [edx]*/ eax=(rd32((edx|0)))|0;
+case 0x1293f6:/*add edx,0x2c*/ a_=(edx)>>>0;b_=(44)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;
+case 0x1293f9:/*mov DWORD PTR [edx-0xc],0x0*/ wr32((edx-0xc|0),0);
+case 0x129400:/*mov DWORD PTR [edx-0x1c],0x0*/ wr32((edx-0x1c|0),0);
+case 0x129407:/*mov DWORD PTR [edx-0x14],0x0*/ wr32((edx-0x14|0),0);
+case 0x12940e:/*mov DWORD PTR [edx-0x10],0x0*/ wr32((edx-0x10|0),0);
+case 0x129415:/*mov DWORD PTR [edx-0x8],ebx*/ wr32((edx-0x8|0),ebx);
+case 0x129418:/*mov DWORD PTR [edx-0x4],ebx*/ wr32((edx-0x4|0),ebx);
+case 0x12941b:/*sub eax,0x2c*/ a_=(eax)>>>0;b_=(44)>>>0;q_=a_-b_-0;t=q_|0;eax=(t)|0;
+case 0x12941e:/*mov DWORD PTR [edx-0x20],ebx*/ wr32((edx-0x20|0),ebx);
+case 0x129421:/*mov DWORD PTR [edx],eax*/ wr32((edx|0),eax);
+case 0x129423:/*mov DWORD PTR [edx+eax*1],0xffffffff*/ wr32((edx+(eax*1)|0),4294967295);
+case 0x12942a:/*mov eax,edx*/ eax=(edx)|0;
+case 0x12942c:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
+case 0x12942d:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
+case 0x12942e:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_129550(pc0){let pc=pc0||0x129550;for(;;){switch(pc){
+case 0x129547:/*add esp,0x4*/ a_=(esp)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
+case 0x12954a:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
+case 0x12954b:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
+case 0x12954c:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
+case 0x12954d:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x12954e:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
+case 0x12954f:/*ret */ esp=(esp+4)|0;return;
+case 0x129550:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x129551:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x129552:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x129553:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x129554:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x129555:/*push eax*/ r_=eax;esp=(esp-4)|0;wr32(esp,r_);
+case 0x129556:/*cmp DWORD PTR ds:0x196000,0x0*/ a_=(rd32(0x196000))>>>0;b_=(0)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12955d:/*jne 0x129563*/ if(!zf){pc=0x129563;continue;}
+case 0x12955f:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x129561:/*jmp 0x129547*/ pc=0x129547;continue;
+case 0x129563:/*cmp DWORD PTR ds:0x1959c8,0xfffffffe*/ a_=(rd32(0x1959c8))>>>0;b_=(4294967294)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12956a:/*je 0x12955f*/ if(zf){pc=0x12955f;continue;}
+case 0x12956c:/*mov eax,esp*/ eax=(esp)|0;
+case 0x12956e:/*call 0x12974c*/ esp=(esp-4)|0;f_12974c();
+case 0x129573:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x129575:/*je 0x129547*/ if(zf){pc=0x129547;continue;}
+case 0x129577:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x129579:/*mov al,ds:0x1959f6*/ eax=(eax&~0xff)|((rd8(0x1959f6))&0xff);
+case 0x12957e:/*cmp eax,0x1*/ a_=(eax)>>>0;b_=(1)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x129581:/*jne 0x129598*/ if(!zf){pc=0x129598;continue;}
+case 0x129583:/*mov eax,DWORD PTR [esp]*/ eax=(rd32((esp|0)))|0;
+case 0x129586:/*call 0x12947f*/ esp=(esp-4)|0;f_12947f();
+case 0x12958b:/*mov edx,eax*/ edx=(eax)|0;
+case 0x12958d:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12958f:/*je 0x1295b3*/ if(zf){pc=0x1295b3;continue;}
+case 0x129591:/*mov eax,DWORD PTR [eax]*/ eax=(rd32((eax|0)))|0;
+case 0x129593:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);
+case 0x129596:/*jmp 0x1295b3*/ pc=0x1295b3;continue;
+case 0x129598:/*mov ebx,DWORD PTR [esp]*/ ebx=(rd32((esp|0)))|0;
+case 0x12959b:/*mov eax,0x80004800*/ eax=(2147502080)|0;
+case 0x1295a0:/*int 0x21*/ {const o_=R.H.int(33,{eax,ecx,edx,ebx,esi,edi,ebp,esp,cf});({eax,ecx,edx,ebx,esi,edi,ebp,cf}=o_);}
+case 0x1295a2:/*sbb ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;q_=a_-b_-(cf?1:0);t=q_|0;ebx=(t)|0;
+case 0x1295a4:/*not ebx*/ ebx=(~(ebx))|0;
+case 0x1295a6:/*and eax,ebx*/ a_=(eax)>>>0;b_=(ebx)>>>0;t=(a_&b_)|0;eax=(t)|0;
+case 0x1295a8:/*mov ecx,DWORD PTR [esp]*/ ecx=(rd32((esp|0)))|0;
+case 0x1295ab:/*sub ecx,0x4*/ a_=(ecx)>>>0;b_=(4)>>>0;q_=a_-b_-0;t=q_|0;ecx=(t)|0;
+case 0x1295ae:/*mov edx,eax*/ edx=(eax)|0;
+case 0x1295b0:/*mov DWORD PTR [esp],ecx*/ wr32((esp|0),ecx);
+case 0x1295b3:/*test edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1295b5:/*je 0x12955f*/ if(zf){pc=0x12955f;continue;}
+case 0x1295b7:/*mov eax,DWORD PTR [esp]*/ eax=(rd32((esp|0)))|0;
+case 0x1295ba:/*mov esi,DWORD PTR [esp]*/ esi=(rd32((esp|0)))|0;
+case 0x1295bd:/*sub eax,0x4*/ a_=(eax)>>>0;b_=(4)>>>0;q_=a_-b_-0;t=q_|0;eax=(t)|0;
+case 0x1295c0:/*cmp eax,esi*/ a_=(eax)>>>0;b_=(esi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1295c2:/*ja 0x12955f*/ if((!cf&&!zf)){pc=0x12955f;continue;}
+case 0x1295c4:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);
+case 0x1295c7:/*cmp eax,0x38*/ a_=(eax)>>>0;b_=(56)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1295ca:/*jb 0x12955f*/ if(cf){pc=0x12955f;continue;}
+case 0x1295cc:/*mov DWORD PTR [edx],eax*/ wr32((edx|0),eax);
+case 0x1295ce:/*mov eax,edx*/ eax=(edx)|0;
+case 0x1295d0:/*call 0x1293bb*/ esp=(esp-4)|0;f_1293bb();
+case 0x1295d5:/*mov ebx,eax*/ ebx=(eax)|0;
+case 0x1295d7:/*mov eax,DWORD PTR [eax]*/ eax=(rd32((eax|0)))|0;
+case 0x1295d9:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);
+case 0x1295dc:/*or al,0x1*/ a_=(eax&0xff);b_=1;t=(a_|b_)&0xff;eax=(eax&~0xff)|((t)&0xff);
+case 0x1295de:/*mov DWORD PTR [ebx],eax*/ wr32((ebx|0),eax);
+case 0x1295e0:/*mov edi,DWORD PTR [edx+0x18]*/ edi=(rd32((edx+0x18|0)))|0;
+case 0x1295e3:/*mov DWORD PTR [edx+0x14],0xffffffff*/ wr32((edx+0x14|0),4294967295);
+case 0x1295ea:/*inc edi*/ a_=(edi);t=(a_+1)|0;edi=(t)|0;
+case 0x1295eb:/*lea eax,[ebx+0x4]*/ eax=((ebx+0x4|0))|0;
+case 0x1295ee:/*mov DWORD PTR [edx+0x18],edi*/ wr32((edx+0x18|0),edi);
+case 0x1295f1:/*call 0x11af41*/ esp=(esp-4)|0;f_11af41();
+case 0x1295f6:/*mov eax,0x1*/ eax=(1)|0;
+case 0x1295fb:/*jmp 0x129547*/ pc=0x129547;continue;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_12947f(pc0){let pc=pc0||0x12947f;for(;;){switch(pc){
+case 0x12947f:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x129480:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x129481:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x129482:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x129483:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x129484:/*push eax*/ r_=eax;esp=(esp-4)|0;wr32(esp,r_);
+case 0x129485:/*mov ebx,DWORD PTR [esp]*/ ebx=(rd32((esp|0)))|0;
+case 0x129488:/*mov ecx,DWORD PTR [esp]*/ ecx=(rd32((esp|0)))|0;
+case 0x12948b:/*shr ebx,0x10*/ a_=(ebx);t=(a_>>>16)|0;ebx=(t)|0;
+case 0x12948e:/*call 0x129260*/ esp=(esp-4)|0;f_129260();
+case 0x129493:/*mov ah,0x5*/ eax=(eax&~0xff00)|(((5)&0xff)<<8);
+case 0x129495:/*mov al,0x1*/ eax=(eax&~0xff)|((1)&0xff);
+case 0x129497:/*int 0x31*/ {const o_=R.H.int(49,{eax,ecx,edx,ebx,esi,edi,ebp,esp,cf});({eax,ecx,edx,ebx,esi,edi,ebp,cf}=o_);}
+case 0x129499:/*sbb eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;q_=a_-b_-(cf?1:0);t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;eax=(t)|0;
+case 0x12949b:/*inc eax*/ a_=(eax);t=(a_+1)|0;zf=(t)===0;sf=(((t))>>>31&1)===1;of=a_===0x7fffffff;eax=(t)|0;
+case 0x12949c:/*je 0x1294ae*/ if(zf){pc=0x1294ae;continue;}
+case 0x12949e:/*mov ax,bx*/ eax=(eax&~0xffff)|(((ebx&0xffff))&0xffff);
+case 0x1294a1:/*shl eax,0x10*/ a_=eax;t=(a_<<16)|0;eax=(t)|0;
+case 0x1294a4:/*mov ax,cx*/ eax=(eax&~0xffff)|(((ecx&0xffff))&0xffff);
+case 0x1294a7:/*mov WORD PTR [eax],di*/ wr16((eax|0),(edi&0xffff));
+case 0x1294aa:/*mov WORD PTR [eax+0x2],si*/ wr16((eax+0x2|0),(esi&0xffff));
+case 0x1294ae:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1294b0:/*je 0x1294cb*/ if(zf){pc=0x1294cb;continue;}
+case 0x1294b2:/*mov ebx,DWORD PTR [esp]*/ ebx=(rd32((esp|0)))|0;
+case 0x1294b5:/*lea edx,[eax+0x8]*/ edx=((eax+0x8|0))|0;
+case 0x1294b8:/*sub ebx,0x8*/ a_=(ebx)>>>0;b_=(8)>>>0;q_=a_-b_-0;t=q_|0;ebx=(t)|0;
+case 0x1294bb:/*mov DWORD PTR [edx],ebx*/ wr32((edx|0),ebx);
+case 0x1294bd:/*mov DWORD PTR [eax+0x4],0x0*/ wr32((eax+0x4|0),0);
+case 0x1294c4:/*mov eax,edx*/ eax=(edx)|0;
+case 0x1294c6:/*jmp 0x129547*/ pc=0x129547;continue;
+case 0x1294cb:/*test WORD PTR ds:0x1c618a,0xfff0*/ a_=rd16(0x1c618a);b_=65520;t=(a_&b_)&0xffff;cf=false;of=false;zf=(t&0xffff)===0;sf=((t>>>15)&1)===1;
+case 0x1294d4:/*je 0x1294e0*/ if(zf){pc=0x1294e0;continue;}
+case 0x1294d6:/*mov DWORD PTR ds:0x1c6188,0xfffff*/ wr32(0x1c6188,1048575);
+case 0x1294e0:/*cmp DWORD PTR [esp],0x10000*/ a_=(rd32((esp|0)))>>>0;b_=(65536)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1294e7:/*ja 0x129545*/ if((!cf&&!zf)){pc=0x129545;continue;}
+case 0x1294e9:/*mov ebx,DWORD PTR ds:0x1c6188*/ ebx=(rd32(0x1c6188))|0;
+case 0x1294ef:/*shr ebx,0x4*/ a_=(ebx);t=(a_>>>4)|0;ebx=(t)|0;
+case 0x1294f2:/*or bl,0x1*/ a_=(ebx&0xff);b_=1;t=(a_|b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;ebx=(ebx&~0xff)|((t)&0xff);
+case 0x1294f5:/*mov ah,0x48*/ eax=(eax&~0xff00)|(((72)&0xff)<<8);
+case 0x1294f7:/*int 0x21*/ {const o_=R.H.int(33,{eax,ecx,edx,ebx,esi,edi,ebp,esp,cf});({eax,ecx,edx,ebx,esi,edi,ebp,cf}=o_);}
+case 0x1294f9:/*rcl eax,1*/ a_=(eax)&4294967295;t=(((a_<<1)|(cf?1:0))&4294967295)|0;cf=((a_>>>31)&1)===1;eax=(t)|0;
+case 0x1294fb:/*ror eax,1*/ a_=eax>>>0;k_=1;t=k_?((a_>>>k_|a_<<(32-k_))|0):a_|0;eax=(t)|0;
+case 0x1294fd:/*mov edx,eax*/ edx=(eax)|0;
+case 0x1294ff:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x129501:/*jl 0x129545*/ if((sf!==of)){pc=0x129545;continue;}
+case 0x129503:/*mov ebx,DWORD PTR [esp]*/ ebx=(rd32((esp|0)))|0;
+case 0x129506:/*shr ebx,0x4*/ a_=(ebx);t=(a_>>>4)|0;cf=((a_>>>3)&1)===1;zf=(t)===0;sf=(((t))>>>31&1)===1;of=false;ebx=(t)|0;
+case 0x129509:/*mov ah,0x48*/ eax=(eax&~0xff00)|(((72)&0xff)<<8);
+case 0x12950b:/*int 0x21*/ {const o_=R.H.int(33,{eax,ecx,edx,ebx,esi,edi,ebp,esp,cf});({eax,ecx,edx,ebx,esi,edi,ebp,cf}=o_);}
+case 0x12950d:/*rcl eax,1*/ a_=(eax)&4294967295;t=(((a_<<1)|(cf?1:0))&4294967295)|0;cf=((a_>>>31)&1)===1;eax=(t)|0;
+case 0x12950f:/*ror eax,1*/ a_=eax>>>0;k_=1;t=k_?((a_>>>k_|a_<<(32-k_))|0):a_|0;eax=(t)|0;
+case 0x129511:/*mov esi,eax*/ esi=(eax)|0;
+case 0x129513:/*mov ebx,eax*/ ebx=(eax)|0;
+case 0x129515:/*mov eax,edx*/ eax=(edx)|0;
+case 0x129517:/*push es*/ esp=(esp-4)|0;wr32(esp,0x10);
+case 0x129518:/*mov es,eax*/ 
+case 0x12951a:/*mov ah,0x49*/ eax=(eax&~0xff00)|(((73)&0xff)<<8);
+case 0x12951c:/*int 0x21*/ {const o_=R.H.int(33,{eax,ecx,edx,ebx,esi,edi,ebp,esp,cf});({eax,ecx,edx,ebx,esi,edi,ebp,cf}=o_);}
+case 0x12951e:/*rcl eax,1*/ a_=(eax)&4294967295;t=(((a_<<1)|(cf?1:0))&4294967295)|0;cf=((a_>>>31)&1)===1;eax=(t)|0;
+case 0x129520:/*ror eax,1*/ a_=eax>>>0;k_=1;t=k_?((a_>>>k_|a_<<(32-k_))|0):a_|0;eax=(t)|0;
+case 0x129522:/*pop es*/ esp=(esp+4)|0;
+case 0x129523:/*test esi,esi*/ a_=(esi)>>>0;b_=(esi)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x129525:/*jl 0x129545*/ if((sf!==of)){pc=0x129545;continue;}
+case 0x129527:/*mov ah,0x0*/ eax=(eax&~0xff00)|(((0)&0xff)<<8);
+case 0x129529:/*mov al,0x6*/ eax=(eax&~0xff)|((6)&0xff);
+case 0x12952b:/*int 0x31*/ {const o_=R.H.int(49,{eax,ecx,edx,ebx,esi,edi,ebp,esp,cf});({eax,ecx,edx,ebx,esi,edi,ebp,cf}=o_);}
+case 0x12952d:/*mov eax,ecx*/ eax=(ecx)|0;
+case 0x12952f:/*shl eax,0x10*/ a_=eax;t=(a_<<16)|0;eax=(t)|0;
+case 0x129532:/*mov ax,dx*/ eax=(eax&~0xffff)|(((edx&0xffff))&0xffff);
+case 0x129535:/*add eax,0x8*/ a_=(eax)>>>0;b_=(8)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;
+case 0x129538:/*mov edx,DWORD PTR [esp]*/ edx=(rd32((esp|0)))|0;
+case 0x12953b:/*mov DWORD PTR [eax-0x4],esi*/ wr32((eax-0x4|0),esi);
+case 0x12953e:/*sub edx,0x8*/ a_=(edx)>>>0;b_=(8)>>>0;q_=a_-b_-0;t=q_|0;edx=(t)|0;
+case 0x129541:/*mov DWORD PTR [eax],edx*/ wr32((eax|0),edx);
+case 0x129543:/*jmp 0x129547*/ pc=0x129547;continue;
+case 0x129545:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x129547:/*add esp,0x4*/ a_=(esp)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
+case 0x12954a:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
+case 0x12954b:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
+case 0x12954c:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
+case 0x12954d:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x12954e:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
+case 0x12954f:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_129260(pc0){let pc=pc0||0x129260;for(;;){switch(pc){
+case 0x129260:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x129261:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x129262:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x129263:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x129264:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x129265:/*mov edx,DWORD PTR ds:0x194964*/ edx=(rd32(0x194964))|0;
+case 0x12926b:/*test edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12926d:/*je 0x12954a*/ if(zf){pc=0x12954a;continue;}
+case 0x129273:/*mov eax,DWORD PTR [edx+0x24]*/ eax=(rd32((edx+0x24|0)))|0;
+case 0x129276:/*mov eax,DWORD PTR [eax]*/ eax=(rd32((eax|0)))|0;
+case 0x129278:/*mov ebx,DWORD PTR [edx]*/ ebx=(rd32((edx|0)))|0;
+case 0x12927a:/*add eax,0x2c*/ a_=(eax)>>>0;b_=(44)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;
+case 0x12927d:/*cmp eax,ebx*/ a_=(eax)>>>0;b_=(ebx)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12927f:/*jne 0x1292b7*/ if(!zf){pc=0x1292b7;continue;}
+case 0x129281:/*lea ebx,[edx-0x8]*/ ebx=((edx-0x8|0))|0;
+case 0x129284:/*mov eax,edx*/ eax=(edx)|0;
+case 0x129286:/*mov ecx,DWORD PTR [edx+0x8]*/ ecx=(rd32((edx+0x8|0)))|0;
+case 0x129289:/*call 0x12920f*/ esp=(esp-4)|0;f_12920f();
+case 0x12928e:/*mov edx,ecx*/ edx=(ecx)|0;
+case 0x129290:/*mov ecx,DWORD PTR [ebx+0x4]*/ ecx=(rd32((ebx+0x4|0)))|0;
+case 0x129293:/*test ecx,ecx*/ a_=(ecx)>>>0;b_=(ecx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x129295:/*jne 0x1292a7*/ if(!zf){pc=0x1292a7;continue;}
+case 0x129297:/*mov esi,DWORD PTR [ebx]*/ esi=(rd32((ebx|0)))|0;
+case 0x129299:/*mov di,WORD PTR [ebx]*/ edi=(edi&~0xffff)|((rd16((ebx|0)))&0xffff);
+case 0x12929c:/*shr esi,0x10*/ a_=(esi);t=(a_>>>16)|0;esi=(t)|0;
+case 0x12929f:/*mov ah,0x5*/ eax=(eax&~0xff00)|(((5)&0xff)<<8);
+case 0x1292a1:/*mov al,0x2*/ eax=(eax&~0xff)|((2)&0xff);
+case 0x1292a3:/*int 0x31*/ {const o_=R.H.int(49,{eax,ecx,edx,ebx,esi,edi,ebp,esp,cf});({eax,ecx,edx,ebx,esi,edi,ebp,cf}=o_);}
+case 0x1292a5:/*jmp 0x12926b*/ pc=0x12926b;continue;
+case 0x1292a7:/*mov eax,ecx*/ eax=(ecx)|0;
+case 0x1292a9:/*push es*/ esp=(esp-4)|0;wr32(esp,0x10);
+case 0x1292aa:/*mov es,eax*/ 
+case 0x1292ac:/*mov ah,0x49*/ eax=(eax&~0xff00)|(((73)&0xff)<<8);
+case 0x1292ae:/*int 0x21*/ {const o_=R.H.int(33,{eax,ecx,edx,ebx,esi,edi,ebp,esp,cf});({eax,ecx,edx,ebx,esi,edi,ebp,cf}=o_);}
+case 0x1292b0:/*rcl eax,1*/ a_=(eax)&4294967295;t=(((a_<<1)|(cf?1:0))&4294967295)|0;cf=((a_>>>31)&1)===1;eax=(t)|0;
+case 0x1292b2:/*ror eax,1*/ a_=eax>>>0;k_=1;t=k_?((a_>>>k_|a_<<(32-k_))|0):a_|0;eax=(t)|0;
+case 0x1292b4:/*pop es*/ esp=(esp+4)|0;
+case 0x1292b5:/*jmp 0x12926b*/ pc=0x12926b;continue;
+case 0x1292b7:/*mov edx,DWORD PTR [edx+0x8]*/ edx=(rd32((edx+0x8|0)))|0;
+case 0x1292ba:/*jmp 0x12926b*/ pc=0x12926b;continue;
+case 0x12954a:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
+case 0x12954b:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
+case 0x12954c:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
+case 0x12954d:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x12954e:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
+case 0x12954f:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_12920f(pc0){let pc=pc0||0x12920f;for(;;){switch(pc){
+case 0x12920f:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x129210:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x129211:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x129212:/*mov edx,DWORD PTR ds:0x194968*/ edx=(rd32(0x194968))|0;
+case 0x129218:/*cmp eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12921a:/*jne 0x129225*/ if(!zf){pc=0x129225;continue;}
+case 0x12921c:/*mov edx,DWORD PTR [edx+0x8]*/ edx=(rd32((edx+0x8|0)))|0;
+case 0x12921f:/*mov DWORD PTR ds:0x194968,edx*/ wr32(0x194968,edx);
+case 0x129225:/*cmp eax,DWORD PTR ds:0x1c2be4*/ a_=(eax)>>>0;b_=(rd32(0x1c2be4))>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12922b:/*jne 0x129235*/ if(!zf){pc=0x129235;continue;}
+case 0x12922d:/*xor ecx,ecx*/ a_=(ecx)>>>0;b_=(ecx)>>>0;t=(a_^b_)|0;ecx=(t)|0;
+case 0x12922f:/*mov DWORD PTR ds:0x1c2be4,ecx*/ wr32(0x1c2be4,ecx);
+case 0x129235:/*mov esi,DWORD PTR ds:0x194964*/ esi=(rd32(0x194964))|0;
+case 0x12923b:/*cmp eax,esi*/ a_=(eax)>>>0;b_=(esi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12923d:/*jne 0x129248*/ if(!zf){pc=0x129248;continue;}
+case 0x12923f:/*mov edx,DWORD PTR [esi+0x8]*/ edx=(rd32((esi+0x8|0)))|0;
+case 0x129242:/*mov DWORD PTR ds:0x194964,edx*/ wr32(0x194964,edx);
+case 0x129248:/*mov edx,DWORD PTR [eax+0x4]*/ edx=(rd32((eax+0x4|0)))|0;
+case 0x12924b:/*mov eax,DWORD PTR [eax+0x8]*/ eax=(rd32((eax+0x8|0)))|0;
+case 0x12924e:/*test edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x129250:/*je 0x129255*/ if(zf){pc=0x129255;continue;}
+case 0x129252:/*mov DWORD PTR [edx+0x8],eax*/ wr32((edx+0x8|0),eax);
+case 0x129255:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x129257:/*je 0x12925c*/ if(zf){pc=0x12925c;continue;}
+case 0x129259:/*mov DWORD PTR [eax+0x4],edx*/ wr32((eax+0x4|0),edx);
+case 0x12925c:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
+case 0x12925d:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
+case 0x12925e:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x12925f:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_12974c(pc0){let pc=pc0||0x12974c;for(;;){switch(pc){
+case 0x12974c:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x12974d:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x12974e:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x12974f:/*mov ebx,eax*/ ebx=(eax)|0;
+case 0x129751:/*mov edx,DWORD PTR [eax]*/ edx=(rd32((eax|0)))|0;
+case 0x129753:/*add edx,0xb*/ a_=(edx)>>>0;b_=(11)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;
+case 0x129756:/*and dl,0xf8*/ a_=(edx&0xff);b_=248;t=(a_&b_)&0xff;edx=(edx&~0xff)|((t)&0xff);
+case 0x129759:/*test edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12975b:/*jne 0x129763*/ if(!zf){pc=0x129763;continue;}
+case 0x12975d:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x12975f:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
+case 0x129760:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
+case 0x129761:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
+case 0x129762:/*ret */ esp=(esp+4)|0;return;
+case 0x129763:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x129765:/*mov al,ds:0x1959f6*/ eax=(eax&~0xff)|((rd8(0x1959f6))&0xff);
+case 0x12976a:/*cmp eax,0x1*/ a_=(eax)>>>0;b_=(1)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12976d:/*jne 0x129778*/ if(!zf){pc=0x129778;continue;}
+case 0x12976f:/*cmp BYTE PTR ds:0x1959f7,0x0*/ a_=rd8(0x1959f7);b_=0;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x129776:/*je 0x129784*/ if(zf){pc=0x129784;continue;}
+case 0x129778:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x12977a:/*mov al,ds:0x1959f6*/ eax=(eax&~0xff)|((rd8(0x1959f6))&0xff);
+case 0x12977f:/*cmp eax,0x9*/ a_=(eax)>>>0;b_=(9)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x129782:/*jne 0x129789*/ if(!zf){pc=0x129789;continue;}
+case 0x129784:/*add edx,0x8*/ a_=(edx)>>>0;b_=(8)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;
+case 0x129787:/*jmp 0x129790*/ pc=0x129790;continue;
+case 0x129789:/*call 0x12942f*/ esp=(esp-4)|0;f_12942f();
+case 0x12978e:/*sub edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_-b_-0;t=q_|0;edx=(t)|0;
+case 0x129790:/*mov DWORD PTR [ebx],edx*/ wr32((ebx|0),edx);
+case 0x129792:/*add edx,0x3c*/ a_=(edx)>>>0;b_=(60)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;
+case 0x129795:/*cmp edx,DWORD PTR [ebx]*/ a_=(edx)>>>0;b_=(rd32((ebx|0)))>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x129797:/*jb 0x12975d*/ if(cf){pc=0x12975d;continue;}
+case 0x129799:/*mov esi,DWORD PTR ds:0x196004*/ esi=(rd32(0x196004))|0;
+case 0x12979f:/*cmp edx,esi*/ a_=(edx)>>>0;b_=(esi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1297a1:/*jae 0x1297a8*/ if(!cf){pc=0x1297a8;continue;}
+case 0x1297a3:/*mov edx,esi*/ edx=(esi)|0;
+case 0x1297a5:/*and dl,0xfe*/ a_=(edx&0xff);b_=254;t=(a_&b_)&0xff;edx=(edx&~0xff)|((t)&0xff);
+case 0x1297a8:/*mov DWORD PTR [ebx],edx*/ wr32((ebx|0),edx);
+case 0x1297aa:/*add edx,0xfff*/ a_=(edx)>>>0;b_=(4095)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;
+case 0x1297b0:/*cmp edx,DWORD PTR [ebx]*/ a_=(edx)>>>0;b_=(rd32((ebx|0)))>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1297b2:/*jb 0x12975d*/ if(cf){pc=0x12975d;continue;}
+case 0x1297b4:/*xor dl,dl*/ a_=(edx&0xff);b_=(edx&0xff);t=(a_^b_)&0xff;edx=(edx&~0xff)|((t)&0xff);
+case 0x1297b6:/*and dh,0xf0*/ a_=((edx>>8)&0xff);b_=240;t=(a_&b_)&0xff;edx=(edx&~0xff00)|(((t)&0xff)<<8);
+case 0x1297b9:/*mov DWORD PTR [ebx],edx*/ wr32((ebx|0),edx);
+case 0x1297bb:/*test edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1297bd:/*setne al*/ eax=(eax&~0xff)|(((!zf)?1:0)&0xff);
+case 0x1297c0:/*and eax,0xff*/ a_=(eax)>>>0;b_=(255)>>>0;t=(a_&b_)|0;eax=(t)|0;
+case 0x1297c5:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
+case 0x1297c6:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
+case 0x1297c7:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
+case 0x1297c8:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_12942f(pc0){let pc=pc0||0x12942f;for(;;){switch(pc){
+case 0x12942f:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x129430:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x129431:/*mov edx,DWORD PTR ds:0x194964*/ edx=(rd32(0x194964))|0;
+case 0x129437:/*test edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x129439:/*je 0x12947a*/ if(zf){pc=0x12947a;continue;}
+case 0x12943b:/*mov edx,DWORD PTR [edx+0x24]*/ edx=(rd32((edx+0x24|0)))|0;
+case 0x12943e:/*mov eax,DWORD PTR [edx]*/ eax=(rd32((edx|0)))|0;
+case 0x129440:/*add eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;
+case 0x129442:/*lea ebx,[eax+0x4]*/ ebx=((eax+0x4|0))|0;
+case 0x129445:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x129447:/*mov al,ds:0x1959f6*/ eax=(eax&~0xff)|((rd8(0x1959f6))&0xff);
+case 0x12944c:/*cmp eax,0x2*/ a_=(eax)>>>0;b_=(2)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12944f:/*jl 0x12946d*/ if((sf!==of)){pc=0x12946d;continue;}
+case 0x129451:/*cmp eax,0x8*/ a_=(eax)>>>0;b_=(8)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x129454:/*jg 0x12946d*/ if((!zf&&sf===of)){pc=0x12946d;continue;}
+case 0x129456:/*cmp BYTE PTR ds:0x1959f8,0x0*/ a_=rd8(0x1959f8);b_=0;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x12945d:/*jne 0x12946d*/ if(!zf){pc=0x12946d;continue;}
+case 0x12945f:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x129461:/*mov ax,ds*/ eax=(eax&~0xffff)|((0x10)&0xffff);
+case 0x129464:/*lsl eax,eax*/ eax=R.LIM.v|0;
+case 0x129467:/*inc eax*/ a_=(eax);t=(a_+1)|0;eax=(t)|0;
+case 0x129468:/*mov ds:0x1959c8,eax*/ wr32(0x1959c8,eax);
+case 0x12946d:/*cmp ebx,DWORD PTR ds:0x1959c8*/ a_=(ebx)>>>0;b_=(rd32(0x1959c8))>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x129473:/*jne 0x12947a*/ if(!zf){pc=0x12947a;continue;}
+case 0x129475:/*mov eax,DWORD PTR [edx]*/ eax=(rd32((edx|0)))|0;
+case 0x129477:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
+case 0x129478:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
+case 0x129479:/*ret */ esp=(esp+4)|0;return;
+case 0x12947a:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x12947c:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
+case 0x12947d:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
+case 0x12947e:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_11af41(pc0){let pc=pc0||0x11af41;for(;;){switch(pc){
+case 0x11af41:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x11af42:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x11af43:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x11af44:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x11af45:/*push ebp*/ r_=ebp;esp=(esp-4)|0;wr32(esp,r_);
+case 0x11af46:/*mov esi,eax*/ esi=(eax)|0;
+case 0x11af48:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x11af4a:/*je 0x11afbd*/ if(zf){pc=0x11afbd;continue;}
+case 0x11af50:/*mov ecx,DWORD PTR ds:0x1c2be4*/ ecx=(rd32(0x1c2be4))|0;
+case 0x11af56:/*test ecx,ecx*/ a_=(ecx)>>>0;b_=(ecx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x11af58:/*je 0x11af63*/ if(zf){pc=0x11af63;continue;}
+case 0x11af5a:/*cmp ecx,eax*/ a_=(ecx)>>>0;b_=(eax)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x11af5c:/*ja 0x11af63*/ if((!cf&&!zf)){pc=0x11af63;continue;}
+case 0x11af5e:/*cmp eax,DWORD PTR [ecx+0x8]*/ a_=(eax)>>>0;b_=(rd32((ecx+0x8|0)))>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x11af61:/*jb 0x11af7d*/ if(cf){pc=0x11af7d;continue;}
+case 0x11af63:/*mov ecx,DWORD PTR ds:0x194964*/ ecx=(rd32(0x194964))|0;
+case 0x11af69:/*jmp 0x11af76*/ pc=0x11af76;continue;
+case 0x11af6b:/*cmp ecx,esi*/ a_=(ecx)>>>0;b_=(esi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x11af6d:/*ja 0x11af73*/ if((!cf&&!zf)){pc=0x11af73;continue;}
+case 0x11af6f:/*cmp esi,ebx*/ a_=(esi)>>>0;b_=(ebx)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x11af71:/*jb 0x11af7d*/ if(cf){pc=0x11af7d;continue;}
+case 0x11af73:/*mov ecx,DWORD PTR [ecx+0x8]*/ ecx=(rd32((ecx+0x8|0)))|0;
+case 0x11af76:/*mov ebx,DWORD PTR [ecx+0x8]*/ ebx=(rd32((ecx+0x8|0)))|0;
+case 0x11af79:/*test ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x11af7b:/*jne 0x11af6b*/ if(!zf){pc=0x11af6b;continue;}
+case 0x11af7d:/*mov eax,0x194964*/ eax=(1657188)|0;
+case 0x11af82:/*mov edx,ds*/ edx=(0x10)|0;
+case 0x11af84:/*and edx,0xffff*/ a_=(edx)>>>0;b_=(65535)>>>0;t=(a_&b_)|0;edx=(t)|0;
+case 0x11af8a:/*mov ebx,ecx*/ ebx=(ecx)|0;
+case 0x11af8c:/*mov eax,esi*/ eax=(esi)|0;
+case 0x11af8e:/*call 0x129104*/ esp=(esp-4)|0;f_129104();
+case 0x11af93:/*mov ebp,DWORD PTR ds:0x194968*/ ebp=(rd32(0x194968))|0;
+case 0x11af99:/*mov DWORD PTR ds:0x1c2be4,ecx*/ wr32(0x1c2be4,ecx);
+case 0x11af9f:/*cmp ecx,ebp*/ a_=(ecx)>>>0;b_=(ebp)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x11afa1:/*jae 0x11afb5*/ if(!cf){pc=0x11afb5;continue;}
+case 0x11afa3:/*mov eax,ds:0x19496c*/ eax=(rd32(0x19496c))|0;
+case 0x11afa8:/*mov edx,DWORD PTR [ecx+0x14]*/ edx=(rd32((ecx+0x14|0)))|0;
+case 0x11afab:/*cmp edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x11afad:/*jbe 0x11afb5*/ if((cf||zf)){pc=0x11afb5;continue;}
+case 0x11afaf:/*mov DWORD PTR ds:0x19496c,edx*/ wr32(0x19496c,edx);
+case 0x11afb5:/*xor ah,ah*/ a_=((eax>>8)&0xff);b_=((eax>>8)&0xff);t=(a_^b_)&0xff;eax=(eax&~0xff00)|(((t)&0xff)<<8);
+case 0x11afb7:/*mov BYTE PTR ds:0x1c2c28,ah*/ wr8(0x1c2c28,((eax>>8)&0xff));
+case 0x11afbd:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;
+case 0x11afbe:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
+case 0x11afbf:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
+case 0x11afc0:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x11afc1:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
+case 0x11afc2:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_129104(pc0){let pc=pc0||0x129104;for(;;){switch(pc){
+case 0x1290ff:/*jmp 0x12920a*/ pc=0x12920a;continue;
+case 0x129104:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x129105:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x129106:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x129107:/*push ds*/ esp=(esp-4)|0;wr32(esp,0x10);
+case 0x129108:/*mov ds,edx*/ 
+case 0x12910a:/*or eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_|b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;eax=(t)|0;
+case 0x12910c:/*je 0x1290ff*/ if(zf){pc=0x1290ff;continue;}
+case 0x12910e:/*mov esi,eax*/ esi=(eax)|0;
+case 0x129110:/*sub esi,0x4*/ a_=(esi)>>>0;b_=(4)>>>0;q_=a_-b_-0;t=q_|0;esi=(t)|0;
+case 0x129113:/*mov eax,DWORD PTR [esi]*/ eax=(rd32((esi|0)))|0;
+case 0x129115:/*test al,0x1*/ a_=(eax&0xff);b_=1;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x129117:/*je 0x1290ff*/ if(zf){pc=0x1290ff;continue;}
+case 0x129119:/*and al,0xfe*/ a_=(eax&0xff);b_=254;t=(a_&b_)&0xff;eax=(eax&~0xff)|((t)&0xff);
+case 0x12911b:/*mov edi,esi*/ edi=(esi)|0;
+case 0x12911d:/*add edi,eax*/ a_=(edi)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;edi=(t)|0;
+case 0x12911f:/*test DWORD PTR [edi],0x1*/ a_=(rd32((edi|0)))>>>0;b_=(1)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x129125:/*jne 0x129146*/ if(!zf){pc=0x129146;continue;}
+case 0x129127:/*cmp edi,DWORD PTR [ebx+0xc]*/ a_=(edi)>>>0;b_=(rd32((ebx+0xc|0)))>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12912a:/*jne 0x12912f*/ if(!zf){pc=0x12912f;continue;}
+case 0x12912c:/*mov DWORD PTR [ebx+0xc],esi*/ wr32((ebx+0xc|0),esi);
+case 0x12912f:/*add eax,DWORD PTR [edi]*/ a_=(eax)>>>0;b_=(rd32((edi|0)))>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;
+case 0x129131:/*mov DWORD PTR [esi],eax*/ wr32((esi|0),eax);
+case 0x129133:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x129134:/*mov ebx,DWORD PTR [edi+0x4]*/ ebx=(rd32((edi+0x4|0)))|0;
+case 0x129137:/*mov edi,DWORD PTR [edi+0x8]*/ edi=(rd32((edi+0x8|0)))|0;
+case 0x12913a:/*mov DWORD PTR [ebx+0x8],edi*/ wr32((ebx+0x8|0),edi);
+case 0x12913d:/*mov DWORD PTR [edi+0x4],ebx*/ wr32((edi+0x4|0),ebx);
+case 0x129140:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
+case 0x129141:/*dec DWORD PTR [ebx+0x1c]*/ a_=(rd32((ebx+0x1c|0)));t=(a_-1)|0;wr32((ebx+0x1c|0),t);
+case 0x129144:/*jmp 0x1291c2*/ pc=0x1291c2;continue;
+case 0x129146:/*mov DWORD PTR [esi],eax*/ wr32((esi|0),eax);
+case 0x129148:/*mov edi,DWORD PTR [ebx+0xc]*/ edi=(rd32((ebx+0xc|0)))|0;
+case 0x12914b:/*cmp esi,edi*/ a_=(esi)>>>0;b_=(edi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12914d:/*jae 0x12915d*/ if(!cf){pc=0x12915d;continue;}
+case 0x12914f:/*cmp esi,DWORD PTR [edi+0x4]*/ a_=(esi)>>>0;b_=(rd32((edi+0x4|0)))>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x129152:/*ja 0x1291c2*/ if((!cf&&!zf)){pc=0x1291c2;continue;}
+case 0x129154:/*mov edi,DWORD PTR [ebx+0x28]*/ edi=(rd32((ebx+0x28|0)))|0;
+case 0x129157:/*cmp esi,edi*/ a_=(esi)>>>0;b_=(edi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x129159:/*jb 0x1291c2*/ if(cf){pc=0x1291c2;continue;}
+case 0x12915b:/*jmp 0x12916c*/ pc=0x12916c;continue;
+case 0x12915d:/*mov edi,DWORD PTR [edi+0x8]*/ edi=(rd32((edi+0x8|0)))|0;
+case 0x129160:/*cmp esi,edi*/ a_=(esi)>>>0;b_=(edi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x129162:/*jb 0x1291c2*/ if(cf){pc=0x1291c2;continue;}
+case 0x129164:/*lea edi,[ebx+0x20]*/ edi=((ebx+0x20|0))|0;
+case 0x129167:/*cmp esi,DWORD PTR [ebx+0x24]*/ a_=(esi)>>>0;b_=(rd32((ebx+0x24|0)))>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12916a:/*ja 0x1291c2*/ if((!cf&&!zf)){pc=0x1291c2;continue;}
+case 0x12916c:/*sub edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;q_=a_-b_-0;t=q_|0;edx=(t)|0;
+case 0x12916e:/*mov eax,DWORD PTR [ebx+0x18]*/ eax=(rd32((ebx+0x18|0)))|0;
+case 0x129171:/*mov ecx,DWORD PTR [ebx+0x1c]*/ ecx=(rd32((ebx+0x1c|0)))|0;
+case 0x129174:/*inc ecx*/ a_=(ecx);t=(a_+1)|0;ecx=(t)|0;
+case 0x129175:/*div ecx*/ k_=ecx>>>0;if(edx===0){q_=Math.floor((eax>>>0)/k_);r_=(eax>>>0)-q_*k_;}else{b_=((BigInt(edx>>>0)<<32n)|BigInt(eax>>>0));q_=Number(b_/BigInt(k_));r_=Number(b_%BigInt(k_));}eax=q_|0;edx=r_|0;
+case 0x129177:/*dec ecx*/ a_=(ecx);t=(a_-1)|0;ecx=(t)|0;
+case 0x129178:/*cmp eax,ecx*/ a_=(eax)>>>0;b_=(ecx)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12917a:/*jae 0x1291a1*/ if(!cf){pc=0x1291a1;continue;}
+case 0x12917c:/*mov edx,DWORD PTR [ebx+0x18]*/ edx=(rd32((ebx+0x18|0)))|0;
+case 0x12917f:/*sub edx,ecx*/ a_=(edx)>>>0;b_=(ecx)>>>0;q_=a_-b_-0;t=q_|0;edx=(t)|0;
+case 0x129181:/*add eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;
+case 0x129183:/*cmp edx,ecx*/ a_=(edx)>>>0;b_=(ecx)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x129185:/*ja 0x129189*/ if((!cf&&!zf)){pc=0x129189;continue;}
+case 0x129187:/*sub eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;q_=a_-b_-0;t=q_|0;eax=(t)|0;
+case 0x129189:/*mov edi,esi*/ edi=(esi)|0;
+case 0x12918b:/*add edi,DWORD PTR [esi]*/ a_=(edi)>>>0;b_=(rd32((esi|0)))>>>0;q_=a_+b_+0;t=q_|0;edi=(t)|0;
+case 0x12918d:/*mov edx,DWORD PTR [edi]*/ edx=(rd32((edi|0)))|0;
+case 0x12918f:/*test dl,0x1*/ a_=(edx&0xff);b_=1;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x129192:/*je 0x1291c2*/ if(zf){pc=0x1291c2;continue;}
+case 0x129194:/*cmp edx,0xffffffff*/ a_=(edx)>>>0;b_=(4294967295)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x129197:/*je 0x1291a1*/ if(zf){pc=0x1291a1;continue;}
+case 0x129199:/*and dl,0xfe*/ a_=(edx&0xff);b_=254;t=(a_&b_)&0xff;edx=(edx&~0xff)|((t)&0xff);
+case 0x12919c:/*add edi,edx*/ a_=(edi)>>>0;b_=(edx)>>>0;q_=a_+b_+0;t=q_|0;cf=q_>0xffffffff;of=(((a_^t)&(b_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;edi=(t)|0;
+case 0x12919e:/*dec eax*/ a_=(eax);t=(a_-1)|0;zf=(t)===0;sf=(((t))>>>31&1)===1;of=a_===-0x80000000;eax=(t)|0;
+case 0x12919f:/*jne 0x12918d*/ if(!zf){pc=0x12918d;continue;}
+case 0x1291a1:/*mov edi,DWORD PTR [ebx+0xc]*/ edi=(rd32((ebx+0xc|0)))|0;
+case 0x1291a4:/*cmp esi,edi*/ a_=(esi)>>>0;b_=(edi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1291a6:/*jae 0x1291ab*/ if(!cf){pc=0x1291ab;continue;}
+case 0x1291a8:/*mov edi,DWORD PTR [ebx+0x28]*/ edi=(rd32((ebx+0x28|0)))|0;
+case 0x1291ab:/*cmp esi,edi*/ a_=(esi)>>>0;b_=(edi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1291ad:/*jb 0x1291c2*/ if(cf){pc=0x1291c2;continue;}
+case 0x1291af:/*mov edi,DWORD PTR [edi+0x8]*/ edi=(rd32((edi+0x8|0)))|0;
+case 0x1291b2:/*cmp esi,edi*/ a_=(esi)>>>0;b_=(edi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1291b4:/*jb 0x1291c2*/ if(cf){pc=0x1291c2;continue;}
+case 0x1291b6:/*mov edi,DWORD PTR [edi+0x8]*/ edi=(rd32((edi+0x8|0)))|0;
+case 0x1291b9:/*cmp esi,edi*/ a_=(esi)>>>0;b_=(edi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1291bb:/*jb 0x1291c2*/ if(cf){pc=0x1291c2;continue;}
+case 0x1291bd:/*mov edi,DWORD PTR [edi+0x8]*/ edi=(rd32((edi+0x8|0)))|0;
+case 0x1291c0:/*jmp 0x1291ab*/ pc=0x1291ab;continue;
+case 0x1291c2:/*mov edx,DWORD PTR [edi+0x4]*/ edx=(rd32((edi+0x4|0)))|0;
+case 0x1291c5:/*mov ecx,DWORD PTR [esi]*/ ecx=(rd32((esi|0)))|0;
+case 0x1291c7:/*xchg edx,edi*/ x_=edx;edx=(edi)|0;edi=(x_)|0;
+case 0x1291c9:/*mov eax,edi*/ eax=(edi)|0;
+case 0x1291cb:/*add eax,DWORD PTR [edi]*/ a_=(eax)>>>0;b_=(rd32((edi|0)))>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;
+case 0x1291cd:/*cmp eax,esi*/ a_=(eax)>>>0;b_=(esi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1291cf:/*jne 0x1291e1*/ if(!zf){pc=0x1291e1;continue;}
+case 0x1291d1:/*add ecx,DWORD PTR [edi]*/ a_=(ecx)>>>0;b_=(rd32((edi|0)))>>>0;q_=a_+b_+0;t=q_|0;ecx=(t)|0;
+case 0x1291d3:/*mov DWORD PTR [edi],ecx*/ wr32((edi|0),ecx);
+case 0x1291d5:/*cmp esi,DWORD PTR [ebx+0xc]*/ a_=(esi)>>>0;b_=(rd32((ebx+0xc|0)))>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1291d8:/*jne 0x1291dd*/ if(!zf){pc=0x1291dd;continue;}
+case 0x1291da:/*mov DWORD PTR [ebx+0xc],edi*/ wr32((ebx+0xc|0),edi);
+case 0x1291dd:/*mov esi,edi*/ esi=(edi)|0;
+case 0x1291df:/*jmp 0x1291f2*/ pc=0x1291f2;continue;
+case 0x1291e1:/*inc DWORD PTR [ebx+0x1c]*/ a_=(rd32((ebx+0x1c|0)));t=(a_+1)|0;wr32((ebx+0x1c|0),t);
+case 0x1291e4:/*mov DWORD PTR [esi+0x8],edx*/ wr32((esi+0x8|0),edx);
+case 0x1291e7:/*mov DWORD PTR [esi+0x4],edi*/ wr32((esi+0x4|0),edi);
+case 0x1291ea:/*mov DWORD PTR [edi+0x8],esi*/ wr32((edi+0x8|0),esi);
+case 0x1291ed:/*mov edi,edx*/ edi=(edx)|0;
+case 0x1291ef:/*mov DWORD PTR [edi+0x4],esi*/ wr32((edi+0x4|0),esi);
+case 0x1291f2:/*dec DWORD PTR [ebx+0x18]*/ a_=(rd32((ebx+0x18|0)));t=(a_-1)|0;wr32((ebx+0x18|0),t);
+case 0x1291f5:/*cmp esi,DWORD PTR [ebx+0xc]*/ a_=(esi)>>>0;b_=(rd32((ebx+0xc|0)))>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1291f8:/*jae 0x129202*/ if(!cf){pc=0x129202;continue;}
+case 0x1291fa:/*cmp ecx,DWORD PTR [ebx+0x10]*/ a_=(ecx)>>>0;b_=(rd32((ebx+0x10|0)))>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1291fd:/*jbe 0x129202*/ if((cf||zf)){pc=0x129202;continue;}
+case 0x1291ff:/*mov DWORD PTR [ebx+0x10],ecx*/ wr32((ebx+0x10|0),ecx);
+case 0x129202:/*cmp ecx,DWORD PTR [ebx+0x14]*/ a_=(ecx)>>>0;b_=(rd32((ebx+0x14|0)))>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x129205:/*jbe 0x12920a*/ if((cf||zf)){pc=0x12920a;continue;}
+case 0x129207:/*mov DWORD PTR [ebx+0x14],ecx*/ wr32((ebx+0x14|0),ecx);
+case 0x12920a:/*pop ds*/ esp=(esp+4)|0;
+case 0x12920b:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x12920c:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
+case 0x12920d:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
+case 0x12920e:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_13f7eb(pc0){let pc=pc0||0x13f7eb;for(;;){switch(pc){
+case 0x13f7eb:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x13f7ec:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x13f7ed:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x13f7ee:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x13f7ef:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x13f7f0:/*push es*/ esp=(esp-4)|0;wr32(esp,0x10);
+case 0x13f7f1:/*push ebp*/ r_=ebp;esp=(esp-4)|0;wr32(esp,r_);
+case 0x13f7f2:/*push eax*/ r_=eax;esp=(esp-4)|0;wr32(esp,r_);
+case 0x13f7f3:/*cmp eax,DWORD PTR ds:0x1959dc*/ a_=(eax)>>>0;b_=(rd32(0x1959dc))>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x13f7f9:/*jb 0x13f856*/ if(cf){pc=0x13f856;continue;}
+case 0x13f7fb:/*cmp BYTE PTR ds:0x1959f6,0x0*/ a_=rd8(0x1959f6);b_=0;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x13f802:/*jne 0x13f868*/ if(!zf){pc=0x13f868;continue;}
+case 0x13f804:/*mov ebp,DWORD PTR [esp]*/ ebp=(rd32((esp|0)))|0;
+case 0x13f807:/*add ebp,0xf*/ a_=(ebp)>>>0;b_=(15)>>>0;q_=a_+b_+0;t=q_|0;ebp=(t)|0;
+case 0x13f80a:/*shr ebp,0x4*/ a_=(ebp);t=(a_>>>4)|0;ebp=(t)|0;
+case 0x13f80d:/*test ebp,ebp*/ a_=(ebp)>>>0;b_=(ebp)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x13f80f:/*jne 0x13f816*/ if(!zf){pc=0x13f816;continue;}
+case 0x13f811:/*mov ebp,0xfffffff*/ ebp=(268435455)|0;
+case 0x13f816:/*xor ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_^b_)|0;ebx=(t)|0;
+case 0x13f818:/*mov ax,ds*/ eax=(eax&~0xffff)|((0x10)&0xffff);
+case 0x13f81b:/*mov bx,ax*/ ebx=(ebx&~0xffff)|(((eax&0xffff))&0xffff);
+case 0x13f81e:/*mov ah,0xed*/ eax=(eax&~0xff00)|(((237)&0xff)<<8);
+case 0x13f820:/*int 0x21*/ {const o_=R.H.int(33,{eax,ecx,edx,ebx,esi,edi,ebp,esp,cf});({eax,ecx,edx,ebx,esi,edi,ebp,cf}=o_);}
+case 0x13f822:/*shl eax,0x1f*/ a_=eax;t=(a_<<31)|0;eax=(t)|0;
+case 0x13f825:/*and edi,0xffff*/ a_=(edi)>>>0;b_=(65535)>>>0;t=(a_&b_)|0;edi=(t)|0;
+case 0x13f82b:/*or edi,eax*/ a_=(edi)>>>0;b_=(eax)>>>0;t=(a_|b_)|0;edi=(t)|0;
+case 0x13f82d:/*mov eax,edi*/ eax=(edi)|0;
+case 0x13f82f:/*test edi,edi*/ a_=(edi)>>>0;b_=(edi)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x13f831:/*jge 0x13f843*/ if((sf===of)){pc=0x13f843;continue;}
+case 0x13f833:/*mov ebx,ebp*/ ebx=(ebp)|0;
+case 0x13f835:/*mov es,edi*/ 
+case 0x13f837:/*mov ah,0x4a*/ eax=(eax&~0xff00)|(((74)&0xff)<<8);
+case 0x13f839:/*int 0x21*/ {const o_=R.H.int(33,{eax,ecx,edx,ebx,esi,edi,ebp,esp,cf});({eax,ecx,edx,ebx,esi,edi,ebp,cf}=o_);}
+case 0x13f83b:/*rcl eax,1*/ a_=(eax)&4294967295;t=(((a_<<1)|(cf?1:0))&4294967295)|0;cf=((a_>>>31)&1)===1;eax=(t)|0;
+case 0x13f83d:/*ror eax,1*/ a_=eax>>>0;k_=1;t=k_?((a_>>>k_|a_<<(32-k_))|0):a_|0;eax=(t)|0;
+case 0x13f83f:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x13f841:/*jl 0x13f856*/ if((sf!==of)){pc=0x13f856;continue;}
+case 0x13f843:/*mov ax,ds*/ eax=(eax&~0xffff)|((0x10)&0xffff);
+case 0x13f846:/*mov ebx,ebp*/ ebx=(ebp)|0;
+case 0x13f848:/*mov es,eax*/ 
+case 0x13f84a:/*mov ah,0x4a*/ eax=(eax&~0xff00)|(((74)&0xff)<<8);
+case 0x13f84c:/*int 0x21*/ {const o_=R.H.int(33,{eax,ecx,edx,ebx,esi,edi,ebp,esp,cf});({eax,ecx,edx,ebx,esi,edi,ebp,cf}=o_);}
+case 0x13f84e:/*rcl eax,1*/ a_=(eax)&4294967295;t=(((a_<<1)|(cf?1:0))&4294967295)|0;cf=((a_>>>31)&1)===1;eax=(t)|0;
+case 0x13f850:/*ror eax,1*/ a_=eax>>>0;k_=1;t=k_?((a_>>>k_|a_<<(32-k_))|0):a_|0;eax=(t)|0;
+case 0x13f852:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x13f854:/*jge 0x13f89d*/ if((sf===of)){pc=0x13f89d;continue;}
+case 0x13f856:/*call 0x13f9d4*/ esp=(esp-4)|0;f_13f9d4();
+case 0x13f85b:/*mov DWORD PTR [eax],0x5*/ wr32((eax|0),5);
+case 0x13f861:/*mov eax,0xffffffff*/ eax=(4294967295)|0;
+case 0x13f866:/*jmp 0x13f8ab*/ pc=0x13f8ab;continue;
+case 0x13f868:/*mov ebx,DWORD PTR [esp]*/ ebx=(rd32((esp|0)))|0;
+case 0x13f86b:/*add ebx,0xfff*/ a_=(ebx)>>>0;b_=(4095)>>>0;q_=a_+b_+0;t=q_|0;ebx=(t)|0;
+case 0x13f871:/*shr ebx,0xc*/ a_=(ebx);t=(a_>>>12)|0;ebx=(t)|0;
+case 0x13f874:/*test ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x13f876:/*jne 0x13f87d*/ if(!zf){pc=0x13f87d;continue;}
+case 0x13f878:/*mov ebx,0xfffff*/ ebx=(1048575)|0;
+case 0x13f87d:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x13f87f:/*mov al,ds:0x1959f6*/ eax=(eax&~0xff)|((rd8(0x1959f6))&0xff);
+case 0x13f884:/*cmp eax,0x1*/ a_=(eax)>>>0;b_=(1)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x13f887:/*jne 0x13f898*/ if(!zf){pc=0x13f898;continue;}
+case 0x13f889:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x13f88b:/*mov al,ds:0x1959f7*/ eax=(eax&~0xff)|((rd8(0x1959f7))&0xff);
+case 0x13f890:/*cmp eax,0x1*/ a_=(eax)>>>0;b_=(1)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x13f893:/*jne 0x13f898*/ if(!zf){pc=0x13f898;continue;}
+case 0x13f895:/*shl ebx,0x8*/ a_=ebx;t=(a_<<8)|0;cf=((a_>>>24)&1)===1;zf=(t)===0;sf=(((t))>>>31&1)===1;of=false;ebx=(t)|0;
+case 0x13f898:/*mov ax,ds*/ eax=(eax&~0xffff)|((0x10)&0xffff);
+case 0x13f89b:/*jmp 0x13f848*/ pc=0x13f848;continue;
+case 0x13f89d:/*mov ebx,DWORD PTR [esp]*/ ebx=(rd32((esp|0)))|0;
+case 0x13f8a0:/*mov eax,ds:0x1959c8*/ eax=(rd32(0x1959c8))|0;
+case 0x13f8a5:/*mov DWORD PTR ds:0x1959c8,ebx*/ wr32(0x1959c8,ebx);
+case 0x13f8ab:/*add esp,0x4*/ a_=(esp)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
+case 0x13f8ae:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;
+case 0x13f8af:/*pop es*/ esp=(esp+4)|0;
+case 0x13f8b0:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
+case 0x13f8b1:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
+case 0x13f8b2:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
+case 0x13f8b3:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x13f8b4:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
+case 0x13f8b5:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_111164(pc0){let pc=pc0||0x111164;for(;;){switch(pc){
+case 0x111160:/*ret */ esp=(esp+4)|0;return;
+case 0x111164:/*cmp DWORD PTR ds:0x194328,0x0*/ a_=(rd32(0x194328))>>>0;b_=(0)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x11116b:/*jne 0x111160*/ if(!zf){pc=0x111160;continue;}
+case 0x11116d:/*jmp 0x115bd0*/ pc=0x115bd0;continue;
+case 0x115bd0:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x115bd1:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x115bd2:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x115bd3:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x115bd4:/*cmp DWORD PTR ds:0x194328,0x0*/ a_=(rd32(0x194328))>>>0;b_=(0)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x115bdb:/*jne 0x115c24*/ if(!zf){pc=0x115c24;continue;}
+case 0x115bdd:/*mov esi,0x1909c4*/ esi=(1640900)|0;
+case 0x115be2:/*mov ebx,DWORD PTR ds:0x194970*/ ebx=(rd32(0x194970))|0;
+case 0x115be8:/*test ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x115bea:/*je 0x115c24*/ if(zf){pc=0x115c24;continue;}
+case 0x115bec:/*mov ecx,ebx*/ ecx=(ebx)|0;
+case 0x115bee:/*mov eax,DWORD PTR [ebx+0x20]*/ eax=(rd32((ebx+0x20|0)))|0;
+case 0x115bf1:/*mov edx,esi*/ edx=(esi)|0;
+case 0x115bf3:/*mov ds:0x194970,eax*/ wr32(0x194970,eax);
+case 0x115bf8:/*mov eax,DWORD PTR [ebx+0x4]*/ eax=(rd32((ebx+0x4|0)))|0;
+case 0x115bfb:/*mov ebx,0x25*/ ebx=(37)|0;
+case 0x115c00:/*call 0x113768*/ esp=(esp-4)|0;f_113768();
+case 0x115c05:/*mov ebx,0x26*/ ebx=(38)|0;
+case 0x115c0a:/*mov edx,esi*/ edx=(esi)|0;
+case 0x115c0c:/*mov eax,DWORD PTR [ecx+0x8]*/ eax=(rd32((ecx+0x8|0)))|0;
+case 0x115c0f:/*call 0x113768*/ esp=(esp-4)|0;f_113768();
+case 0x115c14:/*mov ebx,0x27*/ ebx=(39)|0;
+case 0x115c19:/*mov edx,esi*/ edx=(esi)|0;
+case 0x115c1b:/*mov eax,ecx*/ eax=(ecx)|0;
+case 0x115c1d:/*call 0x113768*/ esp=(esp-4)|0;f_113768();
+case 0x115c22:/*jmp 0x115be2*/ pc=0x115be2;continue;
+case 0x115c24:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
+case 0x115c25:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
+case 0x115c26:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x115c27:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
+case 0x115c28:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_113768(pc0){let pc=pc0||0x113768;for(;;){switch(pc){
+case 0x113768:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x113769:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x11376a:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x11376b:/*push ebp*/ r_=ebp;esp=(esp-4)|0;wr32(esp,r_);
+case 0x11376c:/*mov esi,edx*/ esi=(edx)|0;
+case 0x11376e:/*mov edx,ebx*/ edx=(ebx)|0;
+case 0x113770:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x113772:/*je 0x11388e*/ if(zf){pc=0x11388e;continue;}
+case 0x113778:/*cmp DWORD PTR ds:0x1a14c0,0x0*/ a_=(rd32(0x1a14c0))>>>0;b_=(0)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x11377f:/*jg 0x113798*/ if((!zf&&sf===of)){pc=0x113798;continue;}
+case 0x113781:/*push 0x1906d4*/ r_=1640148;esp=(esp-4)|0;wr32(esp,r_);
+case 0x113786:/*push 0x195b4a*/ r_=1661770;esp=(esp-4)|0;wr32(esp,r_);
+case 0x11378b:/*call 0x11aef8*/ esp=(esp-4)|0;f_11aef8();
+case 0x113790:/*add esp,0x8*/ a_=(esp)>>>0;b_=(8)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
+case 0x113793:/*jmp 0x11385f*/ pc=0x11385f;continue;
+case 0x113798:/*lea ecx,[eax-0x18]*/ ecx=((eax-0x18|0))|0;
+case 0x11379b:/*cmp DWORD PTR [ecx+0x14],0x12345678*/ a_=(rd32((ecx+0x14|0)))>>>0;b_=(305419896)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1137a2:/*je 0x1137bc*/ if(zf){pc=0x1137bc;continue;}
+case 0x1137a4:/*push eax*/ r_=eax;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1137a5:/*push 0x1906f0*/ r_=1640176;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1137aa:/*push 0x195b4a*/ r_=1661770;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1137af:/*call 0x11aef8*/ esp=(esp-4)|0;f_11aef8();
+case 0x1137b4:/*add esp,0xc*/ a_=(esp)>>>0;b_=(12)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
+case 0x1137b7:/*jmp 0x113858*/ pc=0x113858;continue;
+case 0x1137bc:/*mov ebx,DWORD PTR [ecx+0x10]*/ ebx=(rd32((ecx+0x10|0)))|0;
+case 0x1137bf:/*cmp DWORD PTR [ecx+ebx*1+0x18],0x87654321*/ a_=(rd32((ecx+(ebx*1)+0x18|0)))>>>0;b_=(2271560481)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1137c7:/*je 0x1137e1*/ if(zf){pc=0x1137e1;continue;}
+case 0x1137c9:/*push eax*/ r_=eax;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1137ca:/*push 0x190708*/ r_=1640200;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1137cf:/*push 0x195b4a*/ r_=1661770;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1137d4:/*call 0x11aef8*/ esp=(esp-4)|0;f_11aef8();
+case 0x1137d9:/*add esp,0xc*/ a_=(esp)>>>0;b_=(12)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
+case 0x1137dc:/*jmp 0x113858*/ pc=0x113858;continue;
+case 0x1137e1:/*mov eax,ebx*/ eax=(ebx)|0;
+case 0x1137e3:/*mov ebx,DWORD PTR ds:0x1a14b4*/ ebx=(rd32(0x1a14b4))|0;
+case 0x1137e9:/*sub ebx,eax*/ a_=(ebx)>>>0;b_=(eax)>>>0;q_=a_-b_-0;t=q_|0;ebx=(t)|0;
+case 0x1137eb:/*mov DWORD PTR ds:0x1a14b4,ebx*/ wr32(0x1a14b4,ebx);
+case 0x1137f1:/*test ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1137f3:/*jge 0x113813*/ if((sf===of)){pc=0x113813;continue;}
+case 0x1137f5:/*mov ebx,eax*/ ebx=(eax)|0;
+case 0x1137f7:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1137f8:/*mov edi,DWORD PTR ds:0x1a14b4*/ edi=(rd32(0x1a14b4))|0;
+case 0x1137fe:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1137ff:/*push 0x190720*/ r_=1640224;esp=(esp-4)|0;wr32(esp,r_);
+case 0x113804:/*push 0x195b4a*/ r_=1661770;esp=(esp-4)|0;wr32(esp,r_);
+case 0x113809:/*call 0x11aef8*/ esp=(esp-4)|0;f_11aef8();
+case 0x11380e:/*add esp,0x10*/ a_=(esp)>>>0;b_=(16)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
+case 0x113811:/*jmp 0x113858*/ pc=0x113858;continue;
+case 0x113813:/*mov ebp,DWORD PTR [ecx+0x4]*/ ebp=(rd32((ecx+0x4|0)))|0;
+case 0x113816:/*test ebp,ebp*/ a_=(ebp)>>>0;b_=(ebp)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x113818:/*je 0x11381f*/ if(zf){pc=0x11381f;continue;}
+case 0x11381a:/*mov edx,DWORD PTR [ecx]*/ edx=(rd32((ecx|0)))|0;
+case 0x11381c:/*mov DWORD PTR [ebp+0x0],edx*/ wr32((ebp+0x0|0),edx);
+case 0x11381f:/*mov eax,DWORD PTR [ecx]*/ eax=(rd32((ecx|0)))|0;
+case 0x113821:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x113823:/*je 0x11382d*/ if(zf){pc=0x11382d;continue;}
+case 0x113825:/*mov edx,eax*/ edx=(eax)|0;
+case 0x113827:/*mov eax,DWORD PTR [ecx+0x4]*/ eax=(rd32((ecx+0x4|0)))|0;
+case 0x11382a:/*mov DWORD PTR [edx+0x4],eax*/ wr32((edx+0x4|0),eax);
+case 0x11382d:/*mov edx,0xff*/ edx=(255)|0;
+case 0x113832:/*mov ebx,DWORD PTR [ecx+0x10]*/ ebx=(rd32((ecx+0x10|0)))|0;
+case 0x113835:/*mov eax,ecx*/ eax=(ecx)|0;
+case 0x113837:/*add ebx,0x19*/ a_=(ebx)>>>0;b_=(25)>>>0;q_=a_+b_+0;t=q_|0;ebx=(t)|0;
+case 0x11383a:/*call 0x113aa0*/ esp=(esp-4)|0;f_113aa0();
+case 0x11383f:/*mov edx,DWORD PTR ds:0x1a14c0*/ edx=(rd32(0x1a14c0))|0;
+case 0x113845:/*dec edx*/ a_=(edx);t=(a_-1)|0;edx=(t)|0;
+case 0x113846:/*mov eax,ecx*/ eax=(ecx)|0;
+case 0x113848:/*mov DWORD PTR ds:0x1a14c0,edx*/ wr32(0x1a14c0,edx);
+case 0x11384e:/*call 0x11af41*/ esp=(esp-4)|0;f_11af41();
+case 0x113853:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;
+case 0x113854:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
+case 0x113855:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
+case 0x113856:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x113857:/*ret */ esp=(esp+4)|0;return;
+case 0x113858:/*mov eax,ecx*/ eax=(ecx)|0;
+case 0x11385a:/*call 0x1135f4*/ esp=(esp-4)|0;f_1135f4();
+case 0x11385f:/*push 0x19074c*/ r_=1640268;esp=(esp-4)|0;wr32(esp,r_);
+case 0x113864:/*push 0x195b4a*/ r_=1661770;esp=(esp-4)|0;wr32(esp,r_);
+case 0x113869:/*mov ecx,0x1bf*/ ecx=(447)|0;
+case 0x11386e:/*call 0x11aef8*/ esp=(esp-4)|0;f_11aef8();
+case 0x113873:/*add esp,0x8*/ a_=(esp)>>>0;b_=(8)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
+case 0x113876:/*mov eax,esi*/ eax=(esi)|0;
+case 0x113878:/*mov ebx,0x19065c*/ ebx=(1640028)|0;
+case 0x11387d:/*call 0x113620*/ esp=(esp-4)|0;f_113620();
+case 0x113882:/*mov edx,0x190688*/ edx=(1640072)|0;
+case 0x113887:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x113889:/*call 0x11ad04*/ esp=(esp-4)|0;f_11ad04();
+case 0x11388e:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;
+case 0x11388f:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
+case 0x113890:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
+case 0x113891:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x113892:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_11aef8(pc0){let pc=pc0||0x11aef8;for(;;){switch(pc){
+case 0x11aef8:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x11aef9:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x11aefa:/*sub esp,0x4*/ a_=(esp)>>>0;b_=(4)>>>0;q_=a_-b_-0;t=q_|0;esp=(t)|0;
+case 0x11aefd:/*lea eax,[esp+0x18]*/ eax=((esp+0x18|0))|0;
+case 0x11af01:/*mov ebx,esp*/ ebx=(esp)|0;
+case 0x11af03:/*mov edx,DWORD PTR [esp+0x14]*/ edx=(rd32((esp+0x14|0)))|0;
+case 0x11af07:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);
+case 0x11af0a:/*mov eax,DWORD PTR [esp+0x10]*/ eax=(rd32((esp+0x10|0)))|0;
+case 0x11af0e:/*call 0x11b3b3*/ esp=(esp-4)|0;f_11b3b3();
+case 0x11af13:/*add esp,0x4*/ a_=(esp)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
+case 0x11af16:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
+case 0x11af17:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
+case 0x11af18:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_11b3b3(pc0){let pc=pc0||0x11b3b3;for(;;){switch(pc){
+case 0x11b3b3:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x11b3b4:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x11b3b5:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x11b3b6:/*push ebp*/ r_=ebp;esp=(esp-4)|0;wr32(esp,r_);
+case 0x11b3b7:/*mov esi,eax*/ esi=(eax)|0;
+case 0x11b3b9:/*mov ebp,DWORD PTR [eax+0xc]*/ ebp=(rd32((eax+0xc|0)))|0;
+case 0x11b3bc:/*mov ah,BYTE PTR [eax+0xc]*/ eax=(eax&~0xff00)|(((rd8((eax+0xc|0)))&0xff)<<8);
+case 0x11b3bf:/*mov ecx,DWORD PTR [esi+0x8]*/ ecx=(rd32((esi+0x8|0)))|0;
+case 0x11b3c2:/*and ah,0xcf*/ a_=((eax>>8)&0xff);b_=207;t=(a_&b_)&0xff;eax=(eax&~0xff00)|(((t)&0xff)<<8);
+case 0x11b3c5:/*and ebp,0x30*/ a_=(ebp)>>>0;b_=(48)>>>0;t=(a_&b_)|0;ebp=(t)|0;
+case 0x11b3c8:/*mov BYTE PTR [esi+0xc],ah*/ wr8((esi+0xc|0),((eax>>8)&0xff));
+case 0x11b3cb:/*test ecx,ecx*/ a_=(ecx)>>>0;b_=(ecx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x11b3cd:/*jne 0x11b3d6*/ if(!zf){pc=0x11b3d6;continue;}
+case 0x11b3cf:/*mov eax,esi*/ eax=(esi)|0;
+case 0x11b3d1:/*call 0x1353d0*/ esp=(esp-4)|0;f_1353d0();
+case 0x11b3d6:/*mov cl,BYTE PTR [esi+0xd]*/ ecx=(ecx&~0xff)|((rd8((esi+0xd|0)))&0xff);
+case 0x11b3d9:/*xor edi,edi*/ a_=(edi)>>>0;b_=(edi)>>>0;t=(a_^b_)|0;edi=(t)|0;
+case 0x11b3db:/*test cl,0x4*/ a_=(ecx&0xff);b_=4;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x11b3de:/*je 0x11b3f1*/ if(zf){pc=0x11b3f1;continue;}
+case 0x11b3e0:/*mov ch,cl*/ ecx=(ecx&~0xff00)|((((ecx&0xff))&0xff)<<8);
+case 0x11b3e2:/*and ch,0xfa*/ a_=((ecx>>8)&0xff);b_=250;t=(a_&b_)&0xff;ecx=(ecx&~0xff00)|(((t)&0xff)<<8);
+case 0x11b3e5:/*mov al,ch*/ eax=(eax&~0xff)|((((ecx>>8)&0xff))&0xff);
+case 0x11b3e7:/*or al,0x1*/ a_=(eax&0xff);b_=1;t=(a_|b_)&0xff;eax=(eax&~0xff)|((t)&0xff);
+case 0x11b3e9:/*mov edi,0x1*/ edi=(1)|0;
+case 0x11b3ee:/*mov BYTE PTR [esi+0xd],al*/ wr8((esi+0xd|0),(eax&0xff));
+case 0x11b3f1:/*mov ecx,0x11b3a2*/ ecx=(1160098)|0;
+case 0x11b3f6:/*mov eax,esi*/ eax=(esi)|0;
+case 0x11b3f8:/*call 0x129dcc*/ esp=(esp-4)|0;f_129dcc();
+case 0x11b3fd:/*mov edx,eax*/ edx=(eax)|0;
+case 0x11b3ff:/*test edi,edi*/ a_=(edi)>>>0;b_=(edi)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x11b401:/*je 0x11b418*/ if(zf){pc=0x11b418;continue;}
+case 0x11b403:/*mov ah,BYTE PTR [esi+0xd]*/ eax=(eax&~0xff00)|(((rd8((esi+0xd|0)))&0xff)<<8);
+case 0x11b406:/*and ah,0xfa*/ a_=((eax>>8)&0xff);b_=250;t=(a_&b_)&0xff;eax=(eax&~0xff00)|(((t)&0xff)<<8);
+case 0x11b409:/*mov bl,ah*/ ebx=(ebx&~0xff)|((((eax>>8)&0xff))&0xff);
+case 0x11b40b:/*or bl,0x4*/ a_=(ebx&0xff);b_=4;t=(a_|b_)&0xff;ebx=(ebx&~0xff)|((t)&0xff);
+case 0x11b40e:/*mov eax,esi*/ eax=(esi)|0;
+case 0x11b410:/*mov BYTE PTR [esi+0xd],bl*/ wr8((esi+0xd|0),(ebx&0xff));
+case 0x11b413:/*call 0x1352c3*/ esp=(esp-4)|0;f_1352c3();
+case 0x11b418:/*test BYTE PTR [esi+0xc],0x20*/ a_=rd8((esi+0xc|0));b_=32;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x11b41c:/*je 0x11b423*/ if(zf){pc=0x11b423;continue;}
+case 0x11b41e:/*mov edx,0xffffffff*/ edx=(4294967295)|0;
+case 0x11b423:/*mov edi,DWORD PTR [esi+0xc]*/ edi=(rd32((esi+0xc|0)))|0;
+case 0x11b426:/*or edi,ebp*/ a_=(edi)>>>0;b_=(ebp)>>>0;t=(a_|b_)|0;edi=(t)|0;
+case 0x11b428:/*mov eax,edx*/ eax=(edx)|0;
+case 0x11b42a:/*mov DWORD PTR [esi+0xc],edi*/ wr32((esi+0xc|0),edi);
+case 0x11b42d:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;
+case 0x11b42e:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
+case 0x11b42f:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
+case 0x11b430:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x11b431:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_129dcc(pc0){let pc=pc0||0x129dcc;for(;;){switch(pc){
+case 0x129dcc:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x129dcd:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x129dce:/*push es*/ esp=(esp-4)|0;wr32(esp,0x10);
+case 0x129dcf:/*push ebp*/ r_=ebp;esp=(esp-4)|0;wr32(esp,r_);
+case 0x129dd0:/*sub esp,0x124*/ a_=(esp)>>>0;b_=(292)>>>0;q_=a_-b_-0;t=q_|0;esp=(t)|0;
+case 0x129dd6:/*mov esi,ebx*/ esi=(ebx)|0;
+case 0x129dd8:/*mov DWORD PTR [esp+0x11c],ecx*/ wr32((esp+0x11c|0),ecx);
+case 0x129ddf:/*xor bl,bl*/ a_=(ebx&0xff);b_=(ebx&0xff);t=(a_^b_)&0xff;ebx=(ebx&~0xff)|((t)&0xff);
+case 0x129de1:/*mov DWORD PTR [esp+0x100],eax*/ wr32((esp+0x100|0),eax);
+case 0x129de8:/*mov BYTE PTR [esp+0x120],bl*/ wr8((esp+0x120|0),(ebx&0xff));
+case 0x129def:/*mov BYTE PTR [esp+0x114],bl*/ wr8((esp+0x114|0),(ebx&0xff));
+case 0x129df6:/*xor ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_^b_)|0;ebx=(t)|0;
+case 0x129df8:/*mov edi,edx*/ edi=(edx)|0;
+case 0x129dfa:/*mov DWORD PTR [esp+0x110],ebx*/ wr32((esp+0x110|0),ebx);
+case 0x129e01:/*mov ebp,0x4*/ ebp=(4)|0;
+case 0x129e06:/*jmp 0x129e9e*/ pc=0x129e9e;continue;
+case 0x129e0b:/*lea ebx,[esp+0x100]*/ ebx=((esp+0x100|0))|0;
+case 0x129e12:/*mov edx,esi*/ edx=(esi)|0;
+case 0x129e14:/*call 0x12a16b*/ esp=(esp-4)|0;f_12a16b();
+case 0x129e19:/*mov edi,eax*/ edi=(eax)|0;
+case 0x129e1b:/*mov al,BYTE PTR [eax]*/ eax=(eax&~0xff)|((rd8((eax|0)))&0xff);
+case 0x129e1d:/*inc edi*/ a_=(edi);t=(a_+1)|0;edi=(t)|0;
+case 0x129e1e:/*mov BYTE PTR [esp+0x115],al*/ wr8((esp+0x115|0),(eax&0xff));
+case 0x129e25:/*test al,al*/ a_=(eax&0xff);b_=(eax&0xff);t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x129e27:/*je 0x12a159*/ if(zf){pc=0x12a159;continue;}
+case 0x129e2d:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x129e2f:/*mov al,BYTE PTR [esp+0x115]*/ eax=(eax&~0xff)|((rd8((esp+0x115|0)))&0xff);
+case 0x129e36:/*cmp eax,0x6e*/ a_=(eax)>>>0;b_=(110)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x129e39:/*jne 0x129f68*/ if(!zf){pc=0x129f68;continue;}
+case 0x129e3f:/*mov al,BYTE PTR [esp+0x114]*/ eax=(eax&~0xff)|((rd8((esp+0x114|0)))&0xff);
+case 0x129e46:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
+case 0x129e48:/*and al,0x20*/ a_=(eax&0xff);b_=32;t=(a_&b_)&0xff;eax=(eax&~0xff)|((t)&0xff);
+case 0x129e4a:/*mov dl,al*/ edx=(edx&~0xff)|(((eax&0xff))&0xff);
+case 0x129e4c:/*mov al,BYTE PTR [esp+0x114]*/ eax=(eax&~0xff)|((rd8((esp+0x114|0)))&0xff);
+case 0x129e53:/*and al,0x40*/ a_=(eax&0xff);b_=64;t=(a_&b_)&0xff;eax=(eax&~0xff)|((t)&0xff);
+case 0x129e55:/*mov ah,BYTE PTR [esp+0x114]*/ eax=(eax&~0xff00)|(((rd8((esp+0x114|0)))&0xff)<<8);
+case 0x129e5c:/*and ah,0x80*/ a_=((eax>>8)&0xff);b_=128;t=(a_&b_)&0xff;eax=(eax&~0xff00)|(((t)&0xff)<<8);
+case 0x129e5f:/*test edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x129e61:/*je 0x129ed5*/ if(zf){pc=0x129ed5;continue;}
+case 0x129e67:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
+case 0x129e69:/*mov dl,ah*/ edx=(edx&~0xff)|((((eax>>8)&0xff))&0xff);
+case 0x129e6b:/*test edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x129e6d:/*je 0x129e85*/ if(zf){pc=0x129e85;continue;}
+case 0x129e6f:/*mov ecx,DWORD PTR [esi]*/ ecx=(rd32((esi|0)))|0;
+case 0x129e71:/*add ecx,0x8*/ a_=(ecx)>>>0;b_=(8)>>>0;q_=a_+b_+0;t=q_|0;ecx=(t)|0;
+case 0x129e74:/*mov DWORD PTR [esi],ecx*/ wr32((esi|0),ecx);
+case 0x129e76:/*les edx,FWORD PTR [ecx-0x8]*/ throw new Error("unhandled");
+case 0x129e79:/*mov eax,DWORD PTR [esp+0x110]*/ eax=(rd32((esp+0x110|0)))|0;
+case 0x129e80:/*mov DWORD PTR es:[edx],eax*/ wr32((edx|0),eax);
+case 0x129e83:/*jmp 0x129e9e*/ pc=0x129e9e;continue;
+case 0x129e85:/*and eax,0xff*/ a_=(eax)>>>0;b_=(255)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;eax=(t)|0;
+case 0x129e8a:/*je 0x129eca*/ if(zf){pc=0x129eca;continue;}
+case 0x129e8c:/*mov ebx,DWORD PTR [esi]*/ ebx=(rd32((esi|0)))|0;
+case 0x129e8e:/*add ebx,ebp*/ a_=(ebx)>>>0;b_=(ebp)>>>0;q_=a_+b_+0;t=q_|0;ebx=(t)|0;
+case 0x129e90:/*mov DWORD PTR [esi],ebx*/ wr32((esi|0),ebx);
+case 0x129e92:/*mov edx,DWORD PTR [ebx-0x4]*/ edx=(rd32((ebx-0x4|0)))|0;
+case 0x129e95:/*mov eax,DWORD PTR [esp+0x110]*/ eax=(rd32((esp+0x110|0)))|0;
+case 0x129e9c:/*mov DWORD PTR [edx],eax*/ wr32((edx|0),eax);
+case 0x129e9e:/*mov cl,BYTE PTR [edi]*/ ecx=(ecx&~0xff)|((rd8((edi|0)))&0xff);
+case 0x129ea0:/*test cl,cl*/ a_=(ecx&0xff);b_=(ecx&0xff);t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x129ea2:/*je 0x12a159*/ if(zf){pc=0x12a159;continue;}
+case 0x129ea8:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
+case 0x129eaa:/*mov dl,cl*/ edx=(edx&~0xff)|(((ecx&0xff))&0xff);
+case 0x129eac:/*lea eax,[edi+0x1]*/ eax=((edi+0x1|0))|0;
+case 0x129eaf:/*cmp edx,0x25*/ a_=(edx)>>>0;b_=(37)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x129eb2:/*je 0x129e0b*/ if(zf){pc=0x129e0b;continue;}
+case 0x129eb8:/*mov edi,eax*/ edi=(eax)|0;
+case 0x129eba:/*lea eax,[esp+0x100]*/ eax=((esp+0x100|0))|0;
+case 0x129ec1:/*call DWORD PTR [esp+0x11c]*/ r_=rd32((esp+0x11c|0));esp=(esp-4)|0;R.ind(r_);
+case 0x129ec8:/*jmp 0x129e9e*/ pc=0x129e9e;continue;
+case 0x129eca:/*mov edx,DWORD PTR [esi]*/ edx=(rd32((esi|0)))|0;
+case 0x129ecc:/*add edx,ebp*/ a_=(edx)>>>0;b_=(ebp)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;
+case 0x129ece:/*mov DWORD PTR [esi],edx*/ wr32((esi|0),edx);
+case 0x129ed0:/*mov edx,DWORD PTR [edx-0x4]*/ edx=(rd32((edx-0x4|0)))|0;
+case 0x129ed3:/*jmp 0x129e95*/ pc=0x129e95;continue;
+case 0x129ed5:/*mov dl,BYTE PTR [esp+0x114]*/ edx=(edx&~0xff)|((rd8((esp+0x114|0)))&0xff);
+case 0x129edc:/*and dl,0x10*/ a_=(edx&0xff);b_=16;t=(a_&b_)&0xff;edx=(edx&~0xff)|((t)&0xff);
+case 0x129edf:/*and edx,0xff*/ a_=(edx)>>>0;b_=(255)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;edx=(t)|0;
+case 0x129ee5:/*je 0x129f30*/ if(zf){pc=0x129f30;continue;}
+case 0x129ee7:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
+case 0x129ee9:/*mov dl,ah*/ edx=(edx&~0xff)|((((eax>>8)&0xff))&0xff);
+case 0x129eeb:/*test edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x129eed:/*je 0x129f06*/ if(zf){pc=0x129f06;continue;}
+case 0x129eef:/*mov eax,DWORD PTR [esi]*/ eax=(rd32((esi|0)))|0;
+case 0x129ef1:/*add eax,0x8*/ a_=(eax)>>>0;b_=(8)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;
+case 0x129ef4:/*mov DWORD PTR [esi],eax*/ wr32((esi|0),eax);
+case 0x129ef6:/*les edx,FWORD PTR [eax-0x8]*/ throw new Error("unhandled");
+case 0x129ef9:/*mov eax,DWORD PTR [esp+0x110]*/ eax=(rd32((esp+0x110|0)))|0;
+case 0x129f00:/*mov WORD PTR es:[edx],ax*/ wr16((edx|0),(eax&0xffff));
+case 0x129f04:/*jmp 0x129e9e*/ pc=0x129e9e;continue;
+case 0x129f06:/*and eax,0xff*/ a_=(eax)>>>0;b_=(255)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;eax=(t)|0;
+case 0x129f0b:/*je 0x129f25*/ if(zf){pc=0x129f25;continue;}
+case 0x129f0d:/*mov ecx,DWORD PTR [esi]*/ ecx=(rd32((esi|0)))|0;
+case 0x129f0f:/*add ecx,ebp*/ a_=(ecx)>>>0;b_=(ebp)>>>0;q_=a_+b_+0;t=q_|0;ecx=(t)|0;
+case 0x129f11:/*mov DWORD PTR [esi],ecx*/ wr32((esi|0),ecx);
+case 0x129f13:/*mov edx,DWORD PTR [ecx-0x4]*/ edx=(rd32((ecx-0x4|0)))|0;
+case 0x129f16:/*mov eax,DWORD PTR [esp+0x110]*/ eax=(rd32((esp+0x110|0)))|0;
+case 0x129f1d:/*mov WORD PTR [edx],ax*/ wr16((edx|0),(eax&0xffff));
+case 0x129f20:/*jmp 0x129e9e*/ pc=0x129e9e;continue;
+case 0x129f25:/*mov ebx,DWORD PTR [esi]*/ ebx=(rd32((esi|0)))|0;
+case 0x129f27:/*add ebx,ebp*/ a_=(ebx)>>>0;b_=(ebp)>>>0;q_=a_+b_+0;t=q_|0;ebx=(t)|0;
+case 0x129f29:/*mov DWORD PTR [esi],ebx*/ wr32((esi|0),ebx);
+case 0x129f2b:/*mov edx,DWORD PTR [ebx-0x4]*/ edx=(rd32((ebx-0x4|0)))|0;
+case 0x129f2e:/*jmp 0x129f16*/ pc=0x129f16;continue;
+case 0x129f30:/*mov dl,ah*/ edx=(edx&~0xff)|((((eax>>8)&0xff))&0xff);
+case 0x129f32:/*test edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x129f34:/*je 0x129f45*/ if(zf){pc=0x129f45;continue;}
+case 0x129f36:/*mov edx,DWORD PTR [esi]*/ edx=(rd32((esi|0)))|0;
+case 0x129f38:/*add edx,0x8*/ a_=(edx)>>>0;b_=(8)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;
+case 0x129f3b:/*mov DWORD PTR [esi],edx*/ wr32((esi|0),edx);
+case 0x129f3d:/*les edx,FWORD PTR [edx-0x8]*/ throw new Error("unhandled");
+case 0x129f40:/*jmp 0x129e79*/ pc=0x129e79;continue;
+case 0x129f45:/*and eax,0xff*/ a_=(eax)>>>0;b_=(255)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;eax=(t)|0;
+case 0x129f4a:/*je 0x129f5a*/ if(zf){pc=0x129f5a;continue;}
+case 0x129f4c:/*mov eax,DWORD PTR [esi]*/ eax=(rd32((esi|0)))|0;
+case 0x129f4e:/*add eax,ebp*/ a_=(eax)>>>0;b_=(ebp)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;
+case 0x129f50:/*mov DWORD PTR [esi],eax*/ wr32((esi|0),eax);
+case 0x129f52:/*mov edx,DWORD PTR [eax-0x4]*/ edx=(rd32((eax-0x4|0)))|0;
+case 0x129f55:/*jmp 0x129e95*/ pc=0x129e95;continue;
+case 0x129f5a:/*mov ecx,DWORD PTR [esi]*/ ecx=(rd32((esi|0)))|0;
+case 0x129f5c:/*add ecx,ebp*/ a_=(ecx)>>>0;b_=(ebp)>>>0;q_=a_+b_+0;t=q_|0;ecx=(t)|0;
+case 0x129f5e:/*mov DWORD PTR [esi],ecx*/ wr32((esi|0),ecx);
+case 0x129f60:/*mov edx,DWORD PTR [ecx-0x4]*/ edx=(rd32((ecx-0x4|0)))|0;
+case 0x129f63:/*jmp 0x129e95*/ pc=0x129e95;continue;
+case 0x129f68:/*lea ecx,[esp+0x120]*/ ecx=((esp+0x120|0))|0;
+case 0x129f6f:/*lea ebx,[esp+0x100]*/ ebx=((esp+0x100|0))|0;
+case 0x129f76:/*mov eax,esp*/ eax=(esp)|0;
+case 0x129f78:/*mov edx,esi*/ edx=(esi)|0;
+case 0x129f7a:/*call 0x12a4a9*/ esp=(esp-4)|0;f_12a4a9();
+case 0x129f7f:/*mov ebx,eax*/ ebx=(eax)|0;
+case 0x129f81:/*mov al,BYTE PTR [esp+0x114]*/ eax=(eax&~0xff)|((rd8((esp+0x114|0)))&0xff);
+case 0x129f88:/*mov es,edx*/ 
+case 0x129f8a:/*and al,0x8*/ a_=(eax&0xff);b_=8;t=(a_&b_)&0xff;eax=(eax&~0xff)|((t)&0xff);
+case 0x129f8c:/*and eax,0xff*/ a_=(eax)>>>0;b_=(255)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;eax=(t)|0;
+case 0x129f91:/*jne 0x129fcb*/ if(!zf){pc=0x129fcb;continue;}
+case 0x129f93:/*mov al,BYTE PTR [esp+0x116]*/ eax=(eax&~0xff)|((rd8((esp+0x116|0)))&0xff);
+case 0x129f9a:/*cmp eax,0x20*/ a_=(eax)>>>0;b_=(32)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x129f9d:/*jne 0x129fcb*/ if(!zf){pc=0x129fcb;continue;}
+case 0x129f9f:/*mov eax,DWORD PTR [esp+0x104]*/ eax=(rd32((esp+0x104|0)))|0;
+case 0x129fa6:/*dec eax*/ a_=(eax);t=(a_-1)|0;eax=(t)|0;
+case 0x129fa7:/*mov DWORD PTR [esp+0x104],eax*/ wr32((esp+0x104|0),eax);
+case 0x129fae:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x129fb0:/*jl 0x129fcb*/ if((sf!==of)){pc=0x129fcb;continue;}
+case 0x129fb2:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
+case 0x129fb4:/*lea eax,[esp+0x100]*/ eax=((esp+0x100|0))|0;
+case 0x129fbb:/*mov dl,BYTE PTR [esp+0x116]*/ edx=(edx&~0xff)|((rd8((esp+0x116|0)))&0xff);
+case 0x129fc2:/*call DWORD PTR [esp+0x11c]*/ r_=rd32((esp+0x11c|0));esp=(esp-4)|0;R.ind(r_);
+case 0x129fc9:/*jmp 0x129f9f*/ pc=0x129f9f;continue;
+case 0x129fcb:/*lea ecx,[esp+0x117]*/ ecx=((esp+0x117|0))|0;
+case 0x129fd2:/*mov al,BYTE PTR [ecx]*/ eax=(eax&~0xff)|((rd8((ecx|0)))&0xff);
+case 0x129fd4:/*test al,al*/ a_=(eax&0xff);b_=(eax&0xff);t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x129fd6:/*je 0x129fed*/ if(zf){pc=0x129fed;continue;}
+case 0x129fd8:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
+case 0x129fda:/*mov dl,al*/ edx=(edx&~0xff)|(((eax&0xff))&0xff);
+case 0x129fdc:/*lea eax,[esp+0x100]*/ eax=((esp+0x100|0))|0;
+case 0x129fe3:/*inc ecx*/ a_=(ecx);t=(a_+1)|0;ecx=(t)|0;
+case 0x129fe4:/*call DWORD PTR [esp+0x11c]*/ r_=rd32((esp+0x11c|0));esp=(esp-4)|0;R.ind(r_);
+case 0x129feb:/*jmp 0x129fd2*/ pc=0x129fd2;continue;
+case 0x129fed:/*mov eax,DWORD PTR [esp+0x10c]*/ eax=(rd32((esp+0x10c|0)))|0;
+case 0x129ff4:/*lea ecx,[eax-0x1]*/ ecx=((eax-0x1|0))|0;
+case 0x129ff7:/*mov DWORD PTR [esp+0x10c],ecx*/ wr32((esp+0x10c|0),ecx);
+case 0x129ffe:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12a000:/*je 0x12a017*/ if(zf){pc=0x12a017;continue;}
+case 0x12a002:/*mov edx,0x30*/ edx=(48)|0;
+case 0x12a007:/*lea eax,[esp+0x100]*/ eax=((esp+0x100|0))|0;
+case 0x12a00e:/*call DWORD PTR [esp+0x11c]*/ r_=rd32((esp+0x11c|0));esp=(esp-4)|0;R.ind(r_);
+case 0x12a015:/*jmp 0x129fed*/ pc=0x129fed;continue;
+case 0x12a017:/*mov al,BYTE PTR [esp+0x114]*/ eax=(eax&~0xff)|((rd8((esp+0x114|0)))&0xff);
+case 0x12a01e:/*and al,0x8*/ a_=(eax&0xff);b_=8;t=(a_&b_)&0xff;eax=(eax&~0xff)|((t)&0xff);
+case 0x12a020:/*and eax,0xff*/ a_=(eax)>>>0;b_=(255)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;eax=(t)|0;
+case 0x12a025:/*jne 0x12a05f*/ if(!zf){pc=0x12a05f;continue;}
+case 0x12a027:/*mov al,BYTE PTR [esp+0x116]*/ eax=(eax&~0xff)|((rd8((esp+0x116|0)))&0xff);
+case 0x12a02e:/*cmp eax,0x20*/ a_=(eax)>>>0;b_=(32)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12a031:/*je 0x12a05f*/ if(zf){pc=0x12a05f;continue;}
+case 0x12a033:/*mov eax,DWORD PTR [esp+0x104]*/ eax=(rd32((esp+0x104|0)))|0;
+case 0x12a03a:/*dec eax*/ a_=(eax);t=(a_-1)|0;eax=(t)|0;
+case 0x12a03b:/*mov DWORD PTR [esp+0x104],eax*/ wr32((esp+0x104|0),eax);
+case 0x12a042:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12a044:/*jl 0x12a05f*/ if((sf!==of)){pc=0x12a05f;continue;}
+case 0x12a046:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
+case 0x12a048:/*lea eax,[esp+0x100]*/ eax=((esp+0x100|0))|0;
+case 0x12a04f:/*mov dl,BYTE PTR [esp+0x116]*/ edx=(edx&~0xff)|((rd8((esp+0x116|0)))&0xff);
+case 0x12a056:/*call DWORD PTR [esp+0x11c]*/ r_=rd32((esp+0x11c|0));esp=(esp-4)|0;R.ind(r_);
+case 0x12a05d:/*jmp 0x12a033*/ pc=0x12a033;continue;
+case 0x12a05f:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x12a061:/*mov al,BYTE PTR [esp+0x115]*/ eax=(eax&~0xff)|((rd8((esp+0x115|0)))&0xff);
+case 0x12a068:/*cmp eax,0x73*/ a_=(eax)>>>0;b_=(115)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12a06b:/*je 0x12a072*/ if(zf){pc=0x12a072;continue;}
+case 0x12a06d:/*cmp eax,0x53*/ a_=(eax)>>>0;b_=(83)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12a070:/*jne 0x12a0de*/ if(!zf){pc=0x12a0de;continue;}
+case 0x12a072:/*mov al,BYTE PTR [esp+0x114]*/ eax=(eax&~0xff)|((rd8((esp+0x114|0)))&0xff);
+case 0x12a079:/*and al,0x20*/ a_=(eax&0xff);b_=32;t=(a_&b_)&0xff;eax=(eax&~0xff)|((t)&0xff);
+case 0x12a07b:/*and eax,0xff*/ a_=(eax)>>>0;b_=(255)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;eax=(t)|0;
+case 0x12a080:/*je 0x12a0b3*/ if(zf){pc=0x12a0b3;continue;}
+case 0x12a082:/*mov eax,DWORD PTR [esp+0x108]*/ eax=(rd32((esp+0x108|0)))|0;
+case 0x12a089:/*lea ecx,[eax-0x1]*/ ecx=((eax-0x1|0))|0;
+case 0x12a08c:/*mov DWORD PTR [esp+0x108],ecx*/ wr32((esp+0x108|0),ecx);
+case 0x12a093:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12a095:/*je 0x12a109*/ if(zf){pc=0x12a109;continue;}
+case 0x12a09b:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
+case 0x12a09d:/*lea eax,[esp+0x100]*/ eax=((esp+0x100|0))|0;
+case 0x12a0a4:/*mov dl,BYTE PTR es:[ebx]*/ edx=(edx&~0xff)|((rd8((ebx|0)))&0xff);
+case 0x12a0a7:/*call DWORD PTR [esp+0x11c]*/ r_=rd32((esp+0x11c|0));esp=(esp-4)|0;R.ind(r_);
+case 0x12a0ae:/*add ebx,0x2*/ a_=(ebx)>>>0;b_=(2)>>>0;q_=a_+b_+0;t=q_|0;ebx=(t)|0;
+case 0x12a0b1:/*jmp 0x12a082*/ pc=0x12a082;continue;
+case 0x12a0b3:/*mov eax,DWORD PTR [esp+0x108]*/ eax=(rd32((esp+0x108|0)))|0;
+case 0x12a0ba:/*lea edx,[eax-0x1]*/ edx=((eax-0x1|0))|0;
+case 0x12a0bd:/*mov DWORD PTR [esp+0x108],edx*/ wr32((esp+0x108|0),edx);
+case 0x12a0c4:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12a0c6:/*je 0x12a109*/ if(zf){pc=0x12a109;continue;}
+case 0x12a0c8:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
+case 0x12a0ca:/*lea eax,[esp+0x100]*/ eax=((esp+0x100|0))|0;
+case 0x12a0d1:/*mov dl,BYTE PTR es:[ebx]*/ edx=(edx&~0xff)|((rd8((ebx|0)))&0xff);
+case 0x12a0d4:/*call DWORD PTR [esp+0x11c]*/ r_=rd32((esp+0x11c|0));esp=(esp-4)|0;R.ind(r_);
+case 0x12a0db:/*inc ebx*/ a_=(ebx);t=(a_+1)|0;ebx=(t)|0;
+case 0x12a0dc:/*jmp 0x12a0b3*/ pc=0x12a0b3;continue;
+case 0x12a0de:/*mov eax,DWORD PTR [esp+0x108]*/ eax=(rd32((esp+0x108|0)))|0;
+case 0x12a0e5:/*lea ecx,[eax-0x1]*/ ecx=((eax-0x1|0))|0;
+case 0x12a0e8:/*mov DWORD PTR [esp+0x108],ecx*/ wr32((esp+0x108|0),ecx);
+case 0x12a0ef:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12a0f1:/*je 0x12a109*/ if(zf){pc=0x12a109;continue;}
+case 0x12a0f3:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
+case 0x12a0f5:/*lea eax,[esp+0x100]*/ eax=((esp+0x100|0))|0;
+case 0x12a0fc:/*mov dl,BYTE PTR es:[ebx]*/ edx=(edx&~0xff)|((rd8((ebx|0)))&0xff);
+case 0x12a0ff:/*call DWORD PTR [esp+0x11c]*/ r_=rd32((esp+0x11c|0));esp=(esp-4)|0;R.ind(r_);
+case 0x12a106:/*inc ebx*/ a_=(ebx);t=(a_+1)|0;ebx=(t)|0;
+case 0x12a107:/*jmp 0x12a0de*/ pc=0x12a0de;continue;
+case 0x12a109:/*mov al,BYTE PTR [esp+0x114]*/ eax=(eax&~0xff)|((rd8((esp+0x114|0)))&0xff);
+case 0x12a110:/*and al,0x8*/ a_=(eax&0xff);b_=8;t=(a_&b_)&0xff;eax=(eax&~0xff)|((t)&0xff);
+case 0x12a112:/*and eax,0xff*/ a_=(eax)>>>0;b_=(255)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;eax=(t)|0;
+case 0x12a117:/*je 0x129e9e*/ if(zf){pc=0x129e9e;continue;}
+case 0x12a11d:/*cmp DWORD PTR [esp+0x104],0x0*/ a_=(rd32((esp+0x104|0)))>>>0;b_=(0)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12a125:/*jle 0x129e9e*/ if((zf||sf!==of)){pc=0x129e9e;continue;}
+case 0x12a12b:/*mov eax,DWORD PTR [esp+0x104]*/ eax=(rd32((esp+0x104|0)))|0;
+case 0x12a132:/*lea edx,[eax-0x1]*/ edx=((eax-0x1|0))|0;
+case 0x12a135:/*mov DWORD PTR [esp+0x104],edx*/ wr32((esp+0x104|0),edx);
+case 0x12a13c:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12a13e:/*je 0x129e9e*/ if(zf){pc=0x129e9e;continue;}
+case 0x12a144:/*mov edx,0x20*/ edx=(32)|0;
+case 0x12a149:/*lea eax,[esp+0x100]*/ eax=((esp+0x100|0))|0;
+case 0x12a150:/*call DWORD PTR [esp+0x11c]*/ r_=rd32((esp+0x11c|0));esp=(esp-4)|0;R.ind(r_);
+case 0x12a157:/*jmp 0x12a12b*/ pc=0x12a12b;continue;
+case 0x12a159:/*mov eax,DWORD PTR [esp+0x110]*/ eax=(rd32((esp+0x110|0)))|0;
+case 0x12a160:/*add esp,0x124*/ a_=(esp)>>>0;b_=(292)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
+case 0x12a166:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;
+case 0x12a167:/*pop es*/ esp=(esp+4)|0;
+case 0x12a168:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
+case 0x12a169:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
+case 0x12a16a:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_12a16b(pc0){let pc=pc0||0x12a16b;for(;;){switch(pc){
+case 0x12a16b:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x12a16c:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x12a16d:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x12a16e:/*mov esi,edx*/ esi=(edx)|0;
+case 0x12a170:/*mov BYTE PTR [ebx+0x17],0x0*/ wr8((ebx+0x17|0),0);
+case 0x12a174:/*mov edx,ebx*/ edx=(ebx)|0;
+case 0x12a176:/*mov BYTE PTR [ebx+0x16],0x20*/ wr8((ebx+0x16|0),32);
+case 0x12a17a:/*call 0x12a2a9*/ esp=(esp-4)|0;f_12a2a9();
+case 0x12a17f:/*mov DWORD PTR [ebx+0x4],0x0*/ wr32((ebx+0x4|0),0);
+case 0x12a186:/*mov dl,BYTE PTR [eax]*/ edx=(edx&~0xff)|((rd8((eax|0)))&0xff);
+case 0x12a188:/*and edx,0xff*/ a_=(edx)>>>0;b_=(255)>>>0;t=(a_&b_)|0;edx=(t)|0;
+case 0x12a18e:/*cmp edx,0x30*/ a_=(edx)>>>0;b_=(48)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12a191:/*jl 0x12a1b9*/ if((sf!==of)){pc=0x12a1b9;continue;}
+case 0x12a193:/*cmp edx,0x39*/ a_=(edx)>>>0;b_=(57)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12a196:/*jg 0x12a1b9*/ if((!zf&&sf===of)){pc=0x12a1b9;continue;}
+case 0x12a198:/*imul ecx,DWORD PTR [ebx+0x4],0xa*/ ecx=(Math.imul(rd32((ebx+0x4|0)),10))|0;
+case 0x12a19c:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
+case 0x12a19e:/*mov dl,BYTE PTR [eax]*/ edx=(edx&~0xff)|((rd8((eax|0)))&0xff);
+case 0x12a1a0:/*sub edx,0x30*/ a_=(edx)>>>0;b_=(48)>>>0;q_=a_-b_-0;t=q_|0;edx=(t)|0;
+case 0x12a1a3:/*inc eax*/ a_=(eax);t=(a_+1)|0;eax=(t)|0;
+case 0x12a1a4:/*add ecx,edx*/ a_=(ecx)>>>0;b_=(edx)>>>0;q_=a_+b_+0;t=q_|0;ecx=(t)|0;
+case 0x12a1a6:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
+case 0x12a1a8:/*mov DWORD PTR [ebx+0x4],ecx*/ wr32((ebx+0x4|0),ecx);
+case 0x12a1ab:/*mov dl,BYTE PTR [eax]*/ edx=(edx&~0xff)|((rd8((eax|0)))&0xff);
+case 0x12a1ad:/*cmp edx,0x30*/ a_=(edx)>>>0;b_=(48)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12a1b0:/*jl 0x12a1e4*/ if((sf!==of)){pc=0x12a1e4;continue;}
+case 0x12a1b2:/*cmp edx,0x39*/ a_=(edx)>>>0;b_=(57)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12a1b5:/*jle 0x12a198*/ if((zf||sf!==of)){pc=0x12a198;continue;}
+case 0x12a1b7:/*jmp 0x12a1e4*/ pc=0x12a1e4;continue;
+case 0x12a1b9:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
+case 0x12a1bb:/*mov dl,BYTE PTR [eax]*/ edx=(edx&~0xff)|((rd8((eax|0)))&0xff);
+case 0x12a1bd:/*cmp edx,0x2a*/ a_=(edx)>>>0;b_=(42)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12a1c0:/*jne 0x12a1e4*/ if(!zf){pc=0x12a1e4;continue;}
+case 0x12a1c2:/*mov edx,DWORD PTR [esi]*/ edx=(rd32((esi|0)))|0;
+case 0x12a1c4:/*add edx,0x4*/ a_=(edx)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;
+case 0x12a1c7:/*mov DWORD PTR [esi],edx*/ wr32((esi|0),edx);
+case 0x12a1c9:/*mov edx,DWORD PTR [edx-0x4]*/ edx=(rd32((edx-0x4|0)))|0;
+case 0x12a1cc:/*mov DWORD PTR [ebx+0x4],edx*/ wr32((ebx+0x4|0),edx);
+case 0x12a1cf:/*test edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12a1d1:/*jge 0x12a1e3*/ if((sf===of)){pc=0x12a1e3;continue;}
+case 0x12a1d3:/*mov edi,edx*/ edi=(edx)|0;
+case 0x12a1d5:/*mov dl,BYTE PTR [ebx+0x14]*/ edx=(edx&~0xff)|((rd8((ebx+0x14|0)))&0xff);
+case 0x12a1d8:/*neg edi*/ a_=edi;t=(-a_)|0;edi=(t)|0;
+case 0x12a1da:/*or dl,0x8*/ a_=(edx&0xff);b_=8;t=(a_|b_)&0xff;edx=(edx&~0xff)|((t)&0xff);
+case 0x12a1dd:/*mov DWORD PTR [ebx+0x4],edi*/ wr32((ebx+0x4|0),edi);
+case 0x12a1e0:/*mov BYTE PTR [ebx+0x14],dl*/ wr8((ebx+0x14|0),(edx&0xff));
+case 0x12a1e3:/*inc eax*/ a_=(eax);t=(a_+1)|0;eax=(t)|0;
+case 0x12a1e4:/*mov DWORD PTR [ebx+0x8],0xffffffff*/ wr32((ebx+0x8|0),4294967295);
+case 0x12a1eb:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
+case 0x12a1ed:/*mov dl,BYTE PTR [eax]*/ edx=(edx&~0xff)|((rd8((eax|0)))&0xff);
+case 0x12a1ef:/*cmp edx,0x2e*/ a_=(edx)>>>0;b_=(46)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12a1f2:/*jne 0x12a23d*/ if(!zf){pc=0x12a23d;continue;}
+case 0x12a1f4:/*inc eax*/ a_=(eax);t=(a_+1)|0;eax=(t)|0;
+case 0x12a1f5:/*mov DWORD PTR [ebx+0x8],0x0*/ wr32((ebx+0x8|0),0);
+case 0x12a1fc:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
+case 0x12a1fe:/*mov dl,BYTE PTR [eax]*/ edx=(edx&~0xff)|((rd8((eax|0)))&0xff);
+case 0x12a200:/*cmp edx,0x2a*/ a_=(edx)>>>0;b_=(42)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12a203:/*jne 0x12a220*/ if(!zf){pc=0x12a220;continue;}
+case 0x12a205:/*mov edx,DWORD PTR [esi]*/ edx=(rd32((esi|0)))|0;
+case 0x12a207:/*add edx,0x4*/ a_=(edx)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;
+case 0x12a20a:/*mov DWORD PTR [esi],edx*/ wr32((esi|0),edx);
+case 0x12a20c:/*mov edx,DWORD PTR [edx-0x4]*/ edx=(rd32((edx-0x4|0)))|0;
+case 0x12a20f:/*mov DWORD PTR [ebx+0x8],edx*/ wr32((ebx+0x8|0),edx);
+case 0x12a212:/*test edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12a214:/*jge 0x12a21d*/ if((sf===of)){pc=0x12a21d;continue;}
+case 0x12a216:/*mov DWORD PTR [ebx+0x8],0xffffffff*/ wr32((ebx+0x8|0),4294967295);
+case 0x12a21d:/*inc eax*/ a_=(eax);t=(a_+1)|0;eax=(t)|0;
+case 0x12a21e:/*jmp 0x12a23d*/ pc=0x12a23d;continue;
+case 0x12a220:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
+case 0x12a222:/*mov dl,BYTE PTR [eax]*/ edx=(edx&~0xff)|((rd8((eax|0)))&0xff);
+case 0x12a224:/*cmp edx,0x30*/ a_=(edx)>>>0;b_=(48)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12a227:/*jl 0x12a23d*/ if((sf!==of)){pc=0x12a23d;continue;}
+case 0x12a229:/*cmp edx,0x39*/ a_=(edx)>>>0;b_=(57)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12a22c:/*jg 0x12a23d*/ if((!zf&&sf===of)){pc=0x12a23d;continue;}
+case 0x12a22e:/*imul ecx,DWORD PTR [ebx+0x8],0xa*/ ecx=(Math.imul(rd32((ebx+0x8|0)),10))|0;
+case 0x12a232:/*sub edx,0x30*/ a_=(edx)>>>0;b_=(48)>>>0;q_=a_-b_-0;t=q_|0;edx=(t)|0;
+case 0x12a235:/*add ecx,edx*/ a_=(ecx)>>>0;b_=(edx)>>>0;q_=a_+b_+0;t=q_|0;ecx=(t)|0;
+case 0x12a237:/*inc eax*/ a_=(eax);t=(a_+1)|0;eax=(t)|0;
+case 0x12a238:/*mov DWORD PTR [ebx+0x8],ecx*/ wr32((ebx+0x8|0),ecx);
+case 0x12a23b:/*jmp 0x12a220*/ pc=0x12a220;continue;
+case 0x12a23d:/*mov dl,BYTE PTR [eax]*/ edx=(edx&~0xff)|((rd8((eax|0)))&0xff);
+case 0x12a23f:/*lea ecx,[eax+0x1]*/ ecx=((eax+0x1|0))|0;
+case 0x12a242:/*cmp dl,0x4e*/ a_=(edx&0xff);b_=78;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x12a245:/*jb 0x12a262*/ if(cf){pc=0x12a262;continue;}
+case 0x12a247:/*jbe 0x12a29f*/ if((cf||zf)){pc=0x12a29f;continue;}
+case 0x12a249:/*cmp dl,0x6c*/ a_=(edx&0xff);b_=108;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x12a24c:/*jb 0x12a259*/ if(cf){pc=0x12a259;continue;}
+case 0x12a24e:/*jbe 0x12a272*/ if((cf||zf)){pc=0x12a272;continue;}
+case 0x12a250:/*cmp dl,0x77*/ a_=(edx&0xff);b_=119;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x12a253:/*je 0x12a272*/ if(zf){pc=0x12a272;continue;}
+case 0x12a255:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
+case 0x12a256:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
+case 0x12a257:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x12a258:/*ret */ esp=(esp+4)|0;return;
+case 0x12a259:/*cmp dl,0x68*/ a_=(edx&0xff);b_=104;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x12a25c:/*je 0x12a280*/ if(zf){pc=0x12a280;continue;}
+case 0x12a25e:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
+case 0x12a25f:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
+case 0x12a260:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x12a261:/*ret */ esp=(esp+4)|0;return;
+case 0x12a262:/*cmp dl,0x46*/ a_=(edx&0xff);b_=70;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x12a265:/*jb 0x12a2a5*/ if(cf){pc=0x12a2a5;continue;}
+case 0x12a267:/*jbe 0x12a295*/ if((cf||zf)){pc=0x12a295;continue;}
+case 0x12a269:/*cmp dl,0x4c*/ a_=(edx&0xff);b_=76;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x12a26c:/*je 0x12a286*/ if(zf){pc=0x12a286;continue;}
+case 0x12a26e:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
+case 0x12a26f:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
+case 0x12a270:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x12a271:/*ret */ esp=(esp+4)|0;return;
+case 0x12a272:/*mov dh,BYTE PTR [ebx+0x14]*/ edx=(edx&~0xff00)|(((rd8((ebx+0x14|0)))&0xff)<<8);
+case 0x12a275:/*or dh,0x20*/ a_=((edx>>8)&0xff);b_=32;t=(a_|b_)&0xff;edx=(edx&~0xff00)|(((t)&0xff)<<8);
+case 0x12a278:/*inc eax*/ a_=(eax);t=(a_+1)|0;eax=(t)|0;
+case 0x12a279:/*mov BYTE PTR [ebx+0x14],dh*/ wr8((ebx+0x14|0),((edx>>8)&0xff));
+case 0x12a27c:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
+case 0x12a27d:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
+case 0x12a27e:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x12a27f:/*ret */ esp=(esp+4)|0;return;
+case 0x12a280:/*or BYTE PTR [ebx+0x14],0x10*/ a_=rd8((ebx+0x14|0));b_=16;t=(a_|b_)&0xff;wr8((ebx+0x14|0),t);
+case 0x12a284:/*jmp 0x12a2a3*/ pc=0x12a2a3;continue;
+case 0x12a286:/*mov dl,BYTE PTR [ebx+0x14]*/ edx=(edx&~0xff)|((rd8((ebx+0x14|0)))&0xff);
+case 0x12a289:/*or dl,0x40*/ a_=(edx&0xff);b_=64;t=(a_|b_)&0xff;edx=(edx&~0xff)|((t)&0xff);
+case 0x12a28c:/*mov eax,ecx*/ eax=(ecx)|0;
+case 0x12a28e:/*mov BYTE PTR [ebx+0x14],dl*/ wr8((ebx+0x14|0),(edx&0xff));
+case 0x12a291:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
+case 0x12a292:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
+case 0x12a293:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x12a294:/*ret */ esp=(esp+4)|0;return;
+case 0x12a295:/*mov dh,BYTE PTR [ebx+0x14]*/ edx=(edx&~0xff00)|(((rd8((ebx+0x14|0)))&0xff)<<8);
+case 0x12a298:/*or dh,0x80*/ a_=((edx>>8)&0xff);b_=128;t=(a_|b_)&0xff;edx=(edx&~0xff00)|(((t)&0xff)<<8);
+case 0x12a29b:/*mov eax,ecx*/ eax=(ecx)|0;
+case 0x12a29d:/*jmp 0x12a279*/ pc=0x12a279;continue;
+case 0x12a29f:/*or BYTE PTR [ebx+0x14],0x40*/ a_=rd8((ebx+0x14|0));b_=64;t=(a_|b_)&0xff;wr8((ebx+0x14|0),t);
+case 0x12a2a3:/*mov eax,ecx*/ eax=(ecx)|0;
+case 0x12a2a5:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
+case 0x12a2a6:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
+case 0x12a2a7:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x12a2a8:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_12a2a9(pc0){let pc=pc0||0x12a2a9;for(;;){switch(pc){
+case 0x12a2a9:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x12a2aa:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x12a2ab:/*mov ebx,eax*/ ebx=(eax)|0;
+case 0x12a2ad:/*mov BYTE PTR [edx+0x14],0x0*/ wr8((edx+0x14|0),0);
+case 0x12a2b1:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x12a2b3:/*mov al,BYTE PTR [ebx]*/ eax=(eax&~0xff)|((rd8((ebx|0)))&0xff);
+case 0x12a2b5:/*cmp eax,0x2d*/ a_=(eax)>>>0;b_=(45)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12a2b8:/*jne 0x12a2c0*/ if(!zf){pc=0x12a2c0;continue;}
+case 0x12a2ba:/*or BYTE PTR [edx+0x14],0x8*/ a_=rd8((edx+0x14|0));b_=8;t=(a_|b_)&0xff;wr8((edx+0x14|0),t);
+case 0x12a2be:/*jmp 0x12a300*/ pc=0x12a300;continue;
+case 0x12a2c0:/*cmp eax,0x23*/ a_=(eax)>>>0;b_=(35)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12a2c3:/*jne 0x12a2cb*/ if(!zf){pc=0x12a2cb;continue;}
+case 0x12a2c5:/*or BYTE PTR [edx+0x14],0x1*/ a_=rd8((edx+0x14|0));b_=1;t=(a_|b_)&0xff;wr8((edx+0x14|0),t);
+case 0x12a2c9:/*jmp 0x12a300*/ pc=0x12a300;continue;
+case 0x12a2cb:/*cmp eax,0x2b*/ a_=(eax)>>>0;b_=(43)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12a2ce:/*jne 0x12a2e0*/ if(!zf){pc=0x12a2e0;continue;}
+case 0x12a2d0:/*mov cl,BYTE PTR [edx+0x14]*/ ecx=(ecx&~0xff)|((rd8((edx+0x14|0)))&0xff);
+case 0x12a2d3:/*or cl,0x4*/ a_=(ecx&0xff);b_=4;t=(a_|b_)&0xff;ecx=(ecx&~0xff)|((t)&0xff);
+case 0x12a2d6:/*mov ch,cl*/ ecx=(ecx&~0xff00)|((((ecx&0xff))&0xff)<<8);
+case 0x12a2d8:/*and ch,0xfd*/ a_=((ecx>>8)&0xff);b_=253;t=(a_&b_)&0xff;ecx=(ecx&~0xff00)|(((t)&0xff)<<8);
+case 0x12a2db:/*mov BYTE PTR [edx+0x14],ch*/ wr8((edx+0x14|0),((ecx>>8)&0xff));
+case 0x12a2de:/*jmp 0x12a300*/ pc=0x12a300;continue;
+case 0x12a2e0:/*cmp eax,0x20*/ a_=(eax)>>>0;b_=(32)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12a2e3:/*jne 0x12a2f7*/ if(!zf){pc=0x12a2f7;continue;}
+case 0x12a2e5:/*mov al,BYTE PTR [edx+0x14]*/ eax=(eax&~0xff)|((rd8((edx+0x14|0)))&0xff);
+case 0x12a2e8:/*and al,0x4*/ a_=(eax&0xff);b_=4;t=(a_&b_)&0xff;eax=(eax&~0xff)|((t)&0xff);
+case 0x12a2ea:/*and eax,0xff*/ a_=(eax)>>>0;b_=(255)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;eax=(t)|0;
+case 0x12a2ef:/*jne 0x12a300*/ if(!zf){pc=0x12a300;continue;}
+case 0x12a2f1:/*or BYTE PTR [edx+0x14],0x2*/ a_=rd8((edx+0x14|0));b_=2;t=(a_|b_)&0xff;wr8((edx+0x14|0),t);
+case 0x12a2f5:/*jmp 0x12a300*/ pc=0x12a300;continue;
+case 0x12a2f7:/*cmp eax,0x30*/ a_=(eax)>>>0;b_=(48)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12a2fa:/*jne 0x12a303*/ if(!zf){pc=0x12a303;continue;}
+case 0x12a2fc:/*mov BYTE PTR [edx+0x16],0x30*/ wr8((edx+0x16|0),48);
+case 0x12a300:/*inc ebx*/ a_=(ebx);t=(a_+1)|0;ebx=(t)|0;
+case 0x12a301:/*jmp 0x12a2b1*/ pc=0x12a2b1;continue;
+case 0x12a303:/*mov eax,ebx*/ eax=(ebx)|0;
+case 0x12a305:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x12a306:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
+case 0x12a307:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+function f_12a4a9_0(pc){for(;;){switch(pc){case 0x12a4a9:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);case 0x12a4aa:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);case 0x12a4ab:/*push es*/ esp=(esp-4)|0;wr32(esp,0x10);case 0x12a4ac:/*push ebp*/ r_=ebp;esp=(esp-4)|0;wr32(esp,r_);case 0x12a4ad:/*sub esp,0xc*/ a_=(esp)>>>0;b_=(12)>>>0;q_=a_-b_-0;t=q_|0;esp=(t)|0;case 0x12a4b0:/*mov edi,eax*/ edi=(eax)|0;case 0x12a4b2:/*mov esi,ebx*/ esi=(ebx)|0;case 0x12a4b4:/*mov DWORD PTR [esp+0x4],ecx*/ wr32((esp+0x4|0),ecx);case 0x12a4b8:/*mov eax,edx*/ eax=(edx)|0;case 0x12a4ba:/*mov DWORD PTR [esp],0x1*/ wr32((esp|0),1);case 0x12a4c1:/*mov edx,ds*/ edx=(0x10)|0;case 0x12a4c3:/*mov ecx,edi*/ ecx=(edi)|0;case 0x12a4c5:/*mov es,edx*/ case 0x12a4c7:/*mov dl,BYTE PTR [ebx+0x15]*/ edx=(edx&~0xff)|((rd8((ebx+0x15|0)))&0xff);case 0x12a4ca:/*mov DWORD PTR [ebx+0xc],0x0*/ wr32((ebx+0xc|0),0);case 0x12a4d1:/*cmp dl,0x69*/ a_=(edx&0xff);b_=105;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x12a4d4:/*jb 0x12a4f2*/ if(cf){pc=0x12a4f2;continue;}case 0x12a4d6:/*jbe 0x12a543*/ if((cf||zf)){pc=0x12a543;continue;}case 0x12a4dc:/*cmp dl,0x75*/ a_=(edx&0xff);b_=117;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x12a4df:/*jb 0x12a4ed*/ if(cf){pc=0x12a4ed;continue;}case 0x12a4e1:/*jbe 0x12a500*/ if((cf||zf)){pc=0x12a500;continue;}case 0x12a4e3:/*cmp dl,0x78*/ a_=(edx&0xff);b_=120;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x12a4e6:/*je 0x12a500*/ if(zf){pc=0x12a500;continue;}case 0x12a4e8:/*jmp 0x12a54d*/ pc=0x12a54d;continue;case 0x12a4ed:/*cmp dl,0x6f*/ a_=(edx&0xff);b_=111;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x12a4f0:/*jmp 0x12a4e6*/ pc=0x12a4e6;continue;case 0x12a4f2:/*cmp dl,0x58*/ a_=(edx&0xff);b_=88;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x12a4f5:/*jb 0x12a54d*/ if(cf){pc=0x12a54d;continue;}case 0x12a4f7:/*jbe 0x12a500*/ if((cf||zf)){pc=0x12a500;continue;}case 0x12a4f9:/*cmp dl,0x64*/ a_=(edx&0xff);b_=100;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x12a4fc:/*je 0x12a543*/ if(zf){pc=0x12a543;continue;}case 0x12a4fe:/*jmp 0x12a54d*/ pc=0x12a54d;continue;case 0x12a500:/*mov dl,BYTE PTR [esi+0x14]*/ edx=(edx&~0xff)|((rd8((esi+0x14|0)))&0xff);case 0x12a503:/*and dl,0x20*/ a_=(edx&0xff);b_=32;t=(a_&b_)&0xff;edx=(edx&~0xff)|((t)&0xff);case 0x12a506:/*and edx,0xff*/ a_=(edx)>>>0;b_=(255)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;edx=(t)|0;case 0x12a50c:/*je 0x12a51a*/ if(zf){pc=0x12a51a;continue;}case 0x12a50e:/*mov edx,DWORD PTR [eax]*/ edx=(rd32((eax|0)))|0;case 0x12a510:/*add edx,0x4*/ a_=(edx)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x12a513:/*mov DWORD PTR [eax],edx*/ wr32((eax|0),edx);case 0x12a515:/*mov ebp,DWORD PTR [edx-0x4]*/ ebp=(rd32((edx-0x4|0)))|0;case 0x12a518:/*jmp 0x12a53f*/ pc=0x12a53f;continue;case 0x12a51a:/*mov dl,BYTE PTR [esi+0x14]*/ edx=(edx&~0xff)|((rd8((esi+0x14|0)))&0xff);case 0x12a51d:/*and dl,0x10*/ a_=(edx&0xff);b_=16;t=(a_&b_)&0xff;edx=(edx&~0xff)|((t)&0xff);case 0x12a520:/*and edx,0xff*/ a_=(edx)>>>0;b_=(255)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;edx=(t)|0;case 0x12a526:/*je 0x12a535*/ if(zf){pc=0x12a535;continue;}case 0x12a528:/*mov ebp,DWORD PTR [eax]*/ ebp=(rd32((eax|0)))|0;case 0x12a52a:/*add ebp,0x4*/ a_=(ebp)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;ebp=(t)|0;case 0x12a52d:/*mov DWORD PTR [eax],ebp*/ wr32((eax|0),ebp);case 0x12a52f:/*movzx ebp,WORD PTR [ebp-0x4]*/ ebp=(rd16((ebp-0x4|0)))|0;case 0x12a533:/*jmp 0x12a53f*/ pc=0x12a53f;continue;case 0x12a535:/*mov ebx,DWORD PTR [eax]*/ ebx=(rd32((eax|0)))|0;case 0x12a537:/*add ebx,0x4*/ a_=(ebx)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;ebx=(t)|0;case 0x12a53a:/*mov DWORD PTR [eax],ebx*/ wr32((eax|0),ebx);case 0x12a53c:/*mov ebp,DWORD PTR [ebx-0x4]*/ ebp=(rd32((ebx-0x4|0)))|0;case 0x12a53f:/*and BYTE PTR [esi+0x14],0xf9*/ a_=rd8((esi+0x14|0));b_=249;t=(a_&b_)&0xff;wr8((esi+0x14|0),t);case 0x12a543:/*cmp DWORD PTR [esi+0x8],0xffffffff*/ a_=(rd32((esi+0x8|0)))>>>0;b_=(4294967295)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x12a547:/*je 0x12a54d*/ if(zf){pc=0x12a54d;continue;}case 0x12a549:/*mov BYTE PTR [esi+0x16],0x20*/ wr8((esi+0x16|0),32);case 0x12a54d:/*mov dl,BYTE PTR [esi+0x15]*/ edx=(edx&~0xff)|((rd8((esi+0x15|0)))&0xff);case 0x12a550:/*mov ebx,0xa*/ ebx=(10)|0;case 0x12a555:/*cmp dl,0x65*/ a_=(edx&0xff);b_=101;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x12a558:/*jb 0x12a5ba*/ if(cf){pc=0x12a5ba;continue;}case 0x12a55a:/*jbe 0x12a63a*/ if((cf||zf)){return 0x12a63a;}case 0x12a560:/*cmp dl,0x6f*/ a_=(edx&0xff);b_=111;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x12a563:/*jb 0x12a5a1*/ if(cf){pc=0x12a5a1;continue;}case 0x12a565:/*jbe 0x12a650*/ if((cf||zf)){return 0x12a650;}case 0x12a56b:/*cmp dl,0x73*/ a_=(edx&0xff);b_=115;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x12a56e:/*jb 0x12a593*/ if(cf){pc=0x12a593;continue;}case 0x12a570:/*jbe 0x12a6e5*/ if((cf||zf)){return 0x12a6e5;}case 0x12a576:/*cmp dl,0x75*/ a_=(edx&0xff);b_=117;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x12a579:/*jb 0x12a8b7*/ if(cf){return 0x12a8b7;}case 0x12a57f:/*jbe 0x12a7d1*/ if((cf||zf)){return 0x12a7d1;}case 0x12a585:/*cmp dl,0x78*/ a_=(edx&0xff);b_=120;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x12a588:/*je 0x12a7ae*/ if(zf){return 0x12a7ae;}case 0x12a58e:/*jmp 0x12a8b7*/ return 0x12a8b7;case 0x12a593:/*cmp dl,0x70*/ a_=(edx&0xff);b_=112;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x12a596:/*je 0x12a7f4*/ if(zf){return 0x12a7f4;}case 0x12a59c:/*jmp 0x12a8b7*/ return 0x12a8b7;case 0x12a5a1:/*cmp dl,0x67*/ a_=(edx&0xff);b_=103;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x12a5a4:/*jb 0x12a608*/ if(cf){return 0x12a608;}case 0x12a5a6:/*jbe 0x12a63a*/ if((cf||zf)){return 0x12a63a;}case 0x12a5ac:/*cmp dl,0x69*/ a_=(edx&0xff);b_=105;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x12a5af:/*je 0x12a694*/ if(zf){return 0x12a694;}case 0x12a5b5:/*jmp 0x12a8b7*/ return 0x12a8b7;case 0x12a5ba:/*cmp dl,0x50*/ a_=(edx&0xff);b_=80;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x12a5bd:/*jb 0x12a5f2*/ if(cf){pc=0x12a5f2;continue;}case 0x12a5bf:/*jbe 0x12a7f4*/ if((cf||zf)){return 0x12a7f4;}case 0x12a5c5:/*cmp dl,0x58*/ a_=(edx&0xff);b_=88;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x12a5c8:/*jb 0x12a5e4*/ if(cf){pc=0x12a5e4;continue;}case 0x12a5ca:/*jbe 0x12a7ae*/ if((cf||zf)){return 0x12a7ae;}case 0x12a5d0:/*cmp dl,0x63*/ a_=(edx&0xff);b_=99;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x12a5d3:/*jb 0x12a8b7*/ if(cf){return 0x12a8b7;}case 0x12a5d9:/*jbe 0x12a88b*/ if((cf||zf)){return 0x12a88b;}case 0x12a5df:/*jmp 0x12a694*/ return 0x12a694;case 0x12a5e4:/*cmp dl,0x53*/ a_=(edx&0xff);b_=83;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x12a5e7:/*je 0x12a6e5*/ if(zf){return 0x12a6e5;}case 0x12a5ed:/*jmp 0x12a8b7*/ return 0x12a8b7;case 0x12a5f2:/*cmp dl,0x46*/ a_=(edx&0xff);b_=70;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x12a5f5:/*jb 0x12a603*/ if(cf){return 0x12a603;}case 0x12a5f7:/*jbe 0x12a608*/ if((cf||zf)){return 0x12a608;}return 0x12a5f9;default:throw new Error("pc "+pc.toString(16))}}}
+function f_12a4a9_1(pc){for(;;){switch(pc){case 0x12a5f9:/*cmp dl,0x47*/ a_=(edx&0xff);b_=71;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x12a5fc:/*je 0x12a63a*/ if(zf){pc=0x12a63a;continue;}case 0x12a5fe:/*jmp 0x12a8b7*/ return 0x12a8b7;case 0x12a603:/*cmp dl,0x45*/ a_=(edx&0xff);b_=69;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x12a606:/*jmp 0x12a5fc*/ pc=0x12a5fc;continue;case 0x12a608:/*mov dl,BYTE PTR [esi+0x14]*/ edx=(edx&~0xff)|((rd8((esi+0x14|0)))&0xff);case 0x12a60b:/*and dl,0x10*/ a_=(edx&0xff);b_=16;t=(a_&b_)&0xff;edx=(edx&~0xff)|((t)&0xff);case 0x12a60e:/*and edx,0xff*/ a_=(edx)>>>0;b_=(255)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;edx=(t)|0;case 0x12a614:/*je 0x12a63a*/ if(zf){pc=0x12a63a;continue;}case 0x12a616:/*mov ebx,DWORD PTR [eax]*/ ebx=(rd32((eax|0)))|0;case 0x12a618:/*add ebx,0x4*/ a_=(ebx)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;ebx=(t)|0;case 0x12a61b:/*mov DWORD PTR [eax],ebx*/ wr32((eax|0),ebx);case 0x12a61d:/*mov eax,edi*/ eax=(edi)|0;case 0x12a61f:/*mov edx,DWORD PTR [ebx-0x4]*/ edx=(rd32((ebx-0x4|0)))|0;case 0x12a622:/*mov ebx,esi*/ ebx=(esi)|0;case 0x12a624:/*call 0x12a3ad*/ esp=(esp-4)|0;f_12a3ad();case 0x12a629:/*mov ebx,0xffffffff*/ ebx=(4294967295)|0;case 0x12a62e:/*mov eax,ds*/ eax=(0x10)|0;case 0x12a630:/*mov edx,ds*/ edx=(0x10)|0;case 0x12a632:/*mov es,eax*/ case 0x12a634:/*mov eax,edi*/ eax=(edi)|0;case 0x12a636:/*mov ecx,edi*/ ecx=(edi)|0;case 0x12a638:/*jmp 0x12a68a*/ pc=0x12a68a;continue;case 0x12a63a:/*mov ebx,esi*/ ebx=(esi)|0;case 0x12a63c:/*mov edx,eax*/ edx=(eax)|0;case 0x12a63e:/*mov eax,edi*/ eax=(edi)|0;case 0x12a640:/*call 0x12a4a2*/ esp=(esp-4)|0;f_12a4a2();case 0x12a645:/*mov ebx,0xffffffff*/ ebx=(4294967295)|0;case 0x12a64a:/*mov es,edx*/ case 0x12a64c:/*mov ecx,eax*/ ecx=(eax)|0;case 0x12a64e:/*jmp 0x12a68a*/ pc=0x12a68a;continue;case 0x12a650:/*mov al,BYTE PTR [esi+0x14]*/ eax=(eax&~0xff)|((rd8((esi+0x14|0)))&0xff);case 0x12a653:/*mov ebx,0x8*/ ebx=(8)|0;case 0x12a658:/*and al,0x1*/ a_=(eax&0xff);b_=1;t=(a_&b_)&0xff;eax=(eax&~0xff)|((t)&0xff);case 0x12a65a:/*and eax,0xff*/ a_=(eax)>>>0;b_=(255)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;eax=(t)|0;case 0x12a65f:/*je 0x12a665*/ if(zf){pc=0x12a665;continue;}case 0x12a661:/*mov BYTE PTR [edi],0x30*/ wr8((edi|0),48);case 0x12a664:/*inc edi*/ a_=(edi);t=(a_+1)|0;edi=(t)|0;case 0x12a665:/*mov edx,edi*/ edx=(edi)|0;case 0x12a667:/*mov eax,ebp*/ eax=(ebp)|0;case 0x12a669:/*call 0x13f352*/ esp=(esp-4)|0;f_13f352();case 0x12a66e:/*cmp DWORD PTR [esi+0x8],0x0*/ a_=(rd32((esi+0x8|0)))>>>0;b_=(0)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x12a672:/*jne 0x12a681*/ if(!zf){pc=0x12a681;continue;}case 0x12a674:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x12a676:/*mov al,BYTE PTR [edi]*/ eax=(eax&~0xff)|((rd8((edi|0)))&0xff);case 0x12a678:/*cmp eax,0x30*/ a_=(eax)>>>0;b_=(48)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x12a67b:/*jne 0x12a681*/ if(!zf){pc=0x12a681;continue;}case 0x12a67d:/*mov BYTE PTR es:[ecx],0x0*/ wr8((ecx|0),0);case 0x12a681:/*mov ebx,0xffffffff*/ ebx=(4294967295)|0;case 0x12a686:/*mov edx,es*/ edx=(0x10)|0;case 0x12a688:/*mov eax,ecx*/ eax=(ecx)|0;case 0x12a68a:/*call 0x12a308*/ esp=(esp-4)|0;f_12a308();case 0x12a68f:/*jmp 0x12a8e0*/ return 0x12a8e0;case 0x12a694:/*mov dl,BYTE PTR [esi+0x14]*/ edx=(edx&~0xff)|((rd8((esi+0x14|0)))&0xff);case 0x12a697:/*and dl,0x20*/ a_=(edx&0xff);b_=32;t=(a_&b_)&0xff;edx=(edx&~0xff)|((t)&0xff);case 0x12a69a:/*and edx,0xff*/ a_=(edx)>>>0;b_=(255)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;edx=(t)|0;case 0x12a6a0:/*je 0x12a6b5*/ if(zf){pc=0x12a6b5;continue;}case 0x12a6a2:/*mov edx,DWORD PTR [eax]*/ edx=(rd32((eax|0)))|0;case 0x12a6a4:/*add edx,0x4*/ a_=(edx)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x12a6a7:/*mov DWORD PTR [eax],edx*/ wr32((eax|0),edx);case 0x12a6a9:/*mov eax,DWORD PTR [edx-0x4]*/ eax=(rd32((edx-0x4|0)))|0;case 0x12a6ac:/*mov edx,edi*/ edx=(edi)|0;case 0x12a6ae:/*call 0x13f352*/ esp=(esp-4)|0;f_13f352();case 0x12a6b3:/*jmp 0x12a66e*/ pc=0x12a66e;continue;case 0x12a6b5:/*mov dl,BYTE PTR [esi+0x14]*/ edx=(edx&~0xff)|((rd8((esi+0x14|0)))&0xff);case 0x12a6b8:/*and dl,0x10*/ a_=(edx&0xff);b_=16;t=(a_&b_)&0xff;edx=(edx&~0xff)|((t)&0xff);case 0x12a6bb:/*and edx,0xff*/ a_=(edx)>>>0;b_=(255)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;edx=(t)|0;case 0x12a6c1:/*je 0x12a6d2*/ if(zf){pc=0x12a6d2;continue;}case 0x12a6c3:/*mov ebp,DWORD PTR [eax]*/ ebp=(rd32((eax|0)))|0;case 0x12a6c5:/*add ebp,0x4*/ a_=(ebp)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;ebp=(t)|0;case 0x12a6c8:/*mov DWORD PTR [eax],ebp*/ wr32((eax|0),ebp);case 0x12a6ca:/*mov edx,edi*/ edx=(edi)|0;case 0x12a6cc:/*movsx eax,WORD PTR [ebp-0x4]*/ eax=(((rd16((ebp-0x4|0)))<<16>>16))|0;case 0x12a6d0:/*jmp 0x12a6ae*/ pc=0x12a6ae;continue;case 0x12a6d2:/*mov edx,DWORD PTR [eax]*/ edx=(rd32((eax|0)))|0;case 0x12a6d4:/*add edx,0x4*/ a_=(edx)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x12a6d7:/*mov DWORD PTR [eax],edx*/ wr32((eax|0),edx);case 0x12a6d9:/*mov eax,DWORD PTR [edx-0x4]*/ eax=(rd32((edx-0x4|0)))|0;case 0x12a6dc:/*mov edx,edi*/ edx=(edi)|0;case 0x12a6de:/*call 0x13f925*/ esp=(esp-4)|0;f_13f925();case 0x12a6e3:/*jmp 0x12a66e*/ pc=0x12a66e;continue;case 0x12a6e5:/*mov dl,BYTE PTR [esi+0x14]*/ edx=(edx&~0xff)|((rd8((esi+0x14|0)))&0xff);case 0x12a6e8:/*and dl,0x80*/ a_=(edx&0xff);b_=128;t=(a_&b_)&0xff;edx=(edx&~0xff)|((t)&0xff);case 0x12a6eb:/*and edx,0xff*/ a_=(edx)>>>0;b_=(255)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;edx=(t)|0;case 0x12a6f1:/*je 0x12a716*/ if(zf){pc=0x12a716;continue;}case 0x12a6f3:/*mov edi,DWORD PTR [eax]*/ edi=(rd32((eax|0)))|0;case 0x12a6f5:/*add edi,0x8*/ a_=(edi)>>>0;b_=(8)>>>0;q_=a_+b_+0;t=q_|0;edi=(t)|0;case 0x12a6f8:/*mov DWORD PTR [eax],edi*/ wr32((eax|0),edi);case 0x12a6fa:/*mov ecx,DWORD PTR [edi-0x8]*/ ecx=(rd32((edi-0x8|0)))|0;case 0x12a6fd:/*mov dx,WORD PTR [edi-0x4]*/ edx=(edx&~0xffff)|((rd16((edi-0x4|0)))&0xffff);case 0x12a701:/*test ecx,ecx*/ a_=(ecx)>>>0;b_=(ecx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x12a703:/*jne 0x12a70a*/ if(!zf){pc=0x12a70a;continue;}case 0x12a705:/*test dx,dx*/ a_=(edx&0xffff);b_=(edx&0xffff);t=(a_&b_)&0xffff;cf=false;of=false;zf=(t&0xffff)===0;sf=((t>>>15)&1)===1;case 0x12a708:/*je 0x12a70e*/ if(zf){pc=0x12a70e;continue;}case 0x12a70a:/*mov es,edx*/ case 0x12a70c:/*jmp 0x12a74c*/ return 0x12a74c;case 0x12a70e:/*mov eax,ds*/ eax=(0x10)|0;case 0x12a710:/*mov ecx,DWORD PTR [esp+0x4]*/ ecx=(rd32((esp+0x4|0)))|0;case 0x12a714:/*jmp 0x12a74a*/ return 0x12a74a;case 0x12a716:/*mov dl,BYTE PTR [esi+0x14]*/ edx=(edx&~0xff)|((rd8((esi+0x14|0)))&0xff);return 0x12a719;default:throw new Error("pc "+pc.toString(16))}}}
+function f_12a4a9_2(pc){for(;;){switch(pc){case 0x12a719:/*and dl,0x40*/ a_=(edx&0xff);b_=64;t=(a_&b_)&0xff;edx=(edx&~0xff)|((t)&0xff);case 0x12a71c:/*and edx,0xff*/ a_=(edx)>>>0;b_=(255)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;edx=(t)|0;case 0x12a722:/*je 0x12a736*/ if(zf){pc=0x12a736;continue;}case 0x12a724:/*mov ecx,DWORD PTR [eax]*/ ecx=(rd32((eax|0)))|0;case 0x12a726:/*add ecx,0x4*/ a_=(ecx)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;ecx=(t)|0;case 0x12a729:/*mov DWORD PTR [eax],ecx*/ wr32((eax|0),ecx);case 0x12a72b:/*mov ecx,DWORD PTR [ecx-0x4]*/ ecx=(rd32((ecx-0x4|0)))|0;case 0x12a72e:/*test ecx,ecx*/ a_=(ecx)>>>0;b_=(ecx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x12a730:/*je 0x12a70e*/ if(zf){return 0x12a70e;}case 0x12a732:/*mov eax,ds*/ eax=(0x10)|0;case 0x12a734:/*jmp 0x12a74a*/ pc=0x12a74a;continue;case 0x12a736:/*mov ebx,DWORD PTR [eax]*/ ebx=(rd32((eax|0)))|0;case 0x12a738:/*add ebx,0x4*/ a_=(ebx)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;ebx=(t)|0;case 0x12a73b:/*mov DWORD PTR [eax],ebx*/ wr32((eax|0),ebx);case 0x12a73d:/*mov ecx,DWORD PTR [ebx-0x4]*/ ecx=(rd32((ebx-0x4|0)))|0;case 0x12a740:/*test ecx,ecx*/ a_=(ecx)>>>0;b_=(ecx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x12a742:/*jne 0x12a732*/ if(!zf){pc=0x12a732;continue;}case 0x12a744:/*mov eax,ds*/ eax=(0x10)|0;case 0x12a746:/*mov ecx,DWORD PTR [esp+0x4]*/ ecx=(rd32((esp+0x4|0)))|0;case 0x12a74a:/*mov es,eax*/ case 0x12a74c:/*mov bl,BYTE PTR [esi+0x14]*/ ebx=(ebx&~0xff)|((rd8((esi+0x14|0)))&0xff);case 0x12a74f:/*xor ebp,ebp*/ a_=(ebp)>>>0;b_=(ebp)>>>0;t=(a_^b_)|0;ebp=(t)|0;case 0x12a751:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x12a753:/*and bl,0xf9*/ a_=(ebx&0xff);b_=249;t=(a_&b_)&0xff;ebx=(ebx&~0xff)|((t)&0xff);case 0x12a756:/*mov DWORD PTR [esp],ebp*/ wr32((esp|0),ebp);case 0x12a759:/*mov al,BYTE PTR [esi+0x15]*/ eax=(eax&~0xff)|((rd8((esi+0x15|0)))&0xff);case 0x12a75c:/*mov BYTE PTR [esi+0x14],bl*/ wr8((esi+0x14|0),(ebx&0xff));case 0x12a75f:/*cmp eax,0x53*/ a_=(eax)>>>0;b_=(83)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x12a762:/*jne 0x12a786*/ if(!zf){pc=0x12a786;continue;}case 0x12a764:/*mov al,bl*/ eax=(eax&~0xff)|(((ebx&0xff))&0xff);case 0x12a766:/*and al,0x20*/ a_=(eax&0xff);b_=32;t=(a_&b_)&0xff;eax=(eax&~0xff)|((t)&0xff);case 0x12a768:/*and eax,0xff*/ a_=(eax)>>>0;b_=(255)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;eax=(t)|0;case 0x12a76d:/*je 0x12a77d*/ if(zf){pc=0x12a77d;continue;}case 0x12a76f:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x12a771:/*mov ax,WORD PTR es:[ecx]*/ eax=(eax&~0xffff)|((rd16((ecx|0)))&0xffff);case 0x12a775:/*add ecx,0x2*/ a_=(ecx)>>>0;b_=(2)>>>0;q_=a_+b_+0;t=q_|0;ecx=(t)|0;case 0x12a778:/*jmp 0x12a8e0*/ return 0x12a8e0;case 0x12a77d:/*mov al,BYTE PTR es:[ecx]*/ eax=(eax&~0xff)|((rd8((ecx|0)))&0xff);case 0x12a780:/*inc ecx*/ a_=(ecx);t=(a_+1)|0;ecx=(t)|0;case 0x12a781:/*jmp 0x12a8e0*/ return 0x12a8e0;case 0x12a786:/*mov al,bl*/ eax=(eax&~0xff)|(((ebx&0xff))&0xff);case 0x12a788:/*and al,0x20*/ a_=(eax&0xff);b_=32;t=(a_&b_)&0xff;eax=(eax&~0xff)|((t)&0xff);case 0x12a78a:/*and eax,0xff*/ a_=(eax)>>>0;b_=(255)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;eax=(t)|0;case 0x12a78f:/*je 0x12a7a2*/ if(zf){pc=0x12a7a2;continue;}case 0x12a791:/*mov edx,es*/ edx=(0x10)|0;case 0x12a793:/*mov eax,ecx*/ eax=(ecx)|0;case 0x12a795:/*mov ebx,DWORD PTR [esi+0x8]*/ ebx=(rd32((esi+0x8|0)))|0;case 0x12a798:/*call 0x12a32c*/ esp=(esp-4)|0;f_12a32c();case 0x12a79d:/*jmp 0x12a8e0*/ return 0x12a8e0;case 0x12a7a2:/*mov edx,es*/ edx=(0x10)|0;case 0x12a7a4:/*mov eax,ecx*/ eax=(ecx)|0;case 0x12a7a6:/*mov ebx,DWORD PTR [esi+0x8]*/ ebx=(rd32((esi+0x8|0)))|0;case 0x12a7a9:/*jmp 0x12a68a*/ return 0x12a68a;case 0x12a7ae:/*mov al,BYTE PTR [esi+0x14]*/ eax=(eax&~0xff)|((rd8((esi+0x14|0)))&0xff);case 0x12a7b1:/*and al,0x1*/ a_=(eax&0xff);b_=1;t=(a_&b_)&0xff;eax=(eax&~0xff)|((t)&0xff);case 0x12a7b3:/*and eax,0xff*/ a_=(eax)>>>0;b_=(255)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;eax=(t)|0;case 0x12a7b8:/*je 0x12a7cc*/ if(zf){pc=0x12a7cc;continue;}case 0x12a7ba:/*test ebp,ebp*/ a_=(ebp)>>>0;b_=(ebp)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x12a7bc:/*je 0x12a7cc*/ if(zf){pc=0x12a7cc;continue;}case 0x12a7be:/*mov BYTE PTR [esi+0x17],0x30*/ wr8((esi+0x17|0),48);case 0x12a7c2:/*mov al,BYTE PTR [esi+0x15]*/ eax=(eax&~0xff)|((rd8((esi+0x15|0)))&0xff);case 0x12a7c5:/*mov BYTE PTR [esi+0x19],0x0*/ wr8((esi+0x19|0),0);case 0x12a7c9:/*mov BYTE PTR [esi+0x18],al*/ wr8((esi+0x18|0),(eax&0xff));case 0x12a7cc:/*mov ebx,0x10*/ ebx=(16)|0;case 0x12a7d1:/*mov edx,edi*/ edx=(edi)|0;case 0x12a7d3:/*mov eax,ebp*/ eax=(ebp)|0;case 0x12a7d5:/*call 0x13f308*/ esp=(esp-4)|0;f_13f308();case 0x12a7da:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x12a7dc:/*mov al,BYTE PTR [esi+0x15]*/ eax=(eax&~0xff)|((rd8((esi+0x15|0)))&0xff);case 0x12a7df:/*cmp eax,0x58*/ a_=(eax)>>>0;b_=(88)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x12a7e2:/*jne 0x12a66e*/ if(!zf){return 0x12a66e;}case 0x12a7e8:/*mov eax,edi*/ eax=(edi)|0;case 0x12a7ea:/*call 0x12a992*/ esp=(esp-4)|0;f_12a992();case 0x12a7ef:/*jmp 0x12a66e*/ return 0x12a66e;case 0x12a7f4:/*cmp DWORD PTR [esi+0x4],0x0*/ a_=(rd32((esi+0x4|0)))>>>0;b_=(0)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x12a7f8:/*jne 0x12a818*/ if(!zf){pc=0x12a818;continue;}case 0x12a7fa:/*mov dl,BYTE PTR [esi+0x14]*/ edx=(edx&~0xff)|((rd8((esi+0x14|0)))&0xff);case 0x12a7fd:/*and dl,0x80*/ a_=(edx&0xff);b_=128;t=(a_&b_)&0xff;edx=(edx&~0xff)|((t)&0xff);case 0x12a800:/*and edx,0xff*/ a_=(edx)>>>0;b_=(255)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;edx=(t)|0;case 0x12a806:/*je 0x12a811*/ if(zf){pc=0x12a811;continue;}case 0x12a808:/*mov DWORD PTR [esi+0x4],0xd*/ wr32((esi+0x4|0),13);case 0x12a80f:/*jmp 0x12a818*/ pc=0x12a818;continue;case 0x12a811:/*mov DWORD PTR [esi+0x4],0x8*/ wr32((esi+0x4|0),8);case 0x12a818:/*and BYTE PTR [esi+0x14],0xf9*/ a_=rd8((esi+0x14|0));b_=249;t=(a_&b_)&0xff;wr8((esi+0x14|0),t);case 0x12a81c:/*mov ebx,DWORD PTR [eax]*/ ebx=(rd32((eax|0)))|0;case 0x12a81e:/*add ebx,0x4*/ a_=(ebx)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;ebx=(t)|0;case 0x12a821:/*mov DWORD PTR [eax],ebx*/ wr32((eax|0),ebx);case 0x12a823:/*mov dl,BYTE PTR [esi+0x14]*/ edx=(edx&~0xff)|((rd8((esi+0x14|0)))&0xff);case 0x12a826:/*and dl,0x80*/ a_=(edx&0xff);b_=128;t=(a_&b_)&0xff;edx=(edx&~0xff)|((t)&0xff);case 0x12a829:/*mov BYTE PTR [esp+0x8],dl*/ wr8((esp+0x8|0),(edx&0xff));case 0x12a82d:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x12a82f:/*mov dl,BYTE PTR [esp+0x8]*/ edx=(edx&~0xff)|((rd8((esp+0x8|0)))&0xff);case 0x12a833:/*mov ebp,DWORD PTR [ebx-0x4]*/ ebp=(rd32((ebx-0x4|0)))|0;case 0x12a836:/*test edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x12a838:/*je 0x12a863*/ if(zf){return 0x12a863;}case 0x12a83a:/*add ebx,0x4*/ a_=(ebx)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;ebx=(t)|0;case 0x12a83d:/*mov DWORD PTR [eax],ebx*/ wr32((eax|0),ebx);case 0x12a83f:/*mov edx,edi*/ edx=(edi)|0;case 0x12a841:/*mov eax,DWORD PTR [ebx-0x4]*/ eax=(rd32((ebx-0x4|0)))|0;case 0x12a844:/*mov ebx,0x4*/ ebx=(4)|0;return 0x12a849;default:throw new Error("pc "+pc.toString(16))}}}
+function f_12a4a9_3(pc){for(;;){switch(pc){case 0x12a849:/*and eax,0xffff*/ a_=(eax)>>>0;b_=(65535)>>>0;t=(a_&b_)|0;eax=(t)|0;case 0x12a84e:/*call 0x12a34f*/ esp=(esp-4)|0;f_12a34f();case 0x12a853:/*mov ebx,0x8*/ ebx=(8)|0;case 0x12a858:/*lea edx,[edi+0x5]*/ edx=((edi+0x5|0))|0;case 0x12a85b:/*mov eax,ebp*/ eax=(ebp)|0;case 0x12a85d:/*mov BYTE PTR [edi+0x4],0x3a*/ wr8((edi+0x4|0),58);case 0x12a861:/*jmp 0x12a86c*/ pc=0x12a86c;continue;case 0x12a863:/*mov ebx,0x8*/ ebx=(8)|0;case 0x12a868:/*mov edx,edi*/ edx=(edi)|0;case 0x12a86a:/*mov eax,ebp*/ eax=(ebp)|0;case 0x12a86c:/*call 0x12a34f*/ esp=(esp-4)|0;f_12a34f();case 0x12a871:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x12a873:/*mov al,BYTE PTR [esi+0x15]*/ eax=(eax&~0xff)|((rd8((esi+0x15|0)))&0xff);case 0x12a876:/*cmp eax,0x50*/ a_=(eax)>>>0;b_=(80)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x12a879:/*jne 0x12a681*/ if(!zf){return 0x12a681;}case 0x12a87f:/*mov eax,edi*/ eax=(edi)|0;case 0x12a881:/*call 0x12a992*/ esp=(esp-4)|0;f_12a992();case 0x12a886:/*jmp 0x12a681*/ return 0x12a681;case 0x12a88b:/*mov ebp,DWORD PTR [eax]*/ ebp=(rd32((eax|0)))|0;case 0x12a88d:/*add ebp,0x4*/ a_=(ebp)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;ebp=(t)|0;case 0x12a890:/*mov DWORD PTR [eax],ebp*/ wr32((eax|0),ebp);case 0x12a892:/*mov al,BYTE PTR [ebp-0x4]*/ eax=(eax&~0xff)|((rd8((ebp-0x4|0)))&0xff);case 0x12a895:/*mov BYTE PTR [edi+0x1],0x0*/ wr8((edi+0x1|0),0);case 0x12a899:/*mov BYTE PTR [edi],al*/ wr8((edi|0),(eax&0xff));case 0x12a89b:/*mov DWORD PTR [esi+0x8],0x1*/ wr32((esi+0x8|0),1);case 0x12a8a2:/*mov dh,BYTE PTR [esi+0x14]*/ edx=(edx&~0xff00)|(((rd8((esi+0x14|0)))&0xff)<<8);case 0x12a8a5:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x12a8a7:/*and dh,0xf9*/ a_=((edx>>8)&0xff);b_=249;t=(a_&b_)&0xff;edx=(edx&~0xff00)|(((t)&0xff)<<8);case 0x12a8aa:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);case 0x12a8ad:/*mov eax,0x1*/ eax=(1)|0;case 0x12a8b2:/*mov BYTE PTR [esi+0x14],dh*/ wr8((esi+0x14|0),((edx>>8)&0xff));case 0x12a8b5:/*jmp 0x12a8e0*/ pc=0x12a8e0;continue;case 0x12a8b7:/*mov DWORD PTR [esi+0x4],0x0*/ wr32((esi+0x4|0),0);case 0x12a8be:/*mov al,BYTE PTR [esi+0x15]*/ eax=(eax&~0xff)|((rd8((esi+0x15|0)))&0xff);case 0x12a8c1:/*mov BYTE PTR [edi+0x1],0x0*/ wr8((edi+0x1|0),0);case 0x12a8c5:/*mov BYTE PTR [edi],al*/ wr8((edi|0),(eax&0xff));case 0x12a8c7:/*mov DWORD PTR [esi+0x8],0x1*/ wr32((esi+0x8|0),1);case 0x12a8ce:/*mov al,BYTE PTR [esi+0x14]*/ eax=(eax&~0xff)|((rd8((esi+0x14|0)))&0xff);case 0x12a8d1:/*xor edi,edi*/ a_=(edi)>>>0;b_=(edi)>>>0;t=(a_^b_)|0;edi=(t)|0;case 0x12a8d3:/*and al,0xf9*/ a_=(eax&0xff);b_=249;t=(a_&b_)&0xff;eax=(eax&~0xff)|((t)&0xff);case 0x12a8d5:/*mov DWORD PTR [esp],edi*/ wr32((esp|0),edi);case 0x12a8d8:/*mov BYTE PTR [esi+0x14],al*/ wr8((esi+0x14|0),(eax&0xff));case 0x12a8db:/*mov eax,0x1*/ eax=(1)|0;case 0x12a8e0:/*cmp DWORD PTR [esp],0x0*/ a_=(rd32((esp|0)))>>>0;b_=(0)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x12a8e4:/*je 0x12a935*/ if(zf){pc=0x12a935;continue;}case 0x12a8e6:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x12a8e8:/*mov dl,BYTE PTR es:[ecx]*/ edx=(edx&~0xff)|((rd8((ecx|0)))&0xff);case 0x12a8eb:/*cmp edx,0x2d*/ a_=(edx)>>>0;b_=(45)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x12a8ee:/*jne 0x12a8f8*/ if(!zf){pc=0x12a8f8;continue;}case 0x12a8f0:/*inc ecx*/ a_=(ecx);t=(a_+1)|0;ecx=(t)|0;case 0x12a8f1:/*mov BYTE PTR [esi+0x17],0x2d*/ wr8((esi+0x17|0),45);case 0x12a8f5:/*dec eax*/ a_=(eax);t=(a_-1)|0;eax=(t)|0;case 0x12a8f6:/*jmp 0x12a91e*/ pc=0x12a91e;continue;case 0x12a8f8:/*mov dl,BYTE PTR [esi+0x14]*/ edx=(edx&~0xff)|((rd8((esi+0x14|0)))&0xff);case 0x12a8fb:/*and dl,0x2*/ a_=(edx&0xff);b_=2;t=(a_&b_)&0xff;edx=(edx&~0xff)|((t)&0xff);case 0x12a8fe:/*and edx,0xff*/ a_=(edx)>>>0;b_=(255)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;edx=(t)|0;case 0x12a904:/*je 0x12a90c*/ if(zf){pc=0x12a90c;continue;}case 0x12a906:/*mov BYTE PTR [esi+0x17],0x20*/ wr8((esi+0x17|0),32);case 0x12a90a:/*jmp 0x12a91e*/ pc=0x12a91e;continue;case 0x12a90c:/*mov dl,BYTE PTR [esi+0x14]*/ edx=(edx&~0xff)|((rd8((esi+0x14|0)))&0xff);case 0x12a90f:/*and dl,0x4*/ a_=(edx&0xff);b_=4;t=(a_&b_)&0xff;edx=(edx&~0xff)|((t)&0xff);case 0x12a912:/*and edx,0xff*/ a_=(edx)>>>0;b_=(255)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;edx=(t)|0;case 0x12a918:/*je 0x12a922*/ if(zf){pc=0x12a922;continue;}case 0x12a91a:/*mov BYTE PTR [esi+0x17],0x2b*/ wr8((esi+0x17|0),43);case 0x12a91e:/*mov BYTE PTR [esi+0x18],0x0*/ wr8((esi+0x18|0),0);case 0x12a922:/*mov edx,DWORD PTR [esi+0x8]*/ edx=(rd32((esi+0x8|0)))|0;case 0x12a925:/*cmp eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x12a927:/*jle 0x12a92e*/ if((zf||sf!==of)){pc=0x12a92e;continue;}case 0x12a929:/*mov DWORD PTR [esi+0x8],eax*/ wr32((esi+0x8|0),eax);case 0x12a92c:/*jmp 0x12a935*/ pc=0x12a935;continue;case 0x12a92e:/*mov ebx,edx*/ ebx=(edx)|0;case 0x12a930:/*sub ebx,eax*/ a_=(ebx)>>>0;b_=(eax)>>>0;q_=a_-b_-0;t=q_|0;ebx=(t)|0;case 0x12a932:/*mov DWORD PTR [esi+0xc],ebx*/ wr32((esi+0xc|0),ebx);case 0x12a935:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x12a937:/*mov dl,BYTE PTR [esi+0x16]*/ edx=(edx&~0xff)|((rd8((esi+0x16|0)))&0xff);case 0x12a93a:/*cmp edx,0x2a*/ a_=(edx)>>>0;b_=(42)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x12a93d:/*jne 0x12a94c*/ if(!zf){pc=0x12a94c;continue;}case 0x12a93f:/*mov dl,BYTE PTR [esi+0x14]*/ edx=(edx&~0xff)|((rd8((esi+0x14|0)))&0xff);case 0x12a942:/*mov BYTE PTR [esi+0x17],0x0*/ wr8((esi+0x17|0),0);case 0x12a946:/*and dl,0xf9*/ a_=(edx&0xff);b_=249;t=(a_&b_)&0xff;edx=(edx&~0xff)|((t)&0xff);case 0x12a949:/*mov BYTE PTR [esi+0x14],dl*/ wr8((esi+0x14|0),(edx&0xff));case 0x12a94c:/*mov ebx,DWORD PTR [esi+0x8]*/ ebx=(rd32((esi+0x8|0)))|0;case 0x12a94f:/*cmp ebx,0xffffffff*/ a_=(ebx)>>>0;b_=(4294967295)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x12a952:/*je 0x12a958*/ if(zf){pc=0x12a958;continue;}case 0x12a954:/*cmp eax,ebx*/ a_=(eax)>>>0;b_=(ebx)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x12a956:/*jge 0x12a965*/ if((sf===of)){pc=0x12a965;continue;}case 0x12a958:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x12a95a:/*mov dl,BYTE PTR [esi+0x15]*/ edx=(edx&~0xff)|((rd8((esi+0x15|0)))&0xff);case 0x12a95d:/*cmp edx,0x63*/ a_=(edx)>>>0;b_=(99)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x12a960:/*je 0x12a965*/ if(zf){pc=0x12a965;continue;}case 0x12a962:/*mov DWORD PTR [esi+0x8],eax*/ wr32((esi+0x8|0),eax);case 0x12a965:/*mov ebx,0xffffffff*/ ebx=(4294967295)|0;case 0x12a96a:/*lea eax,[esi+0x17]*/ eax=((esi+0x17|0))|0;case 0x12a96d:/*mov edx,ds*/ edx=(0x10)|0;case 0x12a96f:/*call 0x12a308*/ esp=(esp-4)|0;f_12a308();case 0x12a974:/*mov ebp,DWORD PTR [esi+0x8]*/ ebp=(rd32((esi+0x8|0)))|0;case 0x12a977:/*mov edx,DWORD PTR [esi+0xc]*/ edx=(rd32((esi+0xc|0)))|0;case 0x12a97a:/*add eax,ebp*/ a_=(eax)>>>0;b_=(ebp)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;case 0x12a97c:/*mov ebx,DWORD PTR [esi+0x4]*/ ebx=(rd32((esi+0x4|0)))|0;case 0x12a97f:/*add eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;return 0x12a981;default:throw new Error("pc "+pc.toString(16))}}}
+function f_12a4a9_4(pc){for(;;){switch(pc){case 0x12a981:/*mov edx,es*/ edx=(0x10)|0;case 0x12a983:/*sub ebx,eax*/ a_=(ebx)>>>0;b_=(eax)>>>0;q_=a_-b_-0;t=q_|0;ebx=(t)|0;case 0x12a985:/*mov eax,ecx*/ eax=(ecx)|0;case 0x12a987:/*mov DWORD PTR [esi+0x4],ebx*/ wr32((esi+0x4|0),ebx);case 0x12a98a:/*add esp,0xc*/ a_=(esp)>>>0;b_=(12)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;case 0x12a98d:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;case 0x12a98e:/*pop es*/ esp=(esp+4)|0;case 0x12a98f:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;case 0x12a990:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;case 0x12a991:/*ret */ esp=(esp+4)|0;return -1;default:throw new Error("pc "+pc.toString(16))}}}
+export function f_12a4a9(pc0){let pc=pc0||0x12a4a9;for(;;){pc=pc<0x12a5f9?f_12a4a9_0(pc):pc<0x12a719?f_12a4a9_1(pc):pc<0x12a849?f_12a4a9_2(pc):pc<0x12a981?f_12a4a9_3(pc):f_12a4a9_4(pc);if(pc<0)return;}}
+export function f_13f352(pc0){let pc=pc0||0x13f352;for(;;){switch(pc){
+case 0x13f352:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x13f353:/*mov ecx,edx*/ ecx=(edx)|0;
+case 0x13f355:/*cmp ebx,0xa*/ a_=(ebx)>>>0;b_=(10)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x13f358:/*jne 0x13f364*/ if(!zf){pc=0x13f364;continue;}
+case 0x13f35a:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x13f35c:/*jge 0x13f364*/ if((sf===of)){pc=0x13f364;continue;}
+case 0x13f35e:/*neg eax*/ a_=eax;t=(-a_)|0;eax=(t)|0;
+case 0x13f360:/*mov BYTE PTR [edx],0x2d*/ wr8((edx|0),45);
+case 0x13f363:/*inc edx*/ a_=(edx);t=(a_+1)|0;edx=(t)|0;
+case 0x13f364:/*call 0x13f308*/ esp=(esp-4)|0;f_13f308();
+case 0x13f369:/*mov eax,ecx*/ eax=(ecx)|0;
+case 0x13f36b:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x13f36c:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_13f308(pc0){let pc=pc0||0x13f308;for(;;){switch(pc){
+case 0x13f308:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x13f309:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x13f30a:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x13f30b:/*push ebp*/ r_=ebp;esp=(esp-4)|0;wr32(esp,r_);
+case 0x13f30c:/*sub esp,0x28*/ a_=(esp)>>>0;b_=(40)>>>0;q_=a_-b_-0;t=q_|0;esp=(t)|0;
+case 0x13f30f:/*mov ebp,edx*/ ebp=(edx)|0;
+case 0x13f311:/*mov edi,ebx*/ edi=(ebx)|0;
+case 0x13f313:/*mov esi,edx*/ esi=(edx)|0;
+case 0x13f315:/*xor dl,dl*/ a_=(edx&0xff);b_=(edx&0xff);t=(a_^b_)&0xff;edx=(edx&~0xff)|((t)&0xff);
+case 0x13f317:/*lea ecx,[esp+0x1]*/ ecx=((esp+0x1|0))|0;
+case 0x13f31b:/*mov BYTE PTR [esp],dl*/ wr8((esp|0),(edx&0xff));
+case 0x13f31e:/*lea ebx,[esp+0x24]*/ ebx=((esp+0x24|0))|0;
+case 0x13f322:/*mov DWORD PTR [esp+0x24],edi*/ wr32((esp+0x24|0),edi);
+case 0x13f326:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
+case 0x13f328:/*div DWORD PTR [ebx]*/ k_=rd32((ebx|0))>>>0;if(edx===0){q_=Math.floor((eax>>>0)/k_);r_=(eax>>>0)-q_*k_;}else{b_=((BigInt(edx>>>0)<<32n)|BigInt(eax>>>0));q_=Number(b_/BigInt(k_));r_=Number(b_%BigInt(k_));}eax=q_|0;edx=r_|0;
+case 0x13f32a:/*mov DWORD PTR [ebx],edx*/ wr32((ebx|0),edx);
+case 0x13f32c:/*mov edx,DWORD PTR [esp+0x24]*/ edx=(rd32((esp+0x24|0)))|0;
+case 0x13f330:/*mov dl,BYTE PTR cs:[edx+0x13f2e3]*/ edx=(edx&~0xff)|((rd8((edx+0x13f2e3|0)))&0xff);
+case 0x13f337:/*mov BYTE PTR [ecx],dl*/ wr8((ecx|0),(edx&0xff));
+case 0x13f339:/*inc ecx*/ a_=(ecx);t=(a_+1)|0;ecx=(t)|0;
+case 0x13f33a:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x13f33c:/*jne 0x13f31e*/ if(!zf){pc=0x13f31e;continue;}
+case 0x13f33e:/*dec ecx*/ a_=(ecx);t=(a_-1)|0;ecx=(t)|0;
+case 0x13f33f:/*mov al,BYTE PTR [ecx]*/ eax=(eax&~0xff)|((rd8((ecx|0)))&0xff);
+case 0x13f341:/*mov BYTE PTR [esi],al*/ wr8((esi|0),(eax&0xff));
+case 0x13f343:/*inc esi*/ a_=(esi);t=(a_+1)|0;esi=(t)|0;
+case 0x13f344:/*test al,al*/ a_=(eax&0xff);b_=(eax&0xff);t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x13f346:/*jne 0x13f33e*/ if(!zf){pc=0x13f33e;continue;}
+case 0x13f348:/*mov eax,ebp*/ eax=(ebp)|0;
+case 0x13f34a:/*add esp,0x28*/ a_=(esp)>>>0;b_=(40)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
+case 0x13f34d:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;
+case 0x13f34e:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
+case 0x13f34f:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
+case 0x13f350:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x13f351:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_12a992(pc0){let pc=pc0||0x12a992;for(;;){switch(pc){
+case 0x12a992:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x12a993:/*mov edx,eax*/ edx=(eax)|0;
+case 0x12a995:/*cmp BYTE PTR [edx],0x0*/ a_=rd8((edx|0));b_=0;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x12a998:/*je 0x12a9a8*/ if(zf){pc=0x12a9a8;continue;}
+case 0x12a99a:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x12a99c:/*mov al,BYTE PTR [edx]*/ eax=(eax&~0xff)|((rd8((edx|0)))&0xff);
+case 0x12a99e:/*call 0x13f952*/ esp=(esp-4)|0;f_13f952();
+case 0x12a9a3:/*mov BYTE PTR [edx],al*/ wr8((edx|0),(eax&0xff));
+case 0x12a9a5:/*inc edx*/ a_=(edx);t=(a_+1)|0;edx=(t)|0;
+case 0x12a9a6:/*jmp 0x12a995*/ pc=0x12a995;continue;
+case 0x12a9a8:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
+case 0x12a9a9:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_13f952(pc0){let pc=pc0||0x13f952;for(;;){switch(pc){
+case 0x13f952:/*cmp eax,0x61*/ a_=(eax)>>>0;b_=(97)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x13f955:/*jl 0x13f95f*/ if((sf!==of)){pc=0x13f95f;continue;}
+case 0x13f957:/*cmp eax,0x7a*/ a_=(eax)>>>0;b_=(122)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x13f95a:/*jg 0x13f95f*/ if((!zf&&sf===of)){pc=0x13f95f;continue;}
+case 0x13f95c:/*sub eax,0x20*/ a_=(eax)>>>0;b_=(32)>>>0;q_=a_-b_-0;t=q_|0;eax=(t)|0;
+case 0x13f95f:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_12a34f(pc0){let pc=pc0||0x12a34f;for(;;){switch(pc){
+case 0x12a34f:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x12a350:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x12a351:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x12a352:/*push ebp*/ r_=ebp;esp=(esp-4)|0;wr32(esp,r_);
+case 0x12a353:/*sub esp,0x4*/ a_=(esp)>>>0;b_=(4)>>>0;q_=a_-b_-0;t=q_|0;esp=(t)|0;
+case 0x12a356:/*mov ebp,edx*/ ebp=(edx)|0;
+case 0x12a358:/*mov DWORD PTR [esp],ebx*/ wr32((esp|0),ebx);
+case 0x12a35b:/*mov ebx,0x10*/ ebx=(16)|0;
+case 0x12a360:/*mov edi,ebp*/ edi=(ebp)|0;
+case 0x12a362:/*call 0x13f925*/ esp=(esp-4)|0;f_13f925();
+case 0x12a367:/*push es*/ esp=(esp-4)|0;wr32(esp,0x10);
+case 0x12a368:/*mov eax,ds*/ eax=(0x10)|0;
+case 0x12a36a:/*mov es,eax*/ 
+case 0x12a36c:/*sub ecx,ecx*/ a_=(ecx)>>>0;b_=(ecx)>>>0;q_=a_-b_-0;t=q_|0;ecx=(t)|0;
+case 0x12a36e:/*dec ecx*/ a_=(ecx);t=(a_-1)|0;ecx=(t)|0;
+case 0x12a36f:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x12a371:/*repnz scas al,BYTE PTR es:[edi]*/ while(ecx!==0){ecx=(ecx-1)|0;a_=rd8(edi);edi=(edi+1)|0;if(a_===(eax&0xff))break;}
+case 0x12a373:/*not ecx*/ ecx=(~(ecx))|0;
+case 0x12a375:/*dec ecx*/ a_=(ecx);t=(a_-1)|0;ecx=(t)|0;
+case 0x12a376:/*pop es*/ esp=(esp+4)|0;
+case 0x12a377:/*mov eax,DWORD PTR [esp]*/ eax=(rd32((esp|0)))|0;
+case 0x12a37a:/*mov esi,ebp*/ esi=(ebp)|0;
+case 0x12a37c:/*dec eax*/ a_=(eax);t=(a_-1)|0;eax=(t)|0;
+case 0x12a37d:/*lea edx,[ecx+ebp*1]*/ edx=((ecx+(ebp*1)|0))|0;
+case 0x12a380:/*lea ebx,[eax+ebp*1]*/ ebx=((eax+(ebp*1)|0))|0;
+case 0x12a383:/*jmp 0x12a38c*/ pc=0x12a38c;continue;
+case 0x12a385:/*dec edx*/ a_=(edx);t=(a_-1)|0;edx=(t)|0;
+case 0x12a386:/*mov cl,BYTE PTR [edx]*/ ecx=(ecx&~0xff)|((rd8((edx|0)))&0xff);
+case 0x12a388:/*dec eax*/ a_=(eax);t=(a_-1)|0;eax=(t)|0;
+case 0x12a389:/*mov BYTE PTR [ebx],cl*/ wr8((ebx|0),(ecx&0xff));
+case 0x12a38b:/*dec ebx*/ a_=(ebx);t=(a_-1)|0;ebx=(t)|0;
+case 0x12a38c:/*cmp edx,esi*/ a_=(edx)>>>0;b_=(esi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12a38e:/*jne 0x12a385*/ if(!zf){pc=0x12a385;continue;}
+case 0x12a390:/*lea edx,[eax+ebp*1]*/ edx=((eax+(ebp*1)|0))|0;
+case 0x12a393:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12a395:/*jl 0x12a39e*/ if((sf!==of)){pc=0x12a39e;continue;}
+case 0x12a397:/*dec eax*/ a_=(eax);t=(a_-1)|0;eax=(t)|0;
+case 0x12a398:/*mov BYTE PTR [edx],0x30*/ wr8((edx|0),48);
+case 0x12a39b:/*dec edx*/ a_=(edx);t=(a_-1)|0;edx=(t)|0;
+case 0x12a39c:/*jmp 0x12a393*/ pc=0x12a393;continue;
+case 0x12a39e:/*add ebp,DWORD PTR [esp]*/ a_=(ebp)>>>0;b_=(rd32((esp|0)))>>>0;q_=a_+b_+0;t=q_|0;ebp=(t)|0;
+case 0x12a3a1:/*mov BYTE PTR [ebp+0x0],0x0*/ wr8((ebp+0x0|0),0);
+case 0x12a3a5:/*add esp,0x4*/ a_=(esp)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
+case 0x12a3a8:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;
+case 0x12a3a9:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
+case 0x12a3aa:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
+case 0x12a3ab:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x12a3ac:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_13f925(pc0){let pc=pc0||0x13f925;for(;;){switch(pc){
+case 0x13f925:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x13f926:/*mov ecx,edx*/ ecx=(edx)|0;
+case 0x13f928:/*cmp ebx,0xa*/ a_=(ebx)>>>0;b_=(10)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x13f92b:/*jne 0x13f937*/ if(!zf){pc=0x13f937;continue;}
+case 0x13f92d:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x13f92f:/*jge 0x13f937*/ if((sf===of)){pc=0x13f937;continue;}
+case 0x13f931:/*neg eax*/ a_=eax;t=(-a_)|0;eax=(t)|0;
+case 0x13f933:/*mov BYTE PTR [edx],0x2d*/ wr8((edx|0),45);
+case 0x13f936:/*inc edx*/ a_=(edx);t=(a_+1)|0;edx=(t)|0;
+case 0x13f937:/*call 0x13f8db*/ esp=(esp-4)|0;f_13f8db();
+case 0x13f93c:/*mov eax,ecx*/ eax=(ecx)|0;
+case 0x13f93e:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x13f93f:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_13f8db(pc0){let pc=pc0||0x13f8db;for(;;){switch(pc){
+case 0x13f8db:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x13f8dc:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x13f8dd:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x13f8de:/*push ebp*/ r_=ebp;esp=(esp-4)|0;wr32(esp,r_);
+case 0x13f8df:/*sub esp,0x28*/ a_=(esp)>>>0;b_=(40)>>>0;q_=a_-b_-0;t=q_|0;esp=(t)|0;
+case 0x13f8e2:/*mov ebp,edx*/ ebp=(edx)|0;
+case 0x13f8e4:/*mov edi,ebx*/ edi=(ebx)|0;
+case 0x13f8e6:/*mov esi,edx*/ esi=(edx)|0;
+case 0x13f8e8:/*xor dl,dl*/ a_=(edx&0xff);b_=(edx&0xff);t=(a_^b_)&0xff;edx=(edx&~0xff)|((t)&0xff);
+case 0x13f8ea:/*lea ecx,[esp+0x1]*/ ecx=((esp+0x1|0))|0;
+case 0x13f8ee:/*mov BYTE PTR [esp],dl*/ wr8((esp|0),(edx&0xff));
+case 0x13f8f1:/*lea ebx,[esp+0x24]*/ ebx=((esp+0x24|0))|0;
+case 0x13f8f5:/*mov DWORD PTR [esp+0x24],edi*/ wr32((esp+0x24|0),edi);
+case 0x13f8f9:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
+case 0x13f8fb:/*div DWORD PTR [ebx]*/ k_=rd32((ebx|0))>>>0;if(edx===0){q_=Math.floor((eax>>>0)/k_);r_=(eax>>>0)-q_*k_;}else{b_=((BigInt(edx>>>0)<<32n)|BigInt(eax>>>0));q_=Number(b_/BigInt(k_));r_=Number(b_%BigInt(k_));}eax=q_|0;edx=r_|0;
+case 0x13f8fd:/*mov DWORD PTR [ebx],eax*/ wr32((ebx|0),eax);
+case 0x13f8ff:/*mov al,BYTE PTR cs:[edx+0x13f8b6]*/ eax=(eax&~0xff)|((rd8((edx+0x13f8b6|0)))&0xff);
+case 0x13f906:/*mov BYTE PTR [ecx],al*/ wr8((ecx|0),(eax&0xff));
+case 0x13f908:/*mov eax,DWORD PTR [esp+0x24]*/ eax=(rd32((esp+0x24|0)))|0;
+case 0x13f90c:/*inc ecx*/ a_=(ecx);t=(a_+1)|0;ecx=(t)|0;
+case 0x13f90d:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x13f90f:/*jne 0x13f8f1*/ if(!zf){pc=0x13f8f1;continue;}
+case 0x13f911:/*dec ecx*/ a_=(ecx);t=(a_-1)|0;ecx=(t)|0;
+case 0x13f912:/*mov al,BYTE PTR [ecx]*/ eax=(eax&~0xff)|((rd8((ecx|0)))&0xff);
+case 0x13f914:/*mov BYTE PTR [esi],al*/ wr8((esi|0),(eax&0xff));
+case 0x13f916:/*inc esi*/ a_=(esi);t=(a_+1)|0;esi=(t)|0;
+case 0x13f917:/*test al,al*/ a_=(eax&0xff);b_=(eax&0xff);t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x13f919:/*jne 0x13f911*/ if(!zf){pc=0x13f911;continue;}
+case 0x13f91b:/*mov eax,ebp*/ eax=(ebp)|0;
+case 0x13f91d:/*add esp,0x28*/ a_=(esp)>>>0;b_=(40)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
+case 0x13f920:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;
+case 0x13f921:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
+case 0x13f922:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
+case 0x13f923:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x13f924:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_12a3ad(pc0){let pc=pc0||0x12a3ad;for(;;){switch(pc){
+case 0x12a3ad:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x12a3ae:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x12a3af:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x12a3b0:/*sub esp,0x4*/ a_=(esp)>>>0;b_=(4)>>>0;q_=a_-b_-0;t=q_|0;esp=(t)|0;
+case 0x12a3b3:/*mov ecx,eax*/ ecx=(eax)|0;
+case 0x12a3b5:/*mov esi,ebx*/ esi=(ebx)|0;
+case 0x12a3b7:/*mov DWORD PTR [esp],edx*/ wr32((esp|0),edx);
+case 0x12a3ba:/*test edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12a3bc:/*jge 0x12a3c9*/ if((sf===of)){pc=0x12a3c9;continue;}
+case 0x12a3be:/*neg edx*/ a_=edx;t=(-a_)|0;edx=(t)|0;
+case 0x12a3c0:/*lea ecx,[eax+0x1]*/ ecx=((eax+0x1|0))|0;
+case 0x12a3c3:/*mov BYTE PTR [eax],0x2d*/ wr8((eax|0),45);
+case 0x12a3c6:/*mov DWORD PTR [esp],edx*/ wr32((esp|0),edx);
+case 0x12a3c9:/*cmp DWORD PTR [esi+0x8],0xffffffff*/ a_=(rd32((esi+0x8|0)))>>>0;b_=(4294967295)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12a3cd:/*jne 0x12a3d6*/ if(!zf){pc=0x12a3d6;continue;}
+case 0x12a3cf:/*mov DWORD PTR [esi+0x8],0x4*/ wr32((esi+0x8|0),4);
+case 0x12a3d6:/*mov ebx,0xa*/ ebx=(10)|0;
+case 0x12a3db:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x12a3dd:/*mov edx,ecx*/ edx=(ecx)|0;
+case 0x12a3df:/*mov ax,WORD PTR [esp+0x2]*/ eax=(eax&~0xffff)|((rd16((esp+0x2|0)))&0xffff);
+case 0x12a3e4:/*call 0x13f925*/ esp=(esp-4)|0;f_13f925();
+case 0x12a3e9:/*mov ebx,ecx*/ ebx=(ecx)|0;
+case 0x12a3eb:/*mov ah,BYTE PTR [ecx]*/ eax=(eax&~0xff00)|(((rd8((ecx|0)))&0xff)<<8);
+case 0x12a3ed:/*lea edx,[ecx+0x1]*/ edx=((ecx+0x1|0))|0;
+case 0x12a3f0:/*test ah,ah*/ a_=((eax>>8)&0xff);b_=((eax>>8)&0xff);t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x12a3f2:/*je 0x12a3f8*/ if(zf){pc=0x12a3f8;continue;}
+case 0x12a3f4:/*mov ecx,edx*/ ecx=(edx)|0;
+case 0x12a3f6:/*jmp 0x12a3eb*/ pc=0x12a3eb;continue;
+case 0x12a3f8:/*cmp DWORD PTR [esi+0x8],0x0*/ a_=(rd32((esi+0x8|0)))>>>0;b_=(0)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12a3fc:/*je 0x12a42a*/ if(zf){pc=0x12a42a;continue;}
+case 0x12a3fe:/*mov BYTE PTR [ecx],0x2e*/ wr8((ecx|0),46);
+case 0x12a401:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x12a403:/*mov ecx,edx*/ ecx=(edx)|0;
+case 0x12a405:/*jmp 0x12a422*/ pc=0x12a422;continue;
+case 0x12a407:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
+case 0x12a409:/*mov WORD PTR [esp+0x2],dx*/ wr16((esp+0x2|0),(edx&0xffff));
+case 0x12a40e:/*mov edi,DWORD PTR [esp]*/ edi=(rd32((esp|0)))|0;
+case 0x12a411:/*imul edx,edi,0xa*/ edx=(Math.imul(edi,10))|0;
+case 0x12a414:/*mov DWORD PTR [esp],edx*/ wr32((esp|0),edx);
+case 0x12a417:/*mov dl,BYTE PTR [esp+0x2]*/ edx=(edx&~0xff)|((rd8((esp+0x2|0)))&0xff);
+case 0x12a41b:/*add dl,0x30*/ a_=(edx&0xff);b_=48;q_=a_+b_+0;t=q_&0xff;edx=(edx&~0xff)|((t)&0xff);
+case 0x12a41e:/*inc eax*/ a_=(eax);t=(a_+1)|0;eax=(t)|0;
+case 0x12a41f:/*mov BYTE PTR [ecx],dl*/ wr8((ecx|0),(edx&0xff));
+case 0x12a421:/*inc ecx*/ a_=(ecx);t=(a_+1)|0;ecx=(t)|0;
+case 0x12a422:/*cmp eax,DWORD PTR [esi+0x8]*/ a_=(eax)>>>0;b_=(rd32((esi+0x8|0)))>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12a425:/*jl 0x12a407*/ if((sf!==of)){pc=0x12a407;continue;}
+case 0x12a427:/*mov BYTE PTR [ecx],0x0*/ wr8((ecx|0),0);
+case 0x12a42a:/*mov eax,DWORD PTR [esp]*/ eax=(rd32((esp|0)))|0;
+case 0x12a42d:/*xor al,al*/ a_=(eax&0xff);b_=(eax&0xff);t=(a_^b_)&0xff;eax=(eax&~0xff)|((t)&0xff);
+case 0x12a42f:/*and ah,0x80*/ a_=((eax>>8)&0xff);b_=128;t=(a_&b_)&0xff;eax=(eax&~0xff00)|(((t)&0xff)<<8);
+case 0x12a432:/*and eax,0xffff*/ a_=(eax)>>>0;b_=(65535)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;eax=(t)|0;
+case 0x12a437:/*je 0x12a49b*/ if(zf){pc=0x12a49b;continue;}
+case 0x12a43d:/*cmp ecx,ebx*/ a_=(ecx)>>>0;b_=(ebx)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12a43f:/*jne 0x12a47a*/ if(!zf){pc=0x12a47a;continue;}
+case 0x12a441:/*lea ecx,[ebx+0x1]*/ ecx=((ebx+0x1|0))|0;
+case 0x12a444:/*mov BYTE PTR [ebx],0x31*/ wr8((ebx|0),49);
+case 0x12a447:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
+case 0x12a449:/*mov dl,BYTE PTR [ecx]*/ edx=(edx&~0xff)|((rd8((ecx|0)))&0xff);
+case 0x12a44b:/*lea eax,[ecx+0x1]*/ eax=((ecx+0x1|0))|0;
+case 0x12a44e:/*cmp edx,0x30*/ a_=(edx)>>>0;b_=(48)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12a451:/*jne 0x12a457*/ if(!zf){pc=0x12a457;continue;}
+case 0x12a453:/*mov ecx,eax*/ ecx=(eax)|0;
+case 0x12a455:/*jmp 0x12a447*/ pc=0x12a447;continue;
+case 0x12a457:/*cmp edx,0x2e*/ a_=(edx)>>>0;b_=(46)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12a45a:/*jne 0x12a471*/ if(!zf){pc=0x12a471;continue;}
+case 0x12a45c:/*mov BYTE PTR [ecx],0x30*/ wr8((ecx|0),48);
+case 0x12a45f:/*lea ecx,[eax+0x1]*/ ecx=((eax+0x1|0))|0;
+case 0x12a462:/*mov BYTE PTR [eax],0x2e*/ wr8((eax|0),46);
+case 0x12a465:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x12a467:/*mov al,BYTE PTR [ecx]*/ eax=(eax&~0xff)|((rd8((ecx|0)))&0xff);
+case 0x12a469:/*cmp eax,0x30*/ a_=(eax)>>>0;b_=(48)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12a46c:/*jne 0x12a471*/ if(!zf){pc=0x12a471;continue;}
+case 0x12a46e:/*inc ecx*/ a_=(ecx);t=(a_+1)|0;ecx=(t)|0;
+case 0x12a46f:/*jmp 0x12a465*/ pc=0x12a465;continue;
+case 0x12a471:/*mov BYTE PTR [ecx],0x30*/ wr8((ecx|0),48);
+case 0x12a474:/*inc ecx*/ a_=(ecx);t=(a_+1)|0;ecx=(t)|0;
+case 0x12a475:/*mov BYTE PTR [ecx],0x0*/ wr8((ecx|0),0);
+case 0x12a478:/*jmp 0x12a49b*/ pc=0x12a49b;continue;
+case 0x12a47a:/*dec ecx*/ a_=(ecx);t=(a_-1)|0;ecx=(t)|0;
+case 0x12a47b:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x12a47d:/*mov al,BYTE PTR [ecx]*/ eax=(eax&~0xff)|((rd8((ecx|0)))&0xff);
+case 0x12a47f:/*cmp eax,0x2e*/ a_=(eax)>>>0;b_=(46)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12a482:/*jne 0x12a485*/ if(!zf){pc=0x12a485;continue;}
+case 0x12a484:/*dec ecx*/ a_=(ecx);t=(a_-1)|0;ecx=(t)|0;
+case 0x12a485:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x12a487:/*mov al,BYTE PTR [ecx]*/ eax=(eax&~0xff)|((rd8((ecx|0)))&0xff);
+case 0x12a489:/*cmp eax,0x39*/ a_=(eax)>>>0;b_=(57)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12a48c:/*je 0x12a496*/ if(zf){pc=0x12a496;continue;}
+case 0x12a48e:/*mov dl,al*/ edx=(edx&~0xff)|(((eax&0xff))&0xff);
+case 0x12a490:/*inc dl*/ a_=(((edx&0xff))&0xff);t=(a_+1)|0;edx=(edx&~0xff)|((t)&0xff);
+case 0x12a492:/*mov BYTE PTR [ecx],dl*/ wr8((ecx|0),(edx&0xff));
+case 0x12a494:/*jmp 0x12a49b*/ pc=0x12a49b;continue;
+case 0x12a496:/*mov BYTE PTR [ecx],0x30*/ wr8((ecx|0),48);
+case 0x12a499:/*jmp 0x12a43d*/ pc=0x12a43d;continue;
+case 0x12a49b:/*add esp,0x4*/ a_=(esp)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
+case 0x12a49e:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
+case 0x12a49f:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
+case 0x12a4a0:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x12a4a1:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_12a32c(pc0){let pc=pc0||0x12a32c;for(;;){switch(pc){
+case 0x12a327:/*pop es*/ esp=(esp+4)|0;
+case 0x12a328:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
+case 0x12a329:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
+case 0x12a32a:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x12a32b:/*ret */ esp=(esp+4)|0;return;
+case 0x12a32c:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x12a32d:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x12a32e:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x12a32f:/*push es*/ esp=(esp-4)|0;wr32(esp,0x10);
+case 0x12a330:/*mov ecx,eax*/ ecx=(eax)|0;
+case 0x12a332:/*mov esi,ebx*/ esi=(ebx)|0;
+case 0x12a334:/*mov ebx,ecx*/ ebx=(ecx)|0;
+case 0x12a336:/*mov es,edx*/ 
+case 0x12a338:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x12a33a:/*mov ecx,ebx*/ ecx=(ebx)|0;
+case 0x12a33c:/*mov di,WORD PTR es:[ecx]*/ edi=(edi&~0xffff)|((rd16((ecx|0)))&0xffff);
+case 0x12a340:/*add ebx,0x2*/ a_=(ebx)>>>0;b_=(2)>>>0;q_=a_+b_+0;t=q_|0;ebx=(t)|0;
+case 0x12a343:/*test di,di*/ a_=(edi&0xffff);b_=(edi&0xffff);t=(a_&b_)&0xffff;cf=false;of=false;zf=(t&0xffff)===0;sf=((t>>>15)&1)===1;
+case 0x12a346:/*je 0x12a327*/ if(zf){pc=0x12a327;continue;}
+case 0x12a348:/*cmp eax,esi*/ a_=(eax)>>>0;b_=(esi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12a34a:/*je 0x12a327*/ if(zf){pc=0x12a327;continue;}
+case 0x12a34c:/*inc eax*/ a_=(eax);t=(a_+1)|0;eax=(t)|0;
+case 0x12a34d:/*jmp 0x12a33a*/ pc=0x12a33a;continue;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_12a308(pc0){let pc=pc0||0x12a308;for(;;){switch(pc){
+case 0x12a308:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x12a309:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x12a30a:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x12a30b:/*push es*/ esp=(esp-4)|0;wr32(esp,0x10);
+case 0x12a30c:/*mov ecx,edx*/ ecx=(edx)|0;
+case 0x12a30e:/*mov edi,ebx*/ edi=(ebx)|0;
+case 0x12a310:/*mov edx,eax*/ edx=(eax)|0;
+case 0x12a312:/*mov es,ecx*/ 
+case 0x12a314:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x12a316:/*mov esi,edx*/ esi=(edx)|0;
+case 0x12a318:/*mov bl,BYTE PTR es:[esi]*/ ebx=(ebx&~0xff)|((rd8((esi|0)))&0xff);
+case 0x12a31b:/*inc edx*/ a_=(edx);t=(a_+1)|0;edx=(t)|0;
+case 0x12a31c:/*test bl,bl*/ a_=(ebx&0xff);b_=(ebx&0xff);t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x12a31e:/*je 0x12a327*/ if(zf){pc=0x12a327;continue;}
+case 0x12a320:/*cmp eax,edi*/ a_=(eax)>>>0;b_=(edi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x12a322:/*je 0x12a327*/ if(zf){pc=0x12a327;continue;}
+case 0x12a324:/*inc eax*/ a_=(eax);t=(a_+1)|0;eax=(t)|0;
+case 0x12a325:/*jmp 0x12a316*/ pc=0x12a316;continue;
+case 0x12a327:/*pop es*/ esp=(esp+4)|0;
+case 0x12a328:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
+case 0x12a329:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
+case 0x12a32a:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x12a32b:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_12a4a2(pc0){let pc=pc0||0x12a4a2;for(;;){switch(pc){
+case 0x12a4a2:/*call DWORD PTR ds:0x196008*/ r_=rd32(0x196008);esp=(esp-4)|0;R.ind(r_);
+case 0x12a4a8:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_1135f4(pc0){let pc=pc0||0x1135f4;for(;;){switch(pc){
+case 0x1135f4:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1135f5:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1135f6:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1135f7:/*lea edx,[eax+0x18]*/ edx=((eax+0x18|0))|0;
+case 0x1135fa:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1135fb:/*mov edx,DWORD PTR [eax+0x10]*/ edx=(rd32((eax+0x10|0)))|0;
+case 0x1135fe:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1135ff:/*mov ebx,DWORD PTR [eax+0xc]*/ ebx=(rd32((eax+0xc|0)))|0;
+case 0x113602:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x113603:/*mov ecx,DWORD PTR [eax+0x8]*/ ecx=(rd32((eax+0x8|0)))|0;
+case 0x113606:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x113607:/*push 0x19068c*/ r_=1640076;esp=(esp-4)|0;wr32(esp,r_);
+case 0x11360c:/*push 0x195b4a*/ r_=1661770;esp=(esp-4)|0;wr32(esp,r_);
+case 0x113611:/*call 0x11aef8*/ esp=(esp-4)|0;f_11aef8();
+case 0x113616:/*add esp,0x18*/ a_=(esp)>>>0;b_=(24)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
+case 0x113619:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
+case 0x11361a:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x11361b:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
+case 0x11361c:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_11ad04(pc0){let pc=pc0||0x11ad04;for(;;){switch(pc){
+case 0x11ad04:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x11ad06:/*jne 0x11ad22*/ if(!zf){pc=0x11ad22;continue;}
+case 0x11ad08:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x11ad09:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x11ad0a:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x11ad0b:/*push 0x190d08*/ r_=1641736;esp=(esp-4)|0;wr32(esp,r_);
+case 0x11ad10:/*push 0x195b64*/ r_=1661796;esp=(esp-4)|0;wr32(esp,r_);
+case 0x11ad15:/*call 0x11aef8*/ esp=(esp-4)|0;f_11aef8();
+case 0x11ad1a:/*add esp,0x14*/ a_=(esp)>>>0;b_=(20)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
+case 0x11ad1d:/*jmp 0x135188*/ pc=0x135188;continue;
+case 0x11ad22:/*ret */ esp=(esp+4)|0;return;
+case 0x135188:/*call DWORD PTR ds:0x195e8c*/ r_=rd32(0x195e8c);esp=(esp-4)|0;R.ind(r_);
+case 0x13518e:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x13518f:/*mov edx,0xff*/ edx=(255)|0;
+case 0x135194:/*mov eax,0x1911dc*/ eax=(1642972)|0;
+case 0x135199:/*call 0x13f500*/ esp=(esp-4)|0;f_13f500();
+case 0x13519e:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
+case 0x13519f:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_13f500(pc0){let pc=pc0||0x13f500;for(;;){switch(pc){
+case 0x13f500:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x13f501:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x13f502:/*mov ebx,eax*/ ebx=(eax)|0;
+case 0x13f504:/*mov ecx,edx*/ ecx=(edx)|0;
+case 0x13f506:/*mov edx,ds*/ edx=(0x10)|0;
+case 0x13f508:/*call 0x158dab*/ esp=(esp-4)|0;f_158dab();
+case 0x13f50d:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x13f50f:/*jne 0x13f51a*/ if(!zf){pc=0x13f51a;continue;}
+case 0x13f511:/*mov edx,ecx*/ edx=(ecx)|0;
+case 0x13f513:/*mov eax,ebx*/ eax=(ebx)|0;
+case 0x13f515:/*call 0x11acbd*/ esp=(esp-4)|0;f_11acbd();
+case 0x13f51a:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x13f51b:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
+case 0x13f51c:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_11acbd(pc0){let pc=pc0||0x11acbd;for(;;){switch(pc){
+case 0x11acbd:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x11acbe:/*push eax*/ r_=eax;esp=(esp-4)|0;wr32(esp,r_);
+case 0x11acbf:/*mov edx,0x11aaa0*/ edx=(1157792)|0;
+case 0x11acc4:/*mov ax,0x3d01*/ eax=(eax&~0xffff)|((15617)&0xffff);
+case 0x11acc8:/*int 0x21*/ {const o_=R.H.int(33,{eax,ecx,edx,ebx,esi,edi,ebp,esp,cf});({eax,ecx,edx,ebx,esi,edi,ebp,cf}=o_);}
+case 0x11acca:/*mov bx,ax*/ ebx=(ebx&~0xffff)|(((eax&0xffff))&0xffff);
+case 0x11accd:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
+case 0x11acce:/*mov esi,edx*/ esi=(edx)|0;
+case 0x11acd0:/*cld */ 
+case 0x11acd1:/*lods al,BYTE PTR ds:[esi]*/ eax=(eax&~0xff)|rd8(esi);esi=(esi+1)|0;
+case 0x11acd2:/*cmp al,0x0*/ a_=(eax&0xff);b_=0;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x11acd4:/*jne 0x11acd1*/ if(!zf){pc=0x11acd1;continue;}
+case 0x11acd6:/*mov ecx,esi*/ ecx=(esi)|0;
+case 0x11acd8:/*sub ecx,edx*/ a_=(ecx)>>>0;b_=(edx)>>>0;q_=a_-b_-0;t=q_|0;ecx=(t)|0;
+case 0x11acda:/*dec ecx*/ a_=(ecx);t=(a_-1)|0;ecx=(t)|0;
+case 0x11acdb:/*mov ah,0x40*/ eax=(eax&~0xff00)|(((64)&0xff)<<8);
+case 0x11acdd:/*int 0x21*/ {const o_=R.H.int(33,{eax,ecx,edx,ebx,esi,edi,ebp,esp,cf});({eax,ecx,edx,ebx,esi,edi,ebp,cf}=o_);}
+case 0x11acdf:/*pop eax*/ a_=rd32(esp);esp=(esp+4)|0;eax=(a_)|0;
+case 0x11ace0:/*push eax*/ r_=eax;esp=(esp-4)|0;wr32(esp,r_);
+case 0x11ace1:/*mov eax,0x0*/ eax=(0)|0;
+case 0x11ace6:/*mov edx,0xff*/ edx=(255)|0;
+case 0x11aceb:/*call 0x134ebd*/ esp=(esp-4)|0;f_134ebd();
+case 0x11acf0:/*pop eax*/ a_=rd32(esp);esp=(esp+4)|0;eax=(a_)|0;
+case 0x11acf1:/*mov ah,0x4c*/ eax=(eax&~0xff00)|(((76)&0xff)<<8);
+case 0x11acf3:/*int 0x21*/ {const o_=R.H.int(33,{eax,ecx,edx,ebx,esi,edi,ebp,esp,cf});({eax,ecx,edx,ebx,esi,edi,ebp,cf}=o_);}
+case 0x11acf5:/*lea eax,[eax+0x0]*/ eax=((eax+0x0|0))|0;
+case 0x11acf8:/*data16 mov ds,WORD PTR cs:0x11ad01*/ 
+case 0x11ad00:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_134ebd(pc0){let pc=pc0||0x134ebd;for(;;){switch(pc){
+case 0x134ebd:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x134ebe:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x134ebf:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x134ec0:/*push es*/ esp=(esp-4)|0;wr32(esp,0x10);
+case 0x134ec1:/*mov dh,dl*/ edx=(edx&~0xff00)|((((edx&0xff))&0xff)<<8);
+case 0x134ec3:/*mov dl,al*/ edx=(edx&~0xff)|(((eax&0xff))&0xff);
+case 0x134ec5:/*ds mov esi,0x1982f0*/ esi=(1671920)|0;
+case 0x134ecb:/*ds mov edi,0x198302*/ edi=(1671938)|0;
+case 0x134ed1:/*mov ebx,edi*/ ebx=(edi)|0;
+case 0x134ed3:/*mov al,dl*/ eax=(eax&~0xff)|(((edx&0xff))&0xff);
+case 0x134ed5:/*cmp esi,edi*/ a_=(esi)>>>0;b_=(edi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x134ed7:/*jae 0x134eed*/ if(!cf){pc=0x134eed;continue;}
+case 0x134ed9:/*cmp BYTE PTR [esi],0x2*/ a_=rd8((esi|0));b_=2;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x134edc:/*je 0x134ee8*/ if(zf){pc=0x134ee8;continue;}
+case 0x134ede:/*cmp al,BYTE PTR [esi+0x1]*/ a_=(eax&0xff);b_=rd8((esi+0x1|0));q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x134ee1:/*ja 0x134ee8*/ if((!cf&&!zf)){pc=0x134ee8;continue;}
+case 0x134ee3:/*mov ebx,esi*/ ebx=(esi)|0;
+case 0x134ee5:/*mov al,BYTE PTR [esi+0x1]*/ eax=(eax&~0xff)|((rd8((esi+0x1|0)))&0xff);
+case 0x134ee8:/*add esi,0x6*/ a_=(esi)>>>0;b_=(6)>>>0;q_=a_+b_+0;t=q_|0;esi=(t)|0;
+case 0x134eeb:/*jmp 0x134ed5*/ pc=0x134ed5;continue;
+case 0x134eed:/*cmp ebx,edi*/ a_=(ebx)>>>0;b_=(edi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x134eef:/*je 0x134f07*/ if(zf){pc=0x134f07;continue;}
+case 0x134ef1:/*cmp al,dh*/ a_=(eax&0xff);b_=((edx>>8)&0xff);q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x134ef3:/*ja 0x134f02*/ if((!cf&&!zf)){pc=0x134f02;continue;}
+case 0x134ef5:/*mov eax,DWORD PTR [ebx+0x2]*/ eax=(rd32((ebx+0x2|0)))|0;
+case 0x134ef8:/*or eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_|b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;eax=(t)|0;
+case 0x134efa:/*je 0x134f02*/ if(zf){pc=0x134f02;continue;}
+case 0x134efc:/*push ds*/ esp=(esp-4)|0;wr32(esp,0x10);
+case 0x134efd:/*pop es*/ esp=(esp+4)|0;
+case 0x134efe:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x134eff:/*call eax*/ r_=eax;esp=(esp-4)|0;R.ind(r_);
+case 0x134f01:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
+case 0x134f02:/*mov BYTE PTR [ebx],0x2*/ wr8((ebx|0),2);
+case 0x134f05:/*jmp 0x134ec5*/ pc=0x134ec5;continue;
+case 0x134f07:/*pop es*/ esp=(esp+4)|0;
+case 0x134f08:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
+case 0x134f09:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
+case 0x134f0a:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
+case 0x134f0b:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_158dab(pc0){let pc=pc0||0x158dab;for(;;){switch(pc){
+case 0x158dab:/*cmp BYTE PTR ds:0x196c20,0x0*/ a_=rd8(0x196c20);b_=0;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x158db2:/*je 0x158dce*/ if(zf){pc=0x158dce;continue;}
+case 0x158db4:/*and edx,0xffff*/ a_=(edx)>>>0;b_=(65535)>>>0;t=(a_&b_)|0;edx=(t)|0;
+case 0x158dba:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x158dbb:/*push eax*/ r_=eax;esp=(esp-4)|0;wr32(esp,r_);
+case 0x158dbc:/*int3 */ throw new Error("unhandled");
+case 0x158dbd:/*jmp 0x158dc5*/ pc=0x158dc5;continue;
+case 0x158dc5:/*mov eax,0x1*/ eax=(1)|0;
+case 0x158dca:/*add esp,0x8*/ a_=(esp)>>>0;b_=(8)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
+case 0x158dcd:/*ret */ esp=(esp+4)|0;return;
+case 0x158dce:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x158dd0:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_113aa0(pc0){let pc=pc0||0x113aa0;for(;;){switch(pc){
+case 0x113aa0:/*push eax*/ while(R.tk(0x113aa0,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();r_=eax;esp=(esp-4)|0;wr32(esp,r_);
+case 0x113aa1:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x113aa2:/*mov dh,dl*/ edx=(edx&~0xff00)|((((edx&0xff))&0xff)<<8);
+case 0x113aa4:/*shl edx,0x8*/ a_=edx;t=(a_<<8)|0;edx=(t)|0;
+case 0x113aa7:/*mov dl,dh*/ edx=(edx&~0xff)|((((edx>>8)&0xff))&0xff);
+case 0x113aa9:/*shl edx,0x8*/ a_=edx;t=(a_<<8)|0;edx=(t)|0;
+case 0x113aac:/*mov dl,dh*/ edx=(edx&~0xff)|((((edx>>8)&0xff))&0xff);
+case 0x113aae:/*mov ecx,ebx*/ ecx=(ebx)|0;
+case 0x113ab0:/*call 0x117390*/ esp=(esp-4)|0;f_117390();
+case 0x113ab5:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x113ab6:/*pop eax*/ a_=rd32(esp);esp=(esp+4)|0;eax=(a_)|0;
+case 0x113ab7:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_117390(pc0){let pc=pc0||0x117390;for(;;){switch(pc){
+case 0x117390:/*or ecx,ecx*/ a_=(ecx)>>>0;b_=(ecx)>>>0;t=(a_|b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;ecx=(t)|0;
+case 0x117392:/*je 0x1173c0*/ if(zf){pc=0x1173c0;continue;}
+case 0x117394:/*cmp BYTE PTR [eax],dl*/ a_=rd8((eax|0));b_=(edx&0xff);q_=a_-b_-0;t=q_&0xff;
+case 0x117396:/*test al,0x3*/ a_=(eax&0xff);b_=3;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x117398:/*je 0x1173a3*/ if(zf){pc=0x1173a3;continue;}
+case 0x11739a:/*mov BYTE PTR [eax],dl*/ wr8((eax|0),(edx&0xff));
+case 0x11739c:/*inc eax*/ a_=(eax);t=(a_+1)|0;zf=(t)===0;sf=(((t))>>>31&1)===1;of=a_===0x7fffffff;eax=(t)|0;
+case 0x11739d:/*ror edx,0x8*/ a_=edx>>>0;k_=8;t=k_?((a_>>>k_|a_<<(32-k_))|0):a_|0;edx=(t)|0;
+case 0x1173a0:/*dec ecx*/ a_=(ecx);t=(a_-1)|0;zf=(t)===0;sf=(((t))>>>31&1)===1;of=a_===-0x80000000;ecx=(t)|0;
+case 0x1173a1:/*jne 0x117396*/ if(!zf){pc=0x117396;continue;}
+case 0x1173a3:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1173a4:/*shr ecx,0x2*/ a_=(ecx);t=(a_>>>2)|0;ecx=(t)|0;
+case 0x1173a7:/*call 0x1173c7*/ esp=(esp-4)|0;f_1173c7();
+case 0x1173ac:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x1173ad:/*and ecx,0x3*/ a_=(ecx)>>>0;b_=(3)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;ecx=(t)|0;
+case 0x1173b0:/*je 0x1173c0*/ if(zf){pc=0x1173c0;continue;}
+case 0x1173b2:/*mov BYTE PTR [eax],dl*/ wr8((eax|0),(edx&0xff));
+case 0x1173b4:/*dec ecx*/ a_=(ecx);t=(a_-1)|0;zf=(t)===0;sf=(((t))>>>31&1)===1;of=a_===-0x80000000;ecx=(t)|0;
+case 0x1173b5:/*je 0x1173c0*/ if(zf){pc=0x1173c0;continue;}
+case 0x1173b7:/*mov BYTE PTR [eax+0x1],dh*/ wr8((eax+0x1|0),((edx>>8)&0xff));
+case 0x1173ba:/*dec ecx*/ a_=(ecx);t=(a_-1)|0;zf=(t)===0;sf=(((t))>>>31&1)===1;of=a_===-0x80000000;ecx=(t)|0;
+case 0x1173bb:/*je 0x1173c0*/ if(zf){pc=0x1173c0;continue;}
+case 0x1173bd:/*mov BYTE PTR [eax+0x2],dl*/ wr8((eax+0x2|0),(edx&0xff));
+case 0x1173c0:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_1173c7(pc0){let pc=pc0||0x1173c7;for(;;){switch(pc){
+case 0x1173c7:/*or ecx,ecx*/ a_=(ecx)>>>0;b_=(ecx)>>>0;t=(a_|b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;ecx=(t)|0;
+case 0x1173c9:/*je 0x117432*/ if(zf){pc=0x117432;continue;}
+case 0x1173cb:/*test al,0x1f*/ a_=(eax&0xff);b_=31;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x1173cd:/*je 0x1173d7*/ if(zf){pc=0x1173d7;continue;}
+case 0x1173cf:/*mov DWORD PTR [eax],edx*/ wr32((eax|0),edx);
+case 0x1173d1:/*lea eax,[eax+0x4]*/ while(R.tk(0x1173d1,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();eax=((eax+0x4|0))|0;
+case 0x1173d4:/*dec ecx*/ while(R.tk(0x1173d4,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=(ecx);t=(a_-1)|0;zf=(t)===0;sf=(((t))>>>31&1)===1;of=a_===-0x80000000;ecx=(t)|0;
+case 0x1173d5:/*jne 0x1173cb*/ if(!zf){pc=0x1173cb;continue;}
+case 0x1173d7:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1173d8:/*shr ecx,0x2*/ a_=(ecx);t=(a_>>>2)|0;cf=((a_>>>1)&1)===1;zf=(t)===0;sf=(((t))>>>31&1)===1;of=false;ecx=(t)|0;
+case 0x1173db:/*je 0x117417*/ if(zf){pc=0x117417;continue;}
+case 0x1173dd:/*dec ecx*/ a_=(ecx);t=(a_-1)|0;zf=(t)===0;sf=(((t))>>>31&1)===1;of=a_===-0x80000000;ecx=(t)|0;
+case 0x1173de:/*je 0x117409*/ if(zf){pc=0x117409;continue;}
+case 0x1173e0:/*mov DWORD PTR [eax],edx*/ while(R.tk(0x1173e0,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();wr32((eax|0),edx);
+case 0x1173e2:/*mov DWORD PTR [eax+0x4],edx*/ wr32((eax+0x4|0),edx);
+case 0x1173e5:/*dec ecx*/ while(R.tk(0x1173e5,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=(ecx);t=(a_-1)|0;zf=(t)===0;sf=(((t))>>>31&1)===1;of=a_===-0x80000000;ecx=(t)|0;
+case 0x1173e6:/*mov DWORD PTR [eax+0x8],edx*/ while(R.tk(0x1173e6,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();wr32((eax+0x8|0),edx);
+case 0x1173e9:/*mov DWORD PTR [eax+0xc],edx*/ while(R.tk(0x1173e9,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();wr32((eax+0xc|0),edx);
+case 0x1173ec:/*je 0x117406*/ while(R.tk(0x1173ec,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();if(zf){pc=0x117406;continue;}
+case 0x1173ee:/*cmp BYTE PTR [eax+0x20],dl*/ while(R.tk(0x1173ee,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=rd8((eax+0x20|0));b_=(edx&0xff);q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x1173f1:/*mov DWORD PTR [eax+0x10],edx*/ while(R.tk(0x1173f1,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();wr32((eax+0x10|0),edx);
+case 0x1173f4:/*mov DWORD PTR [eax+0x14],edx*/ while(R.tk(0x1173f4,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();wr32((eax+0x14|0),edx);
+case 0x1173f7:/*dec ecx*/ while(R.tk(0x1173f7,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=(ecx);t=(a_-1)|0;zf=(t)===0;sf=(((t))>>>31&1)===1;of=a_===-0x80000000;ecx=(t)|0;
+case 0x1173f8:/*mov DWORD PTR [eax+0x18],edx*/ while(R.tk(0x1173f8,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();wr32((eax+0x18|0),edx);
+case 0x1173fb:/*mov DWORD PTR [eax+0x1c],edx*/ while(R.tk(0x1173fb,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();wr32((eax+0x1c|0),edx);
+case 0x1173fe:/*lea eax,[eax+0x20]*/ while(R.tk(0x1173fe,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();eax=((eax+0x20|0))|0;
+case 0x117401:/*jne 0x1173e0*/ while(R.tk(0x117401,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();if(!zf){pc=0x1173e0;continue;}
+case 0x117403:/*lea eax,[eax-0x10]*/ while(R.tk(0x117403,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();eax=((eax-0x10|0))|0;
+case 0x117406:/*lea eax,[eax+0x10]*/ eax=((eax+0x10|0))|0;
+case 0x117409:/*mov DWORD PTR [eax],edx*/ wr32((eax|0),edx);
+case 0x11740b:/*mov DWORD PTR [eax+0x4],edx*/ wr32((eax+0x4|0),edx);
+case 0x11740e:/*mov DWORD PTR [eax+0x8],edx*/ wr32((eax+0x8|0),edx);
+case 0x117411:/*mov DWORD PTR [eax+0xc],edx*/ wr32((eax+0xc|0),edx);
+case 0x117414:/*lea eax,[eax+0x10]*/ eax=((eax+0x10|0))|0;
+case 0x117417:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x117418:/*and ecx,0x3*/ a_=(ecx)>>>0;b_=(3)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;ecx=(t)|0;
+case 0x11741b:/*je 0x117432*/ if(zf){pc=0x117432;continue;}
+case 0x11741d:/*mov DWORD PTR [eax],edx*/ wr32((eax|0),edx);
+case 0x11741f:/*lea eax,[eax+0x4]*/ eax=((eax+0x4|0))|0;
+case 0x117422:/*dec ecx*/ a_=(ecx);t=(a_-1)|0;zf=(t)===0;sf=(((t))>>>31&1)===1;of=a_===-0x80000000;ecx=(t)|0;
+case 0x117423:/*je 0x117432*/ if(zf){pc=0x117432;continue;}
+case 0x117425:/*mov DWORD PTR [eax],edx*/ wr32((eax|0),edx);
+case 0x117427:/*lea eax,[eax+0x4]*/ eax=((eax+0x4|0))|0;
+case 0x11742a:/*dec ecx*/ a_=(ecx);t=(a_-1)|0;zf=(t)===0;sf=(((t))>>>31&1)===1;of=a_===-0x80000000;ecx=(t)|0;
+case 0x11742b:/*je 0x117432*/ if(zf){pc=0x117432;continue;}
+case 0x11742d:/*mov DWORD PTR [eax],edx*/ wr32((eax|0),edx);
+case 0x11742f:/*lea eax,[eax+0x4]*/ eax=((eax+0x4|0))|0;
+case 0x117432:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_113620(pc0){let pc=pc0||0x113620;for(;;){switch(pc){
+case 0x113620:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x113621:/*push eax*/ r_=eax;esp=(esp-4)|0;wr32(esp,r_);
+case 0x113622:/*push 0x1906c0*/ r_=1640128;esp=(esp-4)|0;wr32(esp,r_);
+case 0x113627:/*push 0x195b4a*/ r_=1661770;esp=(esp-4)|0;wr32(esp,r_);
+case 0x11362c:/*call 0x11aef8*/ esp=(esp-4)|0;f_11aef8();
+case 0x113631:/*add esp,0x10*/ a_=(esp)>>>0;b_=(16)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
+case 0x113634:/*mov eax,0x195b4a*/ eax=(1661770)|0;
+case 0x113639:/*jmp 0x11af19*/ pc=0x11af19;continue;
+case 0x11af19:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x11af1b:/*jne 0x1352c3*/ if(!zf){pc=0x1352c3;continue;}
+case 0x11af21:/*call 0x13539c*/ esp=(esp-4)|0;f_13539c();
+case 0x11af26:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x11af28:/*ret */ esp=(esp+4)|0;return;
+case 0x1352c3:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1352c4:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1352c5:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1352c6:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1352c7:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1352c8:/*push ebp*/ r_=ebp;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1352c9:/*mov ecx,eax*/ ecx=(eax)|0;
+case 0x1352cb:/*mov ah,BYTE PTR [eax+0xd]*/ eax=(eax&~0xff00)|(((rd8((eax+0xd|0)))&0xff)<<8);
+case 0x1352ce:/*xor ebp,ebp*/ a_=(ebp)>>>0;b_=(ebp)>>>0;t=(a_^b_)|0;ebp=(t)|0;
+case 0x1352d0:/*test ah,0x10*/ a_=((eax>>8)&0xff);b_=16;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x1352d3:/*je 0x13534f*/ if(zf){pc=0x13534f;continue;}
+case 0x1352d9:/*mov bh,BYTE PTR [ecx+0xd]*/ ebx=(ebx&~0xff00)|(((rd8((ecx+0xd|0)))&0xff)<<8);
+case 0x1352dc:/*and bh,0xef*/ a_=((ebx>>8)&0xff);b_=239;t=(a_&b_)&0xff;ebx=(ebx&~0xff00)|(((t)&0xff)<<8);
+case 0x1352df:/*mov al,BYTE PTR [ecx+0xc]*/ eax=(eax&~0xff)|((rd8((ecx+0xc|0)))&0xff);
+case 0x1352e2:/*mov BYTE PTR [ecx+0xd],bh*/ wr8((ecx+0xd|0),((ebx>>8)&0xff));
+case 0x1352e5:/*test al,0x2*/ a_=(eax&0xff);b_=2;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x1352e7:/*je 0x135387*/ if(zf){pc=0x135387;continue;}
+case 0x1352ed:/*mov ebx,DWORD PTR [ecx+0x8]*/ ebx=(rd32((ecx+0x8|0)))|0;
+case 0x1352f0:/*test ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1352f2:/*je 0x135387*/ if(zf){pc=0x135387;continue;}
+case 0x1352f8:/*mov edi,ebx*/ edi=(ebx)|0;
+case 0x1352fa:/*mov esi,DWORD PTR [ecx+0x4]*/ esi=(rd32((ecx+0x4|0)))|0;
+case 0x1352fd:/*test esi,esi*/ a_=(esi)>>>0;b_=(esi)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1352ff:/*je 0x135387*/ if(zf){pc=0x135387;continue;}
+case 0x135305:/*test ebp,ebp*/ a_=(ebp)>>>0;b_=(ebp)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x135307:/*jne 0x135387*/ if(!zf){pc=0x135387;continue;}
+case 0x13530d:/*mov ebx,esi*/ ebx=(esi)|0;
+case 0x13530f:/*mov edx,edi*/ edx=(edi)|0;
+case 0x135311:/*mov eax,DWORD PTR [ecx+0x10]*/ eax=(rd32((ecx+0x10|0)))|0;
+case 0x135314:/*call 0x13f960*/ esp=(esp-4)|0;f_13f960();
+case 0x135319:/*mov edx,eax*/ edx=(eax)|0;
+case 0x13531b:/*cmp eax,0xffffffff*/ a_=(eax)>>>0;b_=(4294967295)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x13531e:/*jne 0x13532d*/ if(!zf){pc=0x13532d;continue;}
+case 0x135320:/*mov bl,BYTE PTR [ecx+0xc]*/ ebx=(ebx&~0xff)|((rd8((ecx+0xc|0)))&0xff);
+case 0x135323:/*or bl,0x20*/ a_=(ebx&0xff);b_=32;t=(a_|b_)&0xff;ebx=(ebx&~0xff)|((t)&0xff);
+case 0x135326:/*mov ebp,eax*/ ebp=(eax)|0;
+case 0x135328:/*mov BYTE PTR [ecx+0xc],bl*/ wr8((ecx+0xc|0),(ebx&0xff));
+case 0x13532b:/*jmp 0x135349*/ pc=0x135349;continue;
+case 0x13532d:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x13532f:/*jne 0x135349*/ if(!zf){pc=0x135349;continue;}
+case 0x135331:/*mov eax,0xc*/ eax=(12)|0;
+case 0x135336:/*call 0x13520f*/ esp=(esp-4)|0;f_13520f();
+case 0x13533b:/*mov ah,BYTE PTR [ecx+0xc]*/ eax=(eax&~0xff00)|(((rd8((ecx+0xc|0)))&0xff)<<8);
+case 0x13533e:/*or ah,0x20*/ a_=((eax>>8)&0xff);b_=32;t=(a_|b_)&0xff;eax=(eax&~0xff00)|(((t)&0xff)<<8);
+case 0x135341:/*mov ebp,0xffffffff*/ ebp=(4294967295)|0;
+case 0x135346:/*mov BYTE PTR [ecx+0xc],ah*/ wr8((ecx+0xc|0),((eax>>8)&0xff));
+case 0x135349:/*add edi,edx*/ a_=(edi)>>>0;b_=(edx)>>>0;q_=a_+b_+0;t=q_|0;edi=(t)|0;
+case 0x13534b:/*sub esi,edx*/ a_=(esi)>>>0;b_=(edx)>>>0;q_=a_-b_-0;t=q_|0;esi=(t)|0;
+case 0x13534d:/*jmp 0x1352fd*/ pc=0x1352fd;continue;
+case 0x13534f:/*cmp DWORD PTR [ecx+0x8],0x0*/ a_=(rd32((ecx+0x8|0)))>>>0;b_=(0)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x135353:/*je 0x135387*/ if(zf){pc=0x135387;continue;}
+case 0x135355:/*and BYTE PTR [ecx+0xc],0xef*/ a_=rd8((ecx+0xc|0));b_=239;t=(a_&b_)&0xff;wr8((ecx+0xc|0),t);
+case 0x135359:/*test BYTE PTR [ecx+0xd],0x20*/ a_=rd8((ecx+0xd|0));b_=32;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x13535d:/*jne 0x135387*/ if(!zf){pc=0x135387;continue;}
+case 0x13535f:/*mov eax,DWORD PTR [ecx+0x4]*/ eax=(rd32((ecx+0x4|0)))|0;
+case 0x135362:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x135364:/*je 0x135377*/ if(zf){pc=0x135377;continue;}
+case 0x135366:/*mov edx,eax*/ edx=(eax)|0;
+case 0x135368:/*mov ebx,0x1*/ ebx=(1)|0;
+case 0x13536d:/*neg edx*/ a_=edx;t=(-a_)|0;edx=(t)|0;
+case 0x13536f:/*mov eax,DWORD PTR [ecx+0x10]*/ eax=(rd32((ecx+0x10|0)))|0;
+case 0x135372:/*call 0x1358a3*/ esp=(esp-4)|0;f_1358a3();
+case 0x135377:/*cmp eax,0xffffffff*/ a_=(eax)>>>0;b_=(4294967295)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x13537a:/*jne 0x135387*/ if(!zf){pc=0x135387;continue;}
+case 0x13537c:/*mov bl,BYTE PTR [ecx+0xc]*/ ebx=(ebx&~0xff)|((rd8((ecx+0xc|0)))&0xff);
+case 0x13537f:/*or bl,0x20*/ a_=(ebx&0xff);b_=32;t=(a_|b_)&0xff;ebx=(ebx&~0xff)|((t)&0xff);
+case 0x135382:/*mov ebp,eax*/ ebp=(eax)|0;
+case 0x135384:/*mov BYTE PTR [ecx+0xc],bl*/ wr8((ecx+0xc|0),(ebx&0xff));
+case 0x135387:/*mov eax,DWORD PTR [ecx+0x8]*/ eax=(rd32((ecx+0x8|0)))|0;
+case 0x13538a:/*mov DWORD PTR [ecx+0x4],0x0*/ wr32((ecx+0x4|0),0);
+case 0x135391:/*mov DWORD PTR [ecx],eax*/ wr32((ecx|0),eax);
+case 0x135393:/*mov eax,ebp*/ eax=(ebp)|0;
+case 0x135395:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;
+case 0x135396:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
+case 0x135397:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
+case 0x135398:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
+case 0x135399:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x13539a:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
+case 0x13539b:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_13539c(pc0){let pc=pc0||0x13539c;for(;;){switch(pc){
+case 0x13539c:/*mov eax,0xffffffff*/ eax=(4294967295)|0;
+case 0x1353a1:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1353a2:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1353a3:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
+case 0x1353a4:/*mov ecx,eax*/ ecx=(eax)|0;
+case 0x1353a6:/*mov edx,DWORD PTR ds:0x1c5d18*/ edx=(rd32(0x1c5d18))|0;
+case 0x1353ac:/*xor ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_^b_)|0;ebx=(t)|0;
+case 0x1353ae:/*jmp 0x1353c6*/ pc=0x1353c6;continue;
+case 0x1353b0:/*mov eax,DWORD PTR [edx+0x4]*/ eax=(rd32((edx+0x4|0)))|0;
+case 0x1353b3:/*test DWORD PTR [eax+0xc],ecx*/ a_=(rd32((eax+0xc|0)))>>>0;b_=(ecx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1353b6:/*je 0x1353c4*/ if(zf){pc=0x1353c4;continue;}
+case 0x1353b8:/*inc ebx*/ a_=(ebx);t=(a_+1)|0;ebx=(t)|0;
+case 0x1353b9:/*test BYTE PTR [eax+0xd],0x10*/ a_=rd8((eax+0xd|0));b_=16;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x1353bd:/*je 0x1353c4*/ if(zf){pc=0x1353c4;continue;}
+case 0x1353bf:/*call 0x1352c3*/ esp=(esp-4)|0;f_1352c3();
+case 0x1353c4:/*mov edx,DWORD PTR [edx]*/ edx=(rd32((edx|0)))|0;
+case 0x1353c6:/*test edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x1353c8:/*jne 0x1353b0*/ if(!zf){pc=0x1353b0;continue;}
+case 0x1353ca:/*mov eax,ebx*/ eax=(ebx)|0;
+case 0x1353cc:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
+case 0x1353cd:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
+case 0x1353ce:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
+case 0x1353cf:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_174672(pc0){let pc=pc0||0x174672;for(;;){switch(pc){
+case 0x174672:/*or al,al*/ a_=(eax&0xff);b_=(eax&0xff);t=(a_|b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;eax=(eax&~0xff)|((t)&0xff);
+case 0x174674:/*je 0x17467c*/ if(zf){pc=0x17467c;continue;}
+case 0x174676:/*mov BYTE PTR [ebp+0x1733e3],al*/ wr8((ebp+0x1733e3|0),(eax&0xff));
+case 0x17467c:/*mov al,BYTE PTR [ebp+0x172b63]*/ eax=(eax&~0xff)|((rd8((ebp+0x172b63|0)))&0xff);
+case 0x174682:/*mov bl,BYTE PTR [ebp+0x1733e3]*/ ebx=(ebx&~0xff)|((rd8((ebp+0x1733e3|0)))&0xff);
+case 0x174688:/*sub al,bl*/ a_=(eax&0xff);b_=(ebx&0xff);q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;eax=(eax&~0xff)|((t)&0xff);
+case 0x17468a:/*jae 0x17468e*/ if(!cf){pc=0x17468e;continue;}
+case 0x17468c:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
+case 0x17468e:/*mov BYTE PTR [ebp+0x172b63],al*/ wr8((ebp+0x172b63|0),(eax&0xff));
+case 0x174694:/*call 0x175c6c*/ esp=(esp-4)|0;f_175c6c();
+case 0x174699:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_175c6c(pc0){let pc=pc0||0x175c6c;for(;;){switch(pc){
+case 0x175c6c:/*cmp al,0x40*/ a_=(eax&0xff);b_=64;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x175c6e:/*jbe 0x175c72*/ if((cf||zf)){pc=0x175c72;continue;}
+case 0x175c70:/*mov al,0x40*/ eax=(eax&~0xff)|((64)&0xff);
+case 0x175c72:/*mov BYTE PTR [ebp+0x1793cd],al*/ wr8((ebp+0x1793cd|0),(eax&0xff));
+case 0x175c78:/*call 0x176219*/ esp=(esp-4)|0;f_176219();
+case 0x175c7d:/*jb 0x175c8f*/ if(cf){pc=0x175c8f;continue;}
+case 0x175c7f:/*mov BYTE PTR [ebp+0x178ecd],al*/ wr8((ebp+0x178ecd|0),(eax&0xff));
+case 0x175c85:/*or WORD PTR [ebp*2+0x178c8d],0x80*/ a_=rd16(((ebp*2)+0x178c8d|0));b_=128;t=(a_|b_)&0xffff;wr16(((ebp*2)+0x178c8d|0),t);
+case 0x175c8f:/*mov ebp,DWORD PTR ds:0x175160*/ ebp=(rd32(0x175160))|0;
+case 0x175c95:/*clc */ cf=false;
+case 0x175c96:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_176219(pc0){let pc=pc0||0x176219;for(;;){switch(pc){
+case 0x176219:/*mov DWORD PTR ds:0x175160,ebp*/ wr32(0x175160,ebp);
+case 0x17621f:/*cmp BYTE PTR [ebp+0x17934d],0x0*/ a_=rd8((ebp+0x17934d|0));b_=0;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
+case 0x176226:/*je 0x176232*/ if(zf){pc=0x176232;continue;}
+case 0x176228:/*movzx ebp,BYTE PTR [ebp+0x17934d]*/ ebp=(rd8((ebp+0x17934d|0)))|0;
+case 0x17622f:/*dec ebp*/ a_=(ebp);t=(a_-1)|0;ebp=(t)|0;
+case 0x176230:/*clc */ cf=false;
+case 0x176231:/*ret */ esp=(esp+4)|0;return;
+case 0x176232:/*stc */ cf=true;
+case 0x176233:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
 export function f_12e11c(pc0){let pc=pc0||0x12e11c;for(;;){switch(pc){
 case 0x12e11c:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
 case 0x12e11d:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
@@ -152,128 +3675,6 @@ case 0x11afc1:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
 case 0x11afc2:/*ret */ esp=(esp+4)|0;return;
 case 0x15b508:/*mov eax,edx*/ eax=(edx)|0;
 case 0x15b50a:/*jmp 0x11af41*/ pc=0x11af41;continue;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_129104(pc0){let pc=pc0||0x129104;for(;;){switch(pc){
-case 0x1290ff:/*jmp 0x12920a*/ pc=0x12920a;continue;
-case 0x129104:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x129105:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x129106:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x129107:/*push ds*/ esp=(esp-4)|0;wr32(esp,0x10);
-case 0x129108:/*mov ds,edx*/ 
-case 0x12910a:/*or eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_|b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;eax=(t)|0;
-case 0x12910c:/*je 0x1290ff*/ if(zf){pc=0x1290ff;continue;}
-case 0x12910e:/*mov esi,eax*/ esi=(eax)|0;
-case 0x129110:/*sub esi,0x4*/ a_=(esi)>>>0;b_=(4)>>>0;q_=a_-b_-0;t=q_|0;esi=(t)|0;
-case 0x129113:/*mov eax,DWORD PTR [esi]*/ eax=(rd32((esi|0)))|0;
-case 0x129115:/*test al,0x1*/ a_=(eax&0xff);b_=1;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x129117:/*je 0x1290ff*/ if(zf){pc=0x1290ff;continue;}
-case 0x129119:/*and al,0xfe*/ a_=(eax&0xff);b_=254;t=(a_&b_)&0xff;eax=(eax&~0xff)|((t)&0xff);
-case 0x12911b:/*mov edi,esi*/ edi=(esi)|0;
-case 0x12911d:/*add edi,eax*/ a_=(edi)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;edi=(t)|0;
-case 0x12911f:/*test DWORD PTR [edi],0x1*/ a_=(rd32((edi|0)))>>>0;b_=(1)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x129125:/*jne 0x129146*/ if(!zf){pc=0x129146;continue;}
-case 0x129127:/*cmp edi,DWORD PTR [ebx+0xc]*/ a_=(edi)>>>0;b_=(rd32((ebx+0xc|0)))>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12912a:/*jne 0x12912f*/ if(!zf){pc=0x12912f;continue;}
-case 0x12912c:/*mov DWORD PTR [ebx+0xc],esi*/ wr32((ebx+0xc|0),esi);
-case 0x12912f:/*add eax,DWORD PTR [edi]*/ a_=(eax)>>>0;b_=(rd32((edi|0)))>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;
-case 0x129131:/*mov DWORD PTR [esi],eax*/ wr32((esi|0),eax);
-case 0x129133:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x129134:/*mov ebx,DWORD PTR [edi+0x4]*/ ebx=(rd32((edi+0x4|0)))|0;
-case 0x129137:/*mov edi,DWORD PTR [edi+0x8]*/ edi=(rd32((edi+0x8|0)))|0;
-case 0x12913a:/*mov DWORD PTR [ebx+0x8],edi*/ wr32((ebx+0x8|0),edi);
-case 0x12913d:/*mov DWORD PTR [edi+0x4],ebx*/ wr32((edi+0x4|0),ebx);
-case 0x129140:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
-case 0x129141:/*dec DWORD PTR [ebx+0x1c]*/ a_=(rd32((ebx+0x1c|0)));t=(a_-1)|0;wr32((ebx+0x1c|0),t);
-case 0x129144:/*jmp 0x1291c2*/ pc=0x1291c2;continue;
-case 0x129146:/*mov DWORD PTR [esi],eax*/ wr32((esi|0),eax);
-case 0x129148:/*mov edi,DWORD PTR [ebx+0xc]*/ edi=(rd32((ebx+0xc|0)))|0;
-case 0x12914b:/*cmp esi,edi*/ a_=(esi)>>>0;b_=(edi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12914d:/*jae 0x12915d*/ if(!cf){pc=0x12915d;continue;}
-case 0x12914f:/*cmp esi,DWORD PTR [edi+0x4]*/ a_=(esi)>>>0;b_=(rd32((edi+0x4|0)))>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x129152:/*ja 0x1291c2*/ if((!cf&&!zf)){pc=0x1291c2;continue;}
-case 0x129154:/*mov edi,DWORD PTR [ebx+0x28]*/ edi=(rd32((ebx+0x28|0)))|0;
-case 0x129157:/*cmp esi,edi*/ a_=(esi)>>>0;b_=(edi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x129159:/*jb 0x1291c2*/ if(cf){pc=0x1291c2;continue;}
-case 0x12915b:/*jmp 0x12916c*/ pc=0x12916c;continue;
-case 0x12915d:/*mov edi,DWORD PTR [edi+0x8]*/ edi=(rd32((edi+0x8|0)))|0;
-case 0x129160:/*cmp esi,edi*/ a_=(esi)>>>0;b_=(edi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x129162:/*jb 0x1291c2*/ if(cf){pc=0x1291c2;continue;}
-case 0x129164:/*lea edi,[ebx+0x20]*/ edi=((ebx+0x20|0))|0;
-case 0x129167:/*cmp esi,DWORD PTR [ebx+0x24]*/ a_=(esi)>>>0;b_=(rd32((ebx+0x24|0)))>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12916a:/*ja 0x1291c2*/ if((!cf&&!zf)){pc=0x1291c2;continue;}
-case 0x12916c:/*sub edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;q_=a_-b_-0;t=q_|0;edx=(t)|0;
-case 0x12916e:/*mov eax,DWORD PTR [ebx+0x18]*/ eax=(rd32((ebx+0x18|0)))|0;
-case 0x129171:/*mov ecx,DWORD PTR [ebx+0x1c]*/ ecx=(rd32((ebx+0x1c|0)))|0;
-case 0x129174:/*inc ecx*/ a_=(ecx);t=(a_+1)|0;ecx=(t)|0;
-case 0x129175:/*div ecx*/ k_=ecx>>>0;if(edx===0){q_=Math.floor((eax>>>0)/k_);r_=(eax>>>0)-q_*k_;}else{b_=((BigInt(edx>>>0)<<32n)|BigInt(eax>>>0));q_=Number(b_/BigInt(k_));r_=Number(b_%BigInt(k_));}eax=q_|0;edx=r_|0;
-case 0x129177:/*dec ecx*/ a_=(ecx);t=(a_-1)|0;ecx=(t)|0;
-case 0x129178:/*cmp eax,ecx*/ a_=(eax)>>>0;b_=(ecx)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12917a:/*jae 0x1291a1*/ if(!cf){pc=0x1291a1;continue;}
-case 0x12917c:/*mov edx,DWORD PTR [ebx+0x18]*/ edx=(rd32((ebx+0x18|0)))|0;
-case 0x12917f:/*sub edx,ecx*/ a_=(edx)>>>0;b_=(ecx)>>>0;q_=a_-b_-0;t=q_|0;edx=(t)|0;
-case 0x129181:/*add eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;
-case 0x129183:/*cmp edx,ecx*/ a_=(edx)>>>0;b_=(ecx)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x129185:/*ja 0x129189*/ if((!cf&&!zf)){pc=0x129189;continue;}
-case 0x129187:/*sub eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;q_=a_-b_-0;t=q_|0;eax=(t)|0;
-case 0x129189:/*mov edi,esi*/ edi=(esi)|0;
-case 0x12918b:/*add edi,DWORD PTR [esi]*/ a_=(edi)>>>0;b_=(rd32((esi|0)))>>>0;q_=a_+b_+0;t=q_|0;edi=(t)|0;
-case 0x12918d:/*mov edx,DWORD PTR [edi]*/ edx=(rd32((edi|0)))|0;
-case 0x12918f:/*test dl,0x1*/ a_=(edx&0xff);b_=1;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x129192:/*je 0x1291c2*/ if(zf){pc=0x1291c2;continue;}
-case 0x129194:/*cmp edx,0xffffffff*/ a_=(edx)>>>0;b_=(4294967295)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x129197:/*je 0x1291a1*/ if(zf){pc=0x1291a1;continue;}
-case 0x129199:/*and dl,0xfe*/ a_=(edx&0xff);b_=254;t=(a_&b_)&0xff;edx=(edx&~0xff)|((t)&0xff);
-case 0x12919c:/*add edi,edx*/ a_=(edi)>>>0;b_=(edx)>>>0;q_=a_+b_+0;t=q_|0;cf=q_>0xffffffff;of=(((a_^t)&(b_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;edi=(t)|0;
-case 0x12919e:/*dec eax*/ a_=(eax);t=(a_-1)|0;zf=(t)===0;sf=(((t))>>>31&1)===1;of=a_===-0x80000000;eax=(t)|0;
-case 0x12919f:/*jne 0x12918d*/ if(!zf){pc=0x12918d;continue;}
-case 0x1291a1:/*mov edi,DWORD PTR [ebx+0xc]*/ edi=(rd32((ebx+0xc|0)))|0;
-case 0x1291a4:/*cmp esi,edi*/ a_=(esi)>>>0;b_=(edi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x1291a6:/*jae 0x1291ab*/ if(!cf){pc=0x1291ab;continue;}
-case 0x1291a8:/*mov edi,DWORD PTR [ebx+0x28]*/ edi=(rd32((ebx+0x28|0)))|0;
-case 0x1291ab:/*cmp esi,edi*/ a_=(esi)>>>0;b_=(edi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x1291ad:/*jb 0x1291c2*/ if(cf){pc=0x1291c2;continue;}
-case 0x1291af:/*mov edi,DWORD PTR [edi+0x8]*/ edi=(rd32((edi+0x8|0)))|0;
-case 0x1291b2:/*cmp esi,edi*/ a_=(esi)>>>0;b_=(edi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x1291b4:/*jb 0x1291c2*/ if(cf){pc=0x1291c2;continue;}
-case 0x1291b6:/*mov edi,DWORD PTR [edi+0x8]*/ edi=(rd32((edi+0x8|0)))|0;
-case 0x1291b9:/*cmp esi,edi*/ a_=(esi)>>>0;b_=(edi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x1291bb:/*jb 0x1291c2*/ if(cf){pc=0x1291c2;continue;}
-case 0x1291bd:/*mov edi,DWORD PTR [edi+0x8]*/ edi=(rd32((edi+0x8|0)))|0;
-case 0x1291c0:/*jmp 0x1291ab*/ pc=0x1291ab;continue;
-case 0x1291c2:/*mov edx,DWORD PTR [edi+0x4]*/ edx=(rd32((edi+0x4|0)))|0;
-case 0x1291c5:/*mov ecx,DWORD PTR [esi]*/ ecx=(rd32((esi|0)))|0;
-case 0x1291c7:/*xchg edx,edi*/ x_=edx;edx=(edi)|0;edi=(x_)|0;
-case 0x1291c9:/*mov eax,edi*/ eax=(edi)|0;
-case 0x1291cb:/*add eax,DWORD PTR [edi]*/ a_=(eax)>>>0;b_=(rd32((edi|0)))>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;
-case 0x1291cd:/*cmp eax,esi*/ a_=(eax)>>>0;b_=(esi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x1291cf:/*jne 0x1291e1*/ if(!zf){pc=0x1291e1;continue;}
-case 0x1291d1:/*add ecx,DWORD PTR [edi]*/ a_=(ecx)>>>0;b_=(rd32((edi|0)))>>>0;q_=a_+b_+0;t=q_|0;ecx=(t)|0;
-case 0x1291d3:/*mov DWORD PTR [edi],ecx*/ wr32((edi|0),ecx);
-case 0x1291d5:/*cmp esi,DWORD PTR [ebx+0xc]*/ a_=(esi)>>>0;b_=(rd32((ebx+0xc|0)))>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x1291d8:/*jne 0x1291dd*/ if(!zf){pc=0x1291dd;continue;}
-case 0x1291da:/*mov DWORD PTR [ebx+0xc],edi*/ wr32((ebx+0xc|0),edi);
-case 0x1291dd:/*mov esi,edi*/ esi=(edi)|0;
-case 0x1291df:/*jmp 0x1291f2*/ pc=0x1291f2;continue;
-case 0x1291e1:/*inc DWORD PTR [ebx+0x1c]*/ a_=(rd32((ebx+0x1c|0)));t=(a_+1)|0;wr32((ebx+0x1c|0),t);
-case 0x1291e4:/*mov DWORD PTR [esi+0x8],edx*/ wr32((esi+0x8|0),edx);
-case 0x1291e7:/*mov DWORD PTR [esi+0x4],edi*/ wr32((esi+0x4|0),edi);
-case 0x1291ea:/*mov DWORD PTR [edi+0x8],esi*/ wr32((edi+0x8|0),esi);
-case 0x1291ed:/*mov edi,edx*/ edi=(edx)|0;
-case 0x1291ef:/*mov DWORD PTR [edi+0x4],esi*/ wr32((edi+0x4|0),esi);
-case 0x1291f2:/*dec DWORD PTR [ebx+0x18]*/ a_=(rd32((ebx+0x18|0)));t=(a_-1)|0;wr32((ebx+0x18|0),t);
-case 0x1291f5:/*cmp esi,DWORD PTR [ebx+0xc]*/ a_=(esi)>>>0;b_=(rd32((ebx+0xc|0)))>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x1291f8:/*jae 0x129202*/ if(!cf){pc=0x129202;continue;}
-case 0x1291fa:/*cmp ecx,DWORD PTR [ebx+0x10]*/ a_=(ecx)>>>0;b_=(rd32((ebx+0x10|0)))>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x1291fd:/*jbe 0x129202*/ if((cf||zf)){pc=0x129202;continue;}
-case 0x1291ff:/*mov DWORD PTR [ebx+0x10],ecx*/ wr32((ebx+0x10|0),ecx);
-case 0x129202:/*cmp ecx,DWORD PTR [ebx+0x14]*/ a_=(ecx)>>>0;b_=(rd32((ebx+0x14|0)))>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x129205:/*jbe 0x12920a*/ if((cf||zf)){pc=0x12920a;continue;}
-case 0x129207:/*mov DWORD PTR [ebx+0x14],ecx*/ wr32((ebx+0x14|0),ecx);
-case 0x12920a:/*pop ds*/ esp=(esp+4)|0;
-case 0x12920b:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
-case 0x12920c:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
-case 0x12920d:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
-case 0x12920e:/*ret */ esp=(esp+4)|0;return;
 default:throw new Error("pc "+pc.toString(16))}}}
 export function f_14dad0(pc0){let pc=pc0||0x14dad0;for(;;){switch(pc){
 case 0x14dad0:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
@@ -841,47 +4242,6 @@ case 0x16ef4c:/*add esp,0x4*/ a_=(esp)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|
 case 0x16ef4f:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
 case 0x16ef50:/*ret */ esp=(esp+4)|0;return;
 default:throw new Error("pc "+pc.toString(16))}}}
-export function f_134ebd(pc0){let pc=pc0||0x134ebd;for(;;){switch(pc){
-case 0x134ebd:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x134ebe:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x134ebf:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x134ec0:/*push es*/ esp=(esp-4)|0;wr32(esp,0x10);
-case 0x134ec1:/*mov dh,dl*/ edx=(edx&~0xff00)|((((edx&0xff))&0xff)<<8);
-case 0x134ec3:/*mov dl,al*/ edx=(edx&~0xff)|(((eax&0xff))&0xff);
-case 0x134ec5:/*ds mov esi,0x1982f0*/ esi=(1671920)|0;
-case 0x134ecb:/*ds mov edi,0x198302*/ edi=(1671938)|0;
-case 0x134ed1:/*mov ebx,edi*/ ebx=(edi)|0;
-case 0x134ed3:/*mov al,dl*/ eax=(eax&~0xff)|(((edx&0xff))&0xff);
-case 0x134ed5:/*cmp esi,edi*/ a_=(esi)>>>0;b_=(edi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x134ed7:/*jae 0x134eed*/ if(!cf){pc=0x134eed;continue;}
-case 0x134ed9:/*cmp BYTE PTR [esi],0x2*/ a_=rd8((esi|0));b_=2;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x134edc:/*je 0x134ee8*/ if(zf){pc=0x134ee8;continue;}
-case 0x134ede:/*cmp al,BYTE PTR [esi+0x1]*/ a_=(eax&0xff);b_=rd8((esi+0x1|0));q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x134ee1:/*ja 0x134ee8*/ if((!cf&&!zf)){pc=0x134ee8;continue;}
-case 0x134ee3:/*mov ebx,esi*/ ebx=(esi)|0;
-case 0x134ee5:/*mov al,BYTE PTR [esi+0x1]*/ eax=(eax&~0xff)|((rd8((esi+0x1|0)))&0xff);
-case 0x134ee8:/*add esi,0x6*/ a_=(esi)>>>0;b_=(6)>>>0;q_=a_+b_+0;t=q_|0;esi=(t)|0;
-case 0x134eeb:/*jmp 0x134ed5*/ pc=0x134ed5;continue;
-case 0x134eed:/*cmp ebx,edi*/ a_=(ebx)>>>0;b_=(edi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x134eef:/*je 0x134f07*/ if(zf){pc=0x134f07;continue;}
-case 0x134ef1:/*cmp al,dh*/ a_=(eax&0xff);b_=((edx>>8)&0xff);q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x134ef3:/*ja 0x134f02*/ if((!cf&&!zf)){pc=0x134f02;continue;}
-case 0x134ef5:/*mov eax,DWORD PTR [ebx+0x2]*/ eax=(rd32((ebx+0x2|0)))|0;
-case 0x134ef8:/*or eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_|b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;eax=(t)|0;
-case 0x134efa:/*je 0x134f02*/ if(zf){pc=0x134f02;continue;}
-case 0x134efc:/*push ds*/ esp=(esp-4)|0;wr32(esp,0x10);
-case 0x134efd:/*pop es*/ esp=(esp+4)|0;
-case 0x134efe:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x134eff:/*call eax*/ r_=eax;esp=(esp-4)|0;R.ind(r_);
-case 0x134f01:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
-case 0x134f02:/*mov BYTE PTR [ebx],0x2*/ wr8((ebx|0),2);
-case 0x134f05:/*jmp 0x134ec5*/ pc=0x134ec5;continue;
-case 0x134f07:/*pop es*/ esp=(esp+4)|0;
-case 0x134f08:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
-case 0x134f09:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
-case 0x134f0a:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
-case 0x134f0b:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
 export function f_139fe0(pc0){let pc=pc0||0x139fe0;for(;;){switch(pc){
 case 0x139fe0:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
 case 0x139fe1:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
@@ -928,20 +4288,6 @@ case 0x11acf5:/*lea eax,[eax+0x0]*/ eax=((eax+0x0|0))|0;
 case 0x11acf8:/*data16 mov ds,WORD PTR cs:0x11ad01*/ 
 case 0x11ad00:/*ret */ esp=(esp+4)|0;return;
 case 0x13f4fb:/*jmp 0x11acbd*/ pc=0x11acbd;continue;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_158dab(pc0){let pc=pc0||0x158dab;for(;;){switch(pc){
-case 0x158dab:/*cmp BYTE PTR ds:0x196c20,0x0*/ a_=rd8(0x196c20);b_=0;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x158db2:/*je 0x158dce*/ if(zf){pc=0x158dce;continue;}
-case 0x158db4:/*and edx,0xffff*/ a_=(edx)>>>0;b_=(65535)>>>0;t=(a_&b_)|0;edx=(t)|0;
-case 0x158dba:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x158dbb:/*push eax*/ r_=eax;esp=(esp-4)|0;wr32(esp,r_);
-case 0x158dbc:/*int3 */ throw new Error("unhandled");
-case 0x158dbd:/*jmp 0x158dc5*/ pc=0x158dc5;continue;
-case 0x158dc5:/*mov eax,0x1*/ eax=(1)|0;
-case 0x158dca:/*add esp,0x8*/ a_=(esp)>>>0;b_=(8)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
-case 0x158dcd:/*ret */ esp=(esp+4)|0;return;
-case 0x158dce:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
-case 0x158dd0:/*ret */ esp=(esp+4)|0;return;
 default:throw new Error("pc "+pc.toString(16))}}}
 export function f_13f520(pc0){let pc=pc0||0x13f520;for(;;){switch(pc){
 case 0x13f520:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
@@ -1038,52 +4384,6 @@ case 0x159d9e:/*jmp 0x159d91*/ pc=0x159d91;continue;
 case 0x159da0:/*mov eax,DWORD PTR [esp]*/ eax=(rd32((esp|0)))|0;
 case 0x159da3:/*mov DWORD PTR [ecx+0x4],esi*/ wr32((ecx+0x4|0),esi);
 case 0x159da6:/*jmp 0x159cf2*/ pc=0x159cf2;continue;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_13f500(pc0){let pc=pc0||0x13f500;for(;;){switch(pc){
-case 0x13f500:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x13f501:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x13f502:/*mov ebx,eax*/ ebx=(eax)|0;
-case 0x13f504:/*mov ecx,edx*/ ecx=(edx)|0;
-case 0x13f506:/*mov edx,ds*/ edx=(0x10)|0;
-case 0x13f508:/*call 0x158dab*/ esp=(esp-4)|0;f_158dab();
-case 0x13f50d:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x13f50f:/*jne 0x13f51a*/ if(!zf){pc=0x13f51a;continue;}
-case 0x13f511:/*mov edx,ecx*/ edx=(ecx)|0;
-case 0x13f513:/*mov eax,ebx*/ eax=(ebx)|0;
-case 0x13f515:/*call 0x11acbd*/ esp=(esp-4)|0;f_11acbd();
-case 0x13f51a:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
-case 0x13f51b:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
-case 0x13f51c:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_11acbd(pc0){let pc=pc0||0x11acbd;for(;;){switch(pc){
-case 0x11acbd:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x11acbe:/*push eax*/ r_=eax;esp=(esp-4)|0;wr32(esp,r_);
-case 0x11acbf:/*mov edx,0x11aaa0*/ edx=(1157792)|0;
-case 0x11acc4:/*mov ax,0x3d01*/ eax=(eax&~0xffff)|((15617)&0xffff);
-case 0x11acc8:/*int 0x21*/ {const o_=R.H.int(33,{eax,ecx,edx,ebx,esi,edi,ebp,esp,cf});({eax,ecx,edx,ebx,esi,edi,ebp,cf}=o_);}
-case 0x11acca:/*mov bx,ax*/ ebx=(ebx&~0xffff)|(((eax&0xffff))&0xffff);
-case 0x11accd:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
-case 0x11acce:/*mov esi,edx*/ esi=(edx)|0;
-case 0x11acd0:/*cld */ 
-case 0x11acd1:/*lods al,BYTE PTR ds:[esi]*/ eax=(eax&~0xff)|rd8(esi);esi=(esi+1)|0;
-case 0x11acd2:/*cmp al,0x0*/ a_=(eax&0xff);b_=0;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x11acd4:/*jne 0x11acd1*/ if(!zf){pc=0x11acd1;continue;}
-case 0x11acd6:/*mov ecx,esi*/ ecx=(esi)|0;
-case 0x11acd8:/*sub ecx,edx*/ a_=(ecx)>>>0;b_=(edx)>>>0;q_=a_-b_-0;t=q_|0;ecx=(t)|0;
-case 0x11acda:/*dec ecx*/ a_=(ecx);t=(a_-1)|0;ecx=(t)|0;
-case 0x11acdb:/*mov ah,0x40*/ eax=(eax&~0xff00)|(((64)&0xff)<<8);
-case 0x11acdd:/*int 0x21*/ {const o_=R.H.int(33,{eax,ecx,edx,ebx,esi,edi,ebp,esp,cf});({eax,ecx,edx,ebx,esi,edi,ebp,cf}=o_);}
-case 0x11acdf:/*pop eax*/ a_=rd32(esp);esp=(esp+4)|0;eax=(a_)|0;
-case 0x11ace0:/*push eax*/ r_=eax;esp=(esp-4)|0;wr32(esp,r_);
-case 0x11ace1:/*mov eax,0x0*/ eax=(0)|0;
-case 0x11ace6:/*mov edx,0xff*/ edx=(255)|0;
-case 0x11aceb:/*call 0x134ebd*/ esp=(esp-4)|0;f_134ebd();
-case 0x11acf0:/*pop eax*/ a_=rd32(esp);esp=(esp+4)|0;eax=(a_)|0;
-case 0x11acf1:/*mov ah,0x4c*/ eax=(eax&~0xff00)|(((76)&0xff)<<8);
-case 0x11acf3:/*int 0x21*/ {const o_=R.H.int(33,{eax,ecx,edx,ebx,esi,edi,ebp,esp,cf});({eax,ecx,edx,ebx,esi,edi,ebp,cf}=o_);}
-case 0x11acf5:/*lea eax,[eax+0x0]*/ eax=((eax+0x0|0))|0;
-case 0x11acf8:/*data16 mov ds,WORD PTR cs:0x11ad01*/ 
-case 0x11ad00:/*ret */ esp=(esp+4)|0;return;
 default:throw new Error("pc "+pc.toString(16))}}}
 export function f_14fcec(pc0){let pc=pc0||0x14fcec;for(;;){switch(pc){
 case 0x14fcec:/*mov eax,DWORD PTR [eax+0x19a]*/ eax=(rd32((eax+0x19a|0)))|0;
@@ -1398,7 +4698,7 @@ case 0x15b6e2:/*dec edx*/ a_=(edx);t=(a_-1)|0;edx=(t)|0;
 case 0x15b6e3:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
 case 0x15b6e4:/*mov eax,ecx*/ eax=(ecx)|0;
 case 0x15b6e6:/*shr ecx,0x2*/ while(R.tk(0x15b6e6,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=(ecx);t=(a_>>>2)|0;ecx=(t)|0;
-case 0x15b6e9:/*repnz movs DWORD PTR es:[edi],DWORD PTR ds:[esi]*/ while(R.tk(0x15b6e9,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();while(ecx!==0){wr32(edi,rd32(esi));esi=(esi+4)|0;edi=(edi+4)|0;ecx=(ecx-1)|0;}
+case 0x15b6e9:/*repnz movs DWORD PTR es:[edi],DWORD PTR ds:[esi]*/ while(R.tk(0x15b6e9,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();while(ecx!==0){wr32(edi,rd32(esi));esi=(esi+4)|0;edi=(edi+4)|0;ecx=(ecx-1)|0;while(R.tk(0x15b6e9,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();}
 case 0x15b6eb:/*mov cl,al*/ ecx=(ecx&~0xff)|(((eax&0xff))&0xff);
 case 0x15b6ed:/*and cl,0x3*/ a_=(ecx&0xff);b_=3;t=(a_&b_)&0xff;ecx=(ecx&~0xff)|((t)&0xff);
 case 0x15b6f0:/*repnz movs BYTE PTR es:[edi],BYTE PTR ds:[esi]*/ while(ecx!==0){wr8(edi,rd8(esi));esi=(esi+1)|0;edi=(edi+1)|0;ecx=(ecx-1)|0;}
@@ -1900,96 +5200,6 @@ case 0x15b723:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
 case 0x15b725:/*call 0x113aa0*/ esp=(esp-4)|0;f_113aa0();
 case 0x15b72a:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
 case 0x15b72b:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_113aa0(pc0){let pc=pc0||0x113aa0;for(;;){switch(pc){
-case 0x113aa0:/*push eax*/ while(R.tk(0x113aa0,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();r_=eax;esp=(esp-4)|0;wr32(esp,r_);
-case 0x113aa1:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x113aa2:/*mov dh,dl*/ edx=(edx&~0xff00)|((((edx&0xff))&0xff)<<8);
-case 0x113aa4:/*shl edx,0x8*/ a_=edx;t=(a_<<8)|0;edx=(t)|0;
-case 0x113aa7:/*mov dl,dh*/ edx=(edx&~0xff)|((((edx>>8)&0xff))&0xff);
-case 0x113aa9:/*shl edx,0x8*/ a_=edx;t=(a_<<8)|0;edx=(t)|0;
-case 0x113aac:/*mov dl,dh*/ edx=(edx&~0xff)|((((edx>>8)&0xff))&0xff);
-case 0x113aae:/*mov ecx,ebx*/ ecx=(ebx)|0;
-case 0x113ab0:/*call 0x117390*/ esp=(esp-4)|0;f_117390();
-case 0x113ab5:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
-case 0x113ab6:/*pop eax*/ a_=rd32(esp);esp=(esp+4)|0;eax=(a_)|0;
-case 0x113ab7:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_117390(pc0){let pc=pc0||0x117390;for(;;){switch(pc){
-case 0x117390:/*or ecx,ecx*/ a_=(ecx)>>>0;b_=(ecx)>>>0;t=(a_|b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;ecx=(t)|0;
-case 0x117392:/*je 0x1173c0*/ if(zf){pc=0x1173c0;continue;}
-case 0x117394:/*cmp BYTE PTR [eax],dl*/ a_=rd8((eax|0));b_=(edx&0xff);q_=a_-b_-0;t=q_&0xff;
-case 0x117396:/*test al,0x3*/ a_=(eax&0xff);b_=3;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x117398:/*je 0x1173a3*/ if(zf){pc=0x1173a3;continue;}
-case 0x11739a:/*mov BYTE PTR [eax],dl*/ wr8((eax|0),(edx&0xff));
-case 0x11739c:/*inc eax*/ a_=(eax);t=(a_+1)|0;zf=(t)===0;sf=(((t))>>>31&1)===1;of=a_===0x7fffffff;eax=(t)|0;
-case 0x11739d:/*ror edx,0x8*/ a_=edx>>>0;k_=8;t=k_?((a_>>>k_|a_<<(32-k_))|0):a_|0;edx=(t)|0;
-case 0x1173a0:/*dec ecx*/ a_=(ecx);t=(a_-1)|0;zf=(t)===0;sf=(((t))>>>31&1)===1;of=a_===-0x80000000;ecx=(t)|0;
-case 0x1173a1:/*jne 0x117396*/ if(!zf){pc=0x117396;continue;}
-case 0x1173a3:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x1173a4:/*shr ecx,0x2*/ a_=(ecx);t=(a_>>>2)|0;ecx=(t)|0;
-case 0x1173a7:/*call 0x1173c7*/ esp=(esp-4)|0;f_1173c7();
-case 0x1173ac:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
-case 0x1173ad:/*and ecx,0x3*/ a_=(ecx)>>>0;b_=(3)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;ecx=(t)|0;
-case 0x1173b0:/*je 0x1173c0*/ if(zf){pc=0x1173c0;continue;}
-case 0x1173b2:/*mov BYTE PTR [eax],dl*/ wr8((eax|0),(edx&0xff));
-case 0x1173b4:/*dec ecx*/ a_=(ecx);t=(a_-1)|0;zf=(t)===0;sf=(((t))>>>31&1)===1;of=a_===-0x80000000;ecx=(t)|0;
-case 0x1173b5:/*je 0x1173c0*/ if(zf){pc=0x1173c0;continue;}
-case 0x1173b7:/*mov BYTE PTR [eax+0x1],dh*/ wr8((eax+0x1|0),((edx>>8)&0xff));
-case 0x1173ba:/*dec ecx*/ a_=(ecx);t=(a_-1)|0;zf=(t)===0;sf=(((t))>>>31&1)===1;of=a_===-0x80000000;ecx=(t)|0;
-case 0x1173bb:/*je 0x1173c0*/ if(zf){pc=0x1173c0;continue;}
-case 0x1173bd:/*mov BYTE PTR [eax+0x2],dl*/ wr8((eax+0x2|0),(edx&0xff));
-case 0x1173c0:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_1173c7(pc0){let pc=pc0||0x1173c7;for(;;){switch(pc){
-case 0x1173c7:/*or ecx,ecx*/ a_=(ecx)>>>0;b_=(ecx)>>>0;t=(a_|b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;ecx=(t)|0;
-case 0x1173c9:/*je 0x117432*/ if(zf){pc=0x117432;continue;}
-case 0x1173cb:/*test al,0x1f*/ a_=(eax&0xff);b_=31;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x1173cd:/*je 0x1173d7*/ if(zf){pc=0x1173d7;continue;}
-case 0x1173cf:/*mov DWORD PTR [eax],edx*/ wr32((eax|0),edx);
-case 0x1173d1:/*lea eax,[eax+0x4]*/ while(R.tk(0x1173d1,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();eax=((eax+0x4|0))|0;
-case 0x1173d4:/*dec ecx*/ while(R.tk(0x1173d4,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=(ecx);t=(a_-1)|0;zf=(t)===0;sf=(((t))>>>31&1)===1;of=a_===-0x80000000;ecx=(t)|0;
-case 0x1173d5:/*jne 0x1173cb*/ if(!zf){pc=0x1173cb;continue;}
-case 0x1173d7:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x1173d8:/*shr ecx,0x2*/ a_=(ecx);t=(a_>>>2)|0;cf=((a_>>>1)&1)===1;zf=(t)===0;sf=(((t))>>>31&1)===1;of=false;ecx=(t)|0;
-case 0x1173db:/*je 0x117417*/ if(zf){pc=0x117417;continue;}
-case 0x1173dd:/*dec ecx*/ a_=(ecx);t=(a_-1)|0;zf=(t)===0;sf=(((t))>>>31&1)===1;of=a_===-0x80000000;ecx=(t)|0;
-case 0x1173de:/*je 0x117409*/ if(zf){pc=0x117409;continue;}
-case 0x1173e0:/*mov DWORD PTR [eax],edx*/ while(R.tk(0x1173e0,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();wr32((eax|0),edx);
-case 0x1173e2:/*mov DWORD PTR [eax+0x4],edx*/ wr32((eax+0x4|0),edx);
-case 0x1173e5:/*dec ecx*/ while(R.tk(0x1173e5,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=(ecx);t=(a_-1)|0;zf=(t)===0;sf=(((t))>>>31&1)===1;of=a_===-0x80000000;ecx=(t)|0;
-case 0x1173e6:/*mov DWORD PTR [eax+0x8],edx*/ while(R.tk(0x1173e6,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();wr32((eax+0x8|0),edx);
-case 0x1173e9:/*mov DWORD PTR [eax+0xc],edx*/ while(R.tk(0x1173e9,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();wr32((eax+0xc|0),edx);
-case 0x1173ec:/*je 0x117406*/ while(R.tk(0x1173ec,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();if(zf){pc=0x117406;continue;}
-case 0x1173ee:/*cmp BYTE PTR [eax+0x20],dl*/ while(R.tk(0x1173ee,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=rd8((eax+0x20|0));b_=(edx&0xff);q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x1173f1:/*mov DWORD PTR [eax+0x10],edx*/ while(R.tk(0x1173f1,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();wr32((eax+0x10|0),edx);
-case 0x1173f4:/*mov DWORD PTR [eax+0x14],edx*/ while(R.tk(0x1173f4,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();wr32((eax+0x14|0),edx);
-case 0x1173f7:/*dec ecx*/ while(R.tk(0x1173f7,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=(ecx);t=(a_-1)|0;zf=(t)===0;sf=(((t))>>>31&1)===1;of=a_===-0x80000000;ecx=(t)|0;
-case 0x1173f8:/*mov DWORD PTR [eax+0x18],edx*/ while(R.tk(0x1173f8,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();wr32((eax+0x18|0),edx);
-case 0x1173fb:/*mov DWORD PTR [eax+0x1c],edx*/ while(R.tk(0x1173fb,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();wr32((eax+0x1c|0),edx);
-case 0x1173fe:/*lea eax,[eax+0x20]*/ while(R.tk(0x1173fe,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();eax=((eax+0x20|0))|0;
-case 0x117401:/*jne 0x1173e0*/ while(R.tk(0x117401,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();if(!zf){pc=0x1173e0;continue;}
-case 0x117403:/*lea eax,[eax-0x10]*/ while(R.tk(0x117403,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();eax=((eax-0x10|0))|0;
-case 0x117406:/*lea eax,[eax+0x10]*/ eax=((eax+0x10|0))|0;
-case 0x117409:/*mov DWORD PTR [eax],edx*/ wr32((eax|0),edx);
-case 0x11740b:/*mov DWORD PTR [eax+0x4],edx*/ wr32((eax+0x4|0),edx);
-case 0x11740e:/*mov DWORD PTR [eax+0x8],edx*/ wr32((eax+0x8|0),edx);
-case 0x117411:/*mov DWORD PTR [eax+0xc],edx*/ wr32((eax+0xc|0),edx);
-case 0x117414:/*lea eax,[eax+0x10]*/ eax=((eax+0x10|0))|0;
-case 0x117417:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
-case 0x117418:/*and ecx,0x3*/ a_=(ecx)>>>0;b_=(3)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;ecx=(t)|0;
-case 0x11741b:/*je 0x117432*/ if(zf){pc=0x117432;continue;}
-case 0x11741d:/*mov DWORD PTR [eax],edx*/ wr32((eax|0),edx);
-case 0x11741f:/*lea eax,[eax+0x4]*/ eax=((eax+0x4|0))|0;
-case 0x117422:/*dec ecx*/ a_=(ecx);t=(a_-1)|0;zf=(t)===0;sf=(((t))>>>31&1)===1;of=a_===-0x80000000;ecx=(t)|0;
-case 0x117423:/*je 0x117432*/ if(zf){pc=0x117432;continue;}
-case 0x117425:/*mov DWORD PTR [eax],edx*/ wr32((eax|0),edx);
-case 0x117427:/*lea eax,[eax+0x4]*/ eax=((eax+0x4|0))|0;
-case 0x11742a:/*dec ecx*/ a_=(ecx);t=(a_-1)|0;zf=(t)===0;sf=(((t))>>>31&1)===1;of=a_===-0x80000000;ecx=(t)|0;
-case 0x11742b:/*je 0x117432*/ if(zf){pc=0x117432;continue;}
-case 0x11742d:/*mov DWORD PTR [eax],edx*/ wr32((eax|0),edx);
-case 0x11742f:/*lea eax,[eax+0x4]*/ eax=((eax+0x4|0))|0;
-case 0x117432:/*ret */ esp=(esp+4)|0;return;
 default:throw new Error("pc "+pc.toString(16))}}}
 export function f_163318(pc0){let pc=pc0||0x163318;for(;;){switch(pc){
 case 0x163318:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
@@ -3657,703 +6867,6 @@ case 0x115b76:/*ret */ esp=(esp+4)|0;return;
 case 0x15b510:/*mov eax,edx*/ eax=(edx)|0;
 case 0x15b512:/*jmp 0x115a94*/ pc=0x115a94;continue;
 default:throw new Error("pc "+pc.toString(16))}}}
-export function f_12905c(pc0){let pc=pc0||0x12905c;for(;;){switch(pc){
-case 0x12905c:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x12905d:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x12905e:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x12905f:/*push ds*/ esp=(esp-4)|0;wr32(esp,0x10);
-case 0x129060:/*mov ds,edx*/ 
-case 0x129062:/*or eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_|b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;eax=(t)|0;
-case 0x129064:/*je 0x1290ab*/ if(zf){pc=0x1290ab;continue;}
-case 0x129066:/*add eax,0xb*/ a_=(eax)>>>0;b_=(11)>>>0;q_=a_+b_+0;t=q_|0;cf=q_>0xffffffff;of=(((a_^t)&(b_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;eax=(t)|0;
-case 0x129069:/*jb 0x1290ab*/ if(cf){pc=0x1290ab;continue;}
-case 0x12906b:/*and al,0xf8*/ a_=(eax&0xff);b_=248;t=(a_&b_)&0xff;eax=(eax&~0xff)|((t)&0xff);
-case 0x12906d:/*mov edx,0x10*/ edx=(16)|0;
-case 0x129072:/*sub eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;eax=(t)|0;
-case 0x129074:/*cmc */ cf=!cf;
-case 0x129075:/*sbb ecx,ecx*/ a_=(ecx)>>>0;b_=(ecx)>>>0;q_=a_-b_-(cf?1:0);t=q_|0;ecx=(t)|0;
-case 0x129077:/*and eax,ecx*/ a_=(eax)>>>0;b_=(ecx)>>>0;t=(a_&b_)|0;eax=(t)|0;
-case 0x129079:/*add eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;
-case 0x12907b:/*cmp eax,DWORD PTR [ebx+0x14]*/ a_=(eax)>>>0;b_=(rd32((ebx+0x14|0)))>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12907e:/*ja 0x1290ab*/ if((!cf&&!zf)){pc=0x1290ab;continue;}
-case 0x129080:/*mov esi,DWORD PTR [ebx+0xc]*/ esi=(rd32((ebx+0xc|0)))|0;
-case 0x129083:/*mov edi,DWORD PTR [ebx+0x10]*/ edi=(rd32((ebx+0x10|0)))|0;
-case 0x129086:/*cmp eax,edi*/ a_=(eax)>>>0;b_=(edi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x129088:/*ja 0x12908f*/ if((!cf&&!zf)){pc=0x12908f;continue;}
-case 0x12908a:/*mov esi,DWORD PTR [ebx+0x28]*/ esi=(rd32((ebx+0x28|0)))|0;
-case 0x12908d:/*sub edi,edi*/ a_=(edi)>>>0;b_=(edi)>>>0;q_=a_-b_-0;t=q_|0;edi=(t)|0;
-case 0x12908f:/*mov edx,DWORD PTR [esi]*/ edx=(rd32((esi|0)))|0;
-case 0x129091:/*cmp eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x129093:/*jbe 0x1290af*/ if((cf||zf)){pc=0x1290af;continue;}
-case 0x129095:/*sub edi,edx*/ a_=(edi)>>>0;b_=(edx)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;edi=(t)|0;
-case 0x129097:/*cmc */ cf=!cf;
-case 0x129098:/*sbb ecx,ecx*/ a_=(ecx)>>>0;b_=(ecx)>>>0;q_=a_-b_-(cf?1:0);t=q_|0;ecx=(t)|0;
-case 0x12909a:/*and edi,ecx*/ a_=(edi)>>>0;b_=(ecx)>>>0;t=(a_&b_)|0;edi=(t)|0;
-case 0x12909c:/*add edi,edx*/ a_=(edi)>>>0;b_=(edx)>>>0;q_=a_+b_+0;t=q_|0;edi=(t)|0;
-case 0x12909e:/*lea edx,[ebx+0x20]*/ edx=((ebx+0x20|0))|0;
-case 0x1290a1:/*mov esi,DWORD PTR [esi+0x8]*/ esi=(rd32((esi+0x8|0)))|0;
-case 0x1290a4:/*cmp esi,edx*/ a_=(esi)>>>0;b_=(edx)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x1290a6:/*jne 0x12908f*/ if(!zf){pc=0x12908f;continue;}
-case 0x1290a8:/*mov DWORD PTR [ebx+0x14],edi*/ wr32((ebx+0x14|0),edi);
-case 0x1290ab:/*sub eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;q_=a_-b_-0;t=q_|0;eax=(t)|0;
-case 0x1290ad:/*jmp 0x1290fa*/ pc=0x1290fa;continue;
-case 0x1290af:/*sub edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_-b_-0;t=q_|0;edx=(t)|0;
-case 0x1290b1:/*mov DWORD PTR [ebx+0x10],edi*/ wr32((ebx+0x10|0),edi);
-case 0x1290b4:/*inc DWORD PTR [ebx+0x18]*/ a_=(rd32((ebx+0x18|0)));t=(a_+1)|0;wr32((ebx+0x18|0),t);
-case 0x1290b7:/*mov ecx,DWORD PTR [esi+0x8]*/ ecx=(rd32((esi+0x8|0)))|0;
-case 0x1290ba:/*cmp edx,0x10*/ a_=(edx)>>>0;b_=(16)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x1290bd:/*jb 0x1290dd*/ if(cf){pc=0x1290dd;continue;}
-case 0x1290bf:/*mov edi,esi*/ edi=(esi)|0;
-case 0x1290c1:/*add edi,eax*/ a_=(edi)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;edi=(t)|0;
-case 0x1290c3:/*mov DWORD PTR [ebx+0xc],edi*/ wr32((ebx+0xc|0),edi);
-case 0x1290c6:/*mov DWORD PTR [edi],edx*/ wr32((edi|0),edx);
-case 0x1290c8:/*mov DWORD PTR [esi],eax*/ wr32((esi|0),eax);
-case 0x1290ca:/*mov ebx,DWORD PTR [esi+0x4]*/ ebx=(rd32((esi+0x4|0)))|0;
-case 0x1290cd:/*mov DWORD PTR [edi+0x4],ebx*/ wr32((edi+0x4|0),ebx);
-case 0x1290d0:/*mov DWORD PTR [edi+0x8],ecx*/ wr32((edi+0x8|0),ecx);
-case 0x1290d3:/*mov DWORD PTR [ebx+0x8],edi*/ wr32((ebx+0x8|0),edi);
-case 0x1290d6:/*mov ebx,ecx*/ ebx=(ecx)|0;
-case 0x1290d8:/*mov DWORD PTR [ebx+0x4],edi*/ wr32((ebx+0x4|0),edi);
-case 0x1290db:/*jmp 0x1290f2*/ pc=0x1290f2;continue;
-case 0x1290dd:/*dec DWORD PTR [ebx+0x1c]*/ a_=(rd32((ebx+0x1c|0)));t=(a_-1)|0;wr32((ebx+0x1c|0),t);
-case 0x1290e0:/*mov eax,esi*/ eax=(esi)|0;
-case 0x1290e2:/*mov edi,ecx*/ edi=(ecx)|0;
-case 0x1290e4:/*mov esi,DWORD PTR [esi+0x4]*/ esi=(rd32((esi+0x4|0)))|0;
-case 0x1290e7:/*mov DWORD PTR [esi+0x8],edi*/ wr32((esi+0x8|0),edi);
-case 0x1290ea:/*mov DWORD PTR [edi+0x4],esi*/ wr32((edi+0x4|0),esi);
-case 0x1290ed:/*mov DWORD PTR [ebx+0xc],esi*/ wr32((ebx+0xc|0),esi);
-case 0x1290f0:/*mov esi,eax*/ esi=(eax)|0;
-case 0x1290f2:/*or DWORD PTR [esi],0x1*/ a_=(rd32((esi|0)))>>>0;b_=(1)>>>0;t=(a_|b_)|0;wr32((esi|0),t);
-case 0x1290f5:/*mov eax,esi*/ eax=(esi)|0;
-case 0x1290f7:/*add eax,0x4*/ a_=(eax)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;
-case 0x1290fa:/*pop ds*/ esp=(esp+4)|0;
-case 0x1290fb:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
-case 0x1290fc:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
-case 0x1290fd:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
-case 0x1290fe:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_1297c9(pc0){let pc=pc0||0x1297c9;for(;;){switch(pc){
-case 0x1297c9:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
-case 0x1297cb:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_129600(pc0){let pc=pc0||0x129600;for(;;){switch(pc){
-case 0x129600:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x129601:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x129602:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x129603:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x129604:/*push ebp*/ r_=ebp;esp=(esp-4)|0;wr32(esp,r_);
-case 0x129605:/*push eax*/ r_=eax;esp=(esp-4)|0;wr32(esp,r_);
-case 0x129606:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
-case 0x129608:/*mov al,ds:0x1959f6*/ eax=(eax&~0xff)|((rd8(0x1959f6))&0xff);
-case 0x12960d:/*cmp eax,0x1*/ a_=(eax)>>>0;b_=(1)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x129610:/*jne 0x12961b*/ if(!zf){pc=0x12961b;continue;}
-case 0x129612:/*cmp BYTE PTR ds:0x1959f7,0x0*/ a_=rd8(0x1959f7);b_=0;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x129619:/*je 0x129627*/ if(zf){pc=0x129627;continue;}
-case 0x12961b:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
-case 0x12961d:/*mov al,ds:0x1959f6*/ eax=(eax&~0xff)|((rd8(0x1959f6))&0xff);
-case 0x129622:/*cmp eax,0x9*/ a_=(eax)>>>0;b_=(9)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x129625:/*jne 0x129634*/ if(!zf){pc=0x129634;continue;}
-case 0x129627:/*mov eax,DWORD PTR [esp]*/ eax=(rd32((esp|0)))|0;
-case 0x12962a:/*call 0x129550*/ esp=(esp-4)|0;f_129550();
-case 0x12962f:/*jmp 0x129743*/ pc=0x129743;continue;
-case 0x129634:/*cmp DWORD PTR ds:0x196000,0x0*/ a_=(rd32(0x196000))>>>0;b_=(0)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12963b:/*jne 0x129644*/ if(!zf){pc=0x129644;continue;}
-case 0x12963d:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
-case 0x12963f:/*jmp 0x129743*/ pc=0x129743;continue;
-case 0x129644:/*cmp DWORD PTR ds:0x1959c8,0xfffffffe*/ a_=(rd32(0x1959c8))>>>0;b_=(4294967294)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12964b:/*je 0x12963d*/ if(zf){pc=0x12963d;continue;}
-case 0x12964d:/*mov eax,esp*/ eax=(esp)|0;
-case 0x12964f:/*call 0x12974c*/ esp=(esp-4)|0;f_12974c();
-case 0x129654:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x129656:/*je 0x129743*/ if(zf){pc=0x129743;continue;}
-case 0x12965c:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
-case 0x12965e:/*mov al,ds:0x1959f6*/ eax=(eax&~0xff)|((rd8(0x1959f6))&0xff);
-case 0x129663:/*cmp eax,0x2*/ a_=(eax)>>>0;b_=(2)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x129666:/*jl 0x129684*/ if((sf!==of)){pc=0x129684;continue;}
-case 0x129668:/*cmp eax,0x8*/ a_=(eax)>>>0;b_=(8)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12966b:/*jg 0x129684*/ if((!zf&&sf===of)){pc=0x129684;continue;}
-case 0x12966d:/*cmp BYTE PTR ds:0x1959f8,0x0*/ a_=rd8(0x1959f8);b_=0;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x129674:/*jne 0x129684*/ if(!zf){pc=0x129684;continue;}
-case 0x129676:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
-case 0x129678:/*mov ax,ds*/ eax=(eax&~0xffff)|((0x10)&0xffff);
-case 0x12967b:/*lsl eax,eax*/ eax=R.LIM.v|0;
-case 0x12967e:/*inc eax*/ a_=(eax);t=(a_+1)|0;eax=(t)|0;
-case 0x12967f:/*mov ds:0x1959c8,eax*/ wr32(0x1959c8,eax);
-case 0x129684:/*mov edx,DWORD PTR [esp]*/ edx=(rd32((esp|0)))|0;
-case 0x129687:/*mov ecx,DWORD PTR ds:0x1959c8*/ ecx=(rd32(0x1959c8))|0;
-case 0x12968d:/*add edx,ecx*/ a_=(edx)>>>0;b_=(ecx)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;
-case 0x12968f:/*cmp edx,ecx*/ a_=(edx)>>>0;b_=(ecx)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x129691:/*jae 0x129698*/ if(!cf){pc=0x129698;continue;}
-case 0x129693:/*mov edx,0xfffffffe*/ edx=(4294967294)|0;
-case 0x129698:/*mov eax,edx*/ eax=(edx)|0;
-case 0x12969a:/*call 0x13f7eb*/ esp=(esp-4)|0;f_13f7eb();
-case 0x12969f:/*cmp eax,0xffffffff*/ a_=(eax)>>>0;b_=(4294967295)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x1296a2:/*je 0x12963d*/ if(zf){pc=0x12963d;continue;}
-case 0x1296a4:/*mov ebx,eax*/ ebx=(eax)|0;
-case 0x1296a6:/*cmp eax,0xfffffff8*/ a_=(eax)>>>0;b_=(4294967288)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x1296a9:/*ja 0x12963d*/ if((!cf&&!zf)){pc=0x12963d;continue;}
-case 0x1296ab:/*cmp edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x1296ad:/*jbe 0x12963d*/ if((cf||zf)){pc=0x12963d;continue;}
-case 0x1296af:/*sub edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_-b_-0;t=q_|0;edx=(t)|0;
-case 0x1296b1:/*mov DWORD PTR [esp],edx*/ wr32((esp|0),edx);
-case 0x1296b4:/*lea eax,[edx-0x4]*/ eax=((edx-0x4|0))|0;
-case 0x1296b7:/*cmp eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x1296b9:/*ja 0x12963d*/ if((!cf&&!zf)){pc=0x12963d;continue;}
-case 0x1296bb:/*mov edx,DWORD PTR ds:0x194964*/ edx=(rd32(0x194964))|0;
-case 0x1296c1:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);
-case 0x1296c4:/*jmp 0x1296d8*/ pc=0x1296d8;continue;
-case 0x1296c6:/*mov ebp,DWORD PTR [edx+0x8]*/ ebp=(rd32((edx+0x8|0)))|0;
-case 0x1296c9:/*test ebp,ebp*/ a_=(ebp)>>>0;b_=(ebp)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x1296cb:/*je 0x1296dc*/ if(zf){pc=0x1296dc;continue;}
-case 0x1296cd:/*cmp edx,ebx*/ a_=(edx)>>>0;b_=(ebx)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x1296cf:/*ja 0x1296d5*/ if((!cf&&!zf)){pc=0x1296d5;continue;}
-case 0x1296d1:/*cmp ebx,ebp*/ a_=(ebx)>>>0;b_=(ebp)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x1296d3:/*jb 0x1296dc*/ if(cf){pc=0x1296dc;continue;}
-case 0x1296d5:/*mov edx,DWORD PTR [edx+0x8]*/ edx=(rd32((edx+0x8|0)))|0;
-case 0x1296d8:/*test edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x1296da:/*jne 0x1296c6*/ if(!zf){pc=0x1296c6;continue;}
-case 0x1296dc:/*test edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x1296de:/*je 0x129706*/ if(zf){pc=0x129706;continue;}
-case 0x1296e0:/*mov eax,DWORD PTR [edx]*/ eax=(rd32((edx|0)))|0;
-case 0x1296e2:/*lea ecx,[ebx-0x4]*/ ecx=((ebx-0x4|0))|0;
-case 0x1296e5:/*add eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;
-case 0x1296e7:/*cmp ecx,eax*/ a_=(ecx)>>>0;b_=(eax)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x1296e9:/*jne 0x129706*/ if(!zf){pc=0x129706;continue;}
-case 0x1296eb:/*mov esi,DWORD PTR [esp]*/ esi=(rd32((esp|0)))|0;
-case 0x1296ee:/*add esi,0x4*/ a_=(esi)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;esi=(t)|0;
-case 0x1296f1:/*mov DWORD PTR [esp],esi*/ wr32((esp|0),esi);
-case 0x1296f4:/*add DWORD PTR [edx],esi*/ a_=(rd32((edx|0)))>>>0;b_=(esi)>>>0;q_=a_+b_+0;t=q_|0;wr32((edx|0),t);
-case 0x1296f6:/*mov ebp,DWORD PTR [esp]*/ ebp=(rd32((esp|0)))|0;
-case 0x1296f9:/*mov ebx,eax*/ ebx=(eax)|0;
-case 0x1296fb:/*lea ecx,[eax+ebp*1]*/ ecx=((eax+(ebp*1)|0))|0;
-case 0x1296fe:/*mov DWORD PTR [ecx],0xffffffff*/ wr32((ecx|0),4294967295);
-case 0x129704:/*jmp 0x129725*/ pc=0x129725;continue;
-case 0x129706:/*cmp DWORD PTR [esp],0x38*/ a_=(rd32((esp|0)))>>>0;b_=(56)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12970a:/*jb 0x12963d*/ if(cf){pc=0x12963d;continue;}
-case 0x129710:/*mov eax,DWORD PTR [esp]*/ eax=(rd32((esp|0)))|0;
-case 0x129713:/*mov DWORD PTR [ebx],eax*/ wr32((ebx|0),eax);
-case 0x129715:/*mov eax,ebx*/ eax=(ebx)|0;
-case 0x129717:/*mov edx,ebx*/ edx=(ebx)|0;
-case 0x129719:/*call 0x1293bb*/ esp=(esp-4)|0;f_1293bb();
-case 0x12971e:/*mov ebx,eax*/ ebx=(eax)|0;
-case 0x129720:/*mov eax,DWORD PTR [eax]*/ eax=(rd32((eax|0)))|0;
-case 0x129722:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);
-case 0x129725:/*mov eax,DWORD PTR [esp]*/ eax=(rd32((esp|0)))|0;
-case 0x129728:/*or al,0x1*/ a_=(eax&0xff);b_=1;t=(a_|b_)&0xff;eax=(eax&~0xff)|((t)&0xff);
-case 0x12972a:/*mov DWORD PTR [ebx],eax*/ wr32((ebx|0),eax);
-case 0x12972c:/*inc DWORD PTR [edx+0x18]*/ a_=(rd32((edx+0x18|0)));t=(a_+1)|0;wr32((edx+0x18|0),t);
-case 0x12972f:/*lea eax,[ebx+0x4]*/ eax=((ebx+0x4|0))|0;
-case 0x129732:/*mov DWORD PTR [edx+0x14],0xffffffff*/ wr32((edx+0x14|0),4294967295);
-case 0x129739:/*call 0x11af41*/ esp=(esp-4)|0;f_11af41();
-case 0x12973e:/*mov eax,0x1*/ eax=(1)|0;
-case 0x129743:/*add esp,0x4*/ a_=(esp)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
-case 0x129746:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;
-case 0x129747:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
-case 0x129748:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
-case 0x129749:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
-case 0x12974a:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
-case 0x12974b:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_1293bb(pc0){let pc=pc0||0x1293bb;for(;;){switch(pc){
-case 0x1293bb:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x1293bc:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x1293bd:/*mov edx,eax*/ edx=(eax)|0;
-case 0x1293bf:/*mov eax,ds:0x194964*/ eax=(rd32(0x194964))|0;
-case 0x1293c4:/*xor ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_^b_)|0;ebx=(t)|0;
-case 0x1293c6:/*jmp 0x1293d1*/ pc=0x1293d1;continue;
-case 0x1293c8:/*cmp edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x1293ca:/*jb 0x1293d5*/ if(cf){pc=0x1293d5;continue;}
-case 0x1293cc:/*mov ebx,eax*/ ebx=(eax)|0;
-case 0x1293ce:/*mov eax,DWORD PTR [eax+0x8]*/ eax=(rd32((eax+0x8|0)))|0;
-case 0x1293d1:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x1293d3:/*jne 0x1293c8*/ if(!zf){pc=0x1293c8;continue;}
-case 0x1293d5:/*mov DWORD PTR [edx+0x4],ebx*/ wr32((edx+0x4|0),ebx);
-case 0x1293d8:/*mov DWORD PTR [edx+0x8],eax*/ wr32((edx+0x8|0),eax);
-case 0x1293db:/*test ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x1293dd:/*je 0x1293e4*/ if(zf){pc=0x1293e4;continue;}
-case 0x1293df:/*mov DWORD PTR [ebx+0x8],edx*/ wr32((ebx+0x8|0),edx);
-case 0x1293e2:/*jmp 0x1293ea*/ pc=0x1293ea;continue;
-case 0x1293e4:/*mov DWORD PTR ds:0x194964,edx*/ wr32(0x194964,edx);
-case 0x1293ea:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x1293ec:/*je 0x1293f1*/ if(zf){pc=0x1293f1;continue;}
-case 0x1293ee:/*mov DWORD PTR [eax+0x4],edx*/ wr32((eax+0x4|0),edx);
-case 0x1293f1:/*lea ebx,[edx+0x20]*/ ebx=((edx+0x20|0))|0;
-case 0x1293f4:/*mov eax,DWORD PTR [edx]*/ eax=(rd32((edx|0)))|0;
-case 0x1293f6:/*add edx,0x2c*/ a_=(edx)>>>0;b_=(44)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;
-case 0x1293f9:/*mov DWORD PTR [edx-0xc],0x0*/ wr32((edx-0xc|0),0);
-case 0x129400:/*mov DWORD PTR [edx-0x1c],0x0*/ wr32((edx-0x1c|0),0);
-case 0x129407:/*mov DWORD PTR [edx-0x14],0x0*/ wr32((edx-0x14|0),0);
-case 0x12940e:/*mov DWORD PTR [edx-0x10],0x0*/ wr32((edx-0x10|0),0);
-case 0x129415:/*mov DWORD PTR [edx-0x8],ebx*/ wr32((edx-0x8|0),ebx);
-case 0x129418:/*mov DWORD PTR [edx-0x4],ebx*/ wr32((edx-0x4|0),ebx);
-case 0x12941b:/*sub eax,0x2c*/ a_=(eax)>>>0;b_=(44)>>>0;q_=a_-b_-0;t=q_|0;eax=(t)|0;
-case 0x12941e:/*mov DWORD PTR [edx-0x20],ebx*/ wr32((edx-0x20|0),ebx);
-case 0x129421:/*mov DWORD PTR [edx],eax*/ wr32((edx|0),eax);
-case 0x129423:/*mov DWORD PTR [edx+eax*1],0xffffffff*/ wr32((edx+(eax*1)|0),4294967295);
-case 0x12942a:/*mov eax,edx*/ eax=(edx)|0;
-case 0x12942c:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
-case 0x12942d:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
-case 0x12942e:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_129550(pc0){let pc=pc0||0x129550;for(;;){switch(pc){
-case 0x129547:/*add esp,0x4*/ a_=(esp)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
-case 0x12954a:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
-case 0x12954b:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
-case 0x12954c:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
-case 0x12954d:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
-case 0x12954e:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
-case 0x12954f:/*ret */ esp=(esp+4)|0;return;
-case 0x129550:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x129551:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x129552:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x129553:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x129554:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x129555:/*push eax*/ r_=eax;esp=(esp-4)|0;wr32(esp,r_);
-case 0x129556:/*cmp DWORD PTR ds:0x196000,0x0*/ a_=(rd32(0x196000))>>>0;b_=(0)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12955d:/*jne 0x129563*/ if(!zf){pc=0x129563;continue;}
-case 0x12955f:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
-case 0x129561:/*jmp 0x129547*/ pc=0x129547;continue;
-case 0x129563:/*cmp DWORD PTR ds:0x1959c8,0xfffffffe*/ a_=(rd32(0x1959c8))>>>0;b_=(4294967294)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12956a:/*je 0x12955f*/ if(zf){pc=0x12955f;continue;}
-case 0x12956c:/*mov eax,esp*/ eax=(esp)|0;
-case 0x12956e:/*call 0x12974c*/ esp=(esp-4)|0;f_12974c();
-case 0x129573:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x129575:/*je 0x129547*/ if(zf){pc=0x129547;continue;}
-case 0x129577:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
-case 0x129579:/*mov al,ds:0x1959f6*/ eax=(eax&~0xff)|((rd8(0x1959f6))&0xff);
-case 0x12957e:/*cmp eax,0x1*/ a_=(eax)>>>0;b_=(1)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x129581:/*jne 0x129598*/ if(!zf){pc=0x129598;continue;}
-case 0x129583:/*mov eax,DWORD PTR [esp]*/ eax=(rd32((esp|0)))|0;
-case 0x129586:/*call 0x12947f*/ esp=(esp-4)|0;f_12947f();
-case 0x12958b:/*mov edx,eax*/ edx=(eax)|0;
-case 0x12958d:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12958f:/*je 0x1295b3*/ if(zf){pc=0x1295b3;continue;}
-case 0x129591:/*mov eax,DWORD PTR [eax]*/ eax=(rd32((eax|0)))|0;
-case 0x129593:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);
-case 0x129596:/*jmp 0x1295b3*/ pc=0x1295b3;continue;
-case 0x129598:/*mov ebx,DWORD PTR [esp]*/ ebx=(rd32((esp|0)))|0;
-case 0x12959b:/*mov eax,0x80004800*/ eax=(2147502080)|0;
-case 0x1295a0:/*int 0x21*/ {const o_=R.H.int(33,{eax,ecx,edx,ebx,esi,edi,ebp,esp,cf});({eax,ecx,edx,ebx,esi,edi,ebp,cf}=o_);}
-case 0x1295a2:/*sbb ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;q_=a_-b_-(cf?1:0);t=q_|0;ebx=(t)|0;
-case 0x1295a4:/*not ebx*/ ebx=(~(ebx))|0;
-case 0x1295a6:/*and eax,ebx*/ a_=(eax)>>>0;b_=(ebx)>>>0;t=(a_&b_)|0;eax=(t)|0;
-case 0x1295a8:/*mov ecx,DWORD PTR [esp]*/ ecx=(rd32((esp|0)))|0;
-case 0x1295ab:/*sub ecx,0x4*/ a_=(ecx)>>>0;b_=(4)>>>0;q_=a_-b_-0;t=q_|0;ecx=(t)|0;
-case 0x1295ae:/*mov edx,eax*/ edx=(eax)|0;
-case 0x1295b0:/*mov DWORD PTR [esp],ecx*/ wr32((esp|0),ecx);
-case 0x1295b3:/*test edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x1295b5:/*je 0x12955f*/ if(zf){pc=0x12955f;continue;}
-case 0x1295b7:/*mov eax,DWORD PTR [esp]*/ eax=(rd32((esp|0)))|0;
-case 0x1295ba:/*mov esi,DWORD PTR [esp]*/ esi=(rd32((esp|0)))|0;
-case 0x1295bd:/*sub eax,0x4*/ a_=(eax)>>>0;b_=(4)>>>0;q_=a_-b_-0;t=q_|0;eax=(t)|0;
-case 0x1295c0:/*cmp eax,esi*/ a_=(eax)>>>0;b_=(esi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x1295c2:/*ja 0x12955f*/ if((!cf&&!zf)){pc=0x12955f;continue;}
-case 0x1295c4:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);
-case 0x1295c7:/*cmp eax,0x38*/ a_=(eax)>>>0;b_=(56)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x1295ca:/*jb 0x12955f*/ if(cf){pc=0x12955f;continue;}
-case 0x1295cc:/*mov DWORD PTR [edx],eax*/ wr32((edx|0),eax);
-case 0x1295ce:/*mov eax,edx*/ eax=(edx)|0;
-case 0x1295d0:/*call 0x1293bb*/ esp=(esp-4)|0;f_1293bb();
-case 0x1295d5:/*mov ebx,eax*/ ebx=(eax)|0;
-case 0x1295d7:/*mov eax,DWORD PTR [eax]*/ eax=(rd32((eax|0)))|0;
-case 0x1295d9:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);
-case 0x1295dc:/*or al,0x1*/ a_=(eax&0xff);b_=1;t=(a_|b_)&0xff;eax=(eax&~0xff)|((t)&0xff);
-case 0x1295de:/*mov DWORD PTR [ebx],eax*/ wr32((ebx|0),eax);
-case 0x1295e0:/*mov edi,DWORD PTR [edx+0x18]*/ edi=(rd32((edx+0x18|0)))|0;
-case 0x1295e3:/*mov DWORD PTR [edx+0x14],0xffffffff*/ wr32((edx+0x14|0),4294967295);
-case 0x1295ea:/*inc edi*/ a_=(edi);t=(a_+1)|0;edi=(t)|0;
-case 0x1295eb:/*lea eax,[ebx+0x4]*/ eax=((ebx+0x4|0))|0;
-case 0x1295ee:/*mov DWORD PTR [edx+0x18],edi*/ wr32((edx+0x18|0),edi);
-case 0x1295f1:/*call 0x11af41*/ esp=(esp-4)|0;f_11af41();
-case 0x1295f6:/*mov eax,0x1*/ eax=(1)|0;
-case 0x1295fb:/*jmp 0x129547*/ pc=0x129547;continue;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_12947f(pc0){let pc=pc0||0x12947f;for(;;){switch(pc){
-case 0x12947f:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x129480:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x129481:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x129482:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x129483:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x129484:/*push eax*/ r_=eax;esp=(esp-4)|0;wr32(esp,r_);
-case 0x129485:/*mov ebx,DWORD PTR [esp]*/ ebx=(rd32((esp|0)))|0;
-case 0x129488:/*mov ecx,DWORD PTR [esp]*/ ecx=(rd32((esp|0)))|0;
-case 0x12948b:/*shr ebx,0x10*/ a_=(ebx);t=(a_>>>16)|0;ebx=(t)|0;
-case 0x12948e:/*call 0x129260*/ esp=(esp-4)|0;f_129260();
-case 0x129493:/*mov ah,0x5*/ eax=(eax&~0xff00)|(((5)&0xff)<<8);
-case 0x129495:/*mov al,0x1*/ eax=(eax&~0xff)|((1)&0xff);
-case 0x129497:/*int 0x31*/ {const o_=R.H.int(49,{eax,ecx,edx,ebx,esi,edi,ebp,esp,cf});({eax,ecx,edx,ebx,esi,edi,ebp,cf}=o_);}
-case 0x129499:/*sbb eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;q_=a_-b_-(cf?1:0);t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;eax=(t)|0;
-case 0x12949b:/*inc eax*/ a_=(eax);t=(a_+1)|0;zf=(t)===0;sf=(((t))>>>31&1)===1;of=a_===0x7fffffff;eax=(t)|0;
-case 0x12949c:/*je 0x1294ae*/ if(zf){pc=0x1294ae;continue;}
-case 0x12949e:/*mov ax,bx*/ eax=(eax&~0xffff)|(((ebx&0xffff))&0xffff);
-case 0x1294a1:/*shl eax,0x10*/ a_=eax;t=(a_<<16)|0;eax=(t)|0;
-case 0x1294a4:/*mov ax,cx*/ eax=(eax&~0xffff)|(((ecx&0xffff))&0xffff);
-case 0x1294a7:/*mov WORD PTR [eax],di*/ wr16((eax|0),(edi&0xffff));
-case 0x1294aa:/*mov WORD PTR [eax+0x2],si*/ wr16((eax+0x2|0),(esi&0xffff));
-case 0x1294ae:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x1294b0:/*je 0x1294cb*/ if(zf){pc=0x1294cb;continue;}
-case 0x1294b2:/*mov ebx,DWORD PTR [esp]*/ ebx=(rd32((esp|0)))|0;
-case 0x1294b5:/*lea edx,[eax+0x8]*/ edx=((eax+0x8|0))|0;
-case 0x1294b8:/*sub ebx,0x8*/ a_=(ebx)>>>0;b_=(8)>>>0;q_=a_-b_-0;t=q_|0;ebx=(t)|0;
-case 0x1294bb:/*mov DWORD PTR [edx],ebx*/ wr32((edx|0),ebx);
-case 0x1294bd:/*mov DWORD PTR [eax+0x4],0x0*/ wr32((eax+0x4|0),0);
-case 0x1294c4:/*mov eax,edx*/ eax=(edx)|0;
-case 0x1294c6:/*jmp 0x129547*/ pc=0x129547;continue;
-case 0x1294cb:/*test WORD PTR ds:0x1c618a,0xfff0*/ a_=rd16(0x1c618a);b_=65520;t=(a_&b_)&0xffff;cf=false;of=false;zf=(t&0xffff)===0;sf=((t>>>15)&1)===1;
-case 0x1294d4:/*je 0x1294e0*/ if(zf){pc=0x1294e0;continue;}
-case 0x1294d6:/*mov DWORD PTR ds:0x1c6188,0xfffff*/ wr32(0x1c6188,1048575);
-case 0x1294e0:/*cmp DWORD PTR [esp],0x10000*/ a_=(rd32((esp|0)))>>>0;b_=(65536)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x1294e7:/*ja 0x129545*/ if((!cf&&!zf)){pc=0x129545;continue;}
-case 0x1294e9:/*mov ebx,DWORD PTR ds:0x1c6188*/ ebx=(rd32(0x1c6188))|0;
-case 0x1294ef:/*shr ebx,0x4*/ a_=(ebx);t=(a_>>>4)|0;ebx=(t)|0;
-case 0x1294f2:/*or bl,0x1*/ a_=(ebx&0xff);b_=1;t=(a_|b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;ebx=(ebx&~0xff)|((t)&0xff);
-case 0x1294f5:/*mov ah,0x48*/ eax=(eax&~0xff00)|(((72)&0xff)<<8);
-case 0x1294f7:/*int 0x21*/ {const o_=R.H.int(33,{eax,ecx,edx,ebx,esi,edi,ebp,esp,cf});({eax,ecx,edx,ebx,esi,edi,ebp,cf}=o_);}
-case 0x1294f9:/*rcl eax,1*/ a_=(eax)&4294967295;t=(((a_<<1)|(cf?1:0))&4294967295)|0;cf=((a_>>>31)&1)===1;eax=(t)|0;
-case 0x1294fb:/*ror eax,1*/ a_=eax>>>0;k_=1;t=k_?((a_>>>k_|a_<<(32-k_))|0):a_|0;eax=(t)|0;
-case 0x1294fd:/*mov edx,eax*/ edx=(eax)|0;
-case 0x1294ff:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x129501:/*jl 0x129545*/ if((sf!==of)){pc=0x129545;continue;}
-case 0x129503:/*mov ebx,DWORD PTR [esp]*/ ebx=(rd32((esp|0)))|0;
-case 0x129506:/*shr ebx,0x4*/ a_=(ebx);t=(a_>>>4)|0;cf=((a_>>>3)&1)===1;zf=(t)===0;sf=(((t))>>>31&1)===1;of=false;ebx=(t)|0;
-case 0x129509:/*mov ah,0x48*/ eax=(eax&~0xff00)|(((72)&0xff)<<8);
-case 0x12950b:/*int 0x21*/ {const o_=R.H.int(33,{eax,ecx,edx,ebx,esi,edi,ebp,esp,cf});({eax,ecx,edx,ebx,esi,edi,ebp,cf}=o_);}
-case 0x12950d:/*rcl eax,1*/ a_=(eax)&4294967295;t=(((a_<<1)|(cf?1:0))&4294967295)|0;cf=((a_>>>31)&1)===1;eax=(t)|0;
-case 0x12950f:/*ror eax,1*/ a_=eax>>>0;k_=1;t=k_?((a_>>>k_|a_<<(32-k_))|0):a_|0;eax=(t)|0;
-case 0x129511:/*mov esi,eax*/ esi=(eax)|0;
-case 0x129513:/*mov ebx,eax*/ ebx=(eax)|0;
-case 0x129515:/*mov eax,edx*/ eax=(edx)|0;
-case 0x129517:/*push es*/ esp=(esp-4)|0;wr32(esp,0x10);
-case 0x129518:/*mov es,eax*/ 
-case 0x12951a:/*mov ah,0x49*/ eax=(eax&~0xff00)|(((73)&0xff)<<8);
-case 0x12951c:/*int 0x21*/ {const o_=R.H.int(33,{eax,ecx,edx,ebx,esi,edi,ebp,esp,cf});({eax,ecx,edx,ebx,esi,edi,ebp,cf}=o_);}
-case 0x12951e:/*rcl eax,1*/ a_=(eax)&4294967295;t=(((a_<<1)|(cf?1:0))&4294967295)|0;cf=((a_>>>31)&1)===1;eax=(t)|0;
-case 0x129520:/*ror eax,1*/ a_=eax>>>0;k_=1;t=k_?((a_>>>k_|a_<<(32-k_))|0):a_|0;eax=(t)|0;
-case 0x129522:/*pop es*/ esp=(esp+4)|0;
-case 0x129523:/*test esi,esi*/ a_=(esi)>>>0;b_=(esi)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x129525:/*jl 0x129545*/ if((sf!==of)){pc=0x129545;continue;}
-case 0x129527:/*mov ah,0x0*/ eax=(eax&~0xff00)|(((0)&0xff)<<8);
-case 0x129529:/*mov al,0x6*/ eax=(eax&~0xff)|((6)&0xff);
-case 0x12952b:/*int 0x31*/ {const o_=R.H.int(49,{eax,ecx,edx,ebx,esi,edi,ebp,esp,cf});({eax,ecx,edx,ebx,esi,edi,ebp,cf}=o_);}
-case 0x12952d:/*mov eax,ecx*/ eax=(ecx)|0;
-case 0x12952f:/*shl eax,0x10*/ a_=eax;t=(a_<<16)|0;eax=(t)|0;
-case 0x129532:/*mov ax,dx*/ eax=(eax&~0xffff)|(((edx&0xffff))&0xffff);
-case 0x129535:/*add eax,0x8*/ a_=(eax)>>>0;b_=(8)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;
-case 0x129538:/*mov edx,DWORD PTR [esp]*/ edx=(rd32((esp|0)))|0;
-case 0x12953b:/*mov DWORD PTR [eax-0x4],esi*/ wr32((eax-0x4|0),esi);
-case 0x12953e:/*sub edx,0x8*/ a_=(edx)>>>0;b_=(8)>>>0;q_=a_-b_-0;t=q_|0;edx=(t)|0;
-case 0x129541:/*mov DWORD PTR [eax],edx*/ wr32((eax|0),edx);
-case 0x129543:/*jmp 0x129547*/ pc=0x129547;continue;
-case 0x129545:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
-case 0x129547:/*add esp,0x4*/ a_=(esp)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
-case 0x12954a:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
-case 0x12954b:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
-case 0x12954c:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
-case 0x12954d:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
-case 0x12954e:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
-case 0x12954f:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_129260(pc0){let pc=pc0||0x129260;for(;;){switch(pc){
-case 0x129260:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x129261:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x129262:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x129263:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x129264:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x129265:/*mov edx,DWORD PTR ds:0x194964*/ edx=(rd32(0x194964))|0;
-case 0x12926b:/*test edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12926d:/*je 0x12954a*/ if(zf){pc=0x12954a;continue;}
-case 0x129273:/*mov eax,DWORD PTR [edx+0x24]*/ eax=(rd32((edx+0x24|0)))|0;
-case 0x129276:/*mov eax,DWORD PTR [eax]*/ eax=(rd32((eax|0)))|0;
-case 0x129278:/*mov ebx,DWORD PTR [edx]*/ ebx=(rd32((edx|0)))|0;
-case 0x12927a:/*add eax,0x2c*/ a_=(eax)>>>0;b_=(44)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;
-case 0x12927d:/*cmp eax,ebx*/ a_=(eax)>>>0;b_=(ebx)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12927f:/*jne 0x1292b7*/ if(!zf){pc=0x1292b7;continue;}
-case 0x129281:/*lea ebx,[edx-0x8]*/ ebx=((edx-0x8|0))|0;
-case 0x129284:/*mov eax,edx*/ eax=(edx)|0;
-case 0x129286:/*mov ecx,DWORD PTR [edx+0x8]*/ ecx=(rd32((edx+0x8|0)))|0;
-case 0x129289:/*call 0x12920f*/ esp=(esp-4)|0;f_12920f();
-case 0x12928e:/*mov edx,ecx*/ edx=(ecx)|0;
-case 0x129290:/*mov ecx,DWORD PTR [ebx+0x4]*/ ecx=(rd32((ebx+0x4|0)))|0;
-case 0x129293:/*test ecx,ecx*/ a_=(ecx)>>>0;b_=(ecx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x129295:/*jne 0x1292a7*/ if(!zf){pc=0x1292a7;continue;}
-case 0x129297:/*mov esi,DWORD PTR [ebx]*/ esi=(rd32((ebx|0)))|0;
-case 0x129299:/*mov di,WORD PTR [ebx]*/ edi=(edi&~0xffff)|((rd16((ebx|0)))&0xffff);
-case 0x12929c:/*shr esi,0x10*/ a_=(esi);t=(a_>>>16)|0;esi=(t)|0;
-case 0x12929f:/*mov ah,0x5*/ eax=(eax&~0xff00)|(((5)&0xff)<<8);
-case 0x1292a1:/*mov al,0x2*/ eax=(eax&~0xff)|((2)&0xff);
-case 0x1292a3:/*int 0x31*/ {const o_=R.H.int(49,{eax,ecx,edx,ebx,esi,edi,ebp,esp,cf});({eax,ecx,edx,ebx,esi,edi,ebp,cf}=o_);}
-case 0x1292a5:/*jmp 0x12926b*/ pc=0x12926b;continue;
-case 0x1292a7:/*mov eax,ecx*/ eax=(ecx)|0;
-case 0x1292a9:/*push es*/ esp=(esp-4)|0;wr32(esp,0x10);
-case 0x1292aa:/*mov es,eax*/ 
-case 0x1292ac:/*mov ah,0x49*/ eax=(eax&~0xff00)|(((73)&0xff)<<8);
-case 0x1292ae:/*int 0x21*/ {const o_=R.H.int(33,{eax,ecx,edx,ebx,esi,edi,ebp,esp,cf});({eax,ecx,edx,ebx,esi,edi,ebp,cf}=o_);}
-case 0x1292b0:/*rcl eax,1*/ a_=(eax)&4294967295;t=(((a_<<1)|(cf?1:0))&4294967295)|0;cf=((a_>>>31)&1)===1;eax=(t)|0;
-case 0x1292b2:/*ror eax,1*/ a_=eax>>>0;k_=1;t=k_?((a_>>>k_|a_<<(32-k_))|0):a_|0;eax=(t)|0;
-case 0x1292b4:/*pop es*/ esp=(esp+4)|0;
-case 0x1292b5:/*jmp 0x12926b*/ pc=0x12926b;continue;
-case 0x1292b7:/*mov edx,DWORD PTR [edx+0x8]*/ edx=(rd32((edx+0x8|0)))|0;
-case 0x1292ba:/*jmp 0x12926b*/ pc=0x12926b;continue;
-case 0x12954a:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
-case 0x12954b:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
-case 0x12954c:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
-case 0x12954d:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
-case 0x12954e:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
-case 0x12954f:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_12920f(pc0){let pc=pc0||0x12920f;for(;;){switch(pc){
-case 0x12920f:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x129210:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x129211:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x129212:/*mov edx,DWORD PTR ds:0x194968*/ edx=(rd32(0x194968))|0;
-case 0x129218:/*cmp eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12921a:/*jne 0x129225*/ if(!zf){pc=0x129225;continue;}
-case 0x12921c:/*mov edx,DWORD PTR [edx+0x8]*/ edx=(rd32((edx+0x8|0)))|0;
-case 0x12921f:/*mov DWORD PTR ds:0x194968,edx*/ wr32(0x194968,edx);
-case 0x129225:/*cmp eax,DWORD PTR ds:0x1c2be4*/ a_=(eax)>>>0;b_=(rd32(0x1c2be4))>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12922b:/*jne 0x129235*/ if(!zf){pc=0x129235;continue;}
-case 0x12922d:/*xor ecx,ecx*/ a_=(ecx)>>>0;b_=(ecx)>>>0;t=(a_^b_)|0;ecx=(t)|0;
-case 0x12922f:/*mov DWORD PTR ds:0x1c2be4,ecx*/ wr32(0x1c2be4,ecx);
-case 0x129235:/*mov esi,DWORD PTR ds:0x194964*/ esi=(rd32(0x194964))|0;
-case 0x12923b:/*cmp eax,esi*/ a_=(eax)>>>0;b_=(esi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12923d:/*jne 0x129248*/ if(!zf){pc=0x129248;continue;}
-case 0x12923f:/*mov edx,DWORD PTR [esi+0x8]*/ edx=(rd32((esi+0x8|0)))|0;
-case 0x129242:/*mov DWORD PTR ds:0x194964,edx*/ wr32(0x194964,edx);
-case 0x129248:/*mov edx,DWORD PTR [eax+0x4]*/ edx=(rd32((eax+0x4|0)))|0;
-case 0x12924b:/*mov eax,DWORD PTR [eax+0x8]*/ eax=(rd32((eax+0x8|0)))|0;
-case 0x12924e:/*test edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x129250:/*je 0x129255*/ if(zf){pc=0x129255;continue;}
-case 0x129252:/*mov DWORD PTR [edx+0x8],eax*/ wr32((edx+0x8|0),eax);
-case 0x129255:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x129257:/*je 0x12925c*/ if(zf){pc=0x12925c;continue;}
-case 0x129259:/*mov DWORD PTR [eax+0x4],edx*/ wr32((eax+0x4|0),edx);
-case 0x12925c:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
-case 0x12925d:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
-case 0x12925e:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
-case 0x12925f:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_12974c(pc0){let pc=pc0||0x12974c;for(;;){switch(pc){
-case 0x12974c:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x12974d:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x12974e:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x12974f:/*mov ebx,eax*/ ebx=(eax)|0;
-case 0x129751:/*mov edx,DWORD PTR [eax]*/ edx=(rd32((eax|0)))|0;
-case 0x129753:/*add edx,0xb*/ a_=(edx)>>>0;b_=(11)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;
-case 0x129756:/*and dl,0xf8*/ a_=(edx&0xff);b_=248;t=(a_&b_)&0xff;edx=(edx&~0xff)|((t)&0xff);
-case 0x129759:/*test edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12975b:/*jne 0x129763*/ if(!zf){pc=0x129763;continue;}
-case 0x12975d:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
-case 0x12975f:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
-case 0x129760:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
-case 0x129761:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
-case 0x129762:/*ret */ esp=(esp+4)|0;return;
-case 0x129763:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
-case 0x129765:/*mov al,ds:0x1959f6*/ eax=(eax&~0xff)|((rd8(0x1959f6))&0xff);
-case 0x12976a:/*cmp eax,0x1*/ a_=(eax)>>>0;b_=(1)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12976d:/*jne 0x129778*/ if(!zf){pc=0x129778;continue;}
-case 0x12976f:/*cmp BYTE PTR ds:0x1959f7,0x0*/ a_=rd8(0x1959f7);b_=0;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x129776:/*je 0x129784*/ if(zf){pc=0x129784;continue;}
-case 0x129778:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
-case 0x12977a:/*mov al,ds:0x1959f6*/ eax=(eax&~0xff)|((rd8(0x1959f6))&0xff);
-case 0x12977f:/*cmp eax,0x9*/ a_=(eax)>>>0;b_=(9)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x129782:/*jne 0x129789*/ if(!zf){pc=0x129789;continue;}
-case 0x129784:/*add edx,0x8*/ a_=(edx)>>>0;b_=(8)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;
-case 0x129787:/*jmp 0x129790*/ pc=0x129790;continue;
-case 0x129789:/*call 0x12942f*/ esp=(esp-4)|0;f_12942f();
-case 0x12978e:/*sub edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_-b_-0;t=q_|0;edx=(t)|0;
-case 0x129790:/*mov DWORD PTR [ebx],edx*/ wr32((ebx|0),edx);
-case 0x129792:/*add edx,0x3c*/ a_=(edx)>>>0;b_=(60)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;
-case 0x129795:/*cmp edx,DWORD PTR [ebx]*/ a_=(edx)>>>0;b_=(rd32((ebx|0)))>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x129797:/*jb 0x12975d*/ if(cf){pc=0x12975d;continue;}
-case 0x129799:/*mov esi,DWORD PTR ds:0x196004*/ esi=(rd32(0x196004))|0;
-case 0x12979f:/*cmp edx,esi*/ a_=(edx)>>>0;b_=(esi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x1297a1:/*jae 0x1297a8*/ if(!cf){pc=0x1297a8;continue;}
-case 0x1297a3:/*mov edx,esi*/ edx=(esi)|0;
-case 0x1297a5:/*and dl,0xfe*/ a_=(edx&0xff);b_=254;t=(a_&b_)&0xff;edx=(edx&~0xff)|((t)&0xff);
-case 0x1297a8:/*mov DWORD PTR [ebx],edx*/ wr32((ebx|0),edx);
-case 0x1297aa:/*add edx,0xfff*/ a_=(edx)>>>0;b_=(4095)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;
-case 0x1297b0:/*cmp edx,DWORD PTR [ebx]*/ a_=(edx)>>>0;b_=(rd32((ebx|0)))>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x1297b2:/*jb 0x12975d*/ if(cf){pc=0x12975d;continue;}
-case 0x1297b4:/*xor dl,dl*/ a_=(edx&0xff);b_=(edx&0xff);t=(a_^b_)&0xff;edx=(edx&~0xff)|((t)&0xff);
-case 0x1297b6:/*and dh,0xf0*/ a_=((edx>>8)&0xff);b_=240;t=(a_&b_)&0xff;edx=(edx&~0xff00)|(((t)&0xff)<<8);
-case 0x1297b9:/*mov DWORD PTR [ebx],edx*/ wr32((ebx|0),edx);
-case 0x1297bb:/*test edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x1297bd:/*setne al*/ eax=(eax&~0xff)|(((!zf)?1:0)&0xff);
-case 0x1297c0:/*and eax,0xff*/ a_=(eax)>>>0;b_=(255)>>>0;t=(a_&b_)|0;eax=(t)|0;
-case 0x1297c5:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
-case 0x1297c6:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
-case 0x1297c7:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
-case 0x1297c8:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_12942f(pc0){let pc=pc0||0x12942f;for(;;){switch(pc){
-case 0x12942f:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x129430:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x129431:/*mov edx,DWORD PTR ds:0x194964*/ edx=(rd32(0x194964))|0;
-case 0x129437:/*test edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x129439:/*je 0x12947a*/ if(zf){pc=0x12947a;continue;}
-case 0x12943b:/*mov edx,DWORD PTR [edx+0x24]*/ edx=(rd32((edx+0x24|0)))|0;
-case 0x12943e:/*mov eax,DWORD PTR [edx]*/ eax=(rd32((edx|0)))|0;
-case 0x129440:/*add eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;
-case 0x129442:/*lea ebx,[eax+0x4]*/ ebx=((eax+0x4|0))|0;
-case 0x129445:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
-case 0x129447:/*mov al,ds:0x1959f6*/ eax=(eax&~0xff)|((rd8(0x1959f6))&0xff);
-case 0x12944c:/*cmp eax,0x2*/ a_=(eax)>>>0;b_=(2)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12944f:/*jl 0x12946d*/ if((sf!==of)){pc=0x12946d;continue;}
-case 0x129451:/*cmp eax,0x8*/ a_=(eax)>>>0;b_=(8)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x129454:/*jg 0x12946d*/ if((!zf&&sf===of)){pc=0x12946d;continue;}
-case 0x129456:/*cmp BYTE PTR ds:0x1959f8,0x0*/ a_=rd8(0x1959f8);b_=0;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x12945d:/*jne 0x12946d*/ if(!zf){pc=0x12946d;continue;}
-case 0x12945f:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
-case 0x129461:/*mov ax,ds*/ eax=(eax&~0xffff)|((0x10)&0xffff);
-case 0x129464:/*lsl eax,eax*/ eax=R.LIM.v|0;
-case 0x129467:/*inc eax*/ a_=(eax);t=(a_+1)|0;eax=(t)|0;
-case 0x129468:/*mov ds:0x1959c8,eax*/ wr32(0x1959c8,eax);
-case 0x12946d:/*cmp ebx,DWORD PTR ds:0x1959c8*/ a_=(ebx)>>>0;b_=(rd32(0x1959c8))>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x129473:/*jne 0x12947a*/ if(!zf){pc=0x12947a;continue;}
-case 0x129475:/*mov eax,DWORD PTR [edx]*/ eax=(rd32((edx|0)))|0;
-case 0x129477:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
-case 0x129478:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
-case 0x129479:/*ret */ esp=(esp+4)|0;return;
-case 0x12947a:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
-case 0x12947c:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
-case 0x12947d:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
-case 0x12947e:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_11af41(pc0){let pc=pc0||0x11af41;for(;;){switch(pc){
-case 0x11af41:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x11af42:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x11af43:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x11af44:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x11af45:/*push ebp*/ r_=ebp;esp=(esp-4)|0;wr32(esp,r_);
-case 0x11af46:/*mov esi,eax*/ esi=(eax)|0;
-case 0x11af48:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x11af4a:/*je 0x11afbd*/ if(zf){pc=0x11afbd;continue;}
-case 0x11af50:/*mov ecx,DWORD PTR ds:0x1c2be4*/ ecx=(rd32(0x1c2be4))|0;
-case 0x11af56:/*test ecx,ecx*/ a_=(ecx)>>>0;b_=(ecx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x11af58:/*je 0x11af63*/ if(zf){pc=0x11af63;continue;}
-case 0x11af5a:/*cmp ecx,eax*/ a_=(ecx)>>>0;b_=(eax)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x11af5c:/*ja 0x11af63*/ if((!cf&&!zf)){pc=0x11af63;continue;}
-case 0x11af5e:/*cmp eax,DWORD PTR [ecx+0x8]*/ a_=(eax)>>>0;b_=(rd32((ecx+0x8|0)))>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x11af61:/*jb 0x11af7d*/ if(cf){pc=0x11af7d;continue;}
-case 0x11af63:/*mov ecx,DWORD PTR ds:0x194964*/ ecx=(rd32(0x194964))|0;
-case 0x11af69:/*jmp 0x11af76*/ pc=0x11af76;continue;
-case 0x11af6b:/*cmp ecx,esi*/ a_=(ecx)>>>0;b_=(esi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x11af6d:/*ja 0x11af73*/ if((!cf&&!zf)){pc=0x11af73;continue;}
-case 0x11af6f:/*cmp esi,ebx*/ a_=(esi)>>>0;b_=(ebx)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x11af71:/*jb 0x11af7d*/ if(cf){pc=0x11af7d;continue;}
-case 0x11af73:/*mov ecx,DWORD PTR [ecx+0x8]*/ ecx=(rd32((ecx+0x8|0)))|0;
-case 0x11af76:/*mov ebx,DWORD PTR [ecx+0x8]*/ ebx=(rd32((ecx+0x8|0)))|0;
-case 0x11af79:/*test ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x11af7b:/*jne 0x11af6b*/ if(!zf){pc=0x11af6b;continue;}
-case 0x11af7d:/*mov eax,0x194964*/ eax=(1657188)|0;
-case 0x11af82:/*mov edx,ds*/ edx=(0x10)|0;
-case 0x11af84:/*and edx,0xffff*/ a_=(edx)>>>0;b_=(65535)>>>0;t=(a_&b_)|0;edx=(t)|0;
-case 0x11af8a:/*mov ebx,ecx*/ ebx=(ecx)|0;
-case 0x11af8c:/*mov eax,esi*/ eax=(esi)|0;
-case 0x11af8e:/*call 0x129104*/ esp=(esp-4)|0;f_129104();
-case 0x11af93:/*mov ebp,DWORD PTR ds:0x194968*/ ebp=(rd32(0x194968))|0;
-case 0x11af99:/*mov DWORD PTR ds:0x1c2be4,ecx*/ wr32(0x1c2be4,ecx);
-case 0x11af9f:/*cmp ecx,ebp*/ a_=(ecx)>>>0;b_=(ebp)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x11afa1:/*jae 0x11afb5*/ if(!cf){pc=0x11afb5;continue;}
-case 0x11afa3:/*mov eax,ds:0x19496c*/ eax=(rd32(0x19496c))|0;
-case 0x11afa8:/*mov edx,DWORD PTR [ecx+0x14]*/ edx=(rd32((ecx+0x14|0)))|0;
-case 0x11afab:/*cmp edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x11afad:/*jbe 0x11afb5*/ if((cf||zf)){pc=0x11afb5;continue;}
-case 0x11afaf:/*mov DWORD PTR ds:0x19496c,edx*/ wr32(0x19496c,edx);
-case 0x11afb5:/*xor ah,ah*/ a_=((eax>>8)&0xff);b_=((eax>>8)&0xff);t=(a_^b_)&0xff;eax=(eax&~0xff00)|(((t)&0xff)<<8);
-case 0x11afb7:/*mov BYTE PTR ds:0x1c2c28,ah*/ wr8(0x1c2c28,((eax>>8)&0xff));
-case 0x11afbd:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;
-case 0x11afbe:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
-case 0x11afbf:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
-case 0x11afc0:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
-case 0x11afc1:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
-case 0x11afc2:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_13f7eb(pc0){let pc=pc0||0x13f7eb;for(;;){switch(pc){
-case 0x13f7eb:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x13f7ec:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x13f7ed:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x13f7ee:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x13f7ef:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x13f7f0:/*push es*/ esp=(esp-4)|0;wr32(esp,0x10);
-case 0x13f7f1:/*push ebp*/ r_=ebp;esp=(esp-4)|0;wr32(esp,r_);
-case 0x13f7f2:/*push eax*/ r_=eax;esp=(esp-4)|0;wr32(esp,r_);
-case 0x13f7f3:/*cmp eax,DWORD PTR ds:0x1959dc*/ a_=(eax)>>>0;b_=(rd32(0x1959dc))>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x13f7f9:/*jb 0x13f856*/ if(cf){pc=0x13f856;continue;}
-case 0x13f7fb:/*cmp BYTE PTR ds:0x1959f6,0x0*/ a_=rd8(0x1959f6);b_=0;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x13f802:/*jne 0x13f868*/ if(!zf){pc=0x13f868;continue;}
-case 0x13f804:/*mov ebp,DWORD PTR [esp]*/ ebp=(rd32((esp|0)))|0;
-case 0x13f807:/*add ebp,0xf*/ a_=(ebp)>>>0;b_=(15)>>>0;q_=a_+b_+0;t=q_|0;ebp=(t)|0;
-case 0x13f80a:/*shr ebp,0x4*/ a_=(ebp);t=(a_>>>4)|0;ebp=(t)|0;
-case 0x13f80d:/*test ebp,ebp*/ a_=(ebp)>>>0;b_=(ebp)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x13f80f:/*jne 0x13f816*/ if(!zf){pc=0x13f816;continue;}
-case 0x13f811:/*mov ebp,0xfffffff*/ ebp=(268435455)|0;
-case 0x13f816:/*xor ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_^b_)|0;ebx=(t)|0;
-case 0x13f818:/*mov ax,ds*/ eax=(eax&~0xffff)|((0x10)&0xffff);
-case 0x13f81b:/*mov bx,ax*/ ebx=(ebx&~0xffff)|(((eax&0xffff))&0xffff);
-case 0x13f81e:/*mov ah,0xed*/ eax=(eax&~0xff00)|(((237)&0xff)<<8);
-case 0x13f820:/*int 0x21*/ {const o_=R.H.int(33,{eax,ecx,edx,ebx,esi,edi,ebp,esp,cf});({eax,ecx,edx,ebx,esi,edi,ebp,cf}=o_);}
-case 0x13f822:/*shl eax,0x1f*/ a_=eax;t=(a_<<31)|0;eax=(t)|0;
-case 0x13f825:/*and edi,0xffff*/ a_=(edi)>>>0;b_=(65535)>>>0;t=(a_&b_)|0;edi=(t)|0;
-case 0x13f82b:/*or edi,eax*/ a_=(edi)>>>0;b_=(eax)>>>0;t=(a_|b_)|0;edi=(t)|0;
-case 0x13f82d:/*mov eax,edi*/ eax=(edi)|0;
-case 0x13f82f:/*test edi,edi*/ a_=(edi)>>>0;b_=(edi)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x13f831:/*jge 0x13f843*/ if((sf===of)){pc=0x13f843;continue;}
-case 0x13f833:/*mov ebx,ebp*/ ebx=(ebp)|0;
-case 0x13f835:/*mov es,edi*/ 
-case 0x13f837:/*mov ah,0x4a*/ eax=(eax&~0xff00)|(((74)&0xff)<<8);
-case 0x13f839:/*int 0x21*/ {const o_=R.H.int(33,{eax,ecx,edx,ebx,esi,edi,ebp,esp,cf});({eax,ecx,edx,ebx,esi,edi,ebp,cf}=o_);}
-case 0x13f83b:/*rcl eax,1*/ a_=(eax)&4294967295;t=(((a_<<1)|(cf?1:0))&4294967295)|0;cf=((a_>>>31)&1)===1;eax=(t)|0;
-case 0x13f83d:/*ror eax,1*/ a_=eax>>>0;k_=1;t=k_?((a_>>>k_|a_<<(32-k_))|0):a_|0;eax=(t)|0;
-case 0x13f83f:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x13f841:/*jl 0x13f856*/ if((sf!==of)){pc=0x13f856;continue;}
-case 0x13f843:/*mov ax,ds*/ eax=(eax&~0xffff)|((0x10)&0xffff);
-case 0x13f846:/*mov ebx,ebp*/ ebx=(ebp)|0;
-case 0x13f848:/*mov es,eax*/ 
-case 0x13f84a:/*mov ah,0x4a*/ eax=(eax&~0xff00)|(((74)&0xff)<<8);
-case 0x13f84c:/*int 0x21*/ {const o_=R.H.int(33,{eax,ecx,edx,ebx,esi,edi,ebp,esp,cf});({eax,ecx,edx,ebx,esi,edi,ebp,cf}=o_);}
-case 0x13f84e:/*rcl eax,1*/ a_=(eax)&4294967295;t=(((a_<<1)|(cf?1:0))&4294967295)|0;cf=((a_>>>31)&1)===1;eax=(t)|0;
-case 0x13f850:/*ror eax,1*/ a_=eax>>>0;k_=1;t=k_?((a_>>>k_|a_<<(32-k_))|0):a_|0;eax=(t)|0;
-case 0x13f852:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x13f854:/*jge 0x13f89d*/ if((sf===of)){pc=0x13f89d;continue;}
-case 0x13f856:/*call 0x13f9d4*/ esp=(esp-4)|0;f_13f9d4();
-case 0x13f85b:/*mov DWORD PTR [eax],0x5*/ wr32((eax|0),5);
-case 0x13f861:/*mov eax,0xffffffff*/ eax=(4294967295)|0;
-case 0x13f866:/*jmp 0x13f8ab*/ pc=0x13f8ab;continue;
-case 0x13f868:/*mov ebx,DWORD PTR [esp]*/ ebx=(rd32((esp|0)))|0;
-case 0x13f86b:/*add ebx,0xfff*/ a_=(ebx)>>>0;b_=(4095)>>>0;q_=a_+b_+0;t=q_|0;ebx=(t)|0;
-case 0x13f871:/*shr ebx,0xc*/ a_=(ebx);t=(a_>>>12)|0;ebx=(t)|0;
-case 0x13f874:/*test ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x13f876:/*jne 0x13f87d*/ if(!zf){pc=0x13f87d;continue;}
-case 0x13f878:/*mov ebx,0xfffff*/ ebx=(1048575)|0;
-case 0x13f87d:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
-case 0x13f87f:/*mov al,ds:0x1959f6*/ eax=(eax&~0xff)|((rd8(0x1959f6))&0xff);
-case 0x13f884:/*cmp eax,0x1*/ a_=(eax)>>>0;b_=(1)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x13f887:/*jne 0x13f898*/ if(!zf){pc=0x13f898;continue;}
-case 0x13f889:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
-case 0x13f88b:/*mov al,ds:0x1959f7*/ eax=(eax&~0xff)|((rd8(0x1959f7))&0xff);
-case 0x13f890:/*cmp eax,0x1*/ a_=(eax)>>>0;b_=(1)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x13f893:/*jne 0x13f898*/ if(!zf){pc=0x13f898;continue;}
-case 0x13f895:/*shl ebx,0x8*/ a_=ebx;t=(a_<<8)|0;cf=((a_>>>24)&1)===1;zf=(t)===0;sf=(((t))>>>31&1)===1;of=false;ebx=(t)|0;
-case 0x13f898:/*mov ax,ds*/ eax=(eax&~0xffff)|((0x10)&0xffff);
-case 0x13f89b:/*jmp 0x13f848*/ pc=0x13f848;continue;
-case 0x13f89d:/*mov ebx,DWORD PTR [esp]*/ ebx=(rd32((esp|0)))|0;
-case 0x13f8a0:/*mov eax,ds:0x1959c8*/ eax=(rd32(0x1959c8))|0;
-case 0x13f8a5:/*mov DWORD PTR ds:0x1959c8,ebx*/ wr32(0x1959c8,ebx);
-case 0x13f8ab:/*add esp,0x4*/ a_=(esp)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
-case 0x13f8ae:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;
-case 0x13f8af:/*pop es*/ esp=(esp+4)|0;
-case 0x13f8b0:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
-case 0x13f8b1:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
-case 0x13f8b2:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
-case 0x13f8b3:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
-case 0x13f8b4:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
-case 0x13f8b5:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_13f9d4(pc0){let pc=pc0||0x13f9d4;for(;;){switch(pc){
-case 0x13f9d4:/*mov eax,0x1c618c*/ eax=(1859980)|0;
-case 0x13f9d9:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
 export function f_14d0c8(pc0){let pc=pc0||0x14d0c8;for(;;){switch(pc){
 case 0x14d0c8:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
 case 0x14d0c9:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
@@ -4870,771 +7383,6 @@ case 0x135bd4:/*jg 0x135bd9*/ if((!zf&&sf===of)){pc=0x135bd9;continue;}
 case 0x135bd6:/*call DWORD PTR [edx+0x8]*/ r_=rd32((edx+0x8|0));esp=(esp-4)|0;R.ind(r_);
 case 0x135bd9:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
 case 0x135bda:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_13622c(pc0){let pc=pc0||0x13622c;for(;;){switch(pc){
-case 0x13622c:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x13622d:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x13622e:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x13622f:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x136230:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x136231:/*mov esi,eax*/ esi=(eax)|0;
-case 0x136233:/*mov edi,DWORD PTR [eax+0x14]*/ edi=(rd32((eax+0x14|0)))|0;
-case 0x136236:/*mov ebx,0x1000*/ ebx=(4096)|0;
-case 0x13623b:/*mov edx,0x1*/ edx=(1)|0;
-case 0x136240:/*mov ecx,DWORD PTR [edi+0x1c]*/ ecx=(rd32((edi+0x1c|0)))|0;
-case 0x136243:/*mov eax,DWORD PTR [edi+0x20]*/ eax=(rd32((edi+0x20|0)))|0;
-case 0x136246:/*call 0x11cb74*/ esp=(esp-4)|0;f_11cb74();
-case 0x13624b:/*mov edx,eax*/ edx=(eax)|0;
-case 0x13624d:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x13624f:/*ja 0x13628d*/ if((!cf&&!zf)){pc=0x13628d;continue;}
-case 0x136251:/*cmp DWORD PTR [edi+0x24],0x0*/ a_=(rd32((edi+0x24|0)))>>>0;b_=(0)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x136255:/*je 0x136266*/ if(zf){pc=0x136266;continue;}
-case 0x136257:/*mov eax,DWORD PTR [esi]*/ eax=(rd32((esi|0)))|0;
-case 0x136259:/*mov DWORD PTR [eax+0x14],0x29*/ wr32((eax+0x14|0),41);
-case 0x136260:/*mov edx,DWORD PTR [esi]*/ edx=(rd32((esi|0)))|0;
-case 0x136262:/*mov eax,esi*/ eax=(esi)|0;
-case 0x136264:/*call DWORD PTR [edx]*/ r_=rd32((edx|0));esp=(esp-4)|0;R.ind(r_);
-case 0x136266:/*mov eax,DWORD PTR [esi]*/ eax=(rd32((esi|0)))|0;
-case 0x136268:/*mov DWORD PTR [eax+0x14],0x74*/ wr32((eax+0x14|0),116);
-case 0x13626f:/*mov ecx,DWORD PTR [esi]*/ ecx=(rd32((esi|0)))|0;
-case 0x136271:/*mov edx,0xffffffff*/ edx=(4294967295)|0;
-case 0x136276:/*mov eax,esi*/ eax=(esi)|0;
-case 0x136278:/*call DWORD PTR [ecx+0x4]*/ r_=rd32((ecx+0x4|0));esp=(esp-4)|0;R.ind(r_);
-case 0x13627b:/*mov eax,DWORD PTR [edi+0x20]*/ eax=(rd32((edi+0x20|0)))|0;
-case 0x13627e:/*mov BYTE PTR [eax],0xff*/ wr8((eax|0),255);
-case 0x136281:/*mov eax,DWORD PTR [edi+0x20]*/ eax=(rd32((edi+0x20|0)))|0;
-case 0x136284:/*mov edx,0x2*/ edx=(2)|0;
-case 0x136289:/*mov BYTE PTR [eax+0x1],0xd9*/ wr8((eax+0x1|0),217);
-case 0x13628d:/*mov DWORD PTR [edi+0x24],0x0*/ wr32((edi+0x24|0),0);
-case 0x136294:/*mov eax,DWORD PTR [edi+0x20]*/ eax=(rd32((edi+0x20|0)))|0;
-case 0x136297:/*mov DWORD PTR [edi+0x4],edx*/ wr32((edi+0x4|0),edx);
-case 0x13629a:/*mov DWORD PTR [edi],eax*/ wr32((edi|0),eax);
-case 0x13629c:/*mov eax,0x1*/ eax=(1)|0;
-case 0x1362a1:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
-case 0x1362a2:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
-case 0x1362a3:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
-case 0x1362a4:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
-case 0x1362a5:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
-case 0x1362a6:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_11cb74(pc0){let pc=pc0||0x11cb74;for(;;){switch(pc){
-case 0x11cb74:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x11cb75:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x11cb76:/*push ebp*/ r_=ebp;esp=(esp-4)|0;wr32(esp,r_);
-case 0x11cb77:/*sub esp,0x8*/ a_=(esp)>>>0;b_=(8)>>>0;q_=a_-b_-0;t=q_|0;esp=(t)|0;
-case 0x11cb7a:/*push eax*/ r_=eax;esp=(esp-4)|0;wr32(esp,r_);
-case 0x11cb7b:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x11cb7c:/*mov ebp,ecx*/ ebp=(ecx)|0;
-case 0x11cb7e:/*test BYTE PTR [ecx+0xc],0x1*/ a_=rd8((ecx+0xc|0));b_=1;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x11cb82:/*jne 0x11cb9e*/ if(!zf){pc=0x11cb9e;continue;}
-case 0x11cb84:/*mov eax,0x4*/ eax=(4)|0;
-case 0x11cb89:/*call 0x13520f*/ esp=(esp-4)|0;f_13520f();
-case 0x11cb8e:/*mov dh,BYTE PTR [ecx+0xc]*/ edx=(edx&~0xff00)|(((rd8((ecx+0xc|0)))&0xff)<<8);
-case 0x11cb91:/*or dh,0x20*/ a_=((edx>>8)&0xff);b_=32;t=(a_|b_)&0xff;edx=(edx&~0xff00)|(((t)&0xff)<<8);
-case 0x11cb94:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
-case 0x11cb96:/*mov BYTE PTR [ecx+0xc],dh*/ wr8((ecx+0xc|0),((edx>>8)&0xff));
-case 0x11cb99:/*jmp 0x11cd48*/ pc=0x11cd48;continue;
-case 0x11cb9e:/*imul ebx,edx*/ ebx=(Math.imul(ebx,edx))|0;
-case 0x11cba1:/*test ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x11cba3:/*jne 0x11cbac*/ if(!zf){pc=0x11cbac;continue;}
-case 0x11cba5:/*mov eax,ebx*/ eax=(ebx)|0;
-case 0x11cba7:/*jmp 0x11cd48*/ pc=0x11cd48;continue;
-case 0x11cbac:/*cmp DWORD PTR [ecx+0x8],0x0*/ a_=(rd32((ecx+0x8|0)))>>>0;b_=(0)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x11cbb0:/*jne 0x11cbb9*/ if(!zf){pc=0x11cbb9;continue;}
-case 0x11cbb2:/*mov eax,ebp*/ eax=(ebp)|0;
-case 0x11cbb4:/*call 0x1353d0*/ esp=(esp-4)|0;f_1353d0();
-case 0x11cbb9:/*xor esi,esi*/ a_=(esi)>>>0;b_=(esi)>>>0;t=(a_^b_)|0;esi=(t)|0;
-case 0x11cbbb:/*mov dl,BYTE PTR [ebp+0xc]*/ edx=(edx&~0xff)|((rd8((ebp+0xc|0)))&0xff);
-case 0x11cbbe:/*mov DWORD PTR [esp+0x8],esi*/ wr32((esp+0x8|0),esi);
-case 0x11cbc2:/*test dl,0x40*/ a_=(edx&0xff);b_=64;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x11cbc5:/*je 0x11ccc9*/ if(zf){pc=0x11ccc9;continue;}
-case 0x11cbcb:/*mov DWORD PTR [esp+0xc],ebx*/ wr32((esp+0xc|0),ebx);
-case 0x11cbcf:/*mov edx,DWORD PTR [ebp+0x4]*/ edx=(rd32((ebp+0x4|0)))|0;
-case 0x11cbd2:/*test edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x11cbd4:/*je 0x11cc2a*/ if(zf){pc=0x11cc2a;continue;}
-case 0x11cbd6:/*mov ebx,DWORD PTR [esp+0xc]*/ ebx=(rd32((esp+0xc|0)))|0;
-case 0x11cbda:/*cmp edx,ebx*/ a_=(edx)>>>0;b_=(ebx)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x11cbdc:/*jbe 0x11cbe0*/ if((cf||zf)){pc=0x11cbe0;continue;}
-case 0x11cbde:/*mov edx,ebx*/ edx=(ebx)|0;
-case 0x11cbe0:/*mov edi,DWORD PTR [esp+0x4]*/ edi=(rd32((esp+0x4|0)))|0;
-case 0x11cbe4:/*mov ecx,edx*/ ecx=(edx)|0;
-case 0x11cbe6:/*mov esi,DWORD PTR [ebp+0x0]*/ esi=(rd32((ebp+0x0|0)))|0;
-case 0x11cbe9:/*mov ebx,DWORD PTR [esp+0x8]*/ ebx=(rd32((esp+0x8|0)))|0;
-case 0x11cbed:/*push es*/ esp=(esp-4)|0;wr32(esp,0x10);
-case 0x11cbee:/*mov eax,ds*/ eax=(0x10)|0;
-case 0x11cbf0:/*mov es,eax*/ 
-case 0x11cbf2:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x11cbf3:/*mov eax,ecx*/ eax=(ecx)|0;
-case 0x11cbf5:/*shr ecx,0x2*/ a_=(ecx);t=(a_>>>2)|0;ecx=(t)|0;
-case 0x11cbf8:/*repnz movs DWORD PTR es:[edi],DWORD PTR ds:[esi]*/ while(ecx!==0){wr32(edi,rd32(esi));esi=(esi+4)|0;edi=(edi+4)|0;ecx=(ecx-1)|0;}
-case 0x11cbfa:/*mov cl,al*/ ecx=(ecx&~0xff)|(((eax&0xff))&0xff);
-case 0x11cbfc:/*and cl,0x3*/ a_=(ecx&0xff);b_=3;t=(a_&b_)&0xff;ecx=(ecx&~0xff)|((t)&0xff);
-case 0x11cbff:/*repnz movs BYTE PTR es:[edi],BYTE PTR ds:[esi]*/ while(ecx!==0){wr8(edi,rd8(esi));esi=(esi+1)|0;edi=(edi+1)|0;ecx=(ecx-1)|0;}
-case 0x11cc01:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
-case 0x11cc02:/*pop es*/ esp=(esp+4)|0;
-case 0x11cc03:/*mov eax,DWORD PTR [esp+0xc]*/ eax=(rd32((esp+0xc|0)))|0;
-case 0x11cc07:/*mov ecx,DWORD PTR [ebp+0x0]*/ ecx=(rd32((ebp+0x0|0)))|0;
-case 0x11cc0a:/*lea esi,[edi+edx*1]*/ esi=((edi+(edx*1)|0))|0;
-case 0x11cc0d:/*add ebx,edx*/ a_=(ebx)>>>0;b_=(edx)>>>0;q_=a_+b_+0;t=q_|0;ebx=(t)|0;
-case 0x11cc0f:/*mov DWORD PTR [esp+0x4],esi*/ wr32((esp+0x4|0),esi);
-case 0x11cc13:/*mov DWORD PTR [esp+0x8],ebx*/ wr32((esp+0x8|0),ebx);
-case 0x11cc17:/*mov edi,DWORD PTR [ebp+0x4]*/ edi=(rd32((ebp+0x4|0)))|0;
-case 0x11cc1a:/*add ecx,edx*/ a_=(ecx)>>>0;b_=(edx)>>>0;q_=a_+b_+0;t=q_|0;ecx=(t)|0;
-case 0x11cc1c:/*sub eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;q_=a_-b_-0;t=q_|0;eax=(t)|0;
-case 0x11cc1e:/*sub edi,edx*/ a_=(edi)>>>0;b_=(edx)>>>0;q_=a_-b_-0;t=q_|0;edi=(t)|0;
-case 0x11cc20:/*mov DWORD PTR [ebp+0x0],ecx*/ wr32((ebp+0x0|0),ecx);
-case 0x11cc23:/*mov DWORD PTR [esp+0xc],eax*/ wr32((esp+0xc|0),eax);
-case 0x11cc27:/*mov DWORD PTR [ebp+0x4],edi*/ wr32((ebp+0x4|0),edi);
-case 0x11cc2a:/*mov ecx,DWORD PTR [esp+0xc]*/ ecx=(rd32((esp+0xc|0)))|0;
-case 0x11cc2e:/*test ecx,ecx*/ a_=(ecx)>>>0;b_=(ecx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x11cc30:/*je 0x11cd3d*/ if(zf){pc=0x11cd3d;continue;}
-case 0x11cc36:/*cmp ecx,DWORD PTR [ebp+0x14]*/ a_=(ecx)>>>0;b_=(rd32((ebp+0x14|0)))>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x11cc39:/*jae 0x11cc45*/ if(!cf){pc=0x11cc45;continue;}
-case 0x11cc3b:/*test BYTE PTR [ebp+0xd],0x4*/ a_=rd8((ebp+0xd|0));b_=4;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x11cc3f:/*je 0x11ccb5*/ if(zf){pc=0x11ccb5;continue;}
-case 0x11cc45:/*mov DWORD PTR [ebp+0x4],0x0*/ wr32((ebp+0x4|0),0);
-case 0x11cc4c:/*mov ebx,DWORD PTR [esp+0xc]*/ ebx=(rd32((esp+0xc|0)))|0;
-case 0x11cc50:/*mov eax,DWORD PTR [ebp+0x8]*/ eax=(rd32((ebp+0x8|0)))|0;
-case 0x11cc53:/*mov cl,BYTE PTR [ebp+0xd]*/ ecx=(ecx&~0xff)|((rd8((ebp+0xd|0)))&0xff);
-case 0x11cc56:/*mov DWORD PTR [ebp+0x0],eax*/ wr32((ebp+0x0|0),eax);
-case 0x11cc59:/*test cl,0x4*/ a_=(ecx&0xff);b_=4;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x11cc5c:/*jne 0x11cc6b*/ if(!zf){pc=0x11cc6b;continue;}
-case 0x11cc5e:/*cmp ebx,0x200*/ a_=(ebx)>>>0;b_=(512)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x11cc64:/*jbe 0x11cc6b*/ if((cf||zf)){pc=0x11cc6b;continue;}
-case 0x11cc66:/*xor bl,bl*/ a_=(ebx&0xff);b_=(ebx&0xff);t=(a_^b_)&0xff;ebx=(ebx&~0xff)|((t)&0xff);
-case 0x11cc68:/*and bh,0xfe*/ a_=((ebx>>8)&0xff);b_=254;t=(a_&b_)&0xff;ebx=(ebx&~0xff00)|(((t)&0xff)<<8);
-case 0x11cc6b:/*mov edx,DWORD PTR [esp+0x4]*/ edx=(rd32((esp+0x4|0)))|0;
-case 0x11cc6f:/*mov eax,DWORD PTR [ebp+0x10]*/ eax=(rd32((ebp+0x10|0)))|0;
-case 0x11cc72:/*call 0x135720*/ esp=(esp-4)|0;f_135720();
-case 0x11cc77:/*cmp eax,0xffffffff*/ a_=(eax)>>>0;b_=(4294967295)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x11cc7a:/*jne 0x11cc85*/ if(!zf){pc=0x11cc85;continue;}
-case 0x11cc7c:/*or BYTE PTR [ebp+0xc],0x20*/ a_=rd8((ebp+0xc|0));b_=32;t=(a_|b_)&0xff;wr8((ebp+0xc|0),t);
-case 0x11cc80:/*jmp 0x11cd3d*/ pc=0x11cd3d;continue;
-case 0x11cc85:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x11cc87:/*jne 0x11cc92*/ if(!zf){pc=0x11cc92;continue;}
-case 0x11cc89:/*or BYTE PTR [ebp+0xc],0x10*/ a_=rd8((ebp+0xc|0));b_=16;t=(a_|b_)&0xff;wr8((ebp+0xc|0),t);
-case 0x11cc8d:/*jmp 0x11cd3d*/ pc=0x11cd3d;continue;
-case 0x11cc92:/*mov edx,DWORD PTR [esp+0x4]*/ edx=(rd32((esp+0x4|0)))|0;
-case 0x11cc96:/*mov ebx,DWORD PTR [esp+0xc]*/ ebx=(rd32((esp+0xc|0)))|0;
-case 0x11cc9a:/*mov ecx,DWORD PTR [esp+0x8]*/ ecx=(rd32((esp+0x8|0)))|0;
-case 0x11cc9e:/*add edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;
-case 0x11cca0:/*sub ebx,eax*/ a_=(ebx)>>>0;b_=(eax)>>>0;q_=a_-b_-0;t=q_|0;ebx=(t)|0;
-case 0x11cca2:/*add ecx,eax*/ a_=(ecx)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;ecx=(t)|0;
-case 0x11cca4:/*mov DWORD PTR [esp+0x4],edx*/ wr32((esp+0x4|0),edx);
-case 0x11cca8:/*mov DWORD PTR [esp+0xc],ebx*/ wr32((esp+0xc|0),ebx);
-case 0x11ccac:/*mov DWORD PTR [esp+0x8],ecx*/ wr32((esp+0x8|0),ecx);
-case 0x11ccb0:/*jmp 0x11cbcf*/ pc=0x11cbcf;continue;
-case 0x11ccb5:/*mov eax,ebp*/ eax=(ebp)|0;
-case 0x11ccb7:/*call 0x1357f7*/ esp=(esp-4)|0;f_1357f7();
-case 0x11ccbc:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x11ccbe:/*je 0x11cd3d*/ if(zf){pc=0x11cd3d;continue;}
-case 0x11ccc4:/*jmp 0x11cbcf*/ pc=0x11cbcf;continue;
-case 0x11ccc9:/*mov edx,DWORD PTR [esp+0x4]*/ edx=(rd32((esp+0x4|0)))|0;
-case 0x11cccd:/*add ebx,edx*/ a_=(ebx)>>>0;b_=(edx)>>>0;q_=a_+b_+0;t=q_|0;ebx=(t)|0;
-case 0x11cccf:/*cmp DWORD PTR [ebp+0x4],0x0*/ a_=(rd32((ebp+0x4|0)))>>>0;b_=(0)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x11ccd3:/*jne 0x11cce0*/ if(!zf){pc=0x11cce0;continue;}
-case 0x11ccd5:/*mov eax,ebp*/ eax=(ebp)|0;
-case 0x11ccd7:/*call 0x1357f7*/ esp=(esp-4)|0;f_1357f7();
-case 0x11ccdc:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x11ccde:/*je 0x11cd3d*/ if(zf){pc=0x11cd3d;continue;}
-case 0x11cce0:/*mov ecx,DWORD PTR [ebp+0x4]*/ ecx=(rd32((ebp+0x4|0)))|0;
-case 0x11cce3:/*mov eax,DWORD PTR [ebp+0x0]*/ eax=(rd32((ebp+0x0|0)))|0;
-case 0x11cce6:/*dec ecx*/ a_=(ecx);t=(a_-1)|0;ecx=(t)|0;
-case 0x11cce7:/*lea esi,[eax+0x1]*/ esi=((eax+0x1|0))|0;
-case 0x11ccea:/*mov DWORD PTR [ebp+0x4],ecx*/ wr32((ebp+0x4|0),ecx);
-case 0x11cced:/*mov DWORD PTR [ebp+0x0],esi*/ wr32((ebp+0x0|0),esi);
-case 0x11ccf0:/*mov al,BYTE PTR [eax]*/ eax=(eax&~0xff)|((rd8((eax|0)))&0xff);
-case 0x11ccf2:/*and eax,0xff*/ a_=(eax)>>>0;b_=(255)>>>0;t=(a_&b_)|0;eax=(t)|0;
-case 0x11ccf7:/*cmp eax,0xd*/ a_=(eax)>>>0;b_=(13)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x11ccfa:/*jne 0x11cd24*/ if(!zf){pc=0x11cd24;continue;}
-case 0x11ccfc:/*cmp DWORD PTR [ebp+0x4],0x0*/ a_=(rd32((ebp+0x4|0)))>>>0;b_=(0)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x11cd00:/*jne 0x11cd0d*/ if(!zf){pc=0x11cd0d;continue;}
-case 0x11cd02:/*mov eax,ebp*/ eax=(ebp)|0;
-case 0x11cd04:/*call 0x1357f7*/ esp=(esp-4)|0;f_1357f7();
-case 0x11cd09:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x11cd0b:/*je 0x11cd3d*/ if(zf){pc=0x11cd3d;continue;}
-case 0x11cd0d:/*mov edi,DWORD PTR [ebp+0x4]*/ edi=(rd32((ebp+0x4|0)))|0;
-case 0x11cd10:/*mov eax,DWORD PTR [ebp+0x0]*/ eax=(rd32((ebp+0x0|0)))|0;
-case 0x11cd13:/*dec edi*/ a_=(edi);t=(a_-1)|0;edi=(t)|0;
-case 0x11cd14:/*lea esi,[eax+0x1]*/ esi=((eax+0x1|0))|0;
-case 0x11cd17:/*mov DWORD PTR [ebp+0x4],edi*/ wr32((ebp+0x4|0),edi);
-case 0x11cd1a:/*mov DWORD PTR [ebp+0x0],esi*/ wr32((ebp+0x0|0),esi);
-case 0x11cd1d:/*mov al,BYTE PTR [eax]*/ eax=(eax&~0xff)|((rd8((eax|0)))&0xff);
-case 0x11cd1f:/*and eax,0xff*/ a_=(eax)>>>0;b_=(255)>>>0;t=(a_&b_)|0;eax=(t)|0;
-case 0x11cd24:/*cmp eax,0x1a*/ a_=(eax)>>>0;b_=(26)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x11cd27:/*je 0x11cc89*/ if(zf){pc=0x11cc89;continue;}
-case 0x11cd2d:/*mov BYTE PTR [edx],al*/ wr8((edx|0),(eax&0xff));
-case 0x11cd2f:/*mov eax,DWORD PTR [esp+0x8]*/ eax=(rd32((esp+0x8|0)))|0;
-case 0x11cd33:/*inc eax*/ a_=(eax);t=(a_+1)|0;eax=(t)|0;
-case 0x11cd34:/*inc edx*/ a_=(edx);t=(a_+1)|0;edx=(t)|0;
-case 0x11cd35:/*mov DWORD PTR [esp+0x8],eax*/ wr32((esp+0x8|0),eax);
-case 0x11cd39:/*cmp edx,ebx*/ a_=(edx)>>>0;b_=(ebx)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x11cd3b:/*jne 0x11cccf*/ if(!zf){pc=0x11cccf;continue;}
-case 0x11cd3d:/*mov eax,DWORD PTR [esp+0x8]*/ eax=(rd32((esp+0x8|0)))|0;
-case 0x11cd41:/*mov esi,DWORD PTR [esp]*/ esi=(rd32((esp|0)))|0;
-case 0x11cd44:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
-case 0x11cd46:/*div esi*/ k_=esi>>>0;if(edx===0){q_=Math.floor((eax>>>0)/k_);r_=(eax>>>0)-q_*k_;}else{b_=((BigInt(edx>>>0)<<32n)|BigInt(eax>>>0));q_=Number(b_/BigInt(k_));r_=Number(b_%BigInt(k_));}eax=q_|0;edx=r_|0;
-case 0x11cd48:/*add esp,0x10*/ a_=(esp)>>>0;b_=(16)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
-case 0x11cd4b:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;
-case 0x11cd4c:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
-case 0x11cd4d:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
-case 0x11cd4e:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_13520f(pc0){let pc=pc0||0x13520f;for(;;){switch(pc){
-case 0x13520f:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x135210:/*mov edx,eax*/ edx=(eax)|0;
-case 0x135212:/*call 0x13f9d4*/ esp=(esp-4)|0;f_13f9d4();
-case 0x135217:/*mov DWORD PTR [eax],edx*/ wr32((eax|0),edx);
-case 0x135219:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
-case 0x13521a:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_1357f7(pc0){let pc=pc0||0x1357f7;for(;;){switch(pc){
-case 0x1357f7:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x1357f8:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x1357f9:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x1357fa:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x1357fb:/*mov ecx,eax*/ ecx=(eax)|0;
-case 0x1357fd:/*cmp DWORD PTR [eax+0x8],0x0*/ a_=(rd32((eax+0x8|0)))>>>0;b_=(0)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x135801:/*jne 0x135808*/ if(!zf){pc=0x135808;continue;}
-case 0x135803:/*call 0x1353d0*/ esp=(esp-4)|0;f_1353d0();
-case 0x135808:/*mov ah,BYTE PTR [ecx+0xd]*/ eax=(eax&~0xff00)|(((rd8((ecx+0xd|0)))&0xff)<<8);
-case 0x13580b:/*test ah,0x20*/ a_=((eax>>8)&0xff);b_=32;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x13580e:/*je 0x13581f*/ if(zf){pc=0x13581f;continue;}
-case 0x135810:/*test ah,0x6*/ a_=((eax>>8)&0xff);b_=6;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x135813:/*je 0x13581f*/ if(zf){pc=0x13581f;continue;}
-case 0x135815:/*mov eax,0x2000*/ eax=(8192)|0;
-case 0x13581a:/*call 0x1353a1*/ esp=(esp-4)|0;f_1353a1();
-case 0x13581f:/*mov edx,DWORD PTR [ecx+0x8]*/ edx=(rd32((ecx+0x8|0)))|0;
-case 0x135822:/*mov DWORD PTR [ecx],edx*/ wr32((ecx|0),edx);
-case 0x135824:/*mov dh,BYTE PTR [ecx+0xc]*/ edx=(edx&~0xff00)|(((rd8((ecx+0xc|0)))&0xff)<<8);
-case 0x135827:/*mov eax,DWORD PTR [ecx+0xc]*/ eax=(rd32((ecx+0xc|0)))|0;
-case 0x13582a:/*and dh,0xfb*/ a_=((edx>>8)&0xff);b_=251;t=(a_&b_)&0xff;edx=(edx&~0xff00)|(((t)&0xff)<<8);
-case 0x13582d:/*and eax,0x2400*/ a_=(eax)>>>0;b_=(9216)>>>0;t=(a_&b_)|0;eax=(t)|0;
-case 0x135832:/*mov BYTE PTR [ecx+0xc],dh*/ wr8((ecx+0xc|0),((edx>>8)&0xff));
-case 0x135835:/*cmp eax,0x2400*/ a_=(eax)>>>0;b_=(9216)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x13583a:/*jne 0x13585f*/ if(!zf){pc=0x13585f;continue;}
-case 0x13583c:/*mov ebx,DWORD PTR [ecx+0x10]*/ ebx=(rd32((ecx+0x10|0)))|0;
-case 0x13583f:/*test ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x135841:/*jne 0x13585f*/ if(!zf){pc=0x13585f;continue;}
-case 0x135843:/*mov DWORD PTR [ecx+0x4],ebx*/ wr32((ecx+0x4|0),ebx);
-case 0x135846:/*call 0x14cfcb*/ esp=(esp-4)|0;f_14cfcb();
-case 0x13584b:/*mov edx,eax*/ edx=(eax)|0;
-case 0x13584d:/*cmp eax,0xffffffff*/ a_=(eax)>>>0;b_=(4294967295)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x135850:/*je 0x13587c*/ if(zf){pc=0x13587c;continue;}
-case 0x135852:/*mov eax,DWORD PTR [ecx]*/ eax=(rd32((ecx|0)))|0;
-case 0x135854:/*mov BYTE PTR [eax],dl*/ wr8((eax|0),(edx&0xff));
-case 0x135856:/*mov DWORD PTR [ecx+0x4],0x1*/ wr32((ecx+0x4|0),1);
-case 0x13585d:/*jmp 0x13587c*/ pc=0x13587c;continue;
-case 0x13585f:/*test BYTE PTR [ecx+0xd],0x4*/ a_=rd8((ecx+0xd|0));b_=4;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x135863:/*je 0x13586c*/ if(zf){pc=0x13586c;continue;}
-case 0x135865:/*mov ebx,0x1*/ ebx=(1)|0;
-case 0x13586a:/*jmp 0x13586f*/ pc=0x13586f;continue;
-case 0x13586c:/*mov ebx,DWORD PTR [ecx+0x14]*/ ebx=(rd32((ecx+0x14|0)))|0;
-case 0x13586f:/*mov edx,DWORD PTR [ecx]*/ edx=(rd32((ecx|0)))|0;
-case 0x135871:/*mov eax,DWORD PTR [ecx+0x10]*/ eax=(rd32((ecx+0x10|0)))|0;
-case 0x135874:/*call 0x135720*/ esp=(esp-4)|0;f_135720();
-case 0x135879:/*mov DWORD PTR [ecx+0x4],eax*/ wr32((ecx+0x4|0),eax);
-case 0x13587c:/*mov esi,DWORD PTR [ecx+0x4]*/ esi=(rd32((ecx+0x4|0)))|0;
-case 0x13587f:/*test esi,esi*/ a_=(esi)>>>0;b_=(esi)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x135881:/*jg 0x13589b*/ if((!zf&&sf===of)){pc=0x13589b;continue;}
-case 0x135883:/*jne 0x13588b*/ if(!zf){pc=0x13588b;continue;}
-case 0x135885:/*or BYTE PTR [ecx+0xc],0x10*/ a_=rd8((ecx+0xc|0));b_=16;t=(a_|b_)&0xff;wr8((ecx+0xc|0),t);
-case 0x135889:/*jmp 0x13589b*/ pc=0x13589b;continue;
-case 0x13588b:/*mov bh,BYTE PTR [ecx+0xc]*/ ebx=(ebx&~0xff00)|(((rd8((ecx+0xc|0)))&0xff)<<8);
-case 0x13588e:/*mov DWORD PTR [ecx+0x4],0x0*/ wr32((ecx+0x4|0),0);
-case 0x135895:/*or bh,0x20*/ a_=((ebx>>8)&0xff);b_=32;t=(a_|b_)&0xff;ebx=(ebx&~0xff00)|(((t)&0xff)<<8);
-case 0x135898:/*mov BYTE PTR [ecx+0xc],bh*/ wr8((ecx+0xc|0),((ebx>>8)&0xff));
-case 0x13589b:/*mov eax,DWORD PTR [ecx+0x4]*/ eax=(rd32((ecx+0x4|0)))|0;
-case 0x13589e:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
-case 0x13589f:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
-case 0x1358a0:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
-case 0x1358a1:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
-case 0x1358a2:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_14cfcb(pc0){let pc=pc0||0x14cfcb;for(;;){switch(pc){
-case 0x14cfcb:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x14cfcc:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
-case 0x14cfce:/*mov eax,ds:0x1959e8*/ eax=(rd32(0x1959e8))|0;
-case 0x14cfd3:/*mov DWORD PTR ds:0x1959e8,edx*/ wr32(0x1959e8,edx);
-case 0x14cfd9:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x14cfdb:/*jne 0x14cfe6*/ if(!zf){pc=0x14cfe6;continue;}
-case 0x14cfdd:/*mov ah,0x1*/ eax=(eax&~0xff00)|(((1)&0xff)<<8);
-case 0x14cfdf:/*int 0x21*/ {const o_=R.H.int(33,{eax,ecx,edx,ebx,esi,edi,ebp,esp,cf});({eax,ecx,edx,ebx,esi,edi,ebp,cf}=o_);}
-case 0x14cfe1:/*and eax,0xff*/ a_=(eax)>>>0;b_=(255)>>>0;t=(a_&b_)|0;eax=(t)|0;
-case 0x14cfe6:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
-case 0x14cfe7:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_135720(pc0){let pc=pc0||0x135720;for(;;){switch(pc){
-case 0x135720:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x135721:/*mov ecx,ebx*/ ecx=(ebx)|0;
-case 0x135723:/*mov ebx,eax*/ ebx=(eax)|0;
-case 0x135725:/*mov ah,0x3f*/ eax=(eax&~0xff00)|(((63)&0xff)<<8);
-case 0x135727:/*int 0x21*/ {const o_=R.H.int(33,{eax,ecx,edx,ebx,esi,edi,ebp,esp,cf});({eax,ecx,edx,ebx,esi,edi,ebp,cf}=o_);}
-case 0x135729:/*rcl eax,1*/ a_=(eax)&4294967295;t=(((a_<<1)|(cf?1:0))&4294967295)|0;cf=((a_>>>31)&1)===1;eax=(t)|0;
-case 0x13572b:/*ror eax,1*/ a_=eax>>>0;k_=1;t=k_?((a_>>>k_|a_<<(32-k_))|0):a_|0;eax=(t)|0;
-case 0x13572d:/*mov edx,eax*/ edx=(eax)|0;
-case 0x13572f:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x135731:/*jge 0x13573d*/ if((sf===of)){pc=0x13573d;continue;}
-case 0x135733:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
-case 0x135735:/*mov ax,dx*/ eax=(eax&~0xffff)|(((edx&0xffff))&0xffff);
-case 0x135738:/*call 0x135249*/ esp=(esp-4)|0;f_135249();
-case 0x13573d:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
-case 0x13573e:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_135249(pc0){let pc=pc0||0x135249;for(;;){switch(pc){
-case 0x135249:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x13524a:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x13524b:/*mov ebx,eax*/ ebx=(eax)|0;
-case 0x13524d:/*mov dl,al*/ edx=(edx&~0xff)|(((eax&0xff))&0xff);
-case 0x13524f:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
-case 0x135251:/*mov al,bl*/ eax=(eax&~0xff)|(((ebx&0xff))&0xff);
-case 0x135253:/*call 0x135232*/ esp=(esp-4)|0;f_135232();
-case 0x135258:/*cmp ebx,0x100*/ a_=(ebx)>>>0;b_=(256)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x13525e:/*jae 0x1352a3*/ if(!cf){pc=0x1352a3;continue;}
-case 0x135260:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
-case 0x135262:/*mov al,ds:0x1959ff*/ eax=(eax&~0xff)|((rd8(0x1959ff))&0xff);
-case 0x135267:/*cmp eax,0x3*/ a_=(eax)>>>0;b_=(3)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x13526a:/*jl 0x135289*/ if((sf!==of)){pc=0x135289;continue;}
-case 0x13526c:/*xor ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_^b_)|0;ebx=(t)|0;
-case 0x13526e:/*mov bl,dl*/ ebx=(ebx&~0xff)|(((edx&0xff))&0xff);
-case 0x135270:/*cmp ebx,0x50*/ a_=(ebx)>>>0;b_=(80)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x135273:/*jne 0x135279*/ if(!zf){pc=0x135279;continue;}
-case 0x135275:/*mov dl,0xe*/ edx=(edx&~0xff)|((14)&0xff);
-case 0x135277:/*jmp 0x135289*/ pc=0x135289;continue;
-case 0x135279:/*cmp ebx,0x22*/ a_=(ebx)>>>0;b_=(34)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x13527c:/*jl 0x135282*/ if((sf!==of)){pc=0x135282;continue;}
-case 0x13527e:/*mov dl,0x13*/ edx=(edx&~0xff)|((19)&0xff);
-case 0x135280:/*jmp 0x135289*/ pc=0x135289;continue;
-case 0x135282:/*cmp ebx,0x20*/ a_=(ebx)>>>0;b_=(32)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x135285:/*jl 0x135289*/ if((sf!==of)){pc=0x135289;continue;}
-case 0x135287:/*mov dl,0x5*/ edx=(edx&~0xff)|((5)&0xff);
-case 0x135289:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
-case 0x13528b:/*mov al,dl*/ eax=(eax&~0xff)|(((edx&0xff))&0xff);
-case 0x13528d:/*cmp eax,0x13*/ a_=(eax)>>>0;b_=(19)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x135290:/*jle 0x135294*/ if((zf||sf!==of)){pc=0x135294;continue;}
-case 0x135292:/*mov dl,0x13*/ edx=(edx&~0xff)|((19)&0xff);
-case 0x135294:/*xor ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_^b_)|0;ebx=(t)|0;
-case 0x135296:/*mov bl,dl*/ ebx=(ebx&~0xff)|(((edx&0xff))&0xff);
-case 0x135298:/*mov eax,DWORD PTR [ebx+0x195ee5]*/ eax=(rd32((ebx+0x195ee5|0)))|0;
-case 0x13529e:/*sar eax,0x18*/ a_=(eax);t=(a_>>24)|0;eax=(t)|0;
-case 0x1352a1:/*jmp 0x1352ad*/ pc=0x1352ad;continue;
-case 0x1352a3:/*mov eax,ebx*/ eax=(ebx)|0;
-case 0x1352a5:/*shr eax,0x8*/ a_=(eax);t=(a_>>>8)|0;eax=(t)|0;
-case 0x1352a8:/*and eax,0xff*/ a_=(eax)>>>0;b_=(255)>>>0;t=(a_&b_)|0;eax=(t)|0;
-case 0x1352ad:/*call 0x13520f*/ esp=(esp-4)|0;f_13520f();
-case 0x1352b2:/*mov eax,0xffffffff*/ eax=(4294967295)|0;
-case 0x1352b7:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
-case 0x1352b8:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
-case 0x1352b9:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_135232(pc0){let pc=pc0||0x135232;for(;;){switch(pc){
-case 0x135232:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x135233:/*mov edx,eax*/ edx=(eax)|0;
-case 0x135235:/*call 0x13f9da*/ esp=(esp-4)|0;f_13f9da();
-case 0x13523a:/*mov DWORD PTR [eax],edx*/ wr32((eax|0),edx);
-case 0x13523c:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
-case 0x13523d:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_13f9da(pc0){let pc=pc0||0x13f9da;for(;;){switch(pc){
-case 0x13f9da:/*mov eax,0x1c6190*/ eax=(1859984)|0;
-case 0x13f9df:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_1353a1(pc0){let pc=pc0||0x1353a1;for(;;){switch(pc){
-case 0x1353a1:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x1353a2:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x1353a3:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x1353a4:/*mov ecx,eax*/ ecx=(eax)|0;
-case 0x1353a6:/*mov edx,DWORD PTR ds:0x1c5d18*/ edx=(rd32(0x1c5d18))|0;
-case 0x1353ac:/*xor ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_^b_)|0;ebx=(t)|0;
-case 0x1353ae:/*jmp 0x1353c6*/ pc=0x1353c6;continue;
-case 0x1353b0:/*mov eax,DWORD PTR [edx+0x4]*/ eax=(rd32((edx+0x4|0)))|0;
-case 0x1353b3:/*test DWORD PTR [eax+0xc],ecx*/ a_=(rd32((eax+0xc|0)))>>>0;b_=(ecx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x1353b6:/*je 0x1353c4*/ if(zf){pc=0x1353c4;continue;}
-case 0x1353b8:/*inc ebx*/ a_=(ebx);t=(a_+1)|0;ebx=(t)|0;
-case 0x1353b9:/*test BYTE PTR [eax+0xd],0x10*/ a_=rd8((eax+0xd|0));b_=16;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x1353bd:/*je 0x1353c4*/ if(zf){pc=0x1353c4;continue;}
-case 0x1353bf:/*call 0x1352c3*/ esp=(esp-4)|0;f_1352c3();
-case 0x1353c4:/*mov edx,DWORD PTR [edx]*/ edx=(rd32((edx|0)))|0;
-case 0x1353c6:/*test edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x1353c8:/*jne 0x1353b0*/ if(!zf){pc=0x1353b0;continue;}
-case 0x1353ca:/*mov eax,ebx*/ eax=(ebx)|0;
-case 0x1353cc:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
-case 0x1353cd:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
-case 0x1353ce:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
-case 0x1353cf:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_1352c3(pc0){let pc=pc0||0x1352c3;for(;;){switch(pc){
-case 0x1352c3:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x1352c4:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x1352c5:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x1352c6:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x1352c7:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x1352c8:/*push ebp*/ r_=ebp;esp=(esp-4)|0;wr32(esp,r_);
-case 0x1352c9:/*mov ecx,eax*/ ecx=(eax)|0;
-case 0x1352cb:/*mov ah,BYTE PTR [eax+0xd]*/ eax=(eax&~0xff00)|(((rd8((eax+0xd|0)))&0xff)<<8);
-case 0x1352ce:/*xor ebp,ebp*/ a_=(ebp)>>>0;b_=(ebp)>>>0;t=(a_^b_)|0;ebp=(t)|0;
-case 0x1352d0:/*test ah,0x10*/ a_=((eax>>8)&0xff);b_=16;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x1352d3:/*je 0x13534f*/ if(zf){pc=0x13534f;continue;}
-case 0x1352d9:/*mov bh,BYTE PTR [ecx+0xd]*/ ebx=(ebx&~0xff00)|(((rd8((ecx+0xd|0)))&0xff)<<8);
-case 0x1352dc:/*and bh,0xef*/ a_=((ebx>>8)&0xff);b_=239;t=(a_&b_)&0xff;ebx=(ebx&~0xff00)|(((t)&0xff)<<8);
-case 0x1352df:/*mov al,BYTE PTR [ecx+0xc]*/ eax=(eax&~0xff)|((rd8((ecx+0xc|0)))&0xff);
-case 0x1352e2:/*mov BYTE PTR [ecx+0xd],bh*/ wr8((ecx+0xd|0),((ebx>>8)&0xff));
-case 0x1352e5:/*test al,0x2*/ a_=(eax&0xff);b_=2;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x1352e7:/*je 0x135387*/ if(zf){pc=0x135387;continue;}
-case 0x1352ed:/*mov ebx,DWORD PTR [ecx+0x8]*/ ebx=(rd32((ecx+0x8|0)))|0;
-case 0x1352f0:/*test ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x1352f2:/*je 0x135387*/ if(zf){pc=0x135387;continue;}
-case 0x1352f8:/*mov edi,ebx*/ edi=(ebx)|0;
-case 0x1352fa:/*mov esi,DWORD PTR [ecx+0x4]*/ esi=(rd32((ecx+0x4|0)))|0;
-case 0x1352fd:/*test esi,esi*/ a_=(esi)>>>0;b_=(esi)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x1352ff:/*je 0x135387*/ if(zf){pc=0x135387;continue;}
-case 0x135305:/*test ebp,ebp*/ a_=(ebp)>>>0;b_=(ebp)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x135307:/*jne 0x135387*/ if(!zf){pc=0x135387;continue;}
-case 0x13530d:/*mov ebx,esi*/ ebx=(esi)|0;
-case 0x13530f:/*mov edx,edi*/ edx=(edi)|0;
-case 0x135311:/*mov eax,DWORD PTR [ecx+0x10]*/ eax=(rd32((ecx+0x10|0)))|0;
-case 0x135314:/*call 0x13f960*/ esp=(esp-4)|0;f_13f960();
-case 0x135319:/*mov edx,eax*/ edx=(eax)|0;
-case 0x13531b:/*cmp eax,0xffffffff*/ a_=(eax)>>>0;b_=(4294967295)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x13531e:/*jne 0x13532d*/ if(!zf){pc=0x13532d;continue;}
-case 0x135320:/*mov bl,BYTE PTR [ecx+0xc]*/ ebx=(ebx&~0xff)|((rd8((ecx+0xc|0)))&0xff);
-case 0x135323:/*or bl,0x20*/ a_=(ebx&0xff);b_=32;t=(a_|b_)&0xff;ebx=(ebx&~0xff)|((t)&0xff);
-case 0x135326:/*mov ebp,eax*/ ebp=(eax)|0;
-case 0x135328:/*mov BYTE PTR [ecx+0xc],bl*/ wr8((ecx+0xc|0),(ebx&0xff));
-case 0x13532b:/*jmp 0x135349*/ pc=0x135349;continue;
-case 0x13532d:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x13532f:/*jne 0x135349*/ if(!zf){pc=0x135349;continue;}
-case 0x135331:/*mov eax,0xc*/ eax=(12)|0;
-case 0x135336:/*call 0x13520f*/ esp=(esp-4)|0;f_13520f();
-case 0x13533b:/*mov ah,BYTE PTR [ecx+0xc]*/ eax=(eax&~0xff00)|(((rd8((ecx+0xc|0)))&0xff)<<8);
-case 0x13533e:/*or ah,0x20*/ a_=((eax>>8)&0xff);b_=32;t=(a_|b_)&0xff;eax=(eax&~0xff00)|(((t)&0xff)<<8);
-case 0x135341:/*mov ebp,0xffffffff*/ ebp=(4294967295)|0;
-case 0x135346:/*mov BYTE PTR [ecx+0xc],ah*/ wr8((ecx+0xc|0),((eax>>8)&0xff));
-case 0x135349:/*add edi,edx*/ a_=(edi)>>>0;b_=(edx)>>>0;q_=a_+b_+0;t=q_|0;edi=(t)|0;
-case 0x13534b:/*sub esi,edx*/ a_=(esi)>>>0;b_=(edx)>>>0;q_=a_-b_-0;t=q_|0;esi=(t)|0;
-case 0x13534d:/*jmp 0x1352fd*/ pc=0x1352fd;continue;
-case 0x13534f:/*cmp DWORD PTR [ecx+0x8],0x0*/ a_=(rd32((ecx+0x8|0)))>>>0;b_=(0)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x135353:/*je 0x135387*/ if(zf){pc=0x135387;continue;}
-case 0x135355:/*and BYTE PTR [ecx+0xc],0xef*/ a_=rd8((ecx+0xc|0));b_=239;t=(a_&b_)&0xff;wr8((ecx+0xc|0),t);
-case 0x135359:/*test BYTE PTR [ecx+0xd],0x20*/ a_=rd8((ecx+0xd|0));b_=32;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x13535d:/*jne 0x135387*/ if(!zf){pc=0x135387;continue;}
-case 0x13535f:/*mov eax,DWORD PTR [ecx+0x4]*/ eax=(rd32((ecx+0x4|0)))|0;
-case 0x135362:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x135364:/*je 0x135377*/ if(zf){pc=0x135377;continue;}
-case 0x135366:/*mov edx,eax*/ edx=(eax)|0;
-case 0x135368:/*mov ebx,0x1*/ ebx=(1)|0;
-case 0x13536d:/*neg edx*/ a_=edx;t=(-a_)|0;edx=(t)|0;
-case 0x13536f:/*mov eax,DWORD PTR [ecx+0x10]*/ eax=(rd32((ecx+0x10|0)))|0;
-case 0x135372:/*call 0x1358a3*/ esp=(esp-4)|0;f_1358a3();
-case 0x135377:/*cmp eax,0xffffffff*/ a_=(eax)>>>0;b_=(4294967295)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x13537a:/*jne 0x135387*/ if(!zf){pc=0x135387;continue;}
-case 0x13537c:/*mov bl,BYTE PTR [ecx+0xc]*/ ebx=(ebx&~0xff)|((rd8((ecx+0xc|0)))&0xff);
-case 0x13537f:/*or bl,0x20*/ a_=(ebx&0xff);b_=32;t=(a_|b_)&0xff;ebx=(ebx&~0xff)|((t)&0xff);
-case 0x135382:/*mov ebp,eax*/ ebp=(eax)|0;
-case 0x135384:/*mov BYTE PTR [ecx+0xc],bl*/ wr8((ecx+0xc|0),(ebx&0xff));
-case 0x135387:/*mov eax,DWORD PTR [ecx+0x8]*/ eax=(rd32((ecx+0x8|0)))|0;
-case 0x13538a:/*mov DWORD PTR [ecx+0x4],0x0*/ wr32((ecx+0x4|0),0);
-case 0x135391:/*mov DWORD PTR [ecx],eax*/ wr32((ecx|0),eax);
-case 0x135393:/*mov eax,ebp*/ eax=(ebp)|0;
-case 0x135395:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;
-case 0x135396:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
-case 0x135397:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
-case 0x135398:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
-case 0x135399:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
-case 0x13539a:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
-case 0x13539b:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_1358a3(pc0){let pc=pc0||0x1358a3;for(;;){switch(pc){
-case 0x1358a3:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x1358a4:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x1358a5:/*sub esp,0x4*/ a_=(esp)>>>0;b_=(4)>>>0;q_=a_-b_-0;t=q_|0;esp=(t)|0;
-case 0x1358a8:/*mov ecx,eax*/ ecx=(eax)|0;
-case 0x1358aa:/*mov edi,esp*/ edi=(esp)|0;
-case 0x1358ac:/*mov al,bl*/ eax=(eax&~0xff)|(((ebx&0xff))&0xff);
-case 0x1358ae:/*mov ebx,ecx*/ ebx=(ecx)|0;
-case 0x1358b0:/*mov ah,0x42*/ eax=(eax&~0xff00)|(((66)&0xff)<<8);
-case 0x1358b2:/*mov ecx,edx*/ ecx=(edx)|0;
-case 0x1358b4:/*shr ecx,0x10*/ a_=(ecx);t=(a_>>>16)|0;cf=((a_>>>15)&1)===1;zf=(t)===0;sf=(((t))>>>31&1)===1;of=false;ecx=(t)|0;
-case 0x1358b7:/*int 0x21*/ {const o_=R.H.int(33,{eax,ecx,edx,ebx,esi,edi,ebp,esp,cf});({eax,ecx,edx,ebx,esi,edi,ebp,cf}=o_);}
-case 0x1358b9:/*mov WORD PTR ss:[edi],ax*/ wr16((edi|0),(eax&0xffff));
-case 0x1358bd:/*mov WORD PTR ss:[edi+0x2],dx*/ wr16((edi+0x2|0),(edx&0xffff));
-case 0x1358c2:/*rcl eax,1*/ a_=(eax)&4294967295;t=(((a_<<1)|(cf?1:0))&4294967295)|0;cf=((a_>>>31)&1)===1;eax=(t)|0;
-case 0x1358c4:/*ror eax,1*/ a_=eax>>>0;k_=1;t=k_?((a_>>>k_|a_<<(32-k_))|0):a_|0;eax=(t)|0;
-case 0x1358c6:/*mov edx,eax*/ edx=(eax)|0;
-case 0x1358c8:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x1358ca:/*jge 0x1358dd*/ if((sf===of)){pc=0x1358dd;continue;}
-case 0x1358cc:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
-case 0x1358ce:/*mov ax,dx*/ eax=(eax&~0xffff)|(((edx&0xffff))&0xffff);
-case 0x1358d1:/*call 0x135249*/ esp=(esp-4)|0;f_135249();
-case 0x1358d6:/*mov eax,0xffffffff*/ eax=(4294967295)|0;
-case 0x1358db:/*jmp 0x1358e0*/ pc=0x1358e0;continue;
-case 0x1358dd:/*mov eax,DWORD PTR [esp]*/ eax=(rd32((esp|0)))|0;
-case 0x1358e0:/*add esp,0x4*/ a_=(esp)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
-case 0x1358e3:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
-case 0x1358e4:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
-case 0x1358e5:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_13f960(pc0){let pc=pc0||0x13f960;for(;;){switch(pc){
-case 0x13f960:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x13f961:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x13f962:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x13f963:/*push ebp*/ r_=ebp;esp=(esp-4)|0;wr32(esp,r_);
-case 0x13f964:/*sub esp,0x4*/ a_=(esp)>>>0;b_=(4)>>>0;q_=a_-b_-0;t=q_|0;esp=(t)|0;
-case 0x13f967:/*mov esi,eax*/ esi=(eax)|0;
-case 0x13f969:/*mov ebp,edx*/ ebp=(edx)|0;
-case 0x13f96b:/*mov edi,ebx*/ edi=(ebx)|0;
-case 0x13f96d:/*call 0x1351a0*/ esp=(esp-4)|0;f_1351a0();
-case 0x13f972:/*test al,0x80*/ a_=(eax&0xff);b_=128;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x13f974:/*je 0x13f9a5*/ if(zf){pc=0x13f9a5;continue;}
-case 0x13f976:/*mov al,0x2*/ eax=(eax&~0xff)|((2)&0xff);
-case 0x13f978:/*mov ebx,esi*/ ebx=(esi)|0;
-case 0x13f97a:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
-case 0x13f97c:/*mov ah,0x42*/ eax=(eax&~0xff00)|(((66)&0xff)<<8);
-case 0x13f97e:/*mov ecx,edx*/ ecx=(edx)|0;
-case 0x13f980:/*shr ecx,0x10*/ a_=(ecx);t=(a_>>>16)|0;cf=((a_>>>15)&1)===1;zf=(t)===0;sf=(((t))>>>31&1)===1;of=false;ecx=(t)|0;
-case 0x13f983:/*int 0x21*/ {const o_=R.H.int(33,{eax,ecx,edx,ebx,esi,edi,ebp,esp,cf});({eax,ecx,edx,ebx,esi,edi,ebp,cf}=o_);}
-case 0x13f985:/*rcl dx,1*/ a_=((edx&0xffff))&65535;t=(((a_<<1)|(cf?1:0))&65535);cf=((a_>>>15)&1)===1;edx=(edx&~0xffff)|((t)&0xffff);
-case 0x13f988:/*ror dx,1*/ a_=(edx&0xffff)&65535;k_=(1)%16;t=k_?((a_>>>k_|a_<<(16-k_)))&65535:a_;edx=(edx&~0xffff)|((t)&0xffff);
-case 0x13f98b:/*shl edx,0x10*/ a_=edx;t=(a_<<16)|0;edx=(t)|0;
-case 0x13f98e:/*mov dx,ax*/ edx=(edx&~0xffff)|(((eax&0xffff))&0xffff);
-case 0x13f991:/*mov DWORD PTR [esp],edx*/ wr32((esp|0),edx);
-case 0x13f994:/*test edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x13f996:/*jge 0x13f9a5*/ if((sf===of)){pc=0x13f9a5;continue;}
-case 0x13f998:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
-case 0x13f99a:/*mov ax,WORD PTR [esp]*/ eax=(eax&~0xffff)|((rd16((esp|0)))&0xffff);
-case 0x13f99e:/*call 0x135249*/ esp=(esp-4)|0;f_135249();
-case 0x13f9a3:/*jmp 0x13f9cc*/ pc=0x13f9cc;continue;
-case 0x13f9a5:/*mov ecx,edi*/ ecx=(edi)|0;
-case 0x13f9a7:/*mov edx,ebp*/ edx=(ebp)|0;
-case 0x13f9a9:/*mov ebx,esi*/ ebx=(esi)|0;
-case 0x13f9ab:/*mov ah,0x40*/ eax=(eax&~0xff00)|(((64)&0xff)<<8);
-case 0x13f9ad:/*int 0x21*/ {const o_=R.H.int(33,{eax,ecx,edx,ebx,esi,edi,ebp,esp,cf});({eax,ecx,edx,ebx,esi,edi,ebp,cf}=o_);}
-case 0x13f9af:/*rcl eax,1*/ a_=(eax)&4294967295;t=(((a_<<1)|(cf?1:0))&4294967295)|0;cf=((a_>>>31)&1)===1;eax=(t)|0;
-case 0x13f9b1:/*ror eax,1*/ a_=eax>>>0;k_=1;t=k_?((a_>>>k_|a_<<(32-k_))|0):a_|0;eax=(t)|0;
-case 0x13f9b3:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);
-case 0x13f9b6:/*mov edx,eax*/ edx=(eax)|0;
-case 0x13f9b8:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x13f9ba:/*jl 0x13f998*/ if((sf!==of)){pc=0x13f998;continue;}
-case 0x13f9bc:/*cmp eax,edi*/ a_=(eax)>>>0;b_=(edi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x13f9be:/*je 0x13f9ca*/ if(zf){pc=0x13f9ca;continue;}
-case 0x13f9c0:/*mov eax,0xc*/ eax=(12)|0;
-case 0x13f9c5:/*call 0x13520f*/ esp=(esp-4)|0;f_13520f();
-case 0x13f9ca:/*mov eax,edx*/ eax=(edx)|0;
-case 0x13f9cc:/*add esp,0x4*/ a_=(esp)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
-case 0x13f9cf:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;
-case 0x13f9d0:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
-case 0x13f9d1:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
-case 0x13f9d2:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
-case 0x13f9d3:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_1351a0(pc0){let pc=pc0||0x1351a0;for(;;){switch(pc){
-case 0x1351a0:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x1351a1:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x1351a2:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x1351a3:/*mov edx,eax*/ edx=(eax)|0;
-case 0x1351a5:/*cmp eax,DWORD PTR ds:0x195e90*/ a_=(eax)>>>0;b_=(rd32(0x195e90))>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x1351ab:/*jb 0x1351b3*/ if(cf){pc=0x1351b3;continue;}
-case 0x1351ad:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
-case 0x1351af:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
-case 0x1351b0:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
-case 0x1351b1:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
-case 0x1351b2:/*ret */ esp=(esp+4)|0;return;
-case 0x1351b3:/*cmp eax,0x5*/ a_=(eax)>>>0;b_=(5)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x1351b6:/*jg 0x1351e9*/ if((!zf&&sf===of)){pc=0x1351e9;continue;}
-case 0x1351b8:/*mov ebx,eax*/ ebx=(eax)|0;
-case 0x1351ba:/*mov eax,ds:0x195ee4*/ eax=(rd32(0x195ee4))|0;
-case 0x1351bf:/*shl ebx,0x2*/ a_=ebx;t=(a_<<2)|0;ebx=(t)|0;
-case 0x1351c2:/*add eax,ebx*/ a_=(eax)>>>0;b_=(ebx)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;
-case 0x1351c4:/*mov cl,BYTE PTR [eax+0x1]*/ ecx=(ecx&~0xff)|((rd8((eax+0x1|0)))&0xff);
-case 0x1351c7:/*test cl,0x40*/ a_=(ecx&0xff);b_=64;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x1351ca:/*jne 0x1351e9*/ if(!zf){pc=0x1351e9;continue;}
-case 0x1351cc:/*mov ch,cl*/ ecx=(ecx&~0xff00)|((((ecx&0xff))&0xff)<<8);
-case 0x1351ce:/*or ch,0x40*/ a_=((ecx>>8)&0xff);b_=64;t=(a_|b_)&0xff;ecx=(ecx&~0xff00)|(((t)&0xff)<<8);
-case 0x1351d1:/*mov BYTE PTR [eax+0x1],ch*/ wr8((eax+0x1|0),((ecx>>8)&0xff));
-case 0x1351d4:/*mov eax,edx*/ eax=(edx)|0;
-case 0x1351d6:/*call 0x14cfa4*/ esp=(esp-4)|0;f_14cfa4();
-case 0x1351db:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x1351dd:/*je 0x1351e9*/ if(zf){pc=0x1351e9;continue;}
-case 0x1351df:/*mov eax,ds:0x195ee4*/ eax=(rd32(0x195ee4))|0;
-case 0x1351e4:/*or BYTE PTR [ebx+eax*1+0x1],0x20*/ a_=rd8((ebx+(eax*1)+0x1|0));b_=32;t=(a_|b_)&0xff;wr8((ebx+(eax*1)+0x1|0),t);
-case 0x1351e9:/*mov eax,ds:0x195ee4*/ eax=(rd32(0x195ee4))|0;
-case 0x1351ee:/*mov eax,DWORD PTR [eax+edx*4]*/ eax=(rd32((eax+(edx*4)|0)))|0;
-case 0x1351f1:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
-case 0x1351f2:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
-case 0x1351f3:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
-case 0x1351f4:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_14cfa4(pc0){let pc=pc0||0x14cfa4;for(;;){switch(pc){
-case 0x14cfa4:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x14cfa5:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x14cfa6:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x14cfa7:/*mov ebx,eax*/ ebx=(eax)|0;
-case 0x14cfa9:/*mov al,0x0*/ eax=(eax&~0xff)|((0)&0xff);
-case 0x14cfab:/*mov ah,0x44*/ eax=(eax&~0xff00)|(((68)&0xff)<<8);
-case 0x14cfad:/*int 0x21*/ {const o_=R.H.int(33,{eax,ecx,edx,ebx,esi,edi,ebp,esp,cf});({eax,ecx,edx,ebx,esi,edi,ebp,cf}=o_);}
-case 0x14cfaf:/*rcl edx,1*/ a_=(edx)&4294967295;t=(((a_<<1)|(cf?1:0))&4294967295)|0;cf=((a_>>>31)&1)===1;edx=(t)|0;
-case 0x14cfb1:/*ror edx,1*/ a_=edx>>>0;k_=1;t=k_?((a_>>>k_|a_<<(32-k_))|0):a_|0;edx=(t)|0;
-case 0x14cfb3:/*xor dh,dh*/ a_=((edx>>8)&0xff);b_=((edx>>8)&0xff);t=(a_^b_)&0xff;edx=(edx&~0xff00)|(((t)&0xff)<<8);
-case 0x14cfb5:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
-case 0x14cfb7:/*and dl,0x80*/ a_=(edx&0xff);b_=128;t=(a_&b_)&0xff;edx=(edx&~0xff)|((t)&0xff);
-case 0x14cfba:/*mov ax,dx*/ eax=(eax&~0xffff)|(((edx&0xffff))&0xffff);
-case 0x14cfbd:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x14cfbf:/*setne al*/ eax=(eax&~0xff)|(((!zf)?1:0)&0xff);
-case 0x14cfc2:/*and eax,0xff*/ a_=(eax)>>>0;b_=(255)>>>0;t=(a_&b_)|0;eax=(t)|0;
-case 0x14cfc7:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
-case 0x14cfc8:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
-case 0x14cfc9:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
-case 0x14cfca:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_1353d0(pc0){let pc=pc0||0x1353d0;for(;;){switch(pc){
-case 0x1353d0:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x1353d1:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x1353d2:/*mov edx,eax*/ edx=(eax)|0;
-case 0x1353d4:/*call 0x1356ef*/ esp=(esp-4)|0;f_1356ef();
-case 0x1353d9:/*cmp DWORD PTR [edx+0x14],0x0*/ a_=(rd32((edx+0x14|0)))>>>0;b_=(0)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x1353dd:/*jne 0x135405*/ if(!zf){pc=0x135405;continue;}
-case 0x1353df:/*mov ah,BYTE PTR [edx+0xd]*/ eax=(eax&~0xff00)|(((rd8((edx+0xd|0)))&0xff)<<8);
-case 0x1353e2:/*test ah,0x2*/ a_=((eax>>8)&0xff);b_=2;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x1353e5:/*je 0x1353f0*/ if(zf){pc=0x1353f0;continue;}
-case 0x1353e7:/*mov DWORD PTR [edx+0x14],0x86*/ wr32((edx+0x14|0),134);
-case 0x1353ee:/*jmp 0x135405*/ pc=0x135405;continue;
-case 0x1353f0:/*test ah,0x4*/ a_=((eax>>8)&0xff);b_=4;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x1353f3:/*je 0x1353fe*/ if(zf){pc=0x1353fe;continue;}
-case 0x1353f5:/*mov DWORD PTR [edx+0x14],0x1*/ wr32((edx+0x14|0),1);
-case 0x1353fc:/*jmp 0x135405*/ pc=0x135405;continue;
-case 0x1353fe:/*mov DWORD PTR [edx+0x14],0x1000*/ wr32((edx+0x14|0),4096);
-case 0x135405:/*mov eax,DWORD PTR [edx+0x14]*/ eax=(rd32((edx+0x14|0)))|0;
-case 0x135408:/*call 0x115a94*/ esp=(esp-4)|0;f_115a94();
-case 0x13540d:/*mov DWORD PTR [edx+0x8],eax*/ wr32((edx+0x8|0),eax);
-case 0x135410:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x135412:/*jne 0x135434*/ if(!zf){pc=0x135434;continue;}
-case 0x135414:/*mov cl,BYTE PTR [edx+0xd]*/ ecx=(ecx&~0xff)|((rd8((edx+0xd|0)))&0xff);
-case 0x135417:/*mov DWORD PTR [edx+0x14],0x1*/ wr32((edx+0x14|0),1);
-case 0x13541e:/*and cl,0xf8*/ a_=(ecx&0xff);b_=248;t=(a_&b_)&0xff;ecx=(ecx&~0xff)|((t)&0xff);
-case 0x135421:/*lea eax,[edx+0x18]*/ eax=((edx+0x18|0))|0;
-case 0x135424:/*mov BYTE PTR [edx+0xd],cl*/ wr8((edx+0xd|0),(ecx&0xff));
-case 0x135427:/*mov ch,cl*/ ecx=(ecx&~0xff00)|((((ecx&0xff))&0xff)<<8);
-case 0x135429:/*mov DWORD PTR [edx+0x8],eax*/ wr32((edx+0x8|0),eax);
-case 0x13542c:/*or ch,0x4*/ a_=((ecx>>8)&0xff);b_=4;t=(a_|b_)&0xff;ecx=(ecx&~0xff00)|(((t)&0xff)<<8);
-case 0x13542f:/*mov BYTE PTR [edx+0xd],ch*/ wr8((edx+0xd|0),((ecx>>8)&0xff));
-case 0x135432:/*jmp 0x135438*/ pc=0x135438;continue;
-case 0x135434:/*or BYTE PTR [edx+0xc],0x8*/ a_=rd8((edx+0xc|0));b_=8;t=(a_|b_)&0xff;wr8((edx+0xc|0),t);
-case 0x135438:/*mov eax,DWORD PTR [edx+0x8]*/ eax=(rd32((edx+0x8|0)))|0;
-case 0x13543b:/*mov DWORD PTR [edx+0x4],0x0*/ wr32((edx+0x4|0),0);
-case 0x135442:/*mov DWORD PTR [edx],eax*/ wr32((edx|0),eax);
-case 0x135444:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
-case 0x135445:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
-case 0x135446:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_1356ef(pc0){let pc=pc0||0x1356ef;for(;;){switch(pc){
-case 0x1356ef:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x1356f0:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x1356f1:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x1356f2:/*mov edx,eax*/ edx=(eax)|0;
-case 0x1356f4:/*test BYTE PTR [eax+0xd],0x20*/ a_=rd8((eax+0xd|0));b_=32;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x1356f8:/*jne 0x13571c*/ if(!zf){pc=0x13571c;continue;}
-case 0x1356fa:/*mov eax,DWORD PTR [edx+0x10]*/ eax=(rd32((edx+0x10|0)))|0;
-case 0x1356fd:/*call 0x14cfa4*/ esp=(esp-4)|0;f_14cfa4();
-case 0x135702:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x135704:/*je 0x13571c*/ if(zf){pc=0x13571c;continue;}
-case 0x135706:/*mov bl,BYTE PTR [edx+0xd]*/ ebx=(ebx&~0xff)|((rd8((edx+0xd|0)))&0xff);
-case 0x135709:/*or bl,0x20*/ a_=(ebx&0xff);b_=32;t=(a_|b_)&0xff;ebx=(ebx&~0xff)|((t)&0xff);
-case 0x13570c:/*mov BYTE PTR [edx+0xd],bl*/ wr8((edx+0xd|0),(ebx&0xff));
-case 0x13570f:/*test bl,0x7*/ a_=(ebx&0xff);b_=7;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x135712:/*jne 0x13571c*/ if(!zf){pc=0x13571c;continue;}
-case 0x135714:/*mov cl,bl*/ ecx=(ecx&~0xff)|(((ebx&0xff))&0xff);
-case 0x135716:/*or cl,0x2*/ a_=(ecx&0xff);b_=2;t=(a_|b_)&0xff;ecx=(ecx&~0xff)|((t)&0xff);
-case 0x135719:/*mov BYTE PTR [edx+0xd],cl*/ wr8((edx+0xd|0),(ecx&0xff));
-case 0x13571c:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
-case 0x13571d:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
-case 0x13571e:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
-case 0x13571f:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_115a94(pc0){let pc=pc0||0x115a94;for(;;){switch(pc){
-case 0x115a94:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x115a95:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x115a96:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x115a97:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x115a98:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x115a99:/*push es*/ esp=(esp-4)|0;wr32(esp,0x10);
-case 0x115a9a:/*push fs*/ esp=(esp-4)|0;wr32(esp,0x10);
-case 0x115a9c:/*push gs*/ esp=(esp-4)|0;wr32(esp,0x10);
-case 0x115a9e:/*push ebp*/ r_=ebp;esp=(esp-4)|0;wr32(esp,r_);
-case 0x115a9f:/*sub esp,0x4*/ a_=(esp)>>>0;b_=(4)>>>0;q_=a_-b_-0;t=q_|0;esp=(t)|0;
-case 0x115aa2:/*mov esi,eax*/ esi=(eax)|0;
-case 0x115aa4:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x115aa6:/*je 0x115aad*/ if(zf){pc=0x115aad;continue;}
-case 0x115aa8:/*cmp eax,0xffffffd4*/ a_=(eax)>>>0;b_=(4294967252)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x115aab:/*jbe 0x115ab4*/ if((cf||zf)){pc=0x115ab4;continue;}
-case 0x115aad:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
-case 0x115aaf:/*jmp 0x115b68*/ pc=0x115b68;continue;
-case 0x115ab4:/*mov ebp,0x194964*/ ebp=(1657188)|0;
-case 0x115ab9:/*lea edi,[esi+0x3]*/ edi=((esi+0x3|0))|0;
-case 0x115abc:/*xor ah,ah*/ a_=((eax>>8)&0xff);b_=((eax>>8)&0xff);t=(a_^b_)&0xff;eax=(eax&~0xff00)|(((t)&0xff)<<8);
-case 0x115abe:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
-case 0x115ac0:/*mov BYTE PTR [esp],ah*/ wr8((esp|0),((eax>>8)&0xff));
-case 0x115ac3:/*and di,0xfffc*/ a_=(edi&0xffff);b_=65532;t=(a_&b_)&0xffff;edi=(edi&~0xffff)|((t)&0xffff);
-case 0x115ac7:/*mov eax,edi*/ eax=(edi)|0;
-case 0x115ac9:/*cmp edi,0xc*/ a_=(edi)>>>0;b_=(12)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x115acc:/*jae 0x115ad3*/ if(!cf){pc=0x115ad3;continue;}
-case 0x115ace:/*mov eax,0xc*/ eax=(12)|0;
-case 0x115ad3:/*cmp eax,DWORD PTR ds:0x19496c*/ a_=(eax)>>>0;b_=(rd32(0x19496c))>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x115ad9:/*jbe 0x115af3*/ if((cf||zf)){pc=0x115af3;continue;}
-case 0x115adb:/*mov ecx,DWORD PTR ds:0x194968*/ ecx=(rd32(0x194968))|0;
-case 0x115ae1:/*test ecx,ecx*/ a_=(ecx)>>>0;b_=(ecx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x115ae3:/*jne 0x115b2b*/ if(!zf){pc=0x115b2b;continue;}
-case 0x115ae5:/*mov DWORD PTR ds:0x19496c,ecx*/ wr32(0x19496c,ecx);
-case 0x115aeb:/*mov ecx,DWORD PTR ds:0x194964*/ ecx=(rd32(0x194964))|0;
-case 0x115af1:/*jmp 0x115b2b*/ pc=0x115b2b;continue;
-case 0x115af3:/*xor ecx,ecx*/ a_=(ecx)>>>0;b_=(ecx)>>>0;t=(a_^b_)|0;ecx=(t)|0;
-case 0x115af5:/*jmp 0x115ae5*/ pc=0x115ae5;continue;
-case 0x115af7:/*mov edx,ds*/ edx=(0x10)|0;
-case 0x115af9:/*mov eax,ebp*/ eax=(ebp)|0;
-case 0x115afb:/*mov DWORD PTR ds:0x194968,ecx*/ wr32(0x194968,ecx);
-case 0x115b01:/*and edx,0xffff*/ a_=(edx)>>>0;b_=(65535)>>>0;t=(a_&b_)|0;edx=(t)|0;
-case 0x115b07:/*mov ebx,ecx*/ ebx=(ecx)|0;
-case 0x115b09:/*mov eax,esi*/ eax=(esi)|0;
-case 0x115b0b:/*call 0x12905c*/ esp=(esp-4)|0;f_12905c();
-case 0x115b10:/*mov edx,eax*/ edx=(eax)|0;
-case 0x115b12:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x115b14:/*jne 0x115b5e*/ if(!zf){pc=0x115b5e;continue;}
-case 0x115b16:/*mov ebx,DWORD PTR ds:0x19496c*/ ebx=(rd32(0x19496c))|0;
-case 0x115b1c:/*mov eax,DWORD PTR [ecx+0x14]*/ eax=(rd32((ecx+0x14|0)))|0;
-case 0x115b1f:/*cmp eax,ebx*/ a_=(eax)>>>0;b_=(ebx)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x115b21:/*jbe 0x115b28*/ if((cf||zf)){pc=0x115b28;continue;}
-case 0x115b23:/*mov ds:0x19496c,eax*/ wr32(0x19496c,eax);
-case 0x115b28:/*mov ecx,DWORD PTR [ecx+0x8]*/ ecx=(rd32((ecx+0x8|0)))|0;
-case 0x115b2b:/*test ecx,ecx*/ a_=(ecx)>>>0;b_=(ecx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x115b2d:/*jne 0x115af7*/ if(!zf){pc=0x115af7;continue;}
-case 0x115b2f:/*cmp BYTE PTR [esp],0x0*/ a_=rd8((esp|0));b_=0;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x115b33:/*jne 0x115b40*/ if(!zf){pc=0x115b40;continue;}
-case 0x115b35:/*mov eax,esi*/ eax=(esi)|0;
-case 0x115b37:/*call 0x129600*/ esp=(esp-4)|0;f_129600();
-case 0x115b3c:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x115b3e:/*jne 0x115b55*/ if(!zf){pc=0x115b55;continue;}
-case 0x115b40:/*mov eax,esi*/ eax=(esi)|0;
-case 0x115b42:/*call 0x1297c9*/ esp=(esp-4)|0;f_1297c9();
-case 0x115b47:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x115b49:/*je 0x115b5e*/ if(zf){pc=0x115b5e;continue;}
-case 0x115b4b:/*xor cl,cl*/ a_=(ecx&0xff);b_=(ecx&0xff);t=(a_^b_)&0xff;ecx=(ecx&~0xff)|((t)&0xff);
-case 0x115b4d:/*mov BYTE PTR [esp],cl*/ wr8((esp|0),(ecx&0xff));
-case 0x115b50:/*jmp 0x115ac7*/ pc=0x115ac7;continue;
-case 0x115b55:/*mov BYTE PTR [esp],0x1*/ wr8((esp|0),1);
-case 0x115b59:/*jmp 0x115ac7*/ pc=0x115ac7;continue;
-case 0x115b5e:/*xor ch,ch*/ a_=((ecx>>8)&0xff);b_=((ecx>>8)&0xff);t=(a_^b_)&0xff;ecx=(ecx&~0xff00)|(((t)&0xff)<<8);
-case 0x115b60:/*mov eax,edx*/ eax=(edx)|0;
-case 0x115b62:/*mov BYTE PTR ds:0x1c2c28,ch*/ wr8(0x1c2c28,((ecx>>8)&0xff));
-case 0x115b68:/*add esp,0x4*/ a_=(esp)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
-case 0x115b6b:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;
-case 0x115b6c:/*pop gs*/ esp=(esp+4)|0;
-case 0x115b6e:/*pop fs*/ esp=(esp+4)|0;
-case 0x115b70:/*pop es*/ esp=(esp+4)|0;
-case 0x115b71:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
-case 0x115b72:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
-case 0x115b73:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
-case 0x115b74:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
-case 0x115b75:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
-case 0x115b76:/*ret */ esp=(esp+4)|0;return;
 default:throw new Error("pc "+pc.toString(16))}}}
 export function f_14f2e4(pc0){let pc=pc0||0x14f2e4;for(;;){switch(pc){
 case 0x14f2dd:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
@@ -6407,105 +8155,6 @@ case 0x14d095:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
 case 0x14d096:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
 case 0x14d097:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
 case 0x14d098:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_14f15c(pc0){let pc=pc0||0x14f15c;for(;;){switch(pc){
-case 0x14f15c:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x14f15d:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x14f15e:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x14f15f:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x14f160:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x14f161:/*push ebp*/ r_=ebp;esp=(esp-4)|0;wr32(esp,r_);
-case 0x14f162:/*sub esp,0x4*/ a_=(esp)>>>0;b_=(4)>>>0;q_=a_-b_-0;t=q_|0;esp=(t)|0;
-case 0x14f165:/*mov edi,eax*/ edi=(eax)|0;
-case 0x14f167:/*mov esi,DWORD PTR [eax+0x14]*/ esi=(rd32((eax+0x14|0)))|0;
-case 0x14f16a:/*mov ecx,DWORD PTR [esi]*/ ecx=(rd32((esi|0)))|0;
-case 0x14f16c:/*mov ebx,DWORD PTR [esi+0x4]*/ ebx=(rd32((esi+0x4|0)))|0;
-case 0x14f16f:/*xor ebp,ebp*/ a_=(ebp)>>>0;b_=(ebp)>>>0;t=(a_^b_)|0;ebp=(t)|0;
-case 0x14f171:/*test ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x14f173:/*jne 0x14f187*/ if(!zf){pc=0x14f187;continue;}
-case 0x14f175:/*mov eax,edi*/ eax=(edi)|0;
-case 0x14f177:/*call DWORD PTR [esi+0xc]*/ r_=rd32((esi+0xc|0));esp=(esp-4)|0;R.ind(r_);
-case 0x14f17a:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x14f17c:/*je 0x14f25a*/ if(zf){pc=0x14f25a;continue;}
-case 0x14f182:/*mov ebx,DWORD PTR [esi+0x4]*/ ebx=(rd32((esi+0x4|0)))|0;
-case 0x14f185:/*mov ecx,DWORD PTR [esi]*/ ecx=(rd32((esi|0)))|0;
-case 0x14f187:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
-case 0x14f189:/*dec ebx*/ a_=(ebx);t=(a_-1)|0;ebx=(t)|0;
-case 0x14f18a:/*mov al,BYTE PTR [ecx]*/ eax=(eax&~0xff)|((rd8((ecx|0)))&0xff);
-case 0x14f18c:/*inc ecx*/ a_=(ecx);t=(a_+1)|0;ecx=(t)|0;
-case 0x14f18d:/*cmp eax,0xff*/ a_=(eax)>>>0;b_=(255)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x14f192:/*je 0x14f1c5*/ if(zf){pc=0x14f1c5;continue;}
-case 0x14f194:/*mov eax,DWORD PTR [edi+0x19e]*/ eax=(rd32((edi+0x19e|0)))|0;
-case 0x14f19a:/*inc DWORD PTR [eax+0x5c]*/ a_=(rd32((eax+0x5c|0)));t=(a_+1)|0;wr32((eax+0x5c|0),t);
-case 0x14f19d:/*mov DWORD PTR [esi],ecx*/ wr32((esi|0),ecx);
-case 0x14f19f:/*mov DWORD PTR [esi+0x4],ebx*/ wr32((esi+0x4|0),ebx);
-case 0x14f1a2:/*test ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x14f1a4:/*jne 0x14f1b8*/ if(!zf){pc=0x14f1b8;continue;}
-case 0x14f1a6:/*mov eax,edi*/ eax=(edi)|0;
-case 0x14f1a8:/*call DWORD PTR [esi+0xc]*/ r_=rd32((esi+0xc|0));esp=(esp-4)|0;R.ind(r_);
-case 0x14f1ab:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x14f1ad:/*je 0x14f25a*/ if(zf){pc=0x14f25a;continue;}
-case 0x14f1b3:/*mov ebx,DWORD PTR [esi+0x4]*/ ebx=(rd32((esi+0x4|0)))|0;
-case 0x14f1b6:/*mov ecx,DWORD PTR [esi]*/ ecx=(rd32((esi|0)))|0;
-case 0x14f1b8:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
-case 0x14f1ba:/*dec ebx*/ a_=(ebx);t=(a_-1)|0;ebx=(t)|0;
-case 0x14f1bb:/*mov al,BYTE PTR [ecx]*/ eax=(eax&~0xff)|((rd8((ecx|0)))&0xff);
-case 0x14f1bd:/*inc ecx*/ a_=(ecx);t=(a_+1)|0;ecx=(t)|0;
-case 0x14f1be:/*cmp eax,0xff*/ a_=(eax)>>>0;b_=(255)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x14f1c3:/*jne 0x14f194*/ if(!zf){pc=0x14f194;continue;}
-case 0x14f1c5:/*test ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x14f1c7:/*jne 0x14f1db*/ if(!zf){pc=0x14f1db;continue;}
-case 0x14f1c9:/*mov eax,edi*/ eax=(edi)|0;
-case 0x14f1cb:/*call DWORD PTR [esi+0xc]*/ r_=rd32((esi+0xc|0));esp=(esp-4)|0;R.ind(r_);
-case 0x14f1ce:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x14f1d0:/*je 0x14f25a*/ if(zf){pc=0x14f25a;continue;}
-case 0x14f1d6:/*mov ebx,DWORD PTR [esi+0x4]*/ ebx=(rd32((esi+0x4|0)))|0;
-case 0x14f1d9:/*mov ecx,DWORD PTR [esi]*/ ecx=(rd32((esi|0)))|0;
-case 0x14f1db:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
-case 0x14f1dd:/*dec ebx*/ a_=(ebx);t=(a_-1)|0;ebx=(t)|0;
-case 0x14f1de:/*mov al,BYTE PTR [ecx]*/ eax=(eax&~0xff)|((rd8((ecx|0)))&0xff);
-case 0x14f1e0:/*inc ecx*/ a_=(ecx);t=(a_+1)|0;ecx=(t)|0;
-case 0x14f1e1:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);
-case 0x14f1e4:/*cmp eax,0xff*/ a_=(eax)>>>0;b_=(255)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x14f1e9:/*je 0x14f1c5*/ if(zf){pc=0x14f1c5;continue;}
-case 0x14f1eb:/*cmp ebp,eax*/ a_=(ebp)>>>0;b_=(eax)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x14f1ed:/*jne 0x14f203*/ if(!zf){pc=0x14f203;continue;}
-case 0x14f1ef:/*mov eax,DWORD PTR [edi+0x19e]*/ eax=(rd32((edi+0x19e|0)))|0;
-case 0x14f1f5:/*add DWORD PTR [eax+0x5c],0x2*/ a_=(rd32((eax+0x5c|0)))>>>0;b_=(2)>>>0;q_=a_+b_+0;t=q_|0;wr32((eax+0x5c|0),t);
-case 0x14f1f9:/*mov DWORD PTR [esi],ecx*/ wr32((esi|0),ecx);
-case 0x14f1fb:/*mov DWORD PTR [esi+0x4],ebx*/ wr32((esi+0x4|0),ebx);
-case 0x14f1fe:/*jmp 0x14f171*/ pc=0x14f171;continue;
-case 0x14f203:/*mov eax,DWORD PTR [edi+0x19e]*/ eax=(rd32((edi+0x19e|0)))|0;
-case 0x14f209:/*cmp DWORD PTR [eax+0x5c],0x0*/ a_=(rd32((eax+0x5c|0)))>>>0;b_=(0)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x14f20d:/*je 0x14f247*/ if(zf){pc=0x14f247;continue;}
-case 0x14f20f:/*mov eax,DWORD PTR [edi]*/ eax=(rd32((edi|0)))|0;
-case 0x14f211:/*mov DWORD PTR [eax+0x14],0x70*/ wr32((eax+0x14|0),112);
-case 0x14f218:/*mov eax,DWORD PTR [edi+0x19e]*/ eax=(rd32((edi+0x19e|0)))|0;
-case 0x14f21e:/*mov ebp,DWORD PTR [edi]*/ ebp=(rd32((edi|0)))|0;
-case 0x14f220:/*mov eax,DWORD PTR [eax+0x5c]*/ eax=(rd32((eax+0x5c|0)))|0;
-case 0x14f223:/*mov DWORD PTR [ebp+0x18],eax*/ wr32((ebp+0x18|0),eax);
-case 0x14f226:/*mov eax,DWORD PTR [edi]*/ eax=(rd32((edi|0)))|0;
-case 0x14f228:/*mov ebp,DWORD PTR [esp]*/ ebp=(rd32((esp|0)))|0;
-case 0x14f22b:/*mov DWORD PTR [eax+0x1c],ebp*/ wr32((eax+0x1c|0),ebp);
-case 0x14f22e:/*mov ebp,DWORD PTR [edi]*/ ebp=(rd32((edi|0)))|0;
-case 0x14f230:/*mov edx,0xffffffff*/ edx=(4294967295)|0;
-case 0x14f235:/*mov eax,edi*/ eax=(edi)|0;
-case 0x14f237:/*call DWORD PTR [ebp+0x4]*/ r_=rd32((ebp+0x4|0));esp=(esp-4)|0;R.ind(r_);
-case 0x14f23a:/*mov eax,DWORD PTR [edi+0x19e]*/ eax=(rd32((edi+0x19e|0)))|0;
-case 0x14f240:/*mov DWORD PTR [eax+0x5c],0x0*/ wr32((eax+0x5c|0),0);
-case 0x14f247:/*mov eax,DWORD PTR [esp]*/ eax=(rd32((esp|0)))|0;
-case 0x14f24a:/*mov DWORD PTR [edi+0x186],eax*/ wr32((edi+0x186|0),eax);
-case 0x14f250:/*mov DWORD PTR [esi],ecx*/ wr32((esi|0),ecx);
-case 0x14f252:/*mov eax,0x1*/ eax=(1)|0;
-case 0x14f257:/*mov DWORD PTR [esi+0x4],ebx*/ wr32((esi+0x4|0),ebx);
-case 0x14f25a:/*add esp,0x4*/ a_=(esp)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
-case 0x14f25d:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;
-case 0x14f25e:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
-case 0x14f25f:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
-case 0x14f260:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
-case 0x14f261:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
-case 0x14f262:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
-case 0x14f263:/*ret */ esp=(esp+4)|0;return;
 default:throw new Error("pc "+pc.toString(16))}}}
 export function f_14dd50(pc0){let pc=pc0||0x14dd50;for(;;){switch(pc){
 case 0x14dd50:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
@@ -7819,841 +9468,6 @@ case 0x15128e:/*mov edx,0x1*/ edx=(1)|0;
 case 0x151293:/*mov eax,ebx*/ eax=(ebx)|0;
 case 0x151295:/*jmp 0x1511d1*/ pc=0x1511d1;continue;
 default:throw new Error("pc "+pc.toString(16))}}}
-export function f_11aef8(pc0){let pc=pc0||0x11aef8;for(;;){switch(pc){
-case 0x11aef8:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x11aef9:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x11aefa:/*sub esp,0x4*/ a_=(esp)>>>0;b_=(4)>>>0;q_=a_-b_-0;t=q_|0;esp=(t)|0;
-case 0x11aefd:/*lea eax,[esp+0x18]*/ eax=((esp+0x18|0))|0;
-case 0x11af01:/*mov ebx,esp*/ ebx=(esp)|0;
-case 0x11af03:/*mov edx,DWORD PTR [esp+0x14]*/ edx=(rd32((esp+0x14|0)))|0;
-case 0x11af07:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);
-case 0x11af0a:/*mov eax,DWORD PTR [esp+0x10]*/ eax=(rd32((esp+0x10|0)))|0;
-case 0x11af0e:/*call 0x11b3b3*/ esp=(esp-4)|0;f_11b3b3();
-case 0x11af13:/*add esp,0x4*/ a_=(esp)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
-case 0x11af16:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
-case 0x11af17:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
-case 0x11af18:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_11b3b3(pc0){let pc=pc0||0x11b3b3;for(;;){switch(pc){
-case 0x11b3b3:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x11b3b4:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x11b3b5:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x11b3b6:/*push ebp*/ r_=ebp;esp=(esp-4)|0;wr32(esp,r_);
-case 0x11b3b7:/*mov esi,eax*/ esi=(eax)|0;
-case 0x11b3b9:/*mov ebp,DWORD PTR [eax+0xc]*/ ebp=(rd32((eax+0xc|0)))|0;
-case 0x11b3bc:/*mov ah,BYTE PTR [eax+0xc]*/ eax=(eax&~0xff00)|(((rd8((eax+0xc|0)))&0xff)<<8);
-case 0x11b3bf:/*mov ecx,DWORD PTR [esi+0x8]*/ ecx=(rd32((esi+0x8|0)))|0;
-case 0x11b3c2:/*and ah,0xcf*/ a_=((eax>>8)&0xff);b_=207;t=(a_&b_)&0xff;eax=(eax&~0xff00)|(((t)&0xff)<<8);
-case 0x11b3c5:/*and ebp,0x30*/ a_=(ebp)>>>0;b_=(48)>>>0;t=(a_&b_)|0;ebp=(t)|0;
-case 0x11b3c8:/*mov BYTE PTR [esi+0xc],ah*/ wr8((esi+0xc|0),((eax>>8)&0xff));
-case 0x11b3cb:/*test ecx,ecx*/ a_=(ecx)>>>0;b_=(ecx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x11b3cd:/*jne 0x11b3d6*/ if(!zf){pc=0x11b3d6;continue;}
-case 0x11b3cf:/*mov eax,esi*/ eax=(esi)|0;
-case 0x11b3d1:/*call 0x1353d0*/ esp=(esp-4)|0;f_1353d0();
-case 0x11b3d6:/*mov cl,BYTE PTR [esi+0xd]*/ ecx=(ecx&~0xff)|((rd8((esi+0xd|0)))&0xff);
-case 0x11b3d9:/*xor edi,edi*/ a_=(edi)>>>0;b_=(edi)>>>0;t=(a_^b_)|0;edi=(t)|0;
-case 0x11b3db:/*test cl,0x4*/ a_=(ecx&0xff);b_=4;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x11b3de:/*je 0x11b3f1*/ if(zf){pc=0x11b3f1;continue;}
-case 0x11b3e0:/*mov ch,cl*/ ecx=(ecx&~0xff00)|((((ecx&0xff))&0xff)<<8);
-case 0x11b3e2:/*and ch,0xfa*/ a_=((ecx>>8)&0xff);b_=250;t=(a_&b_)&0xff;ecx=(ecx&~0xff00)|(((t)&0xff)<<8);
-case 0x11b3e5:/*mov al,ch*/ eax=(eax&~0xff)|((((ecx>>8)&0xff))&0xff);
-case 0x11b3e7:/*or al,0x1*/ a_=(eax&0xff);b_=1;t=(a_|b_)&0xff;eax=(eax&~0xff)|((t)&0xff);
-case 0x11b3e9:/*mov edi,0x1*/ edi=(1)|0;
-case 0x11b3ee:/*mov BYTE PTR [esi+0xd],al*/ wr8((esi+0xd|0),(eax&0xff));
-case 0x11b3f1:/*mov ecx,0x11b3a2*/ ecx=(1160098)|0;
-case 0x11b3f6:/*mov eax,esi*/ eax=(esi)|0;
-case 0x11b3f8:/*call 0x129dcc*/ esp=(esp-4)|0;f_129dcc();
-case 0x11b3fd:/*mov edx,eax*/ edx=(eax)|0;
-case 0x11b3ff:/*test edi,edi*/ a_=(edi)>>>0;b_=(edi)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x11b401:/*je 0x11b418*/ if(zf){pc=0x11b418;continue;}
-case 0x11b403:/*mov ah,BYTE PTR [esi+0xd]*/ eax=(eax&~0xff00)|(((rd8((esi+0xd|0)))&0xff)<<8);
-case 0x11b406:/*and ah,0xfa*/ a_=((eax>>8)&0xff);b_=250;t=(a_&b_)&0xff;eax=(eax&~0xff00)|(((t)&0xff)<<8);
-case 0x11b409:/*mov bl,ah*/ ebx=(ebx&~0xff)|((((eax>>8)&0xff))&0xff);
-case 0x11b40b:/*or bl,0x4*/ a_=(ebx&0xff);b_=4;t=(a_|b_)&0xff;ebx=(ebx&~0xff)|((t)&0xff);
-case 0x11b40e:/*mov eax,esi*/ eax=(esi)|0;
-case 0x11b410:/*mov BYTE PTR [esi+0xd],bl*/ wr8((esi+0xd|0),(ebx&0xff));
-case 0x11b413:/*call 0x1352c3*/ esp=(esp-4)|0;f_1352c3();
-case 0x11b418:/*test BYTE PTR [esi+0xc],0x20*/ a_=rd8((esi+0xc|0));b_=32;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x11b41c:/*je 0x11b423*/ if(zf){pc=0x11b423;continue;}
-case 0x11b41e:/*mov edx,0xffffffff*/ edx=(4294967295)|0;
-case 0x11b423:/*mov edi,DWORD PTR [esi+0xc]*/ edi=(rd32((esi+0xc|0)))|0;
-case 0x11b426:/*or edi,ebp*/ a_=(edi)>>>0;b_=(ebp)>>>0;t=(a_|b_)|0;edi=(t)|0;
-case 0x11b428:/*mov eax,edx*/ eax=(edx)|0;
-case 0x11b42a:/*mov DWORD PTR [esi+0xc],edi*/ wr32((esi+0xc|0),edi);
-case 0x11b42d:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;
-case 0x11b42e:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
-case 0x11b42f:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
-case 0x11b430:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
-case 0x11b431:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_129dcc(pc0){let pc=pc0||0x129dcc;for(;;){switch(pc){
-case 0x129dcc:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x129dcd:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x129dce:/*push es*/ esp=(esp-4)|0;wr32(esp,0x10);
-case 0x129dcf:/*push ebp*/ r_=ebp;esp=(esp-4)|0;wr32(esp,r_);
-case 0x129dd0:/*sub esp,0x124*/ a_=(esp)>>>0;b_=(292)>>>0;q_=a_-b_-0;t=q_|0;esp=(t)|0;
-case 0x129dd6:/*mov esi,ebx*/ esi=(ebx)|0;
-case 0x129dd8:/*mov DWORD PTR [esp+0x11c],ecx*/ wr32((esp+0x11c|0),ecx);
-case 0x129ddf:/*xor bl,bl*/ a_=(ebx&0xff);b_=(ebx&0xff);t=(a_^b_)&0xff;ebx=(ebx&~0xff)|((t)&0xff);
-case 0x129de1:/*mov DWORD PTR [esp+0x100],eax*/ wr32((esp+0x100|0),eax);
-case 0x129de8:/*mov BYTE PTR [esp+0x120],bl*/ wr8((esp+0x120|0),(ebx&0xff));
-case 0x129def:/*mov BYTE PTR [esp+0x114],bl*/ wr8((esp+0x114|0),(ebx&0xff));
-case 0x129df6:/*xor ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_^b_)|0;ebx=(t)|0;
-case 0x129df8:/*mov edi,edx*/ edi=(edx)|0;
-case 0x129dfa:/*mov DWORD PTR [esp+0x110],ebx*/ wr32((esp+0x110|0),ebx);
-case 0x129e01:/*mov ebp,0x4*/ ebp=(4)|0;
-case 0x129e06:/*jmp 0x129e9e*/ pc=0x129e9e;continue;
-case 0x129e0b:/*lea ebx,[esp+0x100]*/ ebx=((esp+0x100|0))|0;
-case 0x129e12:/*mov edx,esi*/ edx=(esi)|0;
-case 0x129e14:/*call 0x12a16b*/ esp=(esp-4)|0;f_12a16b();
-case 0x129e19:/*mov edi,eax*/ edi=(eax)|0;
-case 0x129e1b:/*mov al,BYTE PTR [eax]*/ eax=(eax&~0xff)|((rd8((eax|0)))&0xff);
-case 0x129e1d:/*inc edi*/ a_=(edi);t=(a_+1)|0;edi=(t)|0;
-case 0x129e1e:/*mov BYTE PTR [esp+0x115],al*/ wr8((esp+0x115|0),(eax&0xff));
-case 0x129e25:/*test al,al*/ a_=(eax&0xff);b_=(eax&0xff);t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x129e27:/*je 0x12a159*/ if(zf){pc=0x12a159;continue;}
-case 0x129e2d:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
-case 0x129e2f:/*mov al,BYTE PTR [esp+0x115]*/ eax=(eax&~0xff)|((rd8((esp+0x115|0)))&0xff);
-case 0x129e36:/*cmp eax,0x6e*/ a_=(eax)>>>0;b_=(110)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x129e39:/*jne 0x129f68*/ if(!zf){pc=0x129f68;continue;}
-case 0x129e3f:/*mov al,BYTE PTR [esp+0x114]*/ eax=(eax&~0xff)|((rd8((esp+0x114|0)))&0xff);
-case 0x129e46:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
-case 0x129e48:/*and al,0x20*/ a_=(eax&0xff);b_=32;t=(a_&b_)&0xff;eax=(eax&~0xff)|((t)&0xff);
-case 0x129e4a:/*mov dl,al*/ edx=(edx&~0xff)|(((eax&0xff))&0xff);
-case 0x129e4c:/*mov al,BYTE PTR [esp+0x114]*/ eax=(eax&~0xff)|((rd8((esp+0x114|0)))&0xff);
-case 0x129e53:/*and al,0x40*/ a_=(eax&0xff);b_=64;t=(a_&b_)&0xff;eax=(eax&~0xff)|((t)&0xff);
-case 0x129e55:/*mov ah,BYTE PTR [esp+0x114]*/ eax=(eax&~0xff00)|(((rd8((esp+0x114|0)))&0xff)<<8);
-case 0x129e5c:/*and ah,0x80*/ a_=((eax>>8)&0xff);b_=128;t=(a_&b_)&0xff;eax=(eax&~0xff00)|(((t)&0xff)<<8);
-case 0x129e5f:/*test edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x129e61:/*je 0x129ed5*/ if(zf){pc=0x129ed5;continue;}
-case 0x129e67:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
-case 0x129e69:/*mov dl,ah*/ edx=(edx&~0xff)|((((eax>>8)&0xff))&0xff);
-case 0x129e6b:/*test edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x129e6d:/*je 0x129e85*/ if(zf){pc=0x129e85;continue;}
-case 0x129e6f:/*mov ecx,DWORD PTR [esi]*/ ecx=(rd32((esi|0)))|0;
-case 0x129e71:/*add ecx,0x8*/ a_=(ecx)>>>0;b_=(8)>>>0;q_=a_+b_+0;t=q_|0;ecx=(t)|0;
-case 0x129e74:/*mov DWORD PTR [esi],ecx*/ wr32((esi|0),ecx);
-case 0x129e76:/*les edx,FWORD PTR [ecx-0x8]*/ throw new Error("unhandled");
-case 0x129e79:/*mov eax,DWORD PTR [esp+0x110]*/ eax=(rd32((esp+0x110|0)))|0;
-case 0x129e80:/*mov DWORD PTR es:[edx],eax*/ wr32((edx|0),eax);
-case 0x129e83:/*jmp 0x129e9e*/ pc=0x129e9e;continue;
-case 0x129e85:/*and eax,0xff*/ a_=(eax)>>>0;b_=(255)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;eax=(t)|0;
-case 0x129e8a:/*je 0x129eca*/ if(zf){pc=0x129eca;continue;}
-case 0x129e8c:/*mov ebx,DWORD PTR [esi]*/ ebx=(rd32((esi|0)))|0;
-case 0x129e8e:/*add ebx,ebp*/ a_=(ebx)>>>0;b_=(ebp)>>>0;q_=a_+b_+0;t=q_|0;ebx=(t)|0;
-case 0x129e90:/*mov DWORD PTR [esi],ebx*/ wr32((esi|0),ebx);
-case 0x129e92:/*mov edx,DWORD PTR [ebx-0x4]*/ edx=(rd32((ebx-0x4|0)))|0;
-case 0x129e95:/*mov eax,DWORD PTR [esp+0x110]*/ eax=(rd32((esp+0x110|0)))|0;
-case 0x129e9c:/*mov DWORD PTR [edx],eax*/ wr32((edx|0),eax);
-case 0x129e9e:/*mov cl,BYTE PTR [edi]*/ ecx=(ecx&~0xff)|((rd8((edi|0)))&0xff);
-case 0x129ea0:/*test cl,cl*/ a_=(ecx&0xff);b_=(ecx&0xff);t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x129ea2:/*je 0x12a159*/ if(zf){pc=0x12a159;continue;}
-case 0x129ea8:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
-case 0x129eaa:/*mov dl,cl*/ edx=(edx&~0xff)|(((ecx&0xff))&0xff);
-case 0x129eac:/*lea eax,[edi+0x1]*/ eax=((edi+0x1|0))|0;
-case 0x129eaf:/*cmp edx,0x25*/ a_=(edx)>>>0;b_=(37)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x129eb2:/*je 0x129e0b*/ if(zf){pc=0x129e0b;continue;}
-case 0x129eb8:/*mov edi,eax*/ edi=(eax)|0;
-case 0x129eba:/*lea eax,[esp+0x100]*/ eax=((esp+0x100|0))|0;
-case 0x129ec1:/*call DWORD PTR [esp+0x11c]*/ r_=rd32((esp+0x11c|0));esp=(esp-4)|0;R.ind(r_);
-case 0x129ec8:/*jmp 0x129e9e*/ pc=0x129e9e;continue;
-case 0x129eca:/*mov edx,DWORD PTR [esi]*/ edx=(rd32((esi|0)))|0;
-case 0x129ecc:/*add edx,ebp*/ a_=(edx)>>>0;b_=(ebp)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;
-case 0x129ece:/*mov DWORD PTR [esi],edx*/ wr32((esi|0),edx);
-case 0x129ed0:/*mov edx,DWORD PTR [edx-0x4]*/ edx=(rd32((edx-0x4|0)))|0;
-case 0x129ed3:/*jmp 0x129e95*/ pc=0x129e95;continue;
-case 0x129ed5:/*mov dl,BYTE PTR [esp+0x114]*/ edx=(edx&~0xff)|((rd8((esp+0x114|0)))&0xff);
-case 0x129edc:/*and dl,0x10*/ a_=(edx&0xff);b_=16;t=(a_&b_)&0xff;edx=(edx&~0xff)|((t)&0xff);
-case 0x129edf:/*and edx,0xff*/ a_=(edx)>>>0;b_=(255)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;edx=(t)|0;
-case 0x129ee5:/*je 0x129f30*/ if(zf){pc=0x129f30;continue;}
-case 0x129ee7:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
-case 0x129ee9:/*mov dl,ah*/ edx=(edx&~0xff)|((((eax>>8)&0xff))&0xff);
-case 0x129eeb:/*test edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x129eed:/*je 0x129f06*/ if(zf){pc=0x129f06;continue;}
-case 0x129eef:/*mov eax,DWORD PTR [esi]*/ eax=(rd32((esi|0)))|0;
-case 0x129ef1:/*add eax,0x8*/ a_=(eax)>>>0;b_=(8)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;
-case 0x129ef4:/*mov DWORD PTR [esi],eax*/ wr32((esi|0),eax);
-case 0x129ef6:/*les edx,FWORD PTR [eax-0x8]*/ throw new Error("unhandled");
-case 0x129ef9:/*mov eax,DWORD PTR [esp+0x110]*/ eax=(rd32((esp+0x110|0)))|0;
-case 0x129f00:/*mov WORD PTR es:[edx],ax*/ wr16((edx|0),(eax&0xffff));
-case 0x129f04:/*jmp 0x129e9e*/ pc=0x129e9e;continue;
-case 0x129f06:/*and eax,0xff*/ a_=(eax)>>>0;b_=(255)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;eax=(t)|0;
-case 0x129f0b:/*je 0x129f25*/ if(zf){pc=0x129f25;continue;}
-case 0x129f0d:/*mov ecx,DWORD PTR [esi]*/ ecx=(rd32((esi|0)))|0;
-case 0x129f0f:/*add ecx,ebp*/ a_=(ecx)>>>0;b_=(ebp)>>>0;q_=a_+b_+0;t=q_|0;ecx=(t)|0;
-case 0x129f11:/*mov DWORD PTR [esi],ecx*/ wr32((esi|0),ecx);
-case 0x129f13:/*mov edx,DWORD PTR [ecx-0x4]*/ edx=(rd32((ecx-0x4|0)))|0;
-case 0x129f16:/*mov eax,DWORD PTR [esp+0x110]*/ eax=(rd32((esp+0x110|0)))|0;
-case 0x129f1d:/*mov WORD PTR [edx],ax*/ wr16((edx|0),(eax&0xffff));
-case 0x129f20:/*jmp 0x129e9e*/ pc=0x129e9e;continue;
-case 0x129f25:/*mov ebx,DWORD PTR [esi]*/ ebx=(rd32((esi|0)))|0;
-case 0x129f27:/*add ebx,ebp*/ a_=(ebx)>>>0;b_=(ebp)>>>0;q_=a_+b_+0;t=q_|0;ebx=(t)|0;
-case 0x129f29:/*mov DWORD PTR [esi],ebx*/ wr32((esi|0),ebx);
-case 0x129f2b:/*mov edx,DWORD PTR [ebx-0x4]*/ edx=(rd32((ebx-0x4|0)))|0;
-case 0x129f2e:/*jmp 0x129f16*/ pc=0x129f16;continue;
-case 0x129f30:/*mov dl,ah*/ edx=(edx&~0xff)|((((eax>>8)&0xff))&0xff);
-case 0x129f32:/*test edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x129f34:/*je 0x129f45*/ if(zf){pc=0x129f45;continue;}
-case 0x129f36:/*mov edx,DWORD PTR [esi]*/ edx=(rd32((esi|0)))|0;
-case 0x129f38:/*add edx,0x8*/ a_=(edx)>>>0;b_=(8)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;
-case 0x129f3b:/*mov DWORD PTR [esi],edx*/ wr32((esi|0),edx);
-case 0x129f3d:/*les edx,FWORD PTR [edx-0x8]*/ throw new Error("unhandled");
-case 0x129f40:/*jmp 0x129e79*/ pc=0x129e79;continue;
-case 0x129f45:/*and eax,0xff*/ a_=(eax)>>>0;b_=(255)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;eax=(t)|0;
-case 0x129f4a:/*je 0x129f5a*/ if(zf){pc=0x129f5a;continue;}
-case 0x129f4c:/*mov eax,DWORD PTR [esi]*/ eax=(rd32((esi|0)))|0;
-case 0x129f4e:/*add eax,ebp*/ a_=(eax)>>>0;b_=(ebp)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;
-case 0x129f50:/*mov DWORD PTR [esi],eax*/ wr32((esi|0),eax);
-case 0x129f52:/*mov edx,DWORD PTR [eax-0x4]*/ edx=(rd32((eax-0x4|0)))|0;
-case 0x129f55:/*jmp 0x129e95*/ pc=0x129e95;continue;
-case 0x129f5a:/*mov ecx,DWORD PTR [esi]*/ ecx=(rd32((esi|0)))|0;
-case 0x129f5c:/*add ecx,ebp*/ a_=(ecx)>>>0;b_=(ebp)>>>0;q_=a_+b_+0;t=q_|0;ecx=(t)|0;
-case 0x129f5e:/*mov DWORD PTR [esi],ecx*/ wr32((esi|0),ecx);
-case 0x129f60:/*mov edx,DWORD PTR [ecx-0x4]*/ edx=(rd32((ecx-0x4|0)))|0;
-case 0x129f63:/*jmp 0x129e95*/ pc=0x129e95;continue;
-case 0x129f68:/*lea ecx,[esp+0x120]*/ ecx=((esp+0x120|0))|0;
-case 0x129f6f:/*lea ebx,[esp+0x100]*/ ebx=((esp+0x100|0))|0;
-case 0x129f76:/*mov eax,esp*/ eax=(esp)|0;
-case 0x129f78:/*mov edx,esi*/ edx=(esi)|0;
-case 0x129f7a:/*call 0x12a4a9*/ esp=(esp-4)|0;f_12a4a9();
-case 0x129f7f:/*mov ebx,eax*/ ebx=(eax)|0;
-case 0x129f81:/*mov al,BYTE PTR [esp+0x114]*/ eax=(eax&~0xff)|((rd8((esp+0x114|0)))&0xff);
-case 0x129f88:/*mov es,edx*/ 
-case 0x129f8a:/*and al,0x8*/ a_=(eax&0xff);b_=8;t=(a_&b_)&0xff;eax=(eax&~0xff)|((t)&0xff);
-case 0x129f8c:/*and eax,0xff*/ a_=(eax)>>>0;b_=(255)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;eax=(t)|0;
-case 0x129f91:/*jne 0x129fcb*/ if(!zf){pc=0x129fcb;continue;}
-case 0x129f93:/*mov al,BYTE PTR [esp+0x116]*/ eax=(eax&~0xff)|((rd8((esp+0x116|0)))&0xff);
-case 0x129f9a:/*cmp eax,0x20*/ a_=(eax)>>>0;b_=(32)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x129f9d:/*jne 0x129fcb*/ if(!zf){pc=0x129fcb;continue;}
-case 0x129f9f:/*mov eax,DWORD PTR [esp+0x104]*/ eax=(rd32((esp+0x104|0)))|0;
-case 0x129fa6:/*dec eax*/ a_=(eax);t=(a_-1)|0;eax=(t)|0;
-case 0x129fa7:/*mov DWORD PTR [esp+0x104],eax*/ wr32((esp+0x104|0),eax);
-case 0x129fae:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x129fb0:/*jl 0x129fcb*/ if((sf!==of)){pc=0x129fcb;continue;}
-case 0x129fb2:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
-case 0x129fb4:/*lea eax,[esp+0x100]*/ eax=((esp+0x100|0))|0;
-case 0x129fbb:/*mov dl,BYTE PTR [esp+0x116]*/ edx=(edx&~0xff)|((rd8((esp+0x116|0)))&0xff);
-case 0x129fc2:/*call DWORD PTR [esp+0x11c]*/ r_=rd32((esp+0x11c|0));esp=(esp-4)|0;R.ind(r_);
-case 0x129fc9:/*jmp 0x129f9f*/ pc=0x129f9f;continue;
-case 0x129fcb:/*lea ecx,[esp+0x117]*/ ecx=((esp+0x117|0))|0;
-case 0x129fd2:/*mov al,BYTE PTR [ecx]*/ eax=(eax&~0xff)|((rd8((ecx|0)))&0xff);
-case 0x129fd4:/*test al,al*/ a_=(eax&0xff);b_=(eax&0xff);t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x129fd6:/*je 0x129fed*/ if(zf){pc=0x129fed;continue;}
-case 0x129fd8:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
-case 0x129fda:/*mov dl,al*/ edx=(edx&~0xff)|(((eax&0xff))&0xff);
-case 0x129fdc:/*lea eax,[esp+0x100]*/ eax=((esp+0x100|0))|0;
-case 0x129fe3:/*inc ecx*/ a_=(ecx);t=(a_+1)|0;ecx=(t)|0;
-case 0x129fe4:/*call DWORD PTR [esp+0x11c]*/ r_=rd32((esp+0x11c|0));esp=(esp-4)|0;R.ind(r_);
-case 0x129feb:/*jmp 0x129fd2*/ pc=0x129fd2;continue;
-case 0x129fed:/*mov eax,DWORD PTR [esp+0x10c]*/ eax=(rd32((esp+0x10c|0)))|0;
-case 0x129ff4:/*lea ecx,[eax-0x1]*/ ecx=((eax-0x1|0))|0;
-case 0x129ff7:/*mov DWORD PTR [esp+0x10c],ecx*/ wr32((esp+0x10c|0),ecx);
-case 0x129ffe:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12a000:/*je 0x12a017*/ if(zf){pc=0x12a017;continue;}
-case 0x12a002:/*mov edx,0x30*/ edx=(48)|0;
-case 0x12a007:/*lea eax,[esp+0x100]*/ eax=((esp+0x100|0))|0;
-case 0x12a00e:/*call DWORD PTR [esp+0x11c]*/ r_=rd32((esp+0x11c|0));esp=(esp-4)|0;R.ind(r_);
-case 0x12a015:/*jmp 0x129fed*/ pc=0x129fed;continue;
-case 0x12a017:/*mov al,BYTE PTR [esp+0x114]*/ eax=(eax&~0xff)|((rd8((esp+0x114|0)))&0xff);
-case 0x12a01e:/*and al,0x8*/ a_=(eax&0xff);b_=8;t=(a_&b_)&0xff;eax=(eax&~0xff)|((t)&0xff);
-case 0x12a020:/*and eax,0xff*/ a_=(eax)>>>0;b_=(255)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;eax=(t)|0;
-case 0x12a025:/*jne 0x12a05f*/ if(!zf){pc=0x12a05f;continue;}
-case 0x12a027:/*mov al,BYTE PTR [esp+0x116]*/ eax=(eax&~0xff)|((rd8((esp+0x116|0)))&0xff);
-case 0x12a02e:/*cmp eax,0x20*/ a_=(eax)>>>0;b_=(32)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12a031:/*je 0x12a05f*/ if(zf){pc=0x12a05f;continue;}
-case 0x12a033:/*mov eax,DWORD PTR [esp+0x104]*/ eax=(rd32((esp+0x104|0)))|0;
-case 0x12a03a:/*dec eax*/ a_=(eax);t=(a_-1)|0;eax=(t)|0;
-case 0x12a03b:/*mov DWORD PTR [esp+0x104],eax*/ wr32((esp+0x104|0),eax);
-case 0x12a042:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12a044:/*jl 0x12a05f*/ if((sf!==of)){pc=0x12a05f;continue;}
-case 0x12a046:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
-case 0x12a048:/*lea eax,[esp+0x100]*/ eax=((esp+0x100|0))|0;
-case 0x12a04f:/*mov dl,BYTE PTR [esp+0x116]*/ edx=(edx&~0xff)|((rd8((esp+0x116|0)))&0xff);
-case 0x12a056:/*call DWORD PTR [esp+0x11c]*/ r_=rd32((esp+0x11c|0));esp=(esp-4)|0;R.ind(r_);
-case 0x12a05d:/*jmp 0x12a033*/ pc=0x12a033;continue;
-case 0x12a05f:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
-case 0x12a061:/*mov al,BYTE PTR [esp+0x115]*/ eax=(eax&~0xff)|((rd8((esp+0x115|0)))&0xff);
-case 0x12a068:/*cmp eax,0x73*/ a_=(eax)>>>0;b_=(115)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12a06b:/*je 0x12a072*/ if(zf){pc=0x12a072;continue;}
-case 0x12a06d:/*cmp eax,0x53*/ a_=(eax)>>>0;b_=(83)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12a070:/*jne 0x12a0de*/ if(!zf){pc=0x12a0de;continue;}
-case 0x12a072:/*mov al,BYTE PTR [esp+0x114]*/ eax=(eax&~0xff)|((rd8((esp+0x114|0)))&0xff);
-case 0x12a079:/*and al,0x20*/ a_=(eax&0xff);b_=32;t=(a_&b_)&0xff;eax=(eax&~0xff)|((t)&0xff);
-case 0x12a07b:/*and eax,0xff*/ a_=(eax)>>>0;b_=(255)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;eax=(t)|0;
-case 0x12a080:/*je 0x12a0b3*/ if(zf){pc=0x12a0b3;continue;}
-case 0x12a082:/*mov eax,DWORD PTR [esp+0x108]*/ eax=(rd32((esp+0x108|0)))|0;
-case 0x12a089:/*lea ecx,[eax-0x1]*/ ecx=((eax-0x1|0))|0;
-case 0x12a08c:/*mov DWORD PTR [esp+0x108],ecx*/ wr32((esp+0x108|0),ecx);
-case 0x12a093:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12a095:/*je 0x12a109*/ if(zf){pc=0x12a109;continue;}
-case 0x12a09b:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
-case 0x12a09d:/*lea eax,[esp+0x100]*/ eax=((esp+0x100|0))|0;
-case 0x12a0a4:/*mov dl,BYTE PTR es:[ebx]*/ edx=(edx&~0xff)|((rd8((ebx|0)))&0xff);
-case 0x12a0a7:/*call DWORD PTR [esp+0x11c]*/ r_=rd32((esp+0x11c|0));esp=(esp-4)|0;R.ind(r_);
-case 0x12a0ae:/*add ebx,0x2*/ a_=(ebx)>>>0;b_=(2)>>>0;q_=a_+b_+0;t=q_|0;ebx=(t)|0;
-case 0x12a0b1:/*jmp 0x12a082*/ pc=0x12a082;continue;
-case 0x12a0b3:/*mov eax,DWORD PTR [esp+0x108]*/ eax=(rd32((esp+0x108|0)))|0;
-case 0x12a0ba:/*lea edx,[eax-0x1]*/ edx=((eax-0x1|0))|0;
-case 0x12a0bd:/*mov DWORD PTR [esp+0x108],edx*/ wr32((esp+0x108|0),edx);
-case 0x12a0c4:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12a0c6:/*je 0x12a109*/ if(zf){pc=0x12a109;continue;}
-case 0x12a0c8:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
-case 0x12a0ca:/*lea eax,[esp+0x100]*/ eax=((esp+0x100|0))|0;
-case 0x12a0d1:/*mov dl,BYTE PTR es:[ebx]*/ edx=(edx&~0xff)|((rd8((ebx|0)))&0xff);
-case 0x12a0d4:/*call DWORD PTR [esp+0x11c]*/ r_=rd32((esp+0x11c|0));esp=(esp-4)|0;R.ind(r_);
-case 0x12a0db:/*inc ebx*/ a_=(ebx);t=(a_+1)|0;ebx=(t)|0;
-case 0x12a0dc:/*jmp 0x12a0b3*/ pc=0x12a0b3;continue;
-case 0x12a0de:/*mov eax,DWORD PTR [esp+0x108]*/ eax=(rd32((esp+0x108|0)))|0;
-case 0x12a0e5:/*lea ecx,[eax-0x1]*/ ecx=((eax-0x1|0))|0;
-case 0x12a0e8:/*mov DWORD PTR [esp+0x108],ecx*/ wr32((esp+0x108|0),ecx);
-case 0x12a0ef:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12a0f1:/*je 0x12a109*/ if(zf){pc=0x12a109;continue;}
-case 0x12a0f3:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
-case 0x12a0f5:/*lea eax,[esp+0x100]*/ eax=((esp+0x100|0))|0;
-case 0x12a0fc:/*mov dl,BYTE PTR es:[ebx]*/ edx=(edx&~0xff)|((rd8((ebx|0)))&0xff);
-case 0x12a0ff:/*call DWORD PTR [esp+0x11c]*/ r_=rd32((esp+0x11c|0));esp=(esp-4)|0;R.ind(r_);
-case 0x12a106:/*inc ebx*/ a_=(ebx);t=(a_+1)|0;ebx=(t)|0;
-case 0x12a107:/*jmp 0x12a0de*/ pc=0x12a0de;continue;
-case 0x12a109:/*mov al,BYTE PTR [esp+0x114]*/ eax=(eax&~0xff)|((rd8((esp+0x114|0)))&0xff);
-case 0x12a110:/*and al,0x8*/ a_=(eax&0xff);b_=8;t=(a_&b_)&0xff;eax=(eax&~0xff)|((t)&0xff);
-case 0x12a112:/*and eax,0xff*/ a_=(eax)>>>0;b_=(255)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;eax=(t)|0;
-case 0x12a117:/*je 0x129e9e*/ if(zf){pc=0x129e9e;continue;}
-case 0x12a11d:/*cmp DWORD PTR [esp+0x104],0x0*/ a_=(rd32((esp+0x104|0)))>>>0;b_=(0)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12a125:/*jle 0x129e9e*/ if((zf||sf!==of)){pc=0x129e9e;continue;}
-case 0x12a12b:/*mov eax,DWORD PTR [esp+0x104]*/ eax=(rd32((esp+0x104|0)))|0;
-case 0x12a132:/*lea edx,[eax-0x1]*/ edx=((eax-0x1|0))|0;
-case 0x12a135:/*mov DWORD PTR [esp+0x104],edx*/ wr32((esp+0x104|0),edx);
-case 0x12a13c:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12a13e:/*je 0x129e9e*/ if(zf){pc=0x129e9e;continue;}
-case 0x12a144:/*mov edx,0x20*/ edx=(32)|0;
-case 0x12a149:/*lea eax,[esp+0x100]*/ eax=((esp+0x100|0))|0;
-case 0x12a150:/*call DWORD PTR [esp+0x11c]*/ r_=rd32((esp+0x11c|0));esp=(esp-4)|0;R.ind(r_);
-case 0x12a157:/*jmp 0x12a12b*/ pc=0x12a12b;continue;
-case 0x12a159:/*mov eax,DWORD PTR [esp+0x110]*/ eax=(rd32((esp+0x110|0)))|0;
-case 0x12a160:/*add esp,0x124*/ a_=(esp)>>>0;b_=(292)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
-case 0x12a166:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;
-case 0x12a167:/*pop es*/ esp=(esp+4)|0;
-case 0x12a168:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
-case 0x12a169:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
-case 0x12a16a:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_12a16b(pc0){let pc=pc0||0x12a16b;for(;;){switch(pc){
-case 0x12a16b:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x12a16c:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x12a16d:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x12a16e:/*mov esi,edx*/ esi=(edx)|0;
-case 0x12a170:/*mov BYTE PTR [ebx+0x17],0x0*/ wr8((ebx+0x17|0),0);
-case 0x12a174:/*mov edx,ebx*/ edx=(ebx)|0;
-case 0x12a176:/*mov BYTE PTR [ebx+0x16],0x20*/ wr8((ebx+0x16|0),32);
-case 0x12a17a:/*call 0x12a2a9*/ esp=(esp-4)|0;f_12a2a9();
-case 0x12a17f:/*mov DWORD PTR [ebx+0x4],0x0*/ wr32((ebx+0x4|0),0);
-case 0x12a186:/*mov dl,BYTE PTR [eax]*/ edx=(edx&~0xff)|((rd8((eax|0)))&0xff);
-case 0x12a188:/*and edx,0xff*/ a_=(edx)>>>0;b_=(255)>>>0;t=(a_&b_)|0;edx=(t)|0;
-case 0x12a18e:/*cmp edx,0x30*/ a_=(edx)>>>0;b_=(48)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12a191:/*jl 0x12a1b9*/ if((sf!==of)){pc=0x12a1b9;continue;}
-case 0x12a193:/*cmp edx,0x39*/ a_=(edx)>>>0;b_=(57)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12a196:/*jg 0x12a1b9*/ if((!zf&&sf===of)){pc=0x12a1b9;continue;}
-case 0x12a198:/*imul ecx,DWORD PTR [ebx+0x4],0xa*/ ecx=(Math.imul(rd32((ebx+0x4|0)),10))|0;
-case 0x12a19c:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
-case 0x12a19e:/*mov dl,BYTE PTR [eax]*/ edx=(edx&~0xff)|((rd8((eax|0)))&0xff);
-case 0x12a1a0:/*sub edx,0x30*/ a_=(edx)>>>0;b_=(48)>>>0;q_=a_-b_-0;t=q_|0;edx=(t)|0;
-case 0x12a1a3:/*inc eax*/ a_=(eax);t=(a_+1)|0;eax=(t)|0;
-case 0x12a1a4:/*add ecx,edx*/ a_=(ecx)>>>0;b_=(edx)>>>0;q_=a_+b_+0;t=q_|0;ecx=(t)|0;
-case 0x12a1a6:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
-case 0x12a1a8:/*mov DWORD PTR [ebx+0x4],ecx*/ wr32((ebx+0x4|0),ecx);
-case 0x12a1ab:/*mov dl,BYTE PTR [eax]*/ edx=(edx&~0xff)|((rd8((eax|0)))&0xff);
-case 0x12a1ad:/*cmp edx,0x30*/ a_=(edx)>>>0;b_=(48)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12a1b0:/*jl 0x12a1e4*/ if((sf!==of)){pc=0x12a1e4;continue;}
-case 0x12a1b2:/*cmp edx,0x39*/ a_=(edx)>>>0;b_=(57)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12a1b5:/*jle 0x12a198*/ if((zf||sf!==of)){pc=0x12a198;continue;}
-case 0x12a1b7:/*jmp 0x12a1e4*/ pc=0x12a1e4;continue;
-case 0x12a1b9:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
-case 0x12a1bb:/*mov dl,BYTE PTR [eax]*/ edx=(edx&~0xff)|((rd8((eax|0)))&0xff);
-case 0x12a1bd:/*cmp edx,0x2a*/ a_=(edx)>>>0;b_=(42)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12a1c0:/*jne 0x12a1e4*/ if(!zf){pc=0x12a1e4;continue;}
-case 0x12a1c2:/*mov edx,DWORD PTR [esi]*/ edx=(rd32((esi|0)))|0;
-case 0x12a1c4:/*add edx,0x4*/ a_=(edx)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;
-case 0x12a1c7:/*mov DWORD PTR [esi],edx*/ wr32((esi|0),edx);
-case 0x12a1c9:/*mov edx,DWORD PTR [edx-0x4]*/ edx=(rd32((edx-0x4|0)))|0;
-case 0x12a1cc:/*mov DWORD PTR [ebx+0x4],edx*/ wr32((ebx+0x4|0),edx);
-case 0x12a1cf:/*test edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12a1d1:/*jge 0x12a1e3*/ if((sf===of)){pc=0x12a1e3;continue;}
-case 0x12a1d3:/*mov edi,edx*/ edi=(edx)|0;
-case 0x12a1d5:/*mov dl,BYTE PTR [ebx+0x14]*/ edx=(edx&~0xff)|((rd8((ebx+0x14|0)))&0xff);
-case 0x12a1d8:/*neg edi*/ a_=edi;t=(-a_)|0;edi=(t)|0;
-case 0x12a1da:/*or dl,0x8*/ a_=(edx&0xff);b_=8;t=(a_|b_)&0xff;edx=(edx&~0xff)|((t)&0xff);
-case 0x12a1dd:/*mov DWORD PTR [ebx+0x4],edi*/ wr32((ebx+0x4|0),edi);
-case 0x12a1e0:/*mov BYTE PTR [ebx+0x14],dl*/ wr8((ebx+0x14|0),(edx&0xff));
-case 0x12a1e3:/*inc eax*/ a_=(eax);t=(a_+1)|0;eax=(t)|0;
-case 0x12a1e4:/*mov DWORD PTR [ebx+0x8],0xffffffff*/ wr32((ebx+0x8|0),4294967295);
-case 0x12a1eb:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
-case 0x12a1ed:/*mov dl,BYTE PTR [eax]*/ edx=(edx&~0xff)|((rd8((eax|0)))&0xff);
-case 0x12a1ef:/*cmp edx,0x2e*/ a_=(edx)>>>0;b_=(46)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12a1f2:/*jne 0x12a23d*/ if(!zf){pc=0x12a23d;continue;}
-case 0x12a1f4:/*inc eax*/ a_=(eax);t=(a_+1)|0;eax=(t)|0;
-case 0x12a1f5:/*mov DWORD PTR [ebx+0x8],0x0*/ wr32((ebx+0x8|0),0);
-case 0x12a1fc:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
-case 0x12a1fe:/*mov dl,BYTE PTR [eax]*/ edx=(edx&~0xff)|((rd8((eax|0)))&0xff);
-case 0x12a200:/*cmp edx,0x2a*/ a_=(edx)>>>0;b_=(42)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12a203:/*jne 0x12a220*/ if(!zf){pc=0x12a220;continue;}
-case 0x12a205:/*mov edx,DWORD PTR [esi]*/ edx=(rd32((esi|0)))|0;
-case 0x12a207:/*add edx,0x4*/ a_=(edx)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;
-case 0x12a20a:/*mov DWORD PTR [esi],edx*/ wr32((esi|0),edx);
-case 0x12a20c:/*mov edx,DWORD PTR [edx-0x4]*/ edx=(rd32((edx-0x4|0)))|0;
-case 0x12a20f:/*mov DWORD PTR [ebx+0x8],edx*/ wr32((ebx+0x8|0),edx);
-case 0x12a212:/*test edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12a214:/*jge 0x12a21d*/ if((sf===of)){pc=0x12a21d;continue;}
-case 0x12a216:/*mov DWORD PTR [ebx+0x8],0xffffffff*/ wr32((ebx+0x8|0),4294967295);
-case 0x12a21d:/*inc eax*/ a_=(eax);t=(a_+1)|0;eax=(t)|0;
-case 0x12a21e:/*jmp 0x12a23d*/ pc=0x12a23d;continue;
-case 0x12a220:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
-case 0x12a222:/*mov dl,BYTE PTR [eax]*/ edx=(edx&~0xff)|((rd8((eax|0)))&0xff);
-case 0x12a224:/*cmp edx,0x30*/ a_=(edx)>>>0;b_=(48)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12a227:/*jl 0x12a23d*/ if((sf!==of)){pc=0x12a23d;continue;}
-case 0x12a229:/*cmp edx,0x39*/ a_=(edx)>>>0;b_=(57)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12a22c:/*jg 0x12a23d*/ if((!zf&&sf===of)){pc=0x12a23d;continue;}
-case 0x12a22e:/*imul ecx,DWORD PTR [ebx+0x8],0xa*/ ecx=(Math.imul(rd32((ebx+0x8|0)),10))|0;
-case 0x12a232:/*sub edx,0x30*/ a_=(edx)>>>0;b_=(48)>>>0;q_=a_-b_-0;t=q_|0;edx=(t)|0;
-case 0x12a235:/*add ecx,edx*/ a_=(ecx)>>>0;b_=(edx)>>>0;q_=a_+b_+0;t=q_|0;ecx=(t)|0;
-case 0x12a237:/*inc eax*/ a_=(eax);t=(a_+1)|0;eax=(t)|0;
-case 0x12a238:/*mov DWORD PTR [ebx+0x8],ecx*/ wr32((ebx+0x8|0),ecx);
-case 0x12a23b:/*jmp 0x12a220*/ pc=0x12a220;continue;
-case 0x12a23d:/*mov dl,BYTE PTR [eax]*/ edx=(edx&~0xff)|((rd8((eax|0)))&0xff);
-case 0x12a23f:/*lea ecx,[eax+0x1]*/ ecx=((eax+0x1|0))|0;
-case 0x12a242:/*cmp dl,0x4e*/ a_=(edx&0xff);b_=78;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x12a245:/*jb 0x12a262*/ if(cf){pc=0x12a262;continue;}
-case 0x12a247:/*jbe 0x12a29f*/ if((cf||zf)){pc=0x12a29f;continue;}
-case 0x12a249:/*cmp dl,0x6c*/ a_=(edx&0xff);b_=108;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x12a24c:/*jb 0x12a259*/ if(cf){pc=0x12a259;continue;}
-case 0x12a24e:/*jbe 0x12a272*/ if((cf||zf)){pc=0x12a272;continue;}
-case 0x12a250:/*cmp dl,0x77*/ a_=(edx&0xff);b_=119;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x12a253:/*je 0x12a272*/ if(zf){pc=0x12a272;continue;}
-case 0x12a255:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
-case 0x12a256:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
-case 0x12a257:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
-case 0x12a258:/*ret */ esp=(esp+4)|0;return;
-case 0x12a259:/*cmp dl,0x68*/ a_=(edx&0xff);b_=104;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x12a25c:/*je 0x12a280*/ if(zf){pc=0x12a280;continue;}
-case 0x12a25e:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
-case 0x12a25f:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
-case 0x12a260:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
-case 0x12a261:/*ret */ esp=(esp+4)|0;return;
-case 0x12a262:/*cmp dl,0x46*/ a_=(edx&0xff);b_=70;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x12a265:/*jb 0x12a2a5*/ if(cf){pc=0x12a2a5;continue;}
-case 0x12a267:/*jbe 0x12a295*/ if((cf||zf)){pc=0x12a295;continue;}
-case 0x12a269:/*cmp dl,0x4c*/ a_=(edx&0xff);b_=76;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x12a26c:/*je 0x12a286*/ if(zf){pc=0x12a286;continue;}
-case 0x12a26e:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
-case 0x12a26f:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
-case 0x12a270:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
-case 0x12a271:/*ret */ esp=(esp+4)|0;return;
-case 0x12a272:/*mov dh,BYTE PTR [ebx+0x14]*/ edx=(edx&~0xff00)|(((rd8((ebx+0x14|0)))&0xff)<<8);
-case 0x12a275:/*or dh,0x20*/ a_=((edx>>8)&0xff);b_=32;t=(a_|b_)&0xff;edx=(edx&~0xff00)|(((t)&0xff)<<8);
-case 0x12a278:/*inc eax*/ a_=(eax);t=(a_+1)|0;eax=(t)|0;
-case 0x12a279:/*mov BYTE PTR [ebx+0x14],dh*/ wr8((ebx+0x14|0),((edx>>8)&0xff));
-case 0x12a27c:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
-case 0x12a27d:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
-case 0x12a27e:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
-case 0x12a27f:/*ret */ esp=(esp+4)|0;return;
-case 0x12a280:/*or BYTE PTR [ebx+0x14],0x10*/ a_=rd8((ebx+0x14|0));b_=16;t=(a_|b_)&0xff;wr8((ebx+0x14|0),t);
-case 0x12a284:/*jmp 0x12a2a3*/ pc=0x12a2a3;continue;
-case 0x12a286:/*mov dl,BYTE PTR [ebx+0x14]*/ edx=(edx&~0xff)|((rd8((ebx+0x14|0)))&0xff);
-case 0x12a289:/*or dl,0x40*/ a_=(edx&0xff);b_=64;t=(a_|b_)&0xff;edx=(edx&~0xff)|((t)&0xff);
-case 0x12a28c:/*mov eax,ecx*/ eax=(ecx)|0;
-case 0x12a28e:/*mov BYTE PTR [ebx+0x14],dl*/ wr8((ebx+0x14|0),(edx&0xff));
-case 0x12a291:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
-case 0x12a292:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
-case 0x12a293:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
-case 0x12a294:/*ret */ esp=(esp+4)|0;return;
-case 0x12a295:/*mov dh,BYTE PTR [ebx+0x14]*/ edx=(edx&~0xff00)|(((rd8((ebx+0x14|0)))&0xff)<<8);
-case 0x12a298:/*or dh,0x80*/ a_=((edx>>8)&0xff);b_=128;t=(a_|b_)&0xff;edx=(edx&~0xff00)|(((t)&0xff)<<8);
-case 0x12a29b:/*mov eax,ecx*/ eax=(ecx)|0;
-case 0x12a29d:/*jmp 0x12a279*/ pc=0x12a279;continue;
-case 0x12a29f:/*or BYTE PTR [ebx+0x14],0x40*/ a_=rd8((ebx+0x14|0));b_=64;t=(a_|b_)&0xff;wr8((ebx+0x14|0),t);
-case 0x12a2a3:/*mov eax,ecx*/ eax=(ecx)|0;
-case 0x12a2a5:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
-case 0x12a2a6:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
-case 0x12a2a7:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
-case 0x12a2a8:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_12a2a9(pc0){let pc=pc0||0x12a2a9;for(;;){switch(pc){
-case 0x12a2a9:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x12a2aa:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x12a2ab:/*mov ebx,eax*/ ebx=(eax)|0;
-case 0x12a2ad:/*mov BYTE PTR [edx+0x14],0x0*/ wr8((edx+0x14|0),0);
-case 0x12a2b1:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
-case 0x12a2b3:/*mov al,BYTE PTR [ebx]*/ eax=(eax&~0xff)|((rd8((ebx|0)))&0xff);
-case 0x12a2b5:/*cmp eax,0x2d*/ a_=(eax)>>>0;b_=(45)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12a2b8:/*jne 0x12a2c0*/ if(!zf){pc=0x12a2c0;continue;}
-case 0x12a2ba:/*or BYTE PTR [edx+0x14],0x8*/ a_=rd8((edx+0x14|0));b_=8;t=(a_|b_)&0xff;wr8((edx+0x14|0),t);
-case 0x12a2be:/*jmp 0x12a300*/ pc=0x12a300;continue;
-case 0x12a2c0:/*cmp eax,0x23*/ a_=(eax)>>>0;b_=(35)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12a2c3:/*jne 0x12a2cb*/ if(!zf){pc=0x12a2cb;continue;}
-case 0x12a2c5:/*or BYTE PTR [edx+0x14],0x1*/ a_=rd8((edx+0x14|0));b_=1;t=(a_|b_)&0xff;wr8((edx+0x14|0),t);
-case 0x12a2c9:/*jmp 0x12a300*/ pc=0x12a300;continue;
-case 0x12a2cb:/*cmp eax,0x2b*/ a_=(eax)>>>0;b_=(43)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12a2ce:/*jne 0x12a2e0*/ if(!zf){pc=0x12a2e0;continue;}
-case 0x12a2d0:/*mov cl,BYTE PTR [edx+0x14]*/ ecx=(ecx&~0xff)|((rd8((edx+0x14|0)))&0xff);
-case 0x12a2d3:/*or cl,0x4*/ a_=(ecx&0xff);b_=4;t=(a_|b_)&0xff;ecx=(ecx&~0xff)|((t)&0xff);
-case 0x12a2d6:/*mov ch,cl*/ ecx=(ecx&~0xff00)|((((ecx&0xff))&0xff)<<8);
-case 0x12a2d8:/*and ch,0xfd*/ a_=((ecx>>8)&0xff);b_=253;t=(a_&b_)&0xff;ecx=(ecx&~0xff00)|(((t)&0xff)<<8);
-case 0x12a2db:/*mov BYTE PTR [edx+0x14],ch*/ wr8((edx+0x14|0),((ecx>>8)&0xff));
-case 0x12a2de:/*jmp 0x12a300*/ pc=0x12a300;continue;
-case 0x12a2e0:/*cmp eax,0x20*/ a_=(eax)>>>0;b_=(32)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12a2e3:/*jne 0x12a2f7*/ if(!zf){pc=0x12a2f7;continue;}
-case 0x12a2e5:/*mov al,BYTE PTR [edx+0x14]*/ eax=(eax&~0xff)|((rd8((edx+0x14|0)))&0xff);
-case 0x12a2e8:/*and al,0x4*/ a_=(eax&0xff);b_=4;t=(a_&b_)&0xff;eax=(eax&~0xff)|((t)&0xff);
-case 0x12a2ea:/*and eax,0xff*/ a_=(eax)>>>0;b_=(255)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;eax=(t)|0;
-case 0x12a2ef:/*jne 0x12a300*/ if(!zf){pc=0x12a300;continue;}
-case 0x12a2f1:/*or BYTE PTR [edx+0x14],0x2*/ a_=rd8((edx+0x14|0));b_=2;t=(a_|b_)&0xff;wr8((edx+0x14|0),t);
-case 0x12a2f5:/*jmp 0x12a300*/ pc=0x12a300;continue;
-case 0x12a2f7:/*cmp eax,0x30*/ a_=(eax)>>>0;b_=(48)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12a2fa:/*jne 0x12a303*/ if(!zf){pc=0x12a303;continue;}
-case 0x12a2fc:/*mov BYTE PTR [edx+0x16],0x30*/ wr8((edx+0x16|0),48);
-case 0x12a300:/*inc ebx*/ a_=(ebx);t=(a_+1)|0;ebx=(t)|0;
-case 0x12a301:/*jmp 0x12a2b1*/ pc=0x12a2b1;continue;
-case 0x12a303:/*mov eax,ebx*/ eax=(ebx)|0;
-case 0x12a305:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
-case 0x12a306:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
-case 0x12a307:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-function f_12a4a9_0(pc){for(;;){switch(pc){case 0x12a4a9:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);case 0x12a4aa:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);case 0x12a4ab:/*push es*/ esp=(esp-4)|0;wr32(esp,0x10);case 0x12a4ac:/*push ebp*/ r_=ebp;esp=(esp-4)|0;wr32(esp,r_);case 0x12a4ad:/*sub esp,0xc*/ a_=(esp)>>>0;b_=(12)>>>0;q_=a_-b_-0;t=q_|0;esp=(t)|0;case 0x12a4b0:/*mov edi,eax*/ edi=(eax)|0;case 0x12a4b2:/*mov esi,ebx*/ esi=(ebx)|0;case 0x12a4b4:/*mov DWORD PTR [esp+0x4],ecx*/ wr32((esp+0x4|0),ecx);case 0x12a4b8:/*mov eax,edx*/ eax=(edx)|0;case 0x12a4ba:/*mov DWORD PTR [esp],0x1*/ wr32((esp|0),1);case 0x12a4c1:/*mov edx,ds*/ edx=(0x10)|0;case 0x12a4c3:/*mov ecx,edi*/ ecx=(edi)|0;case 0x12a4c5:/*mov es,edx*/ case 0x12a4c7:/*mov dl,BYTE PTR [ebx+0x15]*/ edx=(edx&~0xff)|((rd8((ebx+0x15|0)))&0xff);case 0x12a4ca:/*mov DWORD PTR [ebx+0xc],0x0*/ wr32((ebx+0xc|0),0);case 0x12a4d1:/*cmp dl,0x69*/ a_=(edx&0xff);b_=105;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x12a4d4:/*jb 0x12a4f2*/ if(cf){pc=0x12a4f2;continue;}case 0x12a4d6:/*jbe 0x12a543*/ if((cf||zf)){pc=0x12a543;continue;}case 0x12a4dc:/*cmp dl,0x75*/ a_=(edx&0xff);b_=117;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x12a4df:/*jb 0x12a4ed*/ if(cf){pc=0x12a4ed;continue;}case 0x12a4e1:/*jbe 0x12a500*/ if((cf||zf)){pc=0x12a500;continue;}case 0x12a4e3:/*cmp dl,0x78*/ a_=(edx&0xff);b_=120;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x12a4e6:/*je 0x12a500*/ if(zf){pc=0x12a500;continue;}case 0x12a4e8:/*jmp 0x12a54d*/ pc=0x12a54d;continue;case 0x12a4ed:/*cmp dl,0x6f*/ a_=(edx&0xff);b_=111;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x12a4f0:/*jmp 0x12a4e6*/ pc=0x12a4e6;continue;case 0x12a4f2:/*cmp dl,0x58*/ a_=(edx&0xff);b_=88;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x12a4f5:/*jb 0x12a54d*/ if(cf){pc=0x12a54d;continue;}case 0x12a4f7:/*jbe 0x12a500*/ if((cf||zf)){pc=0x12a500;continue;}case 0x12a4f9:/*cmp dl,0x64*/ a_=(edx&0xff);b_=100;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x12a4fc:/*je 0x12a543*/ if(zf){pc=0x12a543;continue;}case 0x12a4fe:/*jmp 0x12a54d*/ pc=0x12a54d;continue;case 0x12a500:/*mov dl,BYTE PTR [esi+0x14]*/ edx=(edx&~0xff)|((rd8((esi+0x14|0)))&0xff);case 0x12a503:/*and dl,0x20*/ a_=(edx&0xff);b_=32;t=(a_&b_)&0xff;edx=(edx&~0xff)|((t)&0xff);case 0x12a506:/*and edx,0xff*/ a_=(edx)>>>0;b_=(255)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;edx=(t)|0;case 0x12a50c:/*je 0x12a51a*/ if(zf){pc=0x12a51a;continue;}case 0x12a50e:/*mov edx,DWORD PTR [eax]*/ edx=(rd32((eax|0)))|0;case 0x12a510:/*add edx,0x4*/ a_=(edx)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x12a513:/*mov DWORD PTR [eax],edx*/ wr32((eax|0),edx);case 0x12a515:/*mov ebp,DWORD PTR [edx-0x4]*/ ebp=(rd32((edx-0x4|0)))|0;case 0x12a518:/*jmp 0x12a53f*/ pc=0x12a53f;continue;case 0x12a51a:/*mov dl,BYTE PTR [esi+0x14]*/ edx=(edx&~0xff)|((rd8((esi+0x14|0)))&0xff);case 0x12a51d:/*and dl,0x10*/ a_=(edx&0xff);b_=16;t=(a_&b_)&0xff;edx=(edx&~0xff)|((t)&0xff);case 0x12a520:/*and edx,0xff*/ a_=(edx)>>>0;b_=(255)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;edx=(t)|0;case 0x12a526:/*je 0x12a535*/ if(zf){pc=0x12a535;continue;}case 0x12a528:/*mov ebp,DWORD PTR [eax]*/ ebp=(rd32((eax|0)))|0;case 0x12a52a:/*add ebp,0x4*/ a_=(ebp)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;ebp=(t)|0;case 0x12a52d:/*mov DWORD PTR [eax],ebp*/ wr32((eax|0),ebp);case 0x12a52f:/*movzx ebp,WORD PTR [ebp-0x4]*/ ebp=(rd16((ebp-0x4|0)))|0;case 0x12a533:/*jmp 0x12a53f*/ pc=0x12a53f;continue;case 0x12a535:/*mov ebx,DWORD PTR [eax]*/ ebx=(rd32((eax|0)))|0;case 0x12a537:/*add ebx,0x4*/ a_=(ebx)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;ebx=(t)|0;case 0x12a53a:/*mov DWORD PTR [eax],ebx*/ wr32((eax|0),ebx);case 0x12a53c:/*mov ebp,DWORD PTR [ebx-0x4]*/ ebp=(rd32((ebx-0x4|0)))|0;case 0x12a53f:/*and BYTE PTR [esi+0x14],0xf9*/ a_=rd8((esi+0x14|0));b_=249;t=(a_&b_)&0xff;wr8((esi+0x14|0),t);case 0x12a543:/*cmp DWORD PTR [esi+0x8],0xffffffff*/ a_=(rd32((esi+0x8|0)))>>>0;b_=(4294967295)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x12a547:/*je 0x12a54d*/ if(zf){pc=0x12a54d;continue;}case 0x12a549:/*mov BYTE PTR [esi+0x16],0x20*/ wr8((esi+0x16|0),32);case 0x12a54d:/*mov dl,BYTE PTR [esi+0x15]*/ edx=(edx&~0xff)|((rd8((esi+0x15|0)))&0xff);case 0x12a550:/*mov ebx,0xa*/ ebx=(10)|0;case 0x12a555:/*cmp dl,0x65*/ a_=(edx&0xff);b_=101;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x12a558:/*jb 0x12a5ba*/ if(cf){pc=0x12a5ba;continue;}case 0x12a55a:/*jbe 0x12a63a*/ if((cf||zf)){return 0x12a63a;}case 0x12a560:/*cmp dl,0x6f*/ a_=(edx&0xff);b_=111;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x12a563:/*jb 0x12a5a1*/ if(cf){pc=0x12a5a1;continue;}case 0x12a565:/*jbe 0x12a650*/ if((cf||zf)){return 0x12a650;}case 0x12a56b:/*cmp dl,0x73*/ a_=(edx&0xff);b_=115;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x12a56e:/*jb 0x12a593*/ if(cf){pc=0x12a593;continue;}case 0x12a570:/*jbe 0x12a6e5*/ if((cf||zf)){return 0x12a6e5;}case 0x12a576:/*cmp dl,0x75*/ a_=(edx&0xff);b_=117;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x12a579:/*jb 0x12a8b7*/ if(cf){return 0x12a8b7;}case 0x12a57f:/*jbe 0x12a7d1*/ if((cf||zf)){return 0x12a7d1;}case 0x12a585:/*cmp dl,0x78*/ a_=(edx&0xff);b_=120;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x12a588:/*je 0x12a7ae*/ if(zf){return 0x12a7ae;}case 0x12a58e:/*jmp 0x12a8b7*/ return 0x12a8b7;case 0x12a593:/*cmp dl,0x70*/ a_=(edx&0xff);b_=112;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x12a596:/*je 0x12a7f4*/ if(zf){return 0x12a7f4;}case 0x12a59c:/*jmp 0x12a8b7*/ return 0x12a8b7;case 0x12a5a1:/*cmp dl,0x67*/ a_=(edx&0xff);b_=103;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x12a5a4:/*jb 0x12a608*/ if(cf){return 0x12a608;}case 0x12a5a6:/*jbe 0x12a63a*/ if((cf||zf)){return 0x12a63a;}case 0x12a5ac:/*cmp dl,0x69*/ a_=(edx&0xff);b_=105;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x12a5af:/*je 0x12a694*/ if(zf){return 0x12a694;}case 0x12a5b5:/*jmp 0x12a8b7*/ return 0x12a8b7;case 0x12a5ba:/*cmp dl,0x50*/ a_=(edx&0xff);b_=80;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x12a5bd:/*jb 0x12a5f2*/ if(cf){pc=0x12a5f2;continue;}case 0x12a5bf:/*jbe 0x12a7f4*/ if((cf||zf)){return 0x12a7f4;}case 0x12a5c5:/*cmp dl,0x58*/ a_=(edx&0xff);b_=88;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x12a5c8:/*jb 0x12a5e4*/ if(cf){pc=0x12a5e4;continue;}case 0x12a5ca:/*jbe 0x12a7ae*/ if((cf||zf)){return 0x12a7ae;}case 0x12a5d0:/*cmp dl,0x63*/ a_=(edx&0xff);b_=99;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x12a5d3:/*jb 0x12a8b7*/ if(cf){return 0x12a8b7;}case 0x12a5d9:/*jbe 0x12a88b*/ if((cf||zf)){return 0x12a88b;}case 0x12a5df:/*jmp 0x12a694*/ return 0x12a694;case 0x12a5e4:/*cmp dl,0x53*/ a_=(edx&0xff);b_=83;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x12a5e7:/*je 0x12a6e5*/ if(zf){return 0x12a6e5;}case 0x12a5ed:/*jmp 0x12a8b7*/ return 0x12a8b7;case 0x12a5f2:/*cmp dl,0x46*/ a_=(edx&0xff);b_=70;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x12a5f5:/*jb 0x12a603*/ if(cf){return 0x12a603;}case 0x12a5f7:/*jbe 0x12a608*/ if((cf||zf)){return 0x12a608;}return 0x12a5f9;default:throw new Error("pc "+pc.toString(16))}}}
-function f_12a4a9_1(pc){for(;;){switch(pc){case 0x12a5f9:/*cmp dl,0x47*/ a_=(edx&0xff);b_=71;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x12a5fc:/*je 0x12a63a*/ if(zf){pc=0x12a63a;continue;}case 0x12a5fe:/*jmp 0x12a8b7*/ return 0x12a8b7;case 0x12a603:/*cmp dl,0x45*/ a_=(edx&0xff);b_=69;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x12a606:/*jmp 0x12a5fc*/ pc=0x12a5fc;continue;case 0x12a608:/*mov dl,BYTE PTR [esi+0x14]*/ edx=(edx&~0xff)|((rd8((esi+0x14|0)))&0xff);case 0x12a60b:/*and dl,0x10*/ a_=(edx&0xff);b_=16;t=(a_&b_)&0xff;edx=(edx&~0xff)|((t)&0xff);case 0x12a60e:/*and edx,0xff*/ a_=(edx)>>>0;b_=(255)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;edx=(t)|0;case 0x12a614:/*je 0x12a63a*/ if(zf){pc=0x12a63a;continue;}case 0x12a616:/*mov ebx,DWORD PTR [eax]*/ ebx=(rd32((eax|0)))|0;case 0x12a618:/*add ebx,0x4*/ a_=(ebx)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;ebx=(t)|0;case 0x12a61b:/*mov DWORD PTR [eax],ebx*/ wr32((eax|0),ebx);case 0x12a61d:/*mov eax,edi*/ eax=(edi)|0;case 0x12a61f:/*mov edx,DWORD PTR [ebx-0x4]*/ edx=(rd32((ebx-0x4|0)))|0;case 0x12a622:/*mov ebx,esi*/ ebx=(esi)|0;case 0x12a624:/*call 0x12a3ad*/ esp=(esp-4)|0;f_12a3ad();case 0x12a629:/*mov ebx,0xffffffff*/ ebx=(4294967295)|0;case 0x12a62e:/*mov eax,ds*/ eax=(0x10)|0;case 0x12a630:/*mov edx,ds*/ edx=(0x10)|0;case 0x12a632:/*mov es,eax*/ case 0x12a634:/*mov eax,edi*/ eax=(edi)|0;case 0x12a636:/*mov ecx,edi*/ ecx=(edi)|0;case 0x12a638:/*jmp 0x12a68a*/ pc=0x12a68a;continue;case 0x12a63a:/*mov ebx,esi*/ ebx=(esi)|0;case 0x12a63c:/*mov edx,eax*/ edx=(eax)|0;case 0x12a63e:/*mov eax,edi*/ eax=(edi)|0;case 0x12a640:/*call 0x12a4a2*/ esp=(esp-4)|0;f_12a4a2();case 0x12a645:/*mov ebx,0xffffffff*/ ebx=(4294967295)|0;case 0x12a64a:/*mov es,edx*/ case 0x12a64c:/*mov ecx,eax*/ ecx=(eax)|0;case 0x12a64e:/*jmp 0x12a68a*/ pc=0x12a68a;continue;case 0x12a650:/*mov al,BYTE PTR [esi+0x14]*/ eax=(eax&~0xff)|((rd8((esi+0x14|0)))&0xff);case 0x12a653:/*mov ebx,0x8*/ ebx=(8)|0;case 0x12a658:/*and al,0x1*/ a_=(eax&0xff);b_=1;t=(a_&b_)&0xff;eax=(eax&~0xff)|((t)&0xff);case 0x12a65a:/*and eax,0xff*/ a_=(eax)>>>0;b_=(255)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;eax=(t)|0;case 0x12a65f:/*je 0x12a665*/ if(zf){pc=0x12a665;continue;}case 0x12a661:/*mov BYTE PTR [edi],0x30*/ wr8((edi|0),48);case 0x12a664:/*inc edi*/ a_=(edi);t=(a_+1)|0;edi=(t)|0;case 0x12a665:/*mov edx,edi*/ edx=(edi)|0;case 0x12a667:/*mov eax,ebp*/ eax=(ebp)|0;case 0x12a669:/*call 0x13f352*/ esp=(esp-4)|0;f_13f352();case 0x12a66e:/*cmp DWORD PTR [esi+0x8],0x0*/ a_=(rd32((esi+0x8|0)))>>>0;b_=(0)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x12a672:/*jne 0x12a681*/ if(!zf){pc=0x12a681;continue;}case 0x12a674:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x12a676:/*mov al,BYTE PTR [edi]*/ eax=(eax&~0xff)|((rd8((edi|0)))&0xff);case 0x12a678:/*cmp eax,0x30*/ a_=(eax)>>>0;b_=(48)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x12a67b:/*jne 0x12a681*/ if(!zf){pc=0x12a681;continue;}case 0x12a67d:/*mov BYTE PTR es:[ecx],0x0*/ wr8((ecx|0),0);case 0x12a681:/*mov ebx,0xffffffff*/ ebx=(4294967295)|0;case 0x12a686:/*mov edx,es*/ edx=(0x10)|0;case 0x12a688:/*mov eax,ecx*/ eax=(ecx)|0;case 0x12a68a:/*call 0x12a308*/ esp=(esp-4)|0;f_12a308();case 0x12a68f:/*jmp 0x12a8e0*/ return 0x12a8e0;case 0x12a694:/*mov dl,BYTE PTR [esi+0x14]*/ edx=(edx&~0xff)|((rd8((esi+0x14|0)))&0xff);case 0x12a697:/*and dl,0x20*/ a_=(edx&0xff);b_=32;t=(a_&b_)&0xff;edx=(edx&~0xff)|((t)&0xff);case 0x12a69a:/*and edx,0xff*/ a_=(edx)>>>0;b_=(255)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;edx=(t)|0;case 0x12a6a0:/*je 0x12a6b5*/ if(zf){pc=0x12a6b5;continue;}case 0x12a6a2:/*mov edx,DWORD PTR [eax]*/ edx=(rd32((eax|0)))|0;case 0x12a6a4:/*add edx,0x4*/ a_=(edx)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x12a6a7:/*mov DWORD PTR [eax],edx*/ wr32((eax|0),edx);case 0x12a6a9:/*mov eax,DWORD PTR [edx-0x4]*/ eax=(rd32((edx-0x4|0)))|0;case 0x12a6ac:/*mov edx,edi*/ edx=(edi)|0;case 0x12a6ae:/*call 0x13f352*/ esp=(esp-4)|0;f_13f352();case 0x12a6b3:/*jmp 0x12a66e*/ pc=0x12a66e;continue;case 0x12a6b5:/*mov dl,BYTE PTR [esi+0x14]*/ edx=(edx&~0xff)|((rd8((esi+0x14|0)))&0xff);case 0x12a6b8:/*and dl,0x10*/ a_=(edx&0xff);b_=16;t=(a_&b_)&0xff;edx=(edx&~0xff)|((t)&0xff);case 0x12a6bb:/*and edx,0xff*/ a_=(edx)>>>0;b_=(255)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;edx=(t)|0;case 0x12a6c1:/*je 0x12a6d2*/ if(zf){pc=0x12a6d2;continue;}case 0x12a6c3:/*mov ebp,DWORD PTR [eax]*/ ebp=(rd32((eax|0)))|0;case 0x12a6c5:/*add ebp,0x4*/ a_=(ebp)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;ebp=(t)|0;case 0x12a6c8:/*mov DWORD PTR [eax],ebp*/ wr32((eax|0),ebp);case 0x12a6ca:/*mov edx,edi*/ edx=(edi)|0;case 0x12a6cc:/*movsx eax,WORD PTR [ebp-0x4]*/ eax=(((rd16((ebp-0x4|0)))<<16>>16))|0;case 0x12a6d0:/*jmp 0x12a6ae*/ pc=0x12a6ae;continue;case 0x12a6d2:/*mov edx,DWORD PTR [eax]*/ edx=(rd32((eax|0)))|0;case 0x12a6d4:/*add edx,0x4*/ a_=(edx)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x12a6d7:/*mov DWORD PTR [eax],edx*/ wr32((eax|0),edx);case 0x12a6d9:/*mov eax,DWORD PTR [edx-0x4]*/ eax=(rd32((edx-0x4|0)))|0;case 0x12a6dc:/*mov edx,edi*/ edx=(edi)|0;case 0x12a6de:/*call 0x13f925*/ esp=(esp-4)|0;f_13f925();case 0x12a6e3:/*jmp 0x12a66e*/ pc=0x12a66e;continue;case 0x12a6e5:/*mov dl,BYTE PTR [esi+0x14]*/ edx=(edx&~0xff)|((rd8((esi+0x14|0)))&0xff);case 0x12a6e8:/*and dl,0x80*/ a_=(edx&0xff);b_=128;t=(a_&b_)&0xff;edx=(edx&~0xff)|((t)&0xff);case 0x12a6eb:/*and edx,0xff*/ a_=(edx)>>>0;b_=(255)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;edx=(t)|0;case 0x12a6f1:/*je 0x12a716*/ if(zf){pc=0x12a716;continue;}case 0x12a6f3:/*mov edi,DWORD PTR [eax]*/ edi=(rd32((eax|0)))|0;case 0x12a6f5:/*add edi,0x8*/ a_=(edi)>>>0;b_=(8)>>>0;q_=a_+b_+0;t=q_|0;edi=(t)|0;case 0x12a6f8:/*mov DWORD PTR [eax],edi*/ wr32((eax|0),edi);case 0x12a6fa:/*mov ecx,DWORD PTR [edi-0x8]*/ ecx=(rd32((edi-0x8|0)))|0;case 0x12a6fd:/*mov dx,WORD PTR [edi-0x4]*/ edx=(edx&~0xffff)|((rd16((edi-0x4|0)))&0xffff);case 0x12a701:/*test ecx,ecx*/ a_=(ecx)>>>0;b_=(ecx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x12a703:/*jne 0x12a70a*/ if(!zf){pc=0x12a70a;continue;}case 0x12a705:/*test dx,dx*/ a_=(edx&0xffff);b_=(edx&0xffff);t=(a_&b_)&0xffff;cf=false;of=false;zf=(t&0xffff)===0;sf=((t>>>15)&1)===1;case 0x12a708:/*je 0x12a70e*/ if(zf){pc=0x12a70e;continue;}case 0x12a70a:/*mov es,edx*/ case 0x12a70c:/*jmp 0x12a74c*/ return 0x12a74c;case 0x12a70e:/*mov eax,ds*/ eax=(0x10)|0;case 0x12a710:/*mov ecx,DWORD PTR [esp+0x4]*/ ecx=(rd32((esp+0x4|0)))|0;case 0x12a714:/*jmp 0x12a74a*/ return 0x12a74a;case 0x12a716:/*mov dl,BYTE PTR [esi+0x14]*/ edx=(edx&~0xff)|((rd8((esi+0x14|0)))&0xff);return 0x12a719;default:throw new Error("pc "+pc.toString(16))}}}
-function f_12a4a9_2(pc){for(;;){switch(pc){case 0x12a719:/*and dl,0x40*/ a_=(edx&0xff);b_=64;t=(a_&b_)&0xff;edx=(edx&~0xff)|((t)&0xff);case 0x12a71c:/*and edx,0xff*/ a_=(edx)>>>0;b_=(255)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;edx=(t)|0;case 0x12a722:/*je 0x12a736*/ if(zf){pc=0x12a736;continue;}case 0x12a724:/*mov ecx,DWORD PTR [eax]*/ ecx=(rd32((eax|0)))|0;case 0x12a726:/*add ecx,0x4*/ a_=(ecx)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;ecx=(t)|0;case 0x12a729:/*mov DWORD PTR [eax],ecx*/ wr32((eax|0),ecx);case 0x12a72b:/*mov ecx,DWORD PTR [ecx-0x4]*/ ecx=(rd32((ecx-0x4|0)))|0;case 0x12a72e:/*test ecx,ecx*/ a_=(ecx)>>>0;b_=(ecx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x12a730:/*je 0x12a70e*/ if(zf){return 0x12a70e;}case 0x12a732:/*mov eax,ds*/ eax=(0x10)|0;case 0x12a734:/*jmp 0x12a74a*/ pc=0x12a74a;continue;case 0x12a736:/*mov ebx,DWORD PTR [eax]*/ ebx=(rd32((eax|0)))|0;case 0x12a738:/*add ebx,0x4*/ a_=(ebx)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;ebx=(t)|0;case 0x12a73b:/*mov DWORD PTR [eax],ebx*/ wr32((eax|0),ebx);case 0x12a73d:/*mov ecx,DWORD PTR [ebx-0x4]*/ ecx=(rd32((ebx-0x4|0)))|0;case 0x12a740:/*test ecx,ecx*/ a_=(ecx)>>>0;b_=(ecx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x12a742:/*jne 0x12a732*/ if(!zf){pc=0x12a732;continue;}case 0x12a744:/*mov eax,ds*/ eax=(0x10)|0;case 0x12a746:/*mov ecx,DWORD PTR [esp+0x4]*/ ecx=(rd32((esp+0x4|0)))|0;case 0x12a74a:/*mov es,eax*/ case 0x12a74c:/*mov bl,BYTE PTR [esi+0x14]*/ ebx=(ebx&~0xff)|((rd8((esi+0x14|0)))&0xff);case 0x12a74f:/*xor ebp,ebp*/ a_=(ebp)>>>0;b_=(ebp)>>>0;t=(a_^b_)|0;ebp=(t)|0;case 0x12a751:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x12a753:/*and bl,0xf9*/ a_=(ebx&0xff);b_=249;t=(a_&b_)&0xff;ebx=(ebx&~0xff)|((t)&0xff);case 0x12a756:/*mov DWORD PTR [esp],ebp*/ wr32((esp|0),ebp);case 0x12a759:/*mov al,BYTE PTR [esi+0x15]*/ eax=(eax&~0xff)|((rd8((esi+0x15|0)))&0xff);case 0x12a75c:/*mov BYTE PTR [esi+0x14],bl*/ wr8((esi+0x14|0),(ebx&0xff));case 0x12a75f:/*cmp eax,0x53*/ a_=(eax)>>>0;b_=(83)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x12a762:/*jne 0x12a786*/ if(!zf){pc=0x12a786;continue;}case 0x12a764:/*mov al,bl*/ eax=(eax&~0xff)|(((ebx&0xff))&0xff);case 0x12a766:/*and al,0x20*/ a_=(eax&0xff);b_=32;t=(a_&b_)&0xff;eax=(eax&~0xff)|((t)&0xff);case 0x12a768:/*and eax,0xff*/ a_=(eax)>>>0;b_=(255)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;eax=(t)|0;case 0x12a76d:/*je 0x12a77d*/ if(zf){pc=0x12a77d;continue;}case 0x12a76f:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x12a771:/*mov ax,WORD PTR es:[ecx]*/ eax=(eax&~0xffff)|((rd16((ecx|0)))&0xffff);case 0x12a775:/*add ecx,0x2*/ a_=(ecx)>>>0;b_=(2)>>>0;q_=a_+b_+0;t=q_|0;ecx=(t)|0;case 0x12a778:/*jmp 0x12a8e0*/ return 0x12a8e0;case 0x12a77d:/*mov al,BYTE PTR es:[ecx]*/ eax=(eax&~0xff)|((rd8((ecx|0)))&0xff);case 0x12a780:/*inc ecx*/ a_=(ecx);t=(a_+1)|0;ecx=(t)|0;case 0x12a781:/*jmp 0x12a8e0*/ return 0x12a8e0;case 0x12a786:/*mov al,bl*/ eax=(eax&~0xff)|(((ebx&0xff))&0xff);case 0x12a788:/*and al,0x20*/ a_=(eax&0xff);b_=32;t=(a_&b_)&0xff;eax=(eax&~0xff)|((t)&0xff);case 0x12a78a:/*and eax,0xff*/ a_=(eax)>>>0;b_=(255)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;eax=(t)|0;case 0x12a78f:/*je 0x12a7a2*/ if(zf){pc=0x12a7a2;continue;}case 0x12a791:/*mov edx,es*/ edx=(0x10)|0;case 0x12a793:/*mov eax,ecx*/ eax=(ecx)|0;case 0x12a795:/*mov ebx,DWORD PTR [esi+0x8]*/ ebx=(rd32((esi+0x8|0)))|0;case 0x12a798:/*call 0x12a32c*/ esp=(esp-4)|0;f_12a32c();case 0x12a79d:/*jmp 0x12a8e0*/ return 0x12a8e0;case 0x12a7a2:/*mov edx,es*/ edx=(0x10)|0;case 0x12a7a4:/*mov eax,ecx*/ eax=(ecx)|0;case 0x12a7a6:/*mov ebx,DWORD PTR [esi+0x8]*/ ebx=(rd32((esi+0x8|0)))|0;case 0x12a7a9:/*jmp 0x12a68a*/ return 0x12a68a;case 0x12a7ae:/*mov al,BYTE PTR [esi+0x14]*/ eax=(eax&~0xff)|((rd8((esi+0x14|0)))&0xff);case 0x12a7b1:/*and al,0x1*/ a_=(eax&0xff);b_=1;t=(a_&b_)&0xff;eax=(eax&~0xff)|((t)&0xff);case 0x12a7b3:/*and eax,0xff*/ a_=(eax)>>>0;b_=(255)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;eax=(t)|0;case 0x12a7b8:/*je 0x12a7cc*/ if(zf){pc=0x12a7cc;continue;}case 0x12a7ba:/*test ebp,ebp*/ a_=(ebp)>>>0;b_=(ebp)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x12a7bc:/*je 0x12a7cc*/ if(zf){pc=0x12a7cc;continue;}case 0x12a7be:/*mov BYTE PTR [esi+0x17],0x30*/ wr8((esi+0x17|0),48);case 0x12a7c2:/*mov al,BYTE PTR [esi+0x15]*/ eax=(eax&~0xff)|((rd8((esi+0x15|0)))&0xff);case 0x12a7c5:/*mov BYTE PTR [esi+0x19],0x0*/ wr8((esi+0x19|0),0);case 0x12a7c9:/*mov BYTE PTR [esi+0x18],al*/ wr8((esi+0x18|0),(eax&0xff));case 0x12a7cc:/*mov ebx,0x10*/ ebx=(16)|0;case 0x12a7d1:/*mov edx,edi*/ edx=(edi)|0;case 0x12a7d3:/*mov eax,ebp*/ eax=(ebp)|0;case 0x12a7d5:/*call 0x13f308*/ esp=(esp-4)|0;f_13f308();case 0x12a7da:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x12a7dc:/*mov al,BYTE PTR [esi+0x15]*/ eax=(eax&~0xff)|((rd8((esi+0x15|0)))&0xff);case 0x12a7df:/*cmp eax,0x58*/ a_=(eax)>>>0;b_=(88)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x12a7e2:/*jne 0x12a66e*/ if(!zf){return 0x12a66e;}case 0x12a7e8:/*mov eax,edi*/ eax=(edi)|0;case 0x12a7ea:/*call 0x12a992*/ esp=(esp-4)|0;f_12a992();case 0x12a7ef:/*jmp 0x12a66e*/ return 0x12a66e;case 0x12a7f4:/*cmp DWORD PTR [esi+0x4],0x0*/ a_=(rd32((esi+0x4|0)))>>>0;b_=(0)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x12a7f8:/*jne 0x12a818*/ if(!zf){pc=0x12a818;continue;}case 0x12a7fa:/*mov dl,BYTE PTR [esi+0x14]*/ edx=(edx&~0xff)|((rd8((esi+0x14|0)))&0xff);case 0x12a7fd:/*and dl,0x80*/ a_=(edx&0xff);b_=128;t=(a_&b_)&0xff;edx=(edx&~0xff)|((t)&0xff);case 0x12a800:/*and edx,0xff*/ a_=(edx)>>>0;b_=(255)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;edx=(t)|0;case 0x12a806:/*je 0x12a811*/ if(zf){pc=0x12a811;continue;}case 0x12a808:/*mov DWORD PTR [esi+0x4],0xd*/ wr32((esi+0x4|0),13);case 0x12a80f:/*jmp 0x12a818*/ pc=0x12a818;continue;case 0x12a811:/*mov DWORD PTR [esi+0x4],0x8*/ wr32((esi+0x4|0),8);case 0x12a818:/*and BYTE PTR [esi+0x14],0xf9*/ a_=rd8((esi+0x14|0));b_=249;t=(a_&b_)&0xff;wr8((esi+0x14|0),t);case 0x12a81c:/*mov ebx,DWORD PTR [eax]*/ ebx=(rd32((eax|0)))|0;case 0x12a81e:/*add ebx,0x4*/ a_=(ebx)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;ebx=(t)|0;case 0x12a821:/*mov DWORD PTR [eax],ebx*/ wr32((eax|0),ebx);case 0x12a823:/*mov dl,BYTE PTR [esi+0x14]*/ edx=(edx&~0xff)|((rd8((esi+0x14|0)))&0xff);case 0x12a826:/*and dl,0x80*/ a_=(edx&0xff);b_=128;t=(a_&b_)&0xff;edx=(edx&~0xff)|((t)&0xff);case 0x12a829:/*mov BYTE PTR [esp+0x8],dl*/ wr8((esp+0x8|0),(edx&0xff));case 0x12a82d:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x12a82f:/*mov dl,BYTE PTR [esp+0x8]*/ edx=(edx&~0xff)|((rd8((esp+0x8|0)))&0xff);case 0x12a833:/*mov ebp,DWORD PTR [ebx-0x4]*/ ebp=(rd32((ebx-0x4|0)))|0;case 0x12a836:/*test edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x12a838:/*je 0x12a863*/ if(zf){return 0x12a863;}case 0x12a83a:/*add ebx,0x4*/ a_=(ebx)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;ebx=(t)|0;case 0x12a83d:/*mov DWORD PTR [eax],ebx*/ wr32((eax|0),ebx);case 0x12a83f:/*mov edx,edi*/ edx=(edi)|0;case 0x12a841:/*mov eax,DWORD PTR [ebx-0x4]*/ eax=(rd32((ebx-0x4|0)))|0;case 0x12a844:/*mov ebx,0x4*/ ebx=(4)|0;return 0x12a849;default:throw new Error("pc "+pc.toString(16))}}}
-function f_12a4a9_3(pc){for(;;){switch(pc){case 0x12a849:/*and eax,0xffff*/ a_=(eax)>>>0;b_=(65535)>>>0;t=(a_&b_)|0;eax=(t)|0;case 0x12a84e:/*call 0x12a34f*/ esp=(esp-4)|0;f_12a34f();case 0x12a853:/*mov ebx,0x8*/ ebx=(8)|0;case 0x12a858:/*lea edx,[edi+0x5]*/ edx=((edi+0x5|0))|0;case 0x12a85b:/*mov eax,ebp*/ eax=(ebp)|0;case 0x12a85d:/*mov BYTE PTR [edi+0x4],0x3a*/ wr8((edi+0x4|0),58);case 0x12a861:/*jmp 0x12a86c*/ pc=0x12a86c;continue;case 0x12a863:/*mov ebx,0x8*/ ebx=(8)|0;case 0x12a868:/*mov edx,edi*/ edx=(edi)|0;case 0x12a86a:/*mov eax,ebp*/ eax=(ebp)|0;case 0x12a86c:/*call 0x12a34f*/ esp=(esp-4)|0;f_12a34f();case 0x12a871:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x12a873:/*mov al,BYTE PTR [esi+0x15]*/ eax=(eax&~0xff)|((rd8((esi+0x15|0)))&0xff);case 0x12a876:/*cmp eax,0x50*/ a_=(eax)>>>0;b_=(80)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x12a879:/*jne 0x12a681*/ if(!zf){return 0x12a681;}case 0x12a87f:/*mov eax,edi*/ eax=(edi)|0;case 0x12a881:/*call 0x12a992*/ esp=(esp-4)|0;f_12a992();case 0x12a886:/*jmp 0x12a681*/ return 0x12a681;case 0x12a88b:/*mov ebp,DWORD PTR [eax]*/ ebp=(rd32((eax|0)))|0;case 0x12a88d:/*add ebp,0x4*/ a_=(ebp)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;ebp=(t)|0;case 0x12a890:/*mov DWORD PTR [eax],ebp*/ wr32((eax|0),ebp);case 0x12a892:/*mov al,BYTE PTR [ebp-0x4]*/ eax=(eax&~0xff)|((rd8((ebp-0x4|0)))&0xff);case 0x12a895:/*mov BYTE PTR [edi+0x1],0x0*/ wr8((edi+0x1|0),0);case 0x12a899:/*mov BYTE PTR [edi],al*/ wr8((edi|0),(eax&0xff));case 0x12a89b:/*mov DWORD PTR [esi+0x8],0x1*/ wr32((esi+0x8|0),1);case 0x12a8a2:/*mov dh,BYTE PTR [esi+0x14]*/ edx=(edx&~0xff00)|(((rd8((esi+0x14|0)))&0xff)<<8);case 0x12a8a5:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x12a8a7:/*and dh,0xf9*/ a_=((edx>>8)&0xff);b_=249;t=(a_&b_)&0xff;edx=(edx&~0xff00)|(((t)&0xff)<<8);case 0x12a8aa:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);case 0x12a8ad:/*mov eax,0x1*/ eax=(1)|0;case 0x12a8b2:/*mov BYTE PTR [esi+0x14],dh*/ wr8((esi+0x14|0),((edx>>8)&0xff));case 0x12a8b5:/*jmp 0x12a8e0*/ pc=0x12a8e0;continue;case 0x12a8b7:/*mov DWORD PTR [esi+0x4],0x0*/ wr32((esi+0x4|0),0);case 0x12a8be:/*mov al,BYTE PTR [esi+0x15]*/ eax=(eax&~0xff)|((rd8((esi+0x15|0)))&0xff);case 0x12a8c1:/*mov BYTE PTR [edi+0x1],0x0*/ wr8((edi+0x1|0),0);case 0x12a8c5:/*mov BYTE PTR [edi],al*/ wr8((edi|0),(eax&0xff));case 0x12a8c7:/*mov DWORD PTR [esi+0x8],0x1*/ wr32((esi+0x8|0),1);case 0x12a8ce:/*mov al,BYTE PTR [esi+0x14]*/ eax=(eax&~0xff)|((rd8((esi+0x14|0)))&0xff);case 0x12a8d1:/*xor edi,edi*/ a_=(edi)>>>0;b_=(edi)>>>0;t=(a_^b_)|0;edi=(t)|0;case 0x12a8d3:/*and al,0xf9*/ a_=(eax&0xff);b_=249;t=(a_&b_)&0xff;eax=(eax&~0xff)|((t)&0xff);case 0x12a8d5:/*mov DWORD PTR [esp],edi*/ wr32((esp|0),edi);case 0x12a8d8:/*mov BYTE PTR [esi+0x14],al*/ wr8((esi+0x14|0),(eax&0xff));case 0x12a8db:/*mov eax,0x1*/ eax=(1)|0;case 0x12a8e0:/*cmp DWORD PTR [esp],0x0*/ a_=(rd32((esp|0)))>>>0;b_=(0)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x12a8e4:/*je 0x12a935*/ if(zf){pc=0x12a935;continue;}case 0x12a8e6:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x12a8e8:/*mov dl,BYTE PTR es:[ecx]*/ edx=(edx&~0xff)|((rd8((ecx|0)))&0xff);case 0x12a8eb:/*cmp edx,0x2d*/ a_=(edx)>>>0;b_=(45)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x12a8ee:/*jne 0x12a8f8*/ if(!zf){pc=0x12a8f8;continue;}case 0x12a8f0:/*inc ecx*/ a_=(ecx);t=(a_+1)|0;ecx=(t)|0;case 0x12a8f1:/*mov BYTE PTR [esi+0x17],0x2d*/ wr8((esi+0x17|0),45);case 0x12a8f5:/*dec eax*/ a_=(eax);t=(a_-1)|0;eax=(t)|0;case 0x12a8f6:/*jmp 0x12a91e*/ pc=0x12a91e;continue;case 0x12a8f8:/*mov dl,BYTE PTR [esi+0x14]*/ edx=(edx&~0xff)|((rd8((esi+0x14|0)))&0xff);case 0x12a8fb:/*and dl,0x2*/ a_=(edx&0xff);b_=2;t=(a_&b_)&0xff;edx=(edx&~0xff)|((t)&0xff);case 0x12a8fe:/*and edx,0xff*/ a_=(edx)>>>0;b_=(255)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;edx=(t)|0;case 0x12a904:/*je 0x12a90c*/ if(zf){pc=0x12a90c;continue;}case 0x12a906:/*mov BYTE PTR [esi+0x17],0x20*/ wr8((esi+0x17|0),32);case 0x12a90a:/*jmp 0x12a91e*/ pc=0x12a91e;continue;case 0x12a90c:/*mov dl,BYTE PTR [esi+0x14]*/ edx=(edx&~0xff)|((rd8((esi+0x14|0)))&0xff);case 0x12a90f:/*and dl,0x4*/ a_=(edx&0xff);b_=4;t=(a_&b_)&0xff;edx=(edx&~0xff)|((t)&0xff);case 0x12a912:/*and edx,0xff*/ a_=(edx)>>>0;b_=(255)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;edx=(t)|0;case 0x12a918:/*je 0x12a922*/ if(zf){pc=0x12a922;continue;}case 0x12a91a:/*mov BYTE PTR [esi+0x17],0x2b*/ wr8((esi+0x17|0),43);case 0x12a91e:/*mov BYTE PTR [esi+0x18],0x0*/ wr8((esi+0x18|0),0);case 0x12a922:/*mov edx,DWORD PTR [esi+0x8]*/ edx=(rd32((esi+0x8|0)))|0;case 0x12a925:/*cmp eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x12a927:/*jle 0x12a92e*/ if((zf||sf!==of)){pc=0x12a92e;continue;}case 0x12a929:/*mov DWORD PTR [esi+0x8],eax*/ wr32((esi+0x8|0),eax);case 0x12a92c:/*jmp 0x12a935*/ pc=0x12a935;continue;case 0x12a92e:/*mov ebx,edx*/ ebx=(edx)|0;case 0x12a930:/*sub ebx,eax*/ a_=(ebx)>>>0;b_=(eax)>>>0;q_=a_-b_-0;t=q_|0;ebx=(t)|0;case 0x12a932:/*mov DWORD PTR [esi+0xc],ebx*/ wr32((esi+0xc|0),ebx);case 0x12a935:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x12a937:/*mov dl,BYTE PTR [esi+0x16]*/ edx=(edx&~0xff)|((rd8((esi+0x16|0)))&0xff);case 0x12a93a:/*cmp edx,0x2a*/ a_=(edx)>>>0;b_=(42)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x12a93d:/*jne 0x12a94c*/ if(!zf){pc=0x12a94c;continue;}case 0x12a93f:/*mov dl,BYTE PTR [esi+0x14]*/ edx=(edx&~0xff)|((rd8((esi+0x14|0)))&0xff);case 0x12a942:/*mov BYTE PTR [esi+0x17],0x0*/ wr8((esi+0x17|0),0);case 0x12a946:/*and dl,0xf9*/ a_=(edx&0xff);b_=249;t=(a_&b_)&0xff;edx=(edx&~0xff)|((t)&0xff);case 0x12a949:/*mov BYTE PTR [esi+0x14],dl*/ wr8((esi+0x14|0),(edx&0xff));case 0x12a94c:/*mov ebx,DWORD PTR [esi+0x8]*/ ebx=(rd32((esi+0x8|0)))|0;case 0x12a94f:/*cmp ebx,0xffffffff*/ a_=(ebx)>>>0;b_=(4294967295)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x12a952:/*je 0x12a958*/ if(zf){pc=0x12a958;continue;}case 0x12a954:/*cmp eax,ebx*/ a_=(eax)>>>0;b_=(ebx)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x12a956:/*jge 0x12a965*/ if((sf===of)){pc=0x12a965;continue;}case 0x12a958:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x12a95a:/*mov dl,BYTE PTR [esi+0x15]*/ edx=(edx&~0xff)|((rd8((esi+0x15|0)))&0xff);case 0x12a95d:/*cmp edx,0x63*/ a_=(edx)>>>0;b_=(99)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x12a960:/*je 0x12a965*/ if(zf){pc=0x12a965;continue;}case 0x12a962:/*mov DWORD PTR [esi+0x8],eax*/ wr32((esi+0x8|0),eax);case 0x12a965:/*mov ebx,0xffffffff*/ ebx=(4294967295)|0;case 0x12a96a:/*lea eax,[esi+0x17]*/ eax=((esi+0x17|0))|0;case 0x12a96d:/*mov edx,ds*/ edx=(0x10)|0;case 0x12a96f:/*call 0x12a308*/ esp=(esp-4)|0;f_12a308();case 0x12a974:/*mov ebp,DWORD PTR [esi+0x8]*/ ebp=(rd32((esi+0x8|0)))|0;case 0x12a977:/*mov edx,DWORD PTR [esi+0xc]*/ edx=(rd32((esi+0xc|0)))|0;case 0x12a97a:/*add eax,ebp*/ a_=(eax)>>>0;b_=(ebp)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;case 0x12a97c:/*mov ebx,DWORD PTR [esi+0x4]*/ ebx=(rd32((esi+0x4|0)))|0;case 0x12a97f:/*add eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;return 0x12a981;default:throw new Error("pc "+pc.toString(16))}}}
-function f_12a4a9_4(pc){for(;;){switch(pc){case 0x12a981:/*mov edx,es*/ edx=(0x10)|0;case 0x12a983:/*sub ebx,eax*/ a_=(ebx)>>>0;b_=(eax)>>>0;q_=a_-b_-0;t=q_|0;ebx=(t)|0;case 0x12a985:/*mov eax,ecx*/ eax=(ecx)|0;case 0x12a987:/*mov DWORD PTR [esi+0x4],ebx*/ wr32((esi+0x4|0),ebx);case 0x12a98a:/*add esp,0xc*/ a_=(esp)>>>0;b_=(12)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;case 0x12a98d:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;case 0x12a98e:/*pop es*/ esp=(esp+4)|0;case 0x12a98f:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;case 0x12a990:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;case 0x12a991:/*ret */ esp=(esp+4)|0;return -1;default:throw new Error("pc "+pc.toString(16))}}}
-export function f_12a4a9(pc0){let pc=pc0||0x12a4a9;for(;;){pc=pc<0x12a5f9?f_12a4a9_0(pc):pc<0x12a719?f_12a4a9_1(pc):pc<0x12a849?f_12a4a9_2(pc):pc<0x12a981?f_12a4a9_3(pc):f_12a4a9_4(pc);if(pc<0)return;}}
-export function f_13f352(pc0){let pc=pc0||0x13f352;for(;;){switch(pc){
-case 0x13f352:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x13f353:/*mov ecx,edx*/ ecx=(edx)|0;
-case 0x13f355:/*cmp ebx,0xa*/ a_=(ebx)>>>0;b_=(10)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x13f358:/*jne 0x13f364*/ if(!zf){pc=0x13f364;continue;}
-case 0x13f35a:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x13f35c:/*jge 0x13f364*/ if((sf===of)){pc=0x13f364;continue;}
-case 0x13f35e:/*neg eax*/ a_=eax;t=(-a_)|0;eax=(t)|0;
-case 0x13f360:/*mov BYTE PTR [edx],0x2d*/ wr8((edx|0),45);
-case 0x13f363:/*inc edx*/ a_=(edx);t=(a_+1)|0;edx=(t)|0;
-case 0x13f364:/*call 0x13f308*/ esp=(esp-4)|0;f_13f308();
-case 0x13f369:/*mov eax,ecx*/ eax=(ecx)|0;
-case 0x13f36b:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
-case 0x13f36c:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_13f308(pc0){let pc=pc0||0x13f308;for(;;){switch(pc){
-case 0x13f308:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x13f309:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x13f30a:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x13f30b:/*push ebp*/ r_=ebp;esp=(esp-4)|0;wr32(esp,r_);
-case 0x13f30c:/*sub esp,0x28*/ a_=(esp)>>>0;b_=(40)>>>0;q_=a_-b_-0;t=q_|0;esp=(t)|0;
-case 0x13f30f:/*mov ebp,edx*/ ebp=(edx)|0;
-case 0x13f311:/*mov edi,ebx*/ edi=(ebx)|0;
-case 0x13f313:/*mov esi,edx*/ esi=(edx)|0;
-case 0x13f315:/*xor dl,dl*/ a_=(edx&0xff);b_=(edx&0xff);t=(a_^b_)&0xff;edx=(edx&~0xff)|((t)&0xff);
-case 0x13f317:/*lea ecx,[esp+0x1]*/ ecx=((esp+0x1|0))|0;
-case 0x13f31b:/*mov BYTE PTR [esp],dl*/ wr8((esp|0),(edx&0xff));
-case 0x13f31e:/*lea ebx,[esp+0x24]*/ ebx=((esp+0x24|0))|0;
-case 0x13f322:/*mov DWORD PTR [esp+0x24],edi*/ wr32((esp+0x24|0),edi);
-case 0x13f326:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
-case 0x13f328:/*div DWORD PTR [ebx]*/ k_=rd32((ebx|0))>>>0;if(edx===0){q_=Math.floor((eax>>>0)/k_);r_=(eax>>>0)-q_*k_;}else{b_=((BigInt(edx>>>0)<<32n)|BigInt(eax>>>0));q_=Number(b_/BigInt(k_));r_=Number(b_%BigInt(k_));}eax=q_|0;edx=r_|0;
-case 0x13f32a:/*mov DWORD PTR [ebx],edx*/ wr32((ebx|0),edx);
-case 0x13f32c:/*mov edx,DWORD PTR [esp+0x24]*/ edx=(rd32((esp+0x24|0)))|0;
-case 0x13f330:/*mov dl,BYTE PTR cs:[edx+0x13f2e3]*/ edx=(edx&~0xff)|((rd8((edx+0x13f2e3|0)))&0xff);
-case 0x13f337:/*mov BYTE PTR [ecx],dl*/ wr8((ecx|0),(edx&0xff));
-case 0x13f339:/*inc ecx*/ a_=(ecx);t=(a_+1)|0;ecx=(t)|0;
-case 0x13f33a:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x13f33c:/*jne 0x13f31e*/ if(!zf){pc=0x13f31e;continue;}
-case 0x13f33e:/*dec ecx*/ a_=(ecx);t=(a_-1)|0;ecx=(t)|0;
-case 0x13f33f:/*mov al,BYTE PTR [ecx]*/ eax=(eax&~0xff)|((rd8((ecx|0)))&0xff);
-case 0x13f341:/*mov BYTE PTR [esi],al*/ wr8((esi|0),(eax&0xff));
-case 0x13f343:/*inc esi*/ a_=(esi);t=(a_+1)|0;esi=(t)|0;
-case 0x13f344:/*test al,al*/ a_=(eax&0xff);b_=(eax&0xff);t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x13f346:/*jne 0x13f33e*/ if(!zf){pc=0x13f33e;continue;}
-case 0x13f348:/*mov eax,ebp*/ eax=(ebp)|0;
-case 0x13f34a:/*add esp,0x28*/ a_=(esp)>>>0;b_=(40)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
-case 0x13f34d:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;
-case 0x13f34e:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
-case 0x13f34f:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
-case 0x13f350:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
-case 0x13f351:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_12a992(pc0){let pc=pc0||0x12a992;for(;;){switch(pc){
-case 0x12a992:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x12a993:/*mov edx,eax*/ edx=(eax)|0;
-case 0x12a995:/*cmp BYTE PTR [edx],0x0*/ a_=rd8((edx|0));b_=0;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x12a998:/*je 0x12a9a8*/ if(zf){pc=0x12a9a8;continue;}
-case 0x12a99a:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
-case 0x12a99c:/*mov al,BYTE PTR [edx]*/ eax=(eax&~0xff)|((rd8((edx|0)))&0xff);
-case 0x12a99e:/*call 0x13f952*/ esp=(esp-4)|0;f_13f952();
-case 0x12a9a3:/*mov BYTE PTR [edx],al*/ wr8((edx|0),(eax&0xff));
-case 0x12a9a5:/*inc edx*/ a_=(edx);t=(a_+1)|0;edx=(t)|0;
-case 0x12a9a6:/*jmp 0x12a995*/ pc=0x12a995;continue;
-case 0x12a9a8:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
-case 0x12a9a9:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_13f952(pc0){let pc=pc0||0x13f952;for(;;){switch(pc){
-case 0x13f952:/*cmp eax,0x61*/ a_=(eax)>>>0;b_=(97)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x13f955:/*jl 0x13f95f*/ if((sf!==of)){pc=0x13f95f;continue;}
-case 0x13f957:/*cmp eax,0x7a*/ a_=(eax)>>>0;b_=(122)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x13f95a:/*jg 0x13f95f*/ if((!zf&&sf===of)){pc=0x13f95f;continue;}
-case 0x13f95c:/*sub eax,0x20*/ a_=(eax)>>>0;b_=(32)>>>0;q_=a_-b_-0;t=q_|0;eax=(t)|0;
-case 0x13f95f:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_12a34f(pc0){let pc=pc0||0x12a34f;for(;;){switch(pc){
-case 0x12a34f:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x12a350:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x12a351:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x12a352:/*push ebp*/ r_=ebp;esp=(esp-4)|0;wr32(esp,r_);
-case 0x12a353:/*sub esp,0x4*/ a_=(esp)>>>0;b_=(4)>>>0;q_=a_-b_-0;t=q_|0;esp=(t)|0;
-case 0x12a356:/*mov ebp,edx*/ ebp=(edx)|0;
-case 0x12a358:/*mov DWORD PTR [esp],ebx*/ wr32((esp|0),ebx);
-case 0x12a35b:/*mov ebx,0x10*/ ebx=(16)|0;
-case 0x12a360:/*mov edi,ebp*/ edi=(ebp)|0;
-case 0x12a362:/*call 0x13f925*/ esp=(esp-4)|0;f_13f925();
-case 0x12a367:/*push es*/ esp=(esp-4)|0;wr32(esp,0x10);
-case 0x12a368:/*mov eax,ds*/ eax=(0x10)|0;
-case 0x12a36a:/*mov es,eax*/ 
-case 0x12a36c:/*sub ecx,ecx*/ a_=(ecx)>>>0;b_=(ecx)>>>0;q_=a_-b_-0;t=q_|0;ecx=(t)|0;
-case 0x12a36e:/*dec ecx*/ a_=(ecx);t=(a_-1)|0;ecx=(t)|0;
-case 0x12a36f:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
-case 0x12a371:/*repnz scas al,BYTE PTR es:[edi]*/ while(ecx!==0){ecx=(ecx-1)|0;a_=rd8(edi);edi=(edi+1)|0;if(a_===(eax&0xff))break;}
-case 0x12a373:/*not ecx*/ ecx=(~(ecx))|0;
-case 0x12a375:/*dec ecx*/ a_=(ecx);t=(a_-1)|0;ecx=(t)|0;
-case 0x12a376:/*pop es*/ esp=(esp+4)|0;
-case 0x12a377:/*mov eax,DWORD PTR [esp]*/ eax=(rd32((esp|0)))|0;
-case 0x12a37a:/*mov esi,ebp*/ esi=(ebp)|0;
-case 0x12a37c:/*dec eax*/ a_=(eax);t=(a_-1)|0;eax=(t)|0;
-case 0x12a37d:/*lea edx,[ecx+ebp*1]*/ edx=((ecx+(ebp*1)|0))|0;
-case 0x12a380:/*lea ebx,[eax+ebp*1]*/ ebx=((eax+(ebp*1)|0))|0;
-case 0x12a383:/*jmp 0x12a38c*/ pc=0x12a38c;continue;
-case 0x12a385:/*dec edx*/ a_=(edx);t=(a_-1)|0;edx=(t)|0;
-case 0x12a386:/*mov cl,BYTE PTR [edx]*/ ecx=(ecx&~0xff)|((rd8((edx|0)))&0xff);
-case 0x12a388:/*dec eax*/ a_=(eax);t=(a_-1)|0;eax=(t)|0;
-case 0x12a389:/*mov BYTE PTR [ebx],cl*/ wr8((ebx|0),(ecx&0xff));
-case 0x12a38b:/*dec ebx*/ a_=(ebx);t=(a_-1)|0;ebx=(t)|0;
-case 0x12a38c:/*cmp edx,esi*/ a_=(edx)>>>0;b_=(esi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12a38e:/*jne 0x12a385*/ if(!zf){pc=0x12a385;continue;}
-case 0x12a390:/*lea edx,[eax+ebp*1]*/ edx=((eax+(ebp*1)|0))|0;
-case 0x12a393:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12a395:/*jl 0x12a39e*/ if((sf!==of)){pc=0x12a39e;continue;}
-case 0x12a397:/*dec eax*/ a_=(eax);t=(a_-1)|0;eax=(t)|0;
-case 0x12a398:/*mov BYTE PTR [edx],0x30*/ wr8((edx|0),48);
-case 0x12a39b:/*dec edx*/ a_=(edx);t=(a_-1)|0;edx=(t)|0;
-case 0x12a39c:/*jmp 0x12a393*/ pc=0x12a393;continue;
-case 0x12a39e:/*add ebp,DWORD PTR [esp]*/ a_=(ebp)>>>0;b_=(rd32((esp|0)))>>>0;q_=a_+b_+0;t=q_|0;ebp=(t)|0;
-case 0x12a3a1:/*mov BYTE PTR [ebp+0x0],0x0*/ wr8((ebp+0x0|0),0);
-case 0x12a3a5:/*add esp,0x4*/ a_=(esp)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
-case 0x12a3a8:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;
-case 0x12a3a9:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
-case 0x12a3aa:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
-case 0x12a3ab:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
-case 0x12a3ac:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_13f925(pc0){let pc=pc0||0x13f925;for(;;){switch(pc){
-case 0x13f925:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x13f926:/*mov ecx,edx*/ ecx=(edx)|0;
-case 0x13f928:/*cmp ebx,0xa*/ a_=(ebx)>>>0;b_=(10)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x13f92b:/*jne 0x13f937*/ if(!zf){pc=0x13f937;continue;}
-case 0x13f92d:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x13f92f:/*jge 0x13f937*/ if((sf===of)){pc=0x13f937;continue;}
-case 0x13f931:/*neg eax*/ a_=eax;t=(-a_)|0;eax=(t)|0;
-case 0x13f933:/*mov BYTE PTR [edx],0x2d*/ wr8((edx|0),45);
-case 0x13f936:/*inc edx*/ a_=(edx);t=(a_+1)|0;edx=(t)|0;
-case 0x13f937:/*call 0x13f8db*/ esp=(esp-4)|0;f_13f8db();
-case 0x13f93c:/*mov eax,ecx*/ eax=(ecx)|0;
-case 0x13f93e:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
-case 0x13f93f:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_13f8db(pc0){let pc=pc0||0x13f8db;for(;;){switch(pc){
-case 0x13f8db:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x13f8dc:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x13f8dd:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x13f8de:/*push ebp*/ r_=ebp;esp=(esp-4)|0;wr32(esp,r_);
-case 0x13f8df:/*sub esp,0x28*/ a_=(esp)>>>0;b_=(40)>>>0;q_=a_-b_-0;t=q_|0;esp=(t)|0;
-case 0x13f8e2:/*mov ebp,edx*/ ebp=(edx)|0;
-case 0x13f8e4:/*mov edi,ebx*/ edi=(ebx)|0;
-case 0x13f8e6:/*mov esi,edx*/ esi=(edx)|0;
-case 0x13f8e8:/*xor dl,dl*/ a_=(edx&0xff);b_=(edx&0xff);t=(a_^b_)&0xff;edx=(edx&~0xff)|((t)&0xff);
-case 0x13f8ea:/*lea ecx,[esp+0x1]*/ ecx=((esp+0x1|0))|0;
-case 0x13f8ee:/*mov BYTE PTR [esp],dl*/ wr8((esp|0),(edx&0xff));
-case 0x13f8f1:/*lea ebx,[esp+0x24]*/ ebx=((esp+0x24|0))|0;
-case 0x13f8f5:/*mov DWORD PTR [esp+0x24],edi*/ wr32((esp+0x24|0),edi);
-case 0x13f8f9:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
-case 0x13f8fb:/*div DWORD PTR [ebx]*/ k_=rd32((ebx|0))>>>0;if(edx===0){q_=Math.floor((eax>>>0)/k_);r_=(eax>>>0)-q_*k_;}else{b_=((BigInt(edx>>>0)<<32n)|BigInt(eax>>>0));q_=Number(b_/BigInt(k_));r_=Number(b_%BigInt(k_));}eax=q_|0;edx=r_|0;
-case 0x13f8fd:/*mov DWORD PTR [ebx],eax*/ wr32((ebx|0),eax);
-case 0x13f8ff:/*mov al,BYTE PTR cs:[edx+0x13f8b6]*/ eax=(eax&~0xff)|((rd8((edx+0x13f8b6|0)))&0xff);
-case 0x13f906:/*mov BYTE PTR [ecx],al*/ wr8((ecx|0),(eax&0xff));
-case 0x13f908:/*mov eax,DWORD PTR [esp+0x24]*/ eax=(rd32((esp+0x24|0)))|0;
-case 0x13f90c:/*inc ecx*/ a_=(ecx);t=(a_+1)|0;ecx=(t)|0;
-case 0x13f90d:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x13f90f:/*jne 0x13f8f1*/ if(!zf){pc=0x13f8f1;continue;}
-case 0x13f911:/*dec ecx*/ a_=(ecx);t=(a_-1)|0;ecx=(t)|0;
-case 0x13f912:/*mov al,BYTE PTR [ecx]*/ eax=(eax&~0xff)|((rd8((ecx|0)))&0xff);
-case 0x13f914:/*mov BYTE PTR [esi],al*/ wr8((esi|0),(eax&0xff));
-case 0x13f916:/*inc esi*/ a_=(esi);t=(a_+1)|0;esi=(t)|0;
-case 0x13f917:/*test al,al*/ a_=(eax&0xff);b_=(eax&0xff);t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x13f919:/*jne 0x13f911*/ if(!zf){pc=0x13f911;continue;}
-case 0x13f91b:/*mov eax,ebp*/ eax=(ebp)|0;
-case 0x13f91d:/*add esp,0x28*/ a_=(esp)>>>0;b_=(40)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
-case 0x13f920:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;
-case 0x13f921:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
-case 0x13f922:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
-case 0x13f923:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
-case 0x13f924:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_12a3ad(pc0){let pc=pc0||0x12a3ad;for(;;){switch(pc){
-case 0x12a3ad:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x12a3ae:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x12a3af:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x12a3b0:/*sub esp,0x4*/ a_=(esp)>>>0;b_=(4)>>>0;q_=a_-b_-0;t=q_|0;esp=(t)|0;
-case 0x12a3b3:/*mov ecx,eax*/ ecx=(eax)|0;
-case 0x12a3b5:/*mov esi,ebx*/ esi=(ebx)|0;
-case 0x12a3b7:/*mov DWORD PTR [esp],edx*/ wr32((esp|0),edx);
-case 0x12a3ba:/*test edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12a3bc:/*jge 0x12a3c9*/ if((sf===of)){pc=0x12a3c9;continue;}
-case 0x12a3be:/*neg edx*/ a_=edx;t=(-a_)|0;edx=(t)|0;
-case 0x12a3c0:/*lea ecx,[eax+0x1]*/ ecx=((eax+0x1|0))|0;
-case 0x12a3c3:/*mov BYTE PTR [eax],0x2d*/ wr8((eax|0),45);
-case 0x12a3c6:/*mov DWORD PTR [esp],edx*/ wr32((esp|0),edx);
-case 0x12a3c9:/*cmp DWORD PTR [esi+0x8],0xffffffff*/ a_=(rd32((esi+0x8|0)))>>>0;b_=(4294967295)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12a3cd:/*jne 0x12a3d6*/ if(!zf){pc=0x12a3d6;continue;}
-case 0x12a3cf:/*mov DWORD PTR [esi+0x8],0x4*/ wr32((esi+0x8|0),4);
-case 0x12a3d6:/*mov ebx,0xa*/ ebx=(10)|0;
-case 0x12a3db:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
-case 0x12a3dd:/*mov edx,ecx*/ edx=(ecx)|0;
-case 0x12a3df:/*mov ax,WORD PTR [esp+0x2]*/ eax=(eax&~0xffff)|((rd16((esp+0x2|0)))&0xffff);
-case 0x12a3e4:/*call 0x13f925*/ esp=(esp-4)|0;f_13f925();
-case 0x12a3e9:/*mov ebx,ecx*/ ebx=(ecx)|0;
-case 0x12a3eb:/*mov ah,BYTE PTR [ecx]*/ eax=(eax&~0xff00)|(((rd8((ecx|0)))&0xff)<<8);
-case 0x12a3ed:/*lea edx,[ecx+0x1]*/ edx=((ecx+0x1|0))|0;
-case 0x12a3f0:/*test ah,ah*/ a_=((eax>>8)&0xff);b_=((eax>>8)&0xff);t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x12a3f2:/*je 0x12a3f8*/ if(zf){pc=0x12a3f8;continue;}
-case 0x12a3f4:/*mov ecx,edx*/ ecx=(edx)|0;
-case 0x12a3f6:/*jmp 0x12a3eb*/ pc=0x12a3eb;continue;
-case 0x12a3f8:/*cmp DWORD PTR [esi+0x8],0x0*/ a_=(rd32((esi+0x8|0)))>>>0;b_=(0)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12a3fc:/*je 0x12a42a*/ if(zf){pc=0x12a42a;continue;}
-case 0x12a3fe:/*mov BYTE PTR [ecx],0x2e*/ wr8((ecx|0),46);
-case 0x12a401:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
-case 0x12a403:/*mov ecx,edx*/ ecx=(edx)|0;
-case 0x12a405:/*jmp 0x12a422*/ pc=0x12a422;continue;
-case 0x12a407:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
-case 0x12a409:/*mov WORD PTR [esp+0x2],dx*/ wr16((esp+0x2|0),(edx&0xffff));
-case 0x12a40e:/*mov edi,DWORD PTR [esp]*/ edi=(rd32((esp|0)))|0;
-case 0x12a411:/*imul edx,edi,0xa*/ edx=(Math.imul(edi,10))|0;
-case 0x12a414:/*mov DWORD PTR [esp],edx*/ wr32((esp|0),edx);
-case 0x12a417:/*mov dl,BYTE PTR [esp+0x2]*/ edx=(edx&~0xff)|((rd8((esp+0x2|0)))&0xff);
-case 0x12a41b:/*add dl,0x30*/ a_=(edx&0xff);b_=48;q_=a_+b_+0;t=q_&0xff;edx=(edx&~0xff)|((t)&0xff);
-case 0x12a41e:/*inc eax*/ a_=(eax);t=(a_+1)|0;eax=(t)|0;
-case 0x12a41f:/*mov BYTE PTR [ecx],dl*/ wr8((ecx|0),(edx&0xff));
-case 0x12a421:/*inc ecx*/ a_=(ecx);t=(a_+1)|0;ecx=(t)|0;
-case 0x12a422:/*cmp eax,DWORD PTR [esi+0x8]*/ a_=(eax)>>>0;b_=(rd32((esi+0x8|0)))>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12a425:/*jl 0x12a407*/ if((sf!==of)){pc=0x12a407;continue;}
-case 0x12a427:/*mov BYTE PTR [ecx],0x0*/ wr8((ecx|0),0);
-case 0x12a42a:/*mov eax,DWORD PTR [esp]*/ eax=(rd32((esp|0)))|0;
-case 0x12a42d:/*xor al,al*/ a_=(eax&0xff);b_=(eax&0xff);t=(a_^b_)&0xff;eax=(eax&~0xff)|((t)&0xff);
-case 0x12a42f:/*and ah,0x80*/ a_=((eax>>8)&0xff);b_=128;t=(a_&b_)&0xff;eax=(eax&~0xff00)|(((t)&0xff)<<8);
-case 0x12a432:/*and eax,0xffff*/ a_=(eax)>>>0;b_=(65535)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;eax=(t)|0;
-case 0x12a437:/*je 0x12a49b*/ if(zf){pc=0x12a49b;continue;}
-case 0x12a43d:/*cmp ecx,ebx*/ a_=(ecx)>>>0;b_=(ebx)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12a43f:/*jne 0x12a47a*/ if(!zf){pc=0x12a47a;continue;}
-case 0x12a441:/*lea ecx,[ebx+0x1]*/ ecx=((ebx+0x1|0))|0;
-case 0x12a444:/*mov BYTE PTR [ebx],0x31*/ wr8((ebx|0),49);
-case 0x12a447:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
-case 0x12a449:/*mov dl,BYTE PTR [ecx]*/ edx=(edx&~0xff)|((rd8((ecx|0)))&0xff);
-case 0x12a44b:/*lea eax,[ecx+0x1]*/ eax=((ecx+0x1|0))|0;
-case 0x12a44e:/*cmp edx,0x30*/ a_=(edx)>>>0;b_=(48)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12a451:/*jne 0x12a457*/ if(!zf){pc=0x12a457;continue;}
-case 0x12a453:/*mov ecx,eax*/ ecx=(eax)|0;
-case 0x12a455:/*jmp 0x12a447*/ pc=0x12a447;continue;
-case 0x12a457:/*cmp edx,0x2e*/ a_=(edx)>>>0;b_=(46)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12a45a:/*jne 0x12a471*/ if(!zf){pc=0x12a471;continue;}
-case 0x12a45c:/*mov BYTE PTR [ecx],0x30*/ wr8((ecx|0),48);
-case 0x12a45f:/*lea ecx,[eax+0x1]*/ ecx=((eax+0x1|0))|0;
-case 0x12a462:/*mov BYTE PTR [eax],0x2e*/ wr8((eax|0),46);
-case 0x12a465:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
-case 0x12a467:/*mov al,BYTE PTR [ecx]*/ eax=(eax&~0xff)|((rd8((ecx|0)))&0xff);
-case 0x12a469:/*cmp eax,0x30*/ a_=(eax)>>>0;b_=(48)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12a46c:/*jne 0x12a471*/ if(!zf){pc=0x12a471;continue;}
-case 0x12a46e:/*inc ecx*/ a_=(ecx);t=(a_+1)|0;ecx=(t)|0;
-case 0x12a46f:/*jmp 0x12a465*/ pc=0x12a465;continue;
-case 0x12a471:/*mov BYTE PTR [ecx],0x30*/ wr8((ecx|0),48);
-case 0x12a474:/*inc ecx*/ a_=(ecx);t=(a_+1)|0;ecx=(t)|0;
-case 0x12a475:/*mov BYTE PTR [ecx],0x0*/ wr8((ecx|0),0);
-case 0x12a478:/*jmp 0x12a49b*/ pc=0x12a49b;continue;
-case 0x12a47a:/*dec ecx*/ a_=(ecx);t=(a_-1)|0;ecx=(t)|0;
-case 0x12a47b:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
-case 0x12a47d:/*mov al,BYTE PTR [ecx]*/ eax=(eax&~0xff)|((rd8((ecx|0)))&0xff);
-case 0x12a47f:/*cmp eax,0x2e*/ a_=(eax)>>>0;b_=(46)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12a482:/*jne 0x12a485*/ if(!zf){pc=0x12a485;continue;}
-case 0x12a484:/*dec ecx*/ a_=(ecx);t=(a_-1)|0;ecx=(t)|0;
-case 0x12a485:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
-case 0x12a487:/*mov al,BYTE PTR [ecx]*/ eax=(eax&~0xff)|((rd8((ecx|0)))&0xff);
-case 0x12a489:/*cmp eax,0x39*/ a_=(eax)>>>0;b_=(57)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12a48c:/*je 0x12a496*/ if(zf){pc=0x12a496;continue;}
-case 0x12a48e:/*mov dl,al*/ edx=(edx&~0xff)|(((eax&0xff))&0xff);
-case 0x12a490:/*inc dl*/ a_=(((edx&0xff))&0xff);t=(a_+1)|0;edx=(edx&~0xff)|((t)&0xff);
-case 0x12a492:/*mov BYTE PTR [ecx],dl*/ wr8((ecx|0),(edx&0xff));
-case 0x12a494:/*jmp 0x12a49b*/ pc=0x12a49b;continue;
-case 0x12a496:/*mov BYTE PTR [ecx],0x30*/ wr8((ecx|0),48);
-case 0x12a499:/*jmp 0x12a43d*/ pc=0x12a43d;continue;
-case 0x12a49b:/*add esp,0x4*/ a_=(esp)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
-case 0x12a49e:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
-case 0x12a49f:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
-case 0x12a4a0:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
-case 0x12a4a1:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_12a32c(pc0){let pc=pc0||0x12a32c;for(;;){switch(pc){
-case 0x12a327:/*pop es*/ esp=(esp+4)|0;
-case 0x12a328:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
-case 0x12a329:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
-case 0x12a32a:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
-case 0x12a32b:/*ret */ esp=(esp+4)|0;return;
-case 0x12a32c:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x12a32d:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x12a32e:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x12a32f:/*push es*/ esp=(esp-4)|0;wr32(esp,0x10);
-case 0x12a330:/*mov ecx,eax*/ ecx=(eax)|0;
-case 0x12a332:/*mov esi,ebx*/ esi=(ebx)|0;
-case 0x12a334:/*mov ebx,ecx*/ ebx=(ecx)|0;
-case 0x12a336:/*mov es,edx*/ 
-case 0x12a338:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
-case 0x12a33a:/*mov ecx,ebx*/ ecx=(ebx)|0;
-case 0x12a33c:/*mov di,WORD PTR es:[ecx]*/ edi=(edi&~0xffff)|((rd16((ecx|0)))&0xffff);
-case 0x12a340:/*add ebx,0x2*/ a_=(ebx)>>>0;b_=(2)>>>0;q_=a_+b_+0;t=q_|0;ebx=(t)|0;
-case 0x12a343:/*test di,di*/ a_=(edi&0xffff);b_=(edi&0xffff);t=(a_&b_)&0xffff;cf=false;of=false;zf=(t&0xffff)===0;sf=((t>>>15)&1)===1;
-case 0x12a346:/*je 0x12a327*/ if(zf){pc=0x12a327;continue;}
-case 0x12a348:/*cmp eax,esi*/ a_=(eax)>>>0;b_=(esi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12a34a:/*je 0x12a327*/ if(zf){pc=0x12a327;continue;}
-case 0x12a34c:/*inc eax*/ a_=(eax);t=(a_+1)|0;eax=(t)|0;
-case 0x12a34d:/*jmp 0x12a33a*/ pc=0x12a33a;continue;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_12a308(pc0){let pc=pc0||0x12a308;for(;;){switch(pc){
-case 0x12a308:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x12a309:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x12a30a:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x12a30b:/*push es*/ esp=(esp-4)|0;wr32(esp,0x10);
-case 0x12a30c:/*mov ecx,edx*/ ecx=(edx)|0;
-case 0x12a30e:/*mov edi,ebx*/ edi=(ebx)|0;
-case 0x12a310:/*mov edx,eax*/ edx=(eax)|0;
-case 0x12a312:/*mov es,ecx*/ 
-case 0x12a314:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
-case 0x12a316:/*mov esi,edx*/ esi=(edx)|0;
-case 0x12a318:/*mov bl,BYTE PTR es:[esi]*/ ebx=(ebx&~0xff)|((rd8((esi|0)))&0xff);
-case 0x12a31b:/*inc edx*/ a_=(edx);t=(a_+1)|0;edx=(t)|0;
-case 0x12a31c:/*test bl,bl*/ a_=(ebx&0xff);b_=(ebx&0xff);t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x12a31e:/*je 0x12a327*/ if(zf){pc=0x12a327;continue;}
-case 0x12a320:/*cmp eax,edi*/ a_=(eax)>>>0;b_=(edi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x12a322:/*je 0x12a327*/ if(zf){pc=0x12a327;continue;}
-case 0x12a324:/*inc eax*/ a_=(eax);t=(a_+1)|0;eax=(t)|0;
-case 0x12a325:/*jmp 0x12a316*/ pc=0x12a316;continue;
-case 0x12a327:/*pop es*/ esp=(esp+4)|0;
-case 0x12a328:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
-case 0x12a329:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
-case 0x12a32a:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
-case 0x12a32b:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_12a4a2(pc0){let pc=pc0||0x12a4a2;for(;;){switch(pc){
-case 0x12a4a2:/*call DWORD PTR ds:0x196008*/ r_=rd32(0x196008);esp=(esp-4)|0;R.ind(r_);
-case 0x12a4a8:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
 export function f_169970(pc0){let pc=pc0||0x169970;for(;;){switch(pc){
 case 0x169970:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
 case 0x169971:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
@@ -9059,26 +9873,6 @@ case 0x11acf5:/*lea eax,[eax+0x0]*/ eax=((eax+0x0|0))|0;
 case 0x11acf8:/*data16 mov ds,WORD PTR cs:0x11ad01*/ 
 case 0x11ad00:/*ret */ esp=(esp+4)|0;return;
 default:throw new Error("pc "+pc.toString(16))}}}
-export function f_11ad04(pc0){let pc=pc0||0x11ad04;for(;;){switch(pc){
-case 0x11ad04:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x11ad06:/*jne 0x11ad22*/ if(!zf){pc=0x11ad22;continue;}
-case 0x11ad08:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x11ad09:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x11ad0a:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x11ad0b:/*push 0x190d08*/ r_=1641736;esp=(esp-4)|0;wr32(esp,r_);
-case 0x11ad10:/*push 0x195b64*/ r_=1661796;esp=(esp-4)|0;wr32(esp,r_);
-case 0x11ad15:/*call 0x11aef8*/ esp=(esp-4)|0;f_11aef8();
-case 0x11ad1a:/*add esp,0x14*/ a_=(esp)>>>0;b_=(20)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
-case 0x11ad1d:/*jmp 0x135188*/ pc=0x135188;continue;
-case 0x11ad22:/*ret */ esp=(esp+4)|0;return;
-case 0x135188:/*call DWORD PTR ds:0x195e8c*/ r_=rd32(0x195e8c);esp=(esp-4)|0;R.ind(r_);
-case 0x13518e:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x13518f:/*mov edx,0xff*/ edx=(255)|0;
-case 0x135194:/*mov eax,0x1911dc*/ eax=(1642972)|0;
-case 0x135199:/*call 0x13f500*/ esp=(esp-4)|0;f_13f500();
-case 0x13519e:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
-case 0x13519f:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
 export function f_11ad23(pc0){let pc=pc0||0x11ad23;for(;;){switch(pc){
 case 0x11ad23:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
 case 0x11ad24:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
@@ -9465,11 +10259,11 @@ case 0x1151e0:/*je 0x115200*/ if(zf){pc=0x115200;continue;}
 case 0x1151e2:/*lea edx,[edx+ebx*8]*/ edx=((edx+(ebx*8)|0))|0;
 case 0x1151e5:/*lea eax,[eax+ebx*8]*/ eax=((eax+(ebx*8)|0))|0;
 case 0x1151e8:/*neg ebx*/ a_=ebx;t=(-a_)|0;ebx=(t)|0;
-case 0x1151ea:/*fild QWORD PTR [edx+ebx*8]*/ fpush((rd32((edx+(ebx*8)|0)+4)|0)*4294967296+(rd32((edx+(ebx*8)|0))>>>0));
-case 0x1151ed:/*fild QWORD PTR [edx+ebx*8+0x8]*/ fpush((rd32((edx+(ebx*8)+0x8|0)+4)|0)*4294967296+(rd32((edx+(ebx*8)+0x8|0))>>>0));
+case 0x1151ea:/*fild QWORD PTR [edx+ebx*8]*/ R.fild64((edx+(ebx*8)|0));
+case 0x1151ed:/*fild QWORD PTR [edx+ebx*8+0x8]*/ R.fild64((edx+(ebx*8)+0x8|0));
 case 0x1151f1:/*fxch st(1)*/ fxch(1);
-case 0x1151f3:/*fistp QWORD PTR [eax+ebx*8]*/ R.wrf64i((eax+(ebx*8)|0),f[(S.sp)&7]);S.sp++;
-case 0x1151f6:/*fistp QWORD PTR [eax+ebx*8+0x8]*/ R.wrf64i((eax+(ebx*8)+0x8|0),f[(S.sp)&7]);S.sp++;
+case 0x1151f3:/*fistp QWORD PTR [eax+ebx*8]*/ R.fistp64((eax+(ebx*8)|0));
+case 0x1151f6:/*fistp QWORD PTR [eax+ebx*8+0x8]*/ R.fistp64((eax+(ebx*8)+0x8|0));
 case 0x1151fa:/*add ebx,0x2*/ a_=(ebx)>>>0;b_=(2)>>>0;q_=a_+b_+0;t=q_|0;cf=q_>0xffffffff;of=(((a_^t)&(b_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;ebx=(t)|0;
 case 0x1151fd:/*jne 0x1151ea*/ if(!zf){pc=0x1151ea;continue;}
 case 0x1151ff:/*ret */ esp=(esp+4)|0;return;
@@ -9535,240 +10329,6 @@ case 0x115cb4:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
 case 0x115cb5:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
 case 0x115cb6:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
 case 0x115cb7:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_113768(pc0){let pc=pc0||0x113768;for(;;){switch(pc){
-case 0x113768:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x113769:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x11376a:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x11376b:/*push ebp*/ r_=ebp;esp=(esp-4)|0;wr32(esp,r_);
-case 0x11376c:/*mov esi,edx*/ esi=(edx)|0;
-case 0x11376e:/*mov edx,ebx*/ edx=(ebx)|0;
-case 0x113770:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x113772:/*je 0x11388e*/ if(zf){pc=0x11388e;continue;}
-case 0x113778:/*cmp DWORD PTR ds:0x1a14c0,0x0*/ a_=(rd32(0x1a14c0))>>>0;b_=(0)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x11377f:/*jg 0x113798*/ if((!zf&&sf===of)){pc=0x113798;continue;}
-case 0x113781:/*push 0x1906d4*/ r_=1640148;esp=(esp-4)|0;wr32(esp,r_);
-case 0x113786:/*push 0x195b4a*/ r_=1661770;esp=(esp-4)|0;wr32(esp,r_);
-case 0x11378b:/*call 0x11aef8*/ esp=(esp-4)|0;f_11aef8();
-case 0x113790:/*add esp,0x8*/ a_=(esp)>>>0;b_=(8)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
-case 0x113793:/*jmp 0x11385f*/ pc=0x11385f;continue;
-case 0x113798:/*lea ecx,[eax-0x18]*/ ecx=((eax-0x18|0))|0;
-case 0x11379b:/*cmp DWORD PTR [ecx+0x14],0x12345678*/ a_=(rd32((ecx+0x14|0)))>>>0;b_=(305419896)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x1137a2:/*je 0x1137bc*/ if(zf){pc=0x1137bc;continue;}
-case 0x1137a4:/*push eax*/ r_=eax;esp=(esp-4)|0;wr32(esp,r_);
-case 0x1137a5:/*push 0x1906f0*/ r_=1640176;esp=(esp-4)|0;wr32(esp,r_);
-case 0x1137aa:/*push 0x195b4a*/ r_=1661770;esp=(esp-4)|0;wr32(esp,r_);
-case 0x1137af:/*call 0x11aef8*/ esp=(esp-4)|0;f_11aef8();
-case 0x1137b4:/*add esp,0xc*/ a_=(esp)>>>0;b_=(12)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
-case 0x1137b7:/*jmp 0x113858*/ pc=0x113858;continue;
-case 0x1137bc:/*mov ebx,DWORD PTR [ecx+0x10]*/ ebx=(rd32((ecx+0x10|0)))|0;
-case 0x1137bf:/*cmp DWORD PTR [ecx+ebx*1+0x18],0x87654321*/ a_=(rd32((ecx+(ebx*1)+0x18|0)))>>>0;b_=(2271560481)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x1137c7:/*je 0x1137e1*/ if(zf){pc=0x1137e1;continue;}
-case 0x1137c9:/*push eax*/ r_=eax;esp=(esp-4)|0;wr32(esp,r_);
-case 0x1137ca:/*push 0x190708*/ r_=1640200;esp=(esp-4)|0;wr32(esp,r_);
-case 0x1137cf:/*push 0x195b4a*/ r_=1661770;esp=(esp-4)|0;wr32(esp,r_);
-case 0x1137d4:/*call 0x11aef8*/ esp=(esp-4)|0;f_11aef8();
-case 0x1137d9:/*add esp,0xc*/ a_=(esp)>>>0;b_=(12)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
-case 0x1137dc:/*jmp 0x113858*/ pc=0x113858;continue;
-case 0x1137e1:/*mov eax,ebx*/ eax=(ebx)|0;
-case 0x1137e3:/*mov ebx,DWORD PTR ds:0x1a14b4*/ ebx=(rd32(0x1a14b4))|0;
-case 0x1137e9:/*sub ebx,eax*/ a_=(ebx)>>>0;b_=(eax)>>>0;q_=a_-b_-0;t=q_|0;ebx=(t)|0;
-case 0x1137eb:/*mov DWORD PTR ds:0x1a14b4,ebx*/ wr32(0x1a14b4,ebx);
-case 0x1137f1:/*test ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x1137f3:/*jge 0x113813*/ if((sf===of)){pc=0x113813;continue;}
-case 0x1137f5:/*mov ebx,eax*/ ebx=(eax)|0;
-case 0x1137f7:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x1137f8:/*mov edi,DWORD PTR ds:0x1a14b4*/ edi=(rd32(0x1a14b4))|0;
-case 0x1137fe:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x1137ff:/*push 0x190720*/ r_=1640224;esp=(esp-4)|0;wr32(esp,r_);
-case 0x113804:/*push 0x195b4a*/ r_=1661770;esp=(esp-4)|0;wr32(esp,r_);
-case 0x113809:/*call 0x11aef8*/ esp=(esp-4)|0;f_11aef8();
-case 0x11380e:/*add esp,0x10*/ a_=(esp)>>>0;b_=(16)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
-case 0x113811:/*jmp 0x113858*/ pc=0x113858;continue;
-case 0x113813:/*mov ebp,DWORD PTR [ecx+0x4]*/ ebp=(rd32((ecx+0x4|0)))|0;
-case 0x113816:/*test ebp,ebp*/ a_=(ebp)>>>0;b_=(ebp)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x113818:/*je 0x11381f*/ if(zf){pc=0x11381f;continue;}
-case 0x11381a:/*mov edx,DWORD PTR [ecx]*/ edx=(rd32((ecx|0)))|0;
-case 0x11381c:/*mov DWORD PTR [ebp+0x0],edx*/ wr32((ebp+0x0|0),edx);
-case 0x11381f:/*mov eax,DWORD PTR [ecx]*/ eax=(rd32((ecx|0)))|0;
-case 0x113821:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x113823:/*je 0x11382d*/ if(zf){pc=0x11382d;continue;}
-case 0x113825:/*mov edx,eax*/ edx=(eax)|0;
-case 0x113827:/*mov eax,DWORD PTR [ecx+0x4]*/ eax=(rd32((ecx+0x4|0)))|0;
-case 0x11382a:/*mov DWORD PTR [edx+0x4],eax*/ wr32((edx+0x4|0),eax);
-case 0x11382d:/*mov edx,0xff*/ edx=(255)|0;
-case 0x113832:/*mov ebx,DWORD PTR [ecx+0x10]*/ ebx=(rd32((ecx+0x10|0)))|0;
-case 0x113835:/*mov eax,ecx*/ eax=(ecx)|0;
-case 0x113837:/*add ebx,0x19*/ a_=(ebx)>>>0;b_=(25)>>>0;q_=a_+b_+0;t=q_|0;ebx=(t)|0;
-case 0x11383a:/*call 0x113aa0*/ esp=(esp-4)|0;f_113aa0();
-case 0x11383f:/*mov edx,DWORD PTR ds:0x1a14c0*/ edx=(rd32(0x1a14c0))|0;
-case 0x113845:/*dec edx*/ a_=(edx);t=(a_-1)|0;edx=(t)|0;
-case 0x113846:/*mov eax,ecx*/ eax=(ecx)|0;
-case 0x113848:/*mov DWORD PTR ds:0x1a14c0,edx*/ wr32(0x1a14c0,edx);
-case 0x11384e:/*call 0x11af41*/ esp=(esp-4)|0;f_11af41();
-case 0x113853:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;
-case 0x113854:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
-case 0x113855:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
-case 0x113856:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
-case 0x113857:/*ret */ esp=(esp+4)|0;return;
-case 0x113858:/*mov eax,ecx*/ eax=(ecx)|0;
-case 0x11385a:/*call 0x1135f4*/ esp=(esp-4)|0;f_1135f4();
-case 0x11385f:/*push 0x19074c*/ r_=1640268;esp=(esp-4)|0;wr32(esp,r_);
-case 0x113864:/*push 0x195b4a*/ r_=1661770;esp=(esp-4)|0;wr32(esp,r_);
-case 0x113869:/*mov ecx,0x1bf*/ ecx=(447)|0;
-case 0x11386e:/*call 0x11aef8*/ esp=(esp-4)|0;f_11aef8();
-case 0x113873:/*add esp,0x8*/ a_=(esp)>>>0;b_=(8)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
-case 0x113876:/*mov eax,esi*/ eax=(esi)|0;
-case 0x113878:/*mov ebx,0x19065c*/ ebx=(1640028)|0;
-case 0x11387d:/*call 0x113620*/ esp=(esp-4)|0;f_113620();
-case 0x113882:/*mov edx,0x190688*/ edx=(1640072)|0;
-case 0x113887:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
-case 0x113889:/*call 0x11ad04*/ esp=(esp-4)|0;f_11ad04();
-case 0x11388e:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;
-case 0x11388f:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
-case 0x113890:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
-case 0x113891:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
-case 0x113892:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_1135f4(pc0){let pc=pc0||0x1135f4;for(;;){switch(pc){
-case 0x1135f4:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x1135f5:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x1135f6:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x1135f7:/*lea edx,[eax+0x18]*/ edx=((eax+0x18|0))|0;
-case 0x1135fa:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x1135fb:/*mov edx,DWORD PTR [eax+0x10]*/ edx=(rd32((eax+0x10|0)))|0;
-case 0x1135fe:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x1135ff:/*mov ebx,DWORD PTR [eax+0xc]*/ ebx=(rd32((eax+0xc|0)))|0;
-case 0x113602:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x113603:/*mov ecx,DWORD PTR [eax+0x8]*/ ecx=(rd32((eax+0x8|0)))|0;
-case 0x113606:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x113607:/*push 0x19068c*/ r_=1640076;esp=(esp-4)|0;wr32(esp,r_);
-case 0x11360c:/*push 0x195b4a*/ r_=1661770;esp=(esp-4)|0;wr32(esp,r_);
-case 0x113611:/*call 0x11aef8*/ esp=(esp-4)|0;f_11aef8();
-case 0x113616:/*add esp,0x18*/ a_=(esp)>>>0;b_=(24)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
-case 0x113619:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
-case 0x11361a:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
-case 0x11361b:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
-case 0x11361c:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_113620(pc0){let pc=pc0||0x113620;for(;;){switch(pc){
-case 0x113620:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x113621:/*push eax*/ r_=eax;esp=(esp-4)|0;wr32(esp,r_);
-case 0x113622:/*push 0x1906c0*/ r_=1640128;esp=(esp-4)|0;wr32(esp,r_);
-case 0x113627:/*push 0x195b4a*/ r_=1661770;esp=(esp-4)|0;wr32(esp,r_);
-case 0x11362c:/*call 0x11aef8*/ esp=(esp-4)|0;f_11aef8();
-case 0x113631:/*add esp,0x10*/ a_=(esp)>>>0;b_=(16)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;
-case 0x113634:/*mov eax,0x195b4a*/ eax=(1661770)|0;
-case 0x113639:/*jmp 0x11af19*/ pc=0x11af19;continue;
-case 0x11af19:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x11af1b:/*jne 0x1352c3*/ if(!zf){pc=0x1352c3;continue;}
-case 0x11af21:/*call 0x13539c*/ esp=(esp-4)|0;f_13539c();
-case 0x11af26:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
-case 0x11af28:/*ret */ esp=(esp+4)|0;return;
-case 0x1352c3:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x1352c4:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x1352c5:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x1352c6:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x1352c7:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
-case 0x1352c8:/*push ebp*/ r_=ebp;esp=(esp-4)|0;wr32(esp,r_);
-case 0x1352c9:/*mov ecx,eax*/ ecx=(eax)|0;
-case 0x1352cb:/*mov ah,BYTE PTR [eax+0xd]*/ eax=(eax&~0xff00)|(((rd8((eax+0xd|0)))&0xff)<<8);
-case 0x1352ce:/*xor ebp,ebp*/ a_=(ebp)>>>0;b_=(ebp)>>>0;t=(a_^b_)|0;ebp=(t)|0;
-case 0x1352d0:/*test ah,0x10*/ a_=((eax>>8)&0xff);b_=16;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x1352d3:/*je 0x13534f*/ if(zf){pc=0x13534f;continue;}
-case 0x1352d9:/*mov bh,BYTE PTR [ecx+0xd]*/ ebx=(ebx&~0xff00)|(((rd8((ecx+0xd|0)))&0xff)<<8);
-case 0x1352dc:/*and bh,0xef*/ a_=((ebx>>8)&0xff);b_=239;t=(a_&b_)&0xff;ebx=(ebx&~0xff00)|(((t)&0xff)<<8);
-case 0x1352df:/*mov al,BYTE PTR [ecx+0xc]*/ eax=(eax&~0xff)|((rd8((ecx+0xc|0)))&0xff);
-case 0x1352e2:/*mov BYTE PTR [ecx+0xd],bh*/ wr8((ecx+0xd|0),((ebx>>8)&0xff));
-case 0x1352e5:/*test al,0x2*/ a_=(eax&0xff);b_=2;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x1352e7:/*je 0x135387*/ if(zf){pc=0x135387;continue;}
-case 0x1352ed:/*mov ebx,DWORD PTR [ecx+0x8]*/ ebx=(rd32((ecx+0x8|0)))|0;
-case 0x1352f0:/*test ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x1352f2:/*je 0x135387*/ if(zf){pc=0x135387;continue;}
-case 0x1352f8:/*mov edi,ebx*/ edi=(ebx)|0;
-case 0x1352fa:/*mov esi,DWORD PTR [ecx+0x4]*/ esi=(rd32((ecx+0x4|0)))|0;
-case 0x1352fd:/*test esi,esi*/ a_=(esi)>>>0;b_=(esi)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x1352ff:/*je 0x135387*/ if(zf){pc=0x135387;continue;}
-case 0x135305:/*test ebp,ebp*/ a_=(ebp)>>>0;b_=(ebp)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x135307:/*jne 0x135387*/ if(!zf){pc=0x135387;continue;}
-case 0x13530d:/*mov ebx,esi*/ ebx=(esi)|0;
-case 0x13530f:/*mov edx,edi*/ edx=(edi)|0;
-case 0x135311:/*mov eax,DWORD PTR [ecx+0x10]*/ eax=(rd32((ecx+0x10|0)))|0;
-case 0x135314:/*call 0x13f960*/ esp=(esp-4)|0;f_13f960();
-case 0x135319:/*mov edx,eax*/ edx=(eax)|0;
-case 0x13531b:/*cmp eax,0xffffffff*/ a_=(eax)>>>0;b_=(4294967295)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x13531e:/*jne 0x13532d*/ if(!zf){pc=0x13532d;continue;}
-case 0x135320:/*mov bl,BYTE PTR [ecx+0xc]*/ ebx=(ebx&~0xff)|((rd8((ecx+0xc|0)))&0xff);
-case 0x135323:/*or bl,0x20*/ a_=(ebx&0xff);b_=32;t=(a_|b_)&0xff;ebx=(ebx&~0xff)|((t)&0xff);
-case 0x135326:/*mov ebp,eax*/ ebp=(eax)|0;
-case 0x135328:/*mov BYTE PTR [ecx+0xc],bl*/ wr8((ecx+0xc|0),(ebx&0xff));
-case 0x13532b:/*jmp 0x135349*/ pc=0x135349;continue;
-case 0x13532d:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x13532f:/*jne 0x135349*/ if(!zf){pc=0x135349;continue;}
-case 0x135331:/*mov eax,0xc*/ eax=(12)|0;
-case 0x135336:/*call 0x13520f*/ esp=(esp-4)|0;f_13520f();
-case 0x13533b:/*mov ah,BYTE PTR [ecx+0xc]*/ eax=(eax&~0xff00)|(((rd8((ecx+0xc|0)))&0xff)<<8);
-case 0x13533e:/*or ah,0x20*/ a_=((eax>>8)&0xff);b_=32;t=(a_|b_)&0xff;eax=(eax&~0xff00)|(((t)&0xff)<<8);
-case 0x135341:/*mov ebp,0xffffffff*/ ebp=(4294967295)|0;
-case 0x135346:/*mov BYTE PTR [ecx+0xc],ah*/ wr8((ecx+0xc|0),((eax>>8)&0xff));
-case 0x135349:/*add edi,edx*/ a_=(edi)>>>0;b_=(edx)>>>0;q_=a_+b_+0;t=q_|0;edi=(t)|0;
-case 0x13534b:/*sub esi,edx*/ a_=(esi)>>>0;b_=(edx)>>>0;q_=a_-b_-0;t=q_|0;esi=(t)|0;
-case 0x13534d:/*jmp 0x1352fd*/ pc=0x1352fd;continue;
-case 0x13534f:/*cmp DWORD PTR [ecx+0x8],0x0*/ a_=(rd32((ecx+0x8|0)))>>>0;b_=(0)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x135353:/*je 0x135387*/ if(zf){pc=0x135387;continue;}
-case 0x135355:/*and BYTE PTR [ecx+0xc],0xef*/ a_=rd8((ecx+0xc|0));b_=239;t=(a_&b_)&0xff;wr8((ecx+0xc|0),t);
-case 0x135359:/*test BYTE PTR [ecx+0xd],0x20*/ a_=rd8((ecx+0xd|0));b_=32;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x13535d:/*jne 0x135387*/ if(!zf){pc=0x135387;continue;}
-case 0x13535f:/*mov eax,DWORD PTR [ecx+0x4]*/ eax=(rd32((ecx+0x4|0)))|0;
-case 0x135362:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x135364:/*je 0x135377*/ if(zf){pc=0x135377;continue;}
-case 0x135366:/*mov edx,eax*/ edx=(eax)|0;
-case 0x135368:/*mov ebx,0x1*/ ebx=(1)|0;
-case 0x13536d:/*neg edx*/ a_=edx;t=(-a_)|0;edx=(t)|0;
-case 0x13536f:/*mov eax,DWORD PTR [ecx+0x10]*/ eax=(rd32((ecx+0x10|0)))|0;
-case 0x135372:/*call 0x1358a3*/ esp=(esp-4)|0;f_1358a3();
-case 0x135377:/*cmp eax,0xffffffff*/ a_=(eax)>>>0;b_=(4294967295)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x13537a:/*jne 0x135387*/ if(!zf){pc=0x135387;continue;}
-case 0x13537c:/*mov bl,BYTE PTR [ecx+0xc]*/ ebx=(ebx&~0xff)|((rd8((ecx+0xc|0)))&0xff);
-case 0x13537f:/*or bl,0x20*/ a_=(ebx&0xff);b_=32;t=(a_|b_)&0xff;ebx=(ebx&~0xff)|((t)&0xff);
-case 0x135382:/*mov ebp,eax*/ ebp=(eax)|0;
-case 0x135384:/*mov BYTE PTR [ecx+0xc],bl*/ wr8((ecx+0xc|0),(ebx&0xff));
-case 0x135387:/*mov eax,DWORD PTR [ecx+0x8]*/ eax=(rd32((ecx+0x8|0)))|0;
-case 0x13538a:/*mov DWORD PTR [ecx+0x4],0x0*/ wr32((ecx+0x4|0),0);
-case 0x135391:/*mov DWORD PTR [ecx],eax*/ wr32((ecx|0),eax);
-case 0x135393:/*mov eax,ebp*/ eax=(ebp)|0;
-case 0x135395:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;
-case 0x135396:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
-case 0x135397:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
-case 0x135398:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
-case 0x135399:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
-case 0x13539a:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
-case 0x13539b:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
-export function f_13539c(pc0){let pc=pc0||0x13539c;for(;;){switch(pc){
-case 0x13539c:/*mov eax,0xffffffff*/ eax=(4294967295)|0;
-case 0x1353a1:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x1353a2:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x1353a3:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);
-case 0x1353a4:/*mov ecx,eax*/ ecx=(eax)|0;
-case 0x1353a6:/*mov edx,DWORD PTR ds:0x1c5d18*/ edx=(rd32(0x1c5d18))|0;
-case 0x1353ac:/*xor ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_^b_)|0;ebx=(t)|0;
-case 0x1353ae:/*jmp 0x1353c6*/ pc=0x1353c6;continue;
-case 0x1353b0:/*mov eax,DWORD PTR [edx+0x4]*/ eax=(rd32((edx+0x4|0)))|0;
-case 0x1353b3:/*test DWORD PTR [eax+0xc],ecx*/ a_=(rd32((eax+0xc|0)))>>>0;b_=(ecx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x1353b6:/*je 0x1353c4*/ if(zf){pc=0x1353c4;continue;}
-case 0x1353b8:/*inc ebx*/ a_=(ebx);t=(a_+1)|0;ebx=(t)|0;
-case 0x1353b9:/*test BYTE PTR [eax+0xd],0x10*/ a_=rd8((eax+0xd|0));b_=16;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x1353bd:/*je 0x1353c4*/ if(zf){pc=0x1353c4;continue;}
-case 0x1353bf:/*call 0x1352c3*/ esp=(esp-4)|0;f_1352c3();
-case 0x1353c4:/*mov edx,DWORD PTR [edx]*/ edx=(rd32((edx|0)))|0;
-case 0x1353c6:/*test edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
-case 0x1353c8:/*jne 0x1353b0*/ if(!zf){pc=0x1353b0;continue;}
-case 0x1353ca:/*mov eax,ebx*/ eax=(ebx)|0;
-case 0x1353cc:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;
-case 0x1353cd:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
-case 0x1353ce:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
-case 0x1353cf:/*ret */ esp=(esp+4)|0;return;
 default:throw new Error("pc "+pc.toString(16))}}}
 export function f_116364(pc0){let pc=pc0||0x116364;for(;;){switch(pc){
 case 0x116364:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
@@ -12209,7 +12769,7 @@ case 0x154453:/*ret */ esp=(esp+4)|0;return;
 default:throw new Error("pc "+pc.toString(16))}}}
 function f_154e10_0(pc){for(;;){switch(pc){case 0x154e10:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);case 0x154e11:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);case 0x154e12:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);case 0x154e13:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);case 0x154e14:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);case 0x154e15:/*push ebp*/ r_=ebp;esp=(esp-4)|0;wr32(esp,r_);case 0x154e16:/*mov ebp,esp*/ ebp=(esp)|0;case 0x154e18:/*sub esp,0x54*/ a_=(esp)>>>0;b_=(84)>>>0;q_=a_-b_-0;t=q_|0;esp=(t)|0;case 0x154e1b:/*and esp,0xfffffff8*/ a_=(esp)>>>0;b_=(4294967288)>>>0;t=(a_&b_)|0;esp=(t)|0;case 0x154e1e:/*mov ebx,eax*/ ebx=(eax)|0;case 0x154e20:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x154e22:/*mov al,BYTE PTR [ebx+0x10a]*/ eax=(eax&~0xff)|((rd8((ebx+0x10a|0)))&0xff);case 0x154e28:/*mov DWORD PTR [esp+0xc],eax*/ wr32((esp+0xc|0),eax);case 0x154e2c:/*test BYTE PTR [ebx+0x55],0x1*/ a_=rd8((ebx+0x55|0));b_=1;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x154e30:/*je 0x154f94*/ if(zf){pc=0x154f94;continue;}case 0x154e36:/*mov edx,DWORD PTR [esp+0xc]*/ edx=(rd32((esp+0xc|0)))|0;case 0x154e3a:/*test edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x154e3c:/*jne 0x154f22*/ if(!zf){pc=0x154f22;continue;}case 0x154e42:/*mov al,BYTE PTR [ebx+0x10b]*/ eax=(eax&~0xff)|((rd8((ebx+0x10b|0)))&0xff);case 0x154e48:/*cmp al,0x4*/ a_=(eax&0xff);b_=4;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x154e4a:/*jb 0x154e6d*/ if(cf){pc=0x154e6d;continue;}case 0x154e4c:/*jbe 0x154ed9*/ if((cf||zf)){pc=0x154ed9;continue;}case 0x154e52:/*cmp al,0x8*/ a_=(eax&0xff);b_=8;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x154e54:/*jb 0x154f94*/ if(cf){pc=0x154f94;continue;}case 0x154e5a:/*jbe 0x154f04*/ if((cf||zf)){pc=0x154f04;continue;}case 0x154e60:/*cmp al,0x10*/ a_=(eax&0xff);b_=16;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x154e62:/*je 0x154f04*/ if(zf){pc=0x154f04;continue;}case 0x154e68:/*jmp 0x154f94*/ pc=0x154f94;continue;case 0x154e6d:/*cmp al,0x1*/ a_=(eax&0xff);b_=1;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x154e6f:/*jb 0x154f94*/ if(cf){pc=0x154f94;continue;}case 0x154e75:/*jbe 0x154e80*/ if((cf||zf)){pc=0x154e80;continue;}case 0x154e77:/*cmp al,0x2*/ a_=(eax&0xff);b_=2;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x154e79:/*je 0x154eae*/ if(zf){pc=0x154eae;continue;}case 0x154e7b:/*jmp 0x154f94*/ pc=0x154f94;continue;case 0x154e80:/*mov si,WORD PTR [ebx+0x120]*/ esi=(esi&~0xffff)|((rd16((ebx+0x120|0)))&0xffff);case 0x154e87:/*imul eax,esi,0xff*/ eax=(Math.imul(esi,255))|0;case 0x154e8d:/*mov WORD PTR [ebx+0x11e],ax*/ wr16((ebx+0x11e|0),(eax&0xffff));case 0x154e94:/*mov WORD PTR [ebx+0x11c],ax*/ wr16((ebx+0x11c|0),(eax&0xffff));case 0x154e9b:/*mov WORD PTR [ebx+0x11a],ax*/ wr16((ebx+0x11a|0),(eax&0xffff));case 0x154ea2:/*mov WORD PTR [ebx+0x120],ax*/ wr16((ebx+0x120|0),(eax&0xffff));case 0x154ea9:/*jmp 0x154f94*/ pc=0x154f94;continue;case 0x154eae:/*mov cx,WORD PTR [ebx+0x120]*/ ecx=(ecx&~0xffff)|((rd16((ebx+0x120|0)))&0xffff);case 0x154eb5:/*imul eax,ecx,0x55*/ eax=(Math.imul(ecx,85))|0;case 0x154eb8:/*mov WORD PTR [ebx+0x11e],ax*/ wr16((ebx+0x11e|0),(eax&0xffff));case 0x154ebf:/*mov WORD PTR [ebx+0x11c],ax*/ wr16((ebx+0x11c|0),(eax&0xffff));case 0x154ec6:/*mov WORD PTR [ebx+0x11a],ax*/ wr16((ebx+0x11a|0),(eax&0xffff));case 0x154ecd:/*mov WORD PTR [ebx+0x120],ax*/ wr16((ebx+0x120|0),(eax&0xffff));case 0x154ed4:/*jmp 0x154f94*/ pc=0x154f94;continue;case 0x154ed9:/*mov dx,WORD PTR [ebx+0x120]*/ edx=(edx&~0xffff)|((rd16((ebx+0x120|0)))&0xffff);case 0x154ee0:/*imul eax,edx,0x11*/ eax=(Math.imul(edx,17))|0;case 0x154ee3:/*mov WORD PTR [ebx+0x11e],ax*/ wr16((ebx+0x11e|0),(eax&0xffff));case 0x154eea:/*mov WORD PTR [ebx+0x11c],ax*/ wr16((ebx+0x11c|0),(eax&0xffff));case 0x154ef1:/*mov WORD PTR [ebx+0x11a],ax*/ wr16((ebx+0x11a|0),(eax&0xffff));case 0x154ef8:/*mov WORD PTR [ebx+0x120],ax*/ wr16((ebx+0x120|0),(eax&0xffff));case 0x154eff:/*jmp 0x154f94*/ pc=0x154f94;continue;case 0x154f04:/*mov ax,WORD PTR [ebx+0x120]*/ eax=(eax&~0xffff)|((rd16((ebx+0x120|0)))&0xffff);case 0x154f0b:/*mov WORD PTR [ebx+0x11e],ax*/ wr16((ebx+0x11e|0),(eax&0xffff));case 0x154f12:/*mov WORD PTR [ebx+0x11c],ax*/ wr16((ebx+0x11c|0),(eax&0xffff));case 0x154f19:/*mov WORD PTR [ebx+0x11a],ax*/ wr16((ebx+0x11a|0),(eax&0xffff));case 0x154f20:/*jmp 0x154f94*/ pc=0x154f94;continue;case 0x154f22:/*cmp edx,0x3*/ a_=(edx)>>>0;b_=(3)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x154f25:/*jne 0x154f94*/ if(!zf){pc=0x154f94;continue;}case 0x154f27:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x154f29:/*mov dl,BYTE PTR [ebx+0x118]*/ edx=(edx&~0xff)|((rd8((ebx+0x118|0)))&0xff);case 0x154f2f:/*lea eax,[edx*4+0x0]*/ eax=(((edx*4)+0x0|0))|0;case 0x154f36:/*sub eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;q_=a_-b_-0;t=q_|0;eax=(t)|0;case 0x154f38:/*mov edx,eax*/ edx=(eax)|0;case 0x154f3a:/*mov eax,DWORD PTR [ebx+0xf8]*/ eax=(rd32((ebx+0xf8|0)))|0;case 0x154f40:/*mov al,BYTE PTR [edx+eax*1]*/ eax=(eax&~0xff)|((rd8((edx+(eax*1)|0)))&0xff);case 0x154f43:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x154f45:/*xor ah,ah*/ a_=((eax>>8)&0xff);b_=((eax>>8)&0xff);t=(a_^b_)&0xff;eax=(eax&~0xff00)|(((t)&0xff)<<8);case 0x154f47:/*mov dl,BYTE PTR [ebx+0x118]*/ edx=(edx&~0xff)|((rd8((ebx+0x118|0)))&0xff);case 0x154f4d:/*mov WORD PTR [ebx+0x11a],ax*/ wr16((ebx+0x11a|0),(eax&0xffff));case 0x154f54:/*lea eax,[edx*4+0x0]*/ eax=(((edx*4)+0x0|0))|0;case 0x154f5b:/*sub eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;q_=a_-b_-0;t=q_|0;eax=(t)|0;case 0x154f5d:/*mov edx,DWORD PTR [ebx+0xf8]*/ edx=(rd32((ebx+0xf8|0)))|0;case 0x154f63:/*mov al,BYTE PTR [edx+eax*1+0x1]*/ eax=(eax&~0xff)|((rd8((edx+(eax*1)+0x1|0)))&0xff);case 0x154f67:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x154f69:/*xor ah,ah*/ a_=((eax>>8)&0xff);b_=((eax>>8)&0xff);t=(a_^b_)&0xff;eax=(eax&~0xff00)|(((t)&0xff)<<8);case 0x154f6b:/*mov dl,BYTE PTR [ebx+0x118]*/ edx=(edx&~0xff)|((rd8((ebx+0x118|0)))&0xff);case 0x154f71:/*mov WORD PTR [ebx+0x11c],ax*/ wr16((ebx+0x11c|0),(eax&0xffff));case 0x154f78:/*lea eax,[edx*4+0x0]*/ eax=(((edx*4)+0x0|0))|0;case 0x154f7f:/*sub eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;q_=a_-b_-0;t=q_|0;eax=(t)|0;case 0x154f81:/*mov edx,DWORD PTR [ebx+0xf8]*/ edx=(rd32((ebx+0xf8|0)))|0;case 0x154f87:/*mov al,BYTE PTR [edx+eax*1+0x2]*/ eax=(eax&~0xff)|((rd8((edx+(eax*1)+0x2|0)))&0xff);case 0x154f8b:/*xor ah,ah*/ a_=((eax>>8)&0xff);b_=((eax>>8)&0xff);t=(a_^b_)&0xff;eax=(eax&~0xff00)|(((t)&0xff)<<8);case 0x154f8d:/*mov WORD PTR [ebx+0x11e],ax*/ wr16((ebx+0x11e|0),(eax&0xffff));case 0x154f94:/*lea edi,[ebx+0x122]*/ edi=((ebx+0x122|0))|0;case 0x154f9a:/*lea esi,[ebx+0x118]*/ esi=((ebx+0x118|0))|0;case 0x154fa0:/*movs DWORD PTR es:[edi],DWORD PTR ds:[esi]*/ wr32(edi,rd32(esi));esi=(esi+4)|0;edi=(edi+4)|0;case 0x154fa1:/*movs DWORD PTR es:[edi],DWORD PTR ds:[esi]*/ wr32(edi,rd32(esi));esi=(esi+4)|0;edi=(edi+4)|0;case 0x154fa2:/*movs WORD PTR es:[edi],WORD PTR ds:[esi]*/ wr16(edi,rd16(esi));esi=(esi+2)|0;edi=(edi+2)|0;case 0x154fa4:/*test BYTE PTR [ebx+0x55],0x20*/ a_=rd8((ebx+0x55|0));b_=32;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x154fa8:/*je 0x1554d1*/ if(zf){return 0x1554d1;}case 0x154fae:/*mov eax,ebx*/ eax=(ebx)|0;case 0x154fb0:/*call 0x158240*/ esp=(esp-4)|0;f_158240();case 0x154fb5:/*test BYTE PTR [ebx+0x54],0x80*/ a_=rd8((ebx+0x54|0));b_=128;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x154fb9:/*je 0x155468*/ if(zf){return 0x155468;}case 0x154fbf:/*cmp DWORD PTR [esp+0xc],0x3*/ a_=(rd32((esp+0xc|0)))>>>0;b_=(3)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x154fc4:/*jne 0x1551bc*/ if(!zf){return 0x1551bc;}return 0x154fca;default:throw new Error("pc "+pc.toString(16))}}}
 function f_154e10_1(pc){for(;;){switch(pc){case 0x154fca:/*mov eax,DWORD PTR [ebx+0xf8]*/ eax=(rd32((ebx+0xf8|0)))|0;case 0x154fd0:/*mov edx,DWORD PTR [ebx+0x144]*/ edx=(rd32((ebx+0x144|0)))|0;case 0x154fd6:/*xor esi,esi*/ a_=(esi)>>>0;b_=(esi)>>>0;t=(a_^b_)|0;esi=(t)|0;case 0x154fd8:/*xor ecx,ecx*/ a_=(ecx)>>>0;b_=(ecx)>>>0;t=(a_^b_)|0;ecx=(t)|0;case 0x154fda:/*mov DWORD PTR [esp+0x8],eax*/ wr32((esp+0x8|0),eax);case 0x154fde:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x154fe0:/*mov si,WORD PTR [ebx+0x11a]*/ esi=(esi&~0xffff)|((rd16((ebx+0x11a|0)))&0xffff);case 0x154fe7:/*mov ax,WORD PTR [ebx+0xfc]*/ eax=(eax&~0xffff)|((rd16((ebx+0xfc|0)))&0xffff);case 0x154fee:/*mov cx,WORD PTR [ebx+0x11c]*/ ecx=(ecx&~0xffff)|((rd16((ebx+0x11c|0)))&0xffff);case 0x154ff5:/*mov DWORD PTR [esp+0x1c],eax*/ wr32((esp+0x1c|0),eax);case 0x154ff9:/*mov al,BYTE PTR [edx+esi*1]*/ eax=(eax&~0xff)|((rd8((edx+(esi*1)|0)))&0xff);case 0x154ffc:/*xor edi,edi*/ a_=(edi)>>>0;b_=(edi)>>>0;t=(a_^b_)|0;edi=(t)|0;case 0x154ffe:/*mov BYTE PTR [esp+0x34],al*/ wr8((esp+0x34|0),(eax&0xff));case 0x155002:/*mov al,BYTE PTR [ecx+edx*1]*/ eax=(eax&~0xff)|((rd8((ecx+(edx*1)|0)))&0xff);case 0x155005:/*mov di,WORD PTR [ebx+0x11e]*/ edi=(edi&~0xffff)|((rd16((ebx+0x11e|0)))&0xffff);case 0x15500c:/*mov BYTE PTR [esp+0x35],al*/ wr8((esp+0x35|0),(eax&0xff));case 0x155010:/*mov al,BYTE PTR [edx+edi*1]*/ eax=(eax&~0xff)|((rd8((edx+(edi*1)|0)))&0xff);case 0x155013:/*mov BYTE PTR [esp+0x36],al*/ wr8((esp+0x36|0),(eax&0xff));case 0x155017:/*mov eax,DWORD PTR [ebx+0x14c]*/ eax=(rd32((ebx+0x14c|0)))|0;case 0x15501d:/*mov dl,BYTE PTR [esi+eax*1]*/ edx=(edx&~0xff)|((rd8((esi+(eax*1)|0)))&0xff);case 0x155020:/*mov BYTE PTR [esp+0x38],dl*/ wr8((esp+0x38|0),(edx&0xff));case 0x155024:/*mov dl,BYTE PTR [ecx+eax*1]*/ edx=(edx&~0xff)|((rd8((ecx+(eax*1)|0)))&0xff);case 0x155027:/*mov al,BYTE PTR [edi+eax*1]*/ eax=(eax&~0xff)|((rd8((edi+(eax*1)|0)))&0xff);case 0x15502a:/*mov BYTE PTR [esp+0x39],dl*/ wr8((esp+0x39|0),(edx&0xff));case 0x15502e:/*mov BYTE PTR [esp+0x3a],al*/ wr8((esp+0x3a|0),(eax&0xff));case 0x155032:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x155034:/*mov edx,DWORD PTR [esp+0x1c]*/ edx=(rd32((esp+0x1c|0)))|0;case 0x155038:/*mov DWORD PTR [esp+0x10],eax*/ wr32((esp+0x10|0),eax);case 0x15503c:/*test edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x15503e:/*jle 0x15560e*/ if((zf||sf!==of)){return 0x15560e;}case 0x155044:/*mov ecx,DWORD PTR [esp+0x8]*/ ecx=(rd32((esp+0x8|0)))|0;case 0x155048:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x15504a:/*mov edx,DWORD PTR [esp+0x10]*/ edx=(rd32((esp+0x10|0)))|0;case 0x15504e:/*mov ax,WORD PTR [ebx+0xfe]*/ eax=(eax&~0xffff)|((rd16((ebx+0xfe|0)))&0xffff);case 0x155055:/*cmp eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x155057:/*jle 0x15516e*/ if((zf||sf!==of)){return 0x15516e;}case 0x15505d:/*mov esi,DWORD PTR [esp+0x10]*/ esi=(rd32((esp+0x10|0)))|0;case 0x155061:/*mov edx,DWORD PTR [ebx+0x164]*/ edx=(rd32((ebx+0x164|0)))|0;case 0x155067:/*add edx,esi*/ a_=(edx)>>>0;b_=(esi)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x155069:/*mov al,BYTE PTR [edx]*/ eax=(eax&~0xff)|((rd8((edx|0)))&0xff);case 0x15506b:/*test al,al*/ a_=(eax&0xff);b_=(eax&0xff);t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x15506d:/*jne 0x15507d*/ if(!zf){pc=0x15507d;continue;}case 0x15506f:/*lea esi,[esp+0x34]*/ esi=((esp+0x34|0))|0;case 0x155073:/*mov edi,ecx*/ edi=(ecx)|0;case 0x155075:/*movs WORD PTR es:[edi],WORD PTR ds:[esi]*/ wr16(edi,rd16(esi));esi=(esi+2)|0;edi=(edi+2)|0;case 0x155077:/*movs BYTE PTR es:[edi],BYTE PTR ds:[esi]*/ wr8(edi,rd8(esi));esi=(esi+1)|0;edi=(edi+1)|0;case 0x155078:/*jmp 0x15519f*/ return 0x15519f;case 0x15507d:/*cmp al,0xff*/ a_=(eax&0xff);b_=255;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x15507f:/*je 0x15519f*/ if(zf){return 0x15519f;}case 0x155085:/*mov eax,DWORD PTR [ebx+0x14c]*/ eax=(rd32((ebx+0x14c|0)))|0;case 0x15508b:/*movzx esi,BYTE PTR [ecx]*/ esi=(rd8((ecx|0)))|0;case 0x15508e:/*add esi,eax*/ a_=(esi)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;esi=(t)|0;case 0x155090:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x155092:/*mov edi,0xff*/ edi=(255)|0;case 0x155097:/*mov al,BYTE PTR [esi]*/ eax=(eax&~0xff)|((rd8((esi|0)))&0xff);case 0x155099:/*movzx esi,BYTE PTR [edx]*/ esi=(rd8((edx|0)))|0;case 0x15509c:/*sub edi,esi*/ a_=(edi)>>>0;b_=(esi)>>>0;q_=a_-b_-0;t=q_|0;edi=(t)|0;case 0x15509e:/*mov esi,edi*/ esi=(edi)|0;case 0x1550a0:/*movzx edi,BYTE PTR [esp+0x38]*/ edi=(rd8((esp+0x38|0)))|0;case 0x1550a5:/*imul esi,edi*/ esi=(Math.imul(esi,edi))|0;case 0x1550a8:/*mov dl,BYTE PTR [edx]*/ edx=(edx&~0xff)|((rd8((edx|0)))&0xff);case 0x1550aa:/*and edx,0xff*/ a_=(edx)>>>0;b_=(255)>>>0;t=(a_&b_)|0;edx=(t)|0;case 0x1550b0:/*imul eax,edx*/ eax=(Math.imul(eax,edx))|0;case 0x1550b3:/*add eax,esi*/ a_=(eax)>>>0;b_=(esi)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;case 0x1550b5:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x1550b7:/*mov esi,0xff*/ esi=(255)|0;case 0x1550bc:/*add eax,0x7f*/ a_=(eax)>>>0;b_=(127)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;case 0x1550bf:/*div esi*/ k_=esi>>>0;if(edx===0){q_=Math.floor((eax>>>0)/k_);r_=(eax>>>0)-q_*k_;}else{b_=((BigInt(edx>>>0)<<32n)|BigInt(eax>>>0));q_=Number(b_/BigInt(k_));r_=Number(b_%BigInt(k_));}eax=q_|0;edx=r_|0;case 0x1550c1:/*mov edx,DWORD PTR [ebx+0x148]*/ edx=(rd32((ebx+0x148|0)))|0;case 0x1550c7:/*mov al,BYTE PTR [edx+eax*1]*/ eax=(eax&~0xff)|((rd8((edx+(eax*1)|0)))&0xff);case 0x1550ca:/*mov BYTE PTR [ecx],al*/ wr8((ecx|0),(eax&0xff));case 0x1550cc:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x1550ce:/*mov edx,DWORD PTR [ebx+0x14c]*/ edx=(rd32((ebx+0x14c|0)))|0;case 0x1550d4:/*mov al,BYTE PTR [ecx+0x1]*/ eax=(eax&~0xff)|((rd8((ecx+0x1|0)))&0xff);case 0x1550d7:/*mov al,BYTE PTR [edx+eax*1]*/ eax=(eax&~0xff)|((rd8((edx+(eax*1)|0)))&0xff);case 0x1550da:/*mov edx,DWORD PTR [ebx+0x164]*/ edx=(rd32((ebx+0x164|0)))|0;case 0x1550e0:/*and eax,esi*/ a_=(eax)>>>0;b_=(esi)>>>0;t=(a_&b_)|0;eax=(t)|0;case 0x1550e2:/*add edx,DWORD PTR [esp+0x10]*/ a_=(edx)>>>0;b_=(rd32((esp+0x10|0)))>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x1550e6:/*mov edi,0xff*/ edi=(255)|0;case 0x1550eb:/*movzx esi,BYTE PTR [edx]*/ esi=(rd8((edx|0)))|0;case 0x1550ee:/*sub edi,esi*/ a_=(edi)>>>0;b_=(esi)>>>0;q_=a_-b_-0;t=q_|0;edi=(t)|0;case 0x1550f0:/*mov esi,edi*/ esi=(edi)|0;case 0x1550f2:/*movzx edi,BYTE PTR [esp+0x39]*/ edi=(rd8((esp+0x39|0)))|0;case 0x1550f7:/*imul esi,edi*/ esi=(Math.imul(esi,edi))|0;case 0x1550fa:/*mov dl,BYTE PTR [edx]*/ edx=(edx&~0xff)|((rd8((edx|0)))&0xff);case 0x1550fc:/*and edx,0xff*/ a_=(edx)>>>0;b_=(255)>>>0;t=(a_&b_)|0;edx=(t)|0;case 0x155102:/*imul eax,edx*/ eax=(Math.imul(eax,edx))|0;case 0x155105:/*add eax,esi*/ a_=(eax)>>>0;b_=(esi)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;case 0x155107:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x155109:/*mov esi,0xff*/ esi=(255)|0;case 0x15510e:/*add eax,0x7f*/ a_=(eax)>>>0;b_=(127)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;case 0x155111:/*div esi*/ k_=esi>>>0;if(edx===0){q_=Math.floor((eax>>>0)/k_);r_=(eax>>>0)-q_*k_;}else{b_=((BigInt(edx>>>0)<<32n)|BigInt(eax>>>0));q_=Number(b_/BigInt(k_));r_=Number(b_%BigInt(k_));}eax=q_|0;edx=r_|0;case 0x155113:/*mov edx,DWORD PTR [ebx+0x148]*/ edx=(rd32((ebx+0x148|0)))|0;case 0x155119:/*mov al,BYTE PTR [edx+eax*1]*/ eax=(eax&~0xff)|((rd8((edx+(eax*1)|0)))&0xff);case 0x15511c:/*mov BYTE PTR [ecx+0x1],al*/ wr8((ecx+0x1|0),(eax&0xff));case 0x15511f:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x155121:/*mov edx,DWORD PTR [ebx+0x14c]*/ edx=(rd32((ebx+0x14c|0)))|0;case 0x155127:/*mov al,BYTE PTR [ecx+0x2]*/ eax=(eax&~0xff)|((rd8((ecx+0x2|0)))&0xff);case 0x15512a:/*mov al,BYTE PTR [edx+eax*1]*/ eax=(eax&~0xff)|((rd8((edx+(eax*1)|0)))&0xff);case 0x15512d:/*mov edx,DWORD PTR [ebx+0x164]*/ edx=(rd32((ebx+0x164|0)))|0;return 0x155133;default:throw new Error("pc "+pc.toString(16))}}}
-function f_154e10_2(pc){for(;;){switch(pc){case 0x155133:/*and eax,esi*/ a_=(eax)>>>0;b_=(esi)>>>0;t=(a_&b_)|0;eax=(t)|0;case 0x155135:/*add edx,DWORD PTR [esp+0x10]*/ a_=(edx)>>>0;b_=(rd32((esp+0x10|0)))>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x155139:/*mov edi,0xff*/ edi=(255)|0;case 0x15513e:/*movzx esi,BYTE PTR [edx]*/ esi=(rd8((edx|0)))|0;case 0x155141:/*sub edi,esi*/ a_=(edi)>>>0;b_=(esi)>>>0;q_=a_-b_-0;t=q_|0;edi=(t)|0;case 0x155143:/*mov esi,edi*/ esi=(edi)|0;case 0x155145:/*movzx edi,BYTE PTR [esp+0x3a]*/ edi=(rd8((esp+0x3a|0)))|0;case 0x15514a:/*imul esi,edi*/ esi=(Math.imul(esi,edi))|0;case 0x15514d:/*mov dl,BYTE PTR [edx]*/ edx=(edx&~0xff)|((rd8((edx|0)))&0xff);case 0x15514f:/*and edx,0xff*/ a_=(edx)>>>0;b_=(255)>>>0;t=(a_&b_)|0;edx=(t)|0;case 0x155155:/*imul eax,edx*/ eax=(Math.imul(eax,edx))|0;case 0x155158:/*add eax,esi*/ a_=(eax)>>>0;b_=(esi)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;case 0x15515a:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x15515c:/*mov esi,0xff*/ esi=(255)|0;case 0x155161:/*add eax,0x7f*/ a_=(eax)>>>0;b_=(127)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;case 0x155164:/*div esi*/ k_=esi>>>0;if(edx===0){q_=Math.floor((eax>>>0)/k_);r_=(eax>>>0)-q_*k_;}else{b_=((BigInt(edx>>>0)<<32n)|BigInt(eax>>>0));q_=Number(b_/BigInt(k_));r_=Number(b_%BigInt(k_));}eax=q_|0;edx=r_|0;case 0x155166:/*mov edx,DWORD PTR [ebx+0x148]*/ edx=(rd32((ebx+0x148|0)))|0;case 0x15516c:/*jmp 0x155199*/ pc=0x155199;continue;case 0x15516e:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x155170:/*mov edx,DWORD PTR [ebx+0x144]*/ edx=(rd32((ebx+0x144|0)))|0;case 0x155176:/*mov al,BYTE PTR [ecx]*/ eax=(eax&~0xff)|((rd8((ecx|0)))&0xff);case 0x155178:/*mov al,BYTE PTR [edx+eax*1]*/ eax=(eax&~0xff)|((rd8((edx+(eax*1)|0)))&0xff);case 0x15517b:/*mov BYTE PTR [ecx],al*/ wr8((ecx|0),(eax&0xff));case 0x15517d:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x15517f:/*mov edx,DWORD PTR [ebx+0x144]*/ edx=(rd32((ebx+0x144|0)))|0;case 0x155185:/*mov al,BYTE PTR [ecx+0x1]*/ eax=(eax&~0xff)|((rd8((ecx+0x1|0)))&0xff);case 0x155188:/*mov al,BYTE PTR [edx+eax*1]*/ eax=(eax&~0xff)|((rd8((edx+(eax*1)|0)))&0xff);case 0x15518b:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x15518d:/*mov BYTE PTR [ecx+0x1],al*/ wr8((ecx+0x1|0),(eax&0xff));case 0x155190:/*mov dl,BYTE PTR [ecx+0x2]*/ edx=(edx&~0xff)|((rd8((ecx+0x2|0)))&0xff);case 0x155193:/*mov eax,DWORD PTR [ebx+0x144]*/ eax=(rd32((ebx+0x144|0)))|0;case 0x155199:/*mov al,BYTE PTR [edx+eax*1]*/ eax=(eax&~0xff)|((rd8((edx+(eax*1)|0)))&0xff);case 0x15519c:/*mov BYTE PTR [ecx+0x2],al*/ wr8((ecx+0x2|0),(eax&0xff));case 0x15519f:/*mov esi,DWORD PTR [esp+0x10]*/ esi=(rd32((esp+0x10|0)))|0;case 0x1551a3:/*mov edi,DWORD PTR [esp+0x1c]*/ edi=(rd32((esp+0x1c|0)))|0;case 0x1551a7:/*inc esi*/ a_=(esi);t=(a_+1)|0;esi=(t)|0;case 0x1551a8:/*add ecx,0x3*/ a_=(ecx)>>>0;b_=(3)>>>0;q_=a_+b_+0;t=q_|0;ecx=(t)|0;case 0x1551ab:/*mov DWORD PTR [esp+0x10],esi*/ wr32((esp+0x10|0),esi);case 0x1551af:/*cmp esi,edi*/ a_=(esi)>>>0;b_=(edi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x1551b1:/*jge 0x15560e*/ if((sf===of)){return 0x15560e;}case 0x1551b7:/*jmp 0x155048*/ return 0x155048;case 0x1551bc:/*mov ch,BYTE PTR [ebx+0x112]*/ ecx=(ecx&~0xff00)|(((rd8((ebx+0x112|0)))&0xff)<<8);case 0x1551c2:/*test ch,ch*/ a_=((ecx>>8)&0xff);b_=((ecx>>8)&0xff);t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x1551c4:/*je 0x15560e*/ if(zf){return 0x15560e;}case 0x1551ca:/*mov eax,0x1*/ eax=(1)|0;case 0x1551cf:/*mov cl,BYTE PTR [ebx+0x10b]*/ ecx=(ecx&~0xff)|((rd8((ebx+0x10b|0)))&0xff);case 0x1551d5:/*xor esi,esi*/ a_=(esi)>>>0;b_=(esi)>>>0;t=(a_^b_)|0;esi=(t)|0;case 0x1551d7:/*shl eax,cl*/ a_=(eax);k_=ecx&31;if(k_){t=(a_<<k_)|0;eax=(t)|0;}case 0x1551d9:/*mov DWORD PTR [esp+0x4],esi*/ wr32((esp+0x4|0),esi);case 0x1551dd:/*dec eax*/ a_=(eax);t=(a_-1)|0;eax=(t)|0;case 0x1551de:/*mov DWORD PTR [esp+0x4c],esi*/ wr32((esp+0x4c|0),esi);case 0x1551e2:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);case 0x1551e5:/*mov DWORD PTR [esp+0x3c],esi*/ wr32((esp+0x3c|0),esi);case 0x1551e9:/*fild QWORD PTR [esp]*/ fpush((rd32((esp|0)+4)|0)*4294967296+(rd32((esp|0))>>>0));case 0x1551ec:/*mov eax,0x3ff00000*/ eax=(1072693248)|0;case 0x1551f1:/*fstp QWORD PTR [esp+0x44]*/ wrf64((esp+0x44|0),f[(S.sp)&7]);S.sp++;case 0x1551f5:/*mov DWORD PTR [esp+0x50],eax*/ wr32((esp+0x50|0),eax);case 0x1551f9:/*mov DWORD PTR [esp+0x40],eax*/ wr32((esp+0x40|0),eax);case 0x1551fd:/*mov al,ch*/ eax=(eax&~0xff)|((((ecx>>8)&0xff))&0xff);case 0x1551ff:/*cmp ch,0x2*/ a_=((ecx>>8)&0xff);b_=2;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x155202:/*jb 0x15520d*/ if(cf){pc=0x15520d;continue;}case 0x155204:/*jbe 0x155227*/ if((cf||zf)){pc=0x155227;continue;}case 0x155206:/*cmp ch,0x3*/ a_=((ecx>>8)&0xff);b_=3;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x155209:/*je 0x155239*/ if(zf){pc=0x155239;continue;}case 0x15520b:/*jmp 0x15525d*/ pc=0x15525d;continue;case 0x15520d:/*cmp ch,0x1*/ a_=((ecx>>8)&0xff);b_=1;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x155210:/*jne 0x15525d*/ if(!zf){pc=0x15525d;continue;}case 0x155212:/*fld DWORD PTR [ebx+0x140]*/ fpush(rdf32((ebx+0x140|0)));case 0x155218:/*mov edi,0x3ff00000*/ edi=(1072693248)|0;case 0x15521d:/*fstp QWORD PTR [esp+0x4c]*/ wrf64((esp+0x4c|0),f[(S.sp)&7]);S.sp++;case 0x155221:/*mov DWORD PTR [esp+0x40],edi*/ wr32((esp+0x40|0),edi);case 0x155225:/*jmp 0x15525d*/ pc=0x15525d;continue;case 0x155227:/*fld DWORD PTR [ebx+0x13c]*/ fpush(rdf32((ebx+0x13c|0)));case 0x15522d:/*fld1 */ fpush(1);case 0x15522f:/*fdivrp st(1),st*/ fp_divr_to(1);S.sp++;case 0x155231:/*fld DWORD PTR [ebx+0x13c]*/ fpush(rdf32((ebx+0x13c|0)));case 0x155237:/*jmp 0x155249*/ pc=0x155249;continue;case 0x155239:/*fld DWORD PTR [ebx+0x114]*/ fpush(rdf32((ebx+0x114|0)));case 0x15523f:/*fld1 */ fpush(1);case 0x155241:/*fdivrp st(1),st*/ fp_divr_to(1);S.sp++;case 0x155243:/*fld DWORD PTR [ebx+0x114]*/ fpush(rdf32((ebx+0x114|0)));case 0x155249:/*fmul DWORD PTR [ebx+0x140]*/ fp_mul(rdf32((ebx+0x140|0)));case 0x15524f:/*fld1 */ fpush(1);case 0x155251:/*fdivrp st(1),st*/ fp_divr_to(1);S.sp++;case 0x155253:/*fxch st(1)*/ fxch(1);case 0x155255:/*fstp QWORD PTR [esp+0x4c]*/ wrf64((esp+0x4c|0),f[(S.sp)&7]);S.sp++;case 0x155259:/*fstp QWORD PTR [esp+0x3c]*/ wrf64((esp+0x3c|0),f[(S.sp)&7]);S.sp++;case 0x15525d:/*test BYTE PTR [esp+0xc],0x2*/ a_=rd8((esp+0xc|0));b_=2;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x155262:/*je 0x1553db*/ if(zf){return 0x1553db;}case 0x155268:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x15526a:/*mov ax,WORD PTR [ebx+0x11a]*/ eax=(eax&~0xffff)|((rd16((ebx+0x11a|0)))&0xffff);case 0x155271:/*mov DWORD PTR [esp+0x2c],eax*/ wr32((esp+0x2c|0),eax);case 0x155275:/*fild DWORD PTR [esp+0x2c]*/ fpush(rd32((esp+0x2c|0))|0);case 0x155279:/*fld1 */ fpush(1);case 0x15527b:/*fld QWORD PTR [esp+0x44]*/ fpush(rdf64((esp+0x44|0)));case 0x15527f:/*fxch st(1)*/ fxch(1);case 0x155281:/*fdiv st,st(1)*/ fp_div_st(1);case 0x155283:/*fxch st(2)*/ fxch(2);case 0x155285:/*fmul st,st(2)*/ fp_mul_st(2);case 0x155287:/*fld QWORD PTR [esp+0x4c]*/ fpush(rdf64((esp+0x4c|0)));return 0x15528b;default:throw new Error("pc "+pc.toString(16))}}}
+function f_154e10_2(pc){for(;;){switch(pc){case 0x155133:/*and eax,esi*/ a_=(eax)>>>0;b_=(esi)>>>0;t=(a_&b_)|0;eax=(t)|0;case 0x155135:/*add edx,DWORD PTR [esp+0x10]*/ a_=(edx)>>>0;b_=(rd32((esp+0x10|0)))>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x155139:/*mov edi,0xff*/ edi=(255)|0;case 0x15513e:/*movzx esi,BYTE PTR [edx]*/ esi=(rd8((edx|0)))|0;case 0x155141:/*sub edi,esi*/ a_=(edi)>>>0;b_=(esi)>>>0;q_=a_-b_-0;t=q_|0;edi=(t)|0;case 0x155143:/*mov esi,edi*/ esi=(edi)|0;case 0x155145:/*movzx edi,BYTE PTR [esp+0x3a]*/ edi=(rd8((esp+0x3a|0)))|0;case 0x15514a:/*imul esi,edi*/ esi=(Math.imul(esi,edi))|0;case 0x15514d:/*mov dl,BYTE PTR [edx]*/ edx=(edx&~0xff)|((rd8((edx|0)))&0xff);case 0x15514f:/*and edx,0xff*/ a_=(edx)>>>0;b_=(255)>>>0;t=(a_&b_)|0;edx=(t)|0;case 0x155155:/*imul eax,edx*/ eax=(Math.imul(eax,edx))|0;case 0x155158:/*add eax,esi*/ a_=(eax)>>>0;b_=(esi)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;case 0x15515a:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x15515c:/*mov esi,0xff*/ esi=(255)|0;case 0x155161:/*add eax,0x7f*/ a_=(eax)>>>0;b_=(127)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;case 0x155164:/*div esi*/ k_=esi>>>0;if(edx===0){q_=Math.floor((eax>>>0)/k_);r_=(eax>>>0)-q_*k_;}else{b_=((BigInt(edx>>>0)<<32n)|BigInt(eax>>>0));q_=Number(b_/BigInt(k_));r_=Number(b_%BigInt(k_));}eax=q_|0;edx=r_|0;case 0x155166:/*mov edx,DWORD PTR [ebx+0x148]*/ edx=(rd32((ebx+0x148|0)))|0;case 0x15516c:/*jmp 0x155199*/ pc=0x155199;continue;case 0x15516e:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x155170:/*mov edx,DWORD PTR [ebx+0x144]*/ edx=(rd32((ebx+0x144|0)))|0;case 0x155176:/*mov al,BYTE PTR [ecx]*/ eax=(eax&~0xff)|((rd8((ecx|0)))&0xff);case 0x155178:/*mov al,BYTE PTR [edx+eax*1]*/ eax=(eax&~0xff)|((rd8((edx+(eax*1)|0)))&0xff);case 0x15517b:/*mov BYTE PTR [ecx],al*/ wr8((ecx|0),(eax&0xff));case 0x15517d:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x15517f:/*mov edx,DWORD PTR [ebx+0x144]*/ edx=(rd32((ebx+0x144|0)))|0;case 0x155185:/*mov al,BYTE PTR [ecx+0x1]*/ eax=(eax&~0xff)|((rd8((ecx+0x1|0)))&0xff);case 0x155188:/*mov al,BYTE PTR [edx+eax*1]*/ eax=(eax&~0xff)|((rd8((edx+(eax*1)|0)))&0xff);case 0x15518b:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x15518d:/*mov BYTE PTR [ecx+0x1],al*/ wr8((ecx+0x1|0),(eax&0xff));case 0x155190:/*mov dl,BYTE PTR [ecx+0x2]*/ edx=(edx&~0xff)|((rd8((ecx+0x2|0)))&0xff);case 0x155193:/*mov eax,DWORD PTR [ebx+0x144]*/ eax=(rd32((ebx+0x144|0)))|0;case 0x155199:/*mov al,BYTE PTR [edx+eax*1]*/ eax=(eax&~0xff)|((rd8((edx+(eax*1)|0)))&0xff);case 0x15519c:/*mov BYTE PTR [ecx+0x2],al*/ wr8((ecx+0x2|0),(eax&0xff));case 0x15519f:/*mov esi,DWORD PTR [esp+0x10]*/ esi=(rd32((esp+0x10|0)))|0;case 0x1551a3:/*mov edi,DWORD PTR [esp+0x1c]*/ edi=(rd32((esp+0x1c|0)))|0;case 0x1551a7:/*inc esi*/ a_=(esi);t=(a_+1)|0;esi=(t)|0;case 0x1551a8:/*add ecx,0x3*/ a_=(ecx)>>>0;b_=(3)>>>0;q_=a_+b_+0;t=q_|0;ecx=(t)|0;case 0x1551ab:/*mov DWORD PTR [esp+0x10],esi*/ wr32((esp+0x10|0),esi);case 0x1551af:/*cmp esi,edi*/ a_=(esi)>>>0;b_=(edi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x1551b1:/*jge 0x15560e*/ if((sf===of)){return 0x15560e;}case 0x1551b7:/*jmp 0x155048*/ return 0x155048;case 0x1551bc:/*mov ch,BYTE PTR [ebx+0x112]*/ ecx=(ecx&~0xff00)|(((rd8((ebx+0x112|0)))&0xff)<<8);case 0x1551c2:/*test ch,ch*/ a_=((ecx>>8)&0xff);b_=((ecx>>8)&0xff);t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x1551c4:/*je 0x15560e*/ if(zf){return 0x15560e;}case 0x1551ca:/*mov eax,0x1*/ eax=(1)|0;case 0x1551cf:/*mov cl,BYTE PTR [ebx+0x10b]*/ ecx=(ecx&~0xff)|((rd8((ebx+0x10b|0)))&0xff);case 0x1551d5:/*xor esi,esi*/ a_=(esi)>>>0;b_=(esi)>>>0;t=(a_^b_)|0;esi=(t)|0;case 0x1551d7:/*shl eax,cl*/ a_=(eax);k_=ecx&31;if(k_){t=(a_<<k_)|0;eax=(t)|0;}case 0x1551d9:/*mov DWORD PTR [esp+0x4],esi*/ wr32((esp+0x4|0),esi);case 0x1551dd:/*dec eax*/ a_=(eax);t=(a_-1)|0;eax=(t)|0;case 0x1551de:/*mov DWORD PTR [esp+0x4c],esi*/ wr32((esp+0x4c|0),esi);case 0x1551e2:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);case 0x1551e5:/*mov DWORD PTR [esp+0x3c],esi*/ wr32((esp+0x3c|0),esi);case 0x1551e9:/*fild QWORD PTR [esp]*/ R.fild64((esp|0));case 0x1551ec:/*mov eax,0x3ff00000*/ eax=(1072693248)|0;case 0x1551f1:/*fstp QWORD PTR [esp+0x44]*/ wrf64((esp+0x44|0),f[(S.sp)&7]);S.sp++;case 0x1551f5:/*mov DWORD PTR [esp+0x50],eax*/ wr32((esp+0x50|0),eax);case 0x1551f9:/*mov DWORD PTR [esp+0x40],eax*/ wr32((esp+0x40|0),eax);case 0x1551fd:/*mov al,ch*/ eax=(eax&~0xff)|((((ecx>>8)&0xff))&0xff);case 0x1551ff:/*cmp ch,0x2*/ a_=((ecx>>8)&0xff);b_=2;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x155202:/*jb 0x15520d*/ if(cf){pc=0x15520d;continue;}case 0x155204:/*jbe 0x155227*/ if((cf||zf)){pc=0x155227;continue;}case 0x155206:/*cmp ch,0x3*/ a_=((ecx>>8)&0xff);b_=3;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x155209:/*je 0x155239*/ if(zf){pc=0x155239;continue;}case 0x15520b:/*jmp 0x15525d*/ pc=0x15525d;continue;case 0x15520d:/*cmp ch,0x1*/ a_=((ecx>>8)&0xff);b_=1;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x155210:/*jne 0x15525d*/ if(!zf){pc=0x15525d;continue;}case 0x155212:/*fld DWORD PTR [ebx+0x140]*/ fpush(rdf32((ebx+0x140|0)));case 0x155218:/*mov edi,0x3ff00000*/ edi=(1072693248)|0;case 0x15521d:/*fstp QWORD PTR [esp+0x4c]*/ wrf64((esp+0x4c|0),f[(S.sp)&7]);S.sp++;case 0x155221:/*mov DWORD PTR [esp+0x40],edi*/ wr32((esp+0x40|0),edi);case 0x155225:/*jmp 0x15525d*/ pc=0x15525d;continue;case 0x155227:/*fld DWORD PTR [ebx+0x13c]*/ fpush(rdf32((ebx+0x13c|0)));case 0x15522d:/*fld1 */ fpush(1);case 0x15522f:/*fdivrp st(1),st*/ fp_divr_to(1);S.sp++;case 0x155231:/*fld DWORD PTR [ebx+0x13c]*/ fpush(rdf32((ebx+0x13c|0)));case 0x155237:/*jmp 0x155249*/ pc=0x155249;continue;case 0x155239:/*fld DWORD PTR [ebx+0x114]*/ fpush(rdf32((ebx+0x114|0)));case 0x15523f:/*fld1 */ fpush(1);case 0x155241:/*fdivrp st(1),st*/ fp_divr_to(1);S.sp++;case 0x155243:/*fld DWORD PTR [ebx+0x114]*/ fpush(rdf32((ebx+0x114|0)));case 0x155249:/*fmul DWORD PTR [ebx+0x140]*/ fp_mul(rdf32((ebx+0x140|0)));case 0x15524f:/*fld1 */ fpush(1);case 0x155251:/*fdivrp st(1),st*/ fp_divr_to(1);S.sp++;case 0x155253:/*fxch st(1)*/ fxch(1);case 0x155255:/*fstp QWORD PTR [esp+0x4c]*/ wrf64((esp+0x4c|0),f[(S.sp)&7]);S.sp++;case 0x155259:/*fstp QWORD PTR [esp+0x3c]*/ wrf64((esp+0x3c|0),f[(S.sp)&7]);S.sp++;case 0x15525d:/*test BYTE PTR [esp+0xc],0x2*/ a_=rd8((esp+0xc|0));b_=2;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x155262:/*je 0x1553db*/ if(zf){return 0x1553db;}case 0x155268:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x15526a:/*mov ax,WORD PTR [ebx+0x11a]*/ eax=(eax&~0xffff)|((rd16((ebx+0x11a|0)))&0xffff);case 0x155271:/*mov DWORD PTR [esp+0x2c],eax*/ wr32((esp+0x2c|0),eax);case 0x155275:/*fild DWORD PTR [esp+0x2c]*/ fpush(rd32((esp+0x2c|0))|0);case 0x155279:/*fld1 */ fpush(1);case 0x15527b:/*fld QWORD PTR [esp+0x44]*/ fpush(rdf64((esp+0x44|0)));case 0x15527f:/*fxch st(1)*/ fxch(1);case 0x155281:/*fdiv st,st(1)*/ fp_div_st(1);case 0x155283:/*fxch st(2)*/ fxch(2);case 0x155285:/*fmul st,st(2)*/ fp_mul_st(2);case 0x155287:/*fld QWORD PTR [esp+0x4c]*/ fpush(rdf64((esp+0x4c|0)));return 0x15528b;default:throw new Error("pc "+pc.toString(16))}}}
 function f_154e10_3(pc){for(;;){switch(pc){case 0x15528b:/*fxch st(1)*/ fxch(1);case 0x15528d:/*call 0x169dbe*/ esp=(esp-4)|0;f_169dbe();case 0x155292:/*fmul st,st(1)*/ fp_mul_st(1);case 0x155294:/*fadd QWORD PTR ds:0x19331d*/ fp_add(rdf64(0x19331d));case 0x15529a:/*call 0x11338e*/ esp=(esp-4)|0;f_11338e();case 0x15529f:/*fistp DWORD PTR [esp+0x2c]*/ wr32((esp+0x2c|0),fist(f[(S.sp)&7]));S.sp++;case 0x1552a3:/*mov eax,DWORD PTR [esp+0x2c]*/ eax=(rd32((esp+0x2c|0)))|0;case 0x1552a7:/*mov WORD PTR [ebx+0x124],ax*/ wr16((ebx+0x124|0),(eax&0xffff));case 0x1552ae:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x1552b0:/*mov ax,WORD PTR [ebx+0x11c]*/ eax=(eax&~0xffff)|((rd16((ebx+0x11c|0)))&0xffff);case 0x1552b7:/*mov DWORD PTR [esp+0x2c],eax*/ wr32((esp+0x2c|0),eax);case 0x1552bb:/*fild DWORD PTR [esp+0x2c]*/ fpush(rd32((esp+0x2c|0))|0);case 0x1552bf:/*fmul st,st(2)*/ fp_mul_st(2);case 0x1552c1:/*fld QWORD PTR [esp+0x4c]*/ fpush(rdf64((esp+0x4c|0)));case 0x1552c5:/*fxch st(1)*/ fxch(1);case 0x1552c7:/*call 0x169dbe*/ esp=(esp-4)|0;f_169dbe();case 0x1552cc:/*fmul st,st(1)*/ fp_mul_st(1);case 0x1552ce:/*fadd QWORD PTR ds:0x19331d*/ fp_add(rdf64(0x19331d));case 0x1552d4:/*call 0x11338e*/ esp=(esp-4)|0;f_11338e();case 0x1552d9:/*fistp DWORD PTR [esp+0x2c]*/ wr32((esp+0x2c|0),fist(f[(S.sp)&7]));S.sp++;case 0x1552dd:/*mov eax,DWORD PTR [esp+0x2c]*/ eax=(rd32((esp+0x2c|0)))|0;case 0x1552e1:/*mov WORD PTR [ebx+0x126],ax*/ wr16((ebx+0x126|0),(eax&0xffff));case 0x1552e8:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x1552ea:/*mov ax,WORD PTR [ebx+0x11e]*/ eax=(eax&~0xffff)|((rd16((ebx+0x11e|0)))&0xffff);case 0x1552f1:/*mov DWORD PTR [esp+0x2c],eax*/ wr32((esp+0x2c|0),eax);case 0x1552f5:/*fild DWORD PTR [esp+0x2c]*/ fpush(rd32((esp+0x2c|0))|0);case 0x1552f9:/*fmul st,st(2)*/ fp_mul_st(2);case 0x1552fb:/*fld QWORD PTR [esp+0x4c]*/ fpush(rdf64((esp+0x4c|0)));case 0x1552ff:/*fxch st(1)*/ fxch(1);case 0x155301:/*call 0x169dbe*/ esp=(esp-4)|0;f_169dbe();case 0x155306:/*fmul st,st(1)*/ fp_mul_st(1);case 0x155308:/*fadd QWORD PTR ds:0x19331d*/ fp_add(rdf64(0x19331d));case 0x15530e:/*call 0x11338e*/ esp=(esp-4)|0;f_11338e();case 0x155313:/*fistp DWORD PTR [esp+0x2c]*/ wr32((esp+0x2c|0),fist(f[(S.sp)&7]));S.sp++;case 0x155317:/*mov eax,DWORD PTR [esp+0x2c]*/ eax=(rd32((esp+0x2c|0)))|0;case 0x15531b:/*mov WORD PTR [ebx+0x128],ax*/ wr16((ebx+0x128|0),(eax&0xffff));case 0x155322:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x155324:/*mov ax,WORD PTR [ebx+0x11a]*/ eax=(eax&~0xffff)|((rd16((ebx+0x11a|0)))&0xffff);case 0x15532b:/*mov DWORD PTR [esp+0x2c],eax*/ wr32((esp+0x2c|0),eax);case 0x15532f:/*fild DWORD PTR [esp+0x2c]*/ fpush(rd32((esp+0x2c|0))|0);case 0x155333:/*fmul st,st(2)*/ fp_mul_st(2);case 0x155335:/*fld QWORD PTR [esp+0x3c]*/ fpush(rdf64((esp+0x3c|0)));case 0x155339:/*fxch st(1)*/ fxch(1);case 0x15533b:/*call 0x169dbe*/ esp=(esp-4)|0;f_169dbe();case 0x155340:/*fmul st,st(1)*/ fp_mul_st(1);case 0x155342:/*fadd QWORD PTR ds:0x19331d*/ fp_add(rdf64(0x19331d));case 0x155348:/*call 0x11338e*/ esp=(esp-4)|0;f_11338e();case 0x15534d:/*fistp DWORD PTR [esp+0x2c]*/ wr32((esp+0x2c|0),fist(f[(S.sp)&7]));S.sp++;case 0x155351:/*mov eax,DWORD PTR [esp+0x2c]*/ eax=(rd32((esp+0x2c|0)))|0;case 0x155355:/*mov WORD PTR [ebx+0x11a],ax*/ wr16((ebx+0x11a|0),(eax&0xffff));case 0x15535c:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x15535e:/*mov ax,WORD PTR [ebx+0x11c]*/ eax=(eax&~0xffff)|((rd16((ebx+0x11c|0)))&0xffff);case 0x155365:/*mov DWORD PTR [esp+0x2c],eax*/ wr32((esp+0x2c|0),eax);case 0x155369:/*fild DWORD PTR [esp+0x2c]*/ fpush(rd32((esp+0x2c|0))|0);case 0x15536d:/*fmul st,st(2)*/ fp_mul_st(2);case 0x15536f:/*fld QWORD PTR [esp+0x3c]*/ fpush(rdf64((esp+0x3c|0)));case 0x155373:/*fxch st(1)*/ fxch(1);case 0x155375:/*call 0x169dbe*/ esp=(esp-4)|0;f_169dbe();case 0x15537a:/*fmul st,st(1)*/ fp_mul_st(1);case 0x15537c:/*fadd QWORD PTR ds:0x19331d*/ fp_add(rdf64(0x19331d));case 0x155382:/*call 0x11338e*/ esp=(esp-4)|0;f_11338e();case 0x155387:/*fistp DWORD PTR [esp+0x2c]*/ wr32((esp+0x2c|0),fist(f[(S.sp)&7]));S.sp++;case 0x15538b:/*mov eax,DWORD PTR [esp+0x2c]*/ eax=(rd32((esp+0x2c|0)))|0;case 0x15538f:/*mov WORD PTR [ebx+0x11c],ax*/ wr16((ebx+0x11c|0),(eax&0xffff));case 0x155396:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x155398:/*mov ax,WORD PTR [ebx+0x11e]*/ eax=(eax&~0xffff)|((rd16((ebx+0x11e|0)))&0xffff);case 0x15539f:/*mov DWORD PTR [esp+0x2c],eax*/ wr32((esp+0x2c|0),eax);case 0x1553a3:/*fild DWORD PTR [esp+0x2c]*/ fpush(rd32((esp+0x2c|0))|0);case 0x1553a7:/*fmulp st(2),st*/ fp_mul_to(2);S.sp++;case 0x1553a9:/*fld QWORD PTR [esp+0x3c]*/ fpush(rdf64((esp+0x3c|0)));case 0x1553ad:/*fxch st(2)*/ fxch(2);case 0x1553af:/*fld st(2)*/ fpush(f[(S.sp+2)&7]);case 0x1553b1:/*fxch st(1)*/ fxch(1);case 0x1553b3:/*call 0x169dbe*/ esp=(esp-4)|0;f_169dbe();case 0x1553b8:/*fstp st(2)*/ f[(S.sp+2)&7]=f[(S.sp)&7];S.sp++;case 0x1553ba:/*fmulp st(1),st*/ fp_mul_to(1);S.sp++;case 0x1553bc:/*fadd QWORD PTR ds:0x19331d*/ fp_add(rdf64(0x19331d));case 0x1553c2:/*call 0x11338e*/ esp=(esp-4)|0;f_11338e();case 0x1553c7:/*fistp DWORD PTR [esp+0x2c]*/ wr32((esp+0x2c|0),fist(f[(S.sp)&7]));S.sp++;case 0x1553cb:/*mov eax,DWORD PTR [esp+0x2c]*/ eax=(rd32((esp+0x2c|0)))|0;case 0x1553cf:/*mov WORD PTR [ebx+0x11e],ax*/ wr16((ebx+0x11e|0),(eax&0xffff));case 0x1553d6:/*jmp 0x15560e*/ return 0x15560e;case 0x1553db:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x1553dd:/*mov ax,WORD PTR [ebx+0x120]*/ eax=(eax&~0xffff)|((rd16((ebx+0x120|0)))&0xffff);case 0x1553e4:/*mov DWORD PTR [esp+0x2c],eax*/ wr32((esp+0x2c|0),eax);case 0x1553e8:/*fild DWORD PTR [esp+0x2c]*/ fpush(rd32((esp+0x2c|0))|0);case 0x1553ec:/*fld1 */ fpush(1);case 0x1553ee:/*fld QWORD PTR [esp+0x44]*/ fpush(rdf64((esp+0x44|0)));case 0x1553f2:/*fxch st(1)*/ fxch(1);case 0x1553f4:/*fdiv st,st(1)*/ fp_div_st(1);case 0x1553f6:/*fxch st(2)*/ fxch(2);case 0x1553f8:/*fmul st,st(2)*/ fp_mul_st(2);case 0x1553fa:/*fld QWORD PTR [esp+0x4c]*/ fpush(rdf64((esp+0x4c|0)));case 0x1553fe:/*fxch st(1)*/ fxch(1);case 0x155400:/*call 0x169dbe*/ esp=(esp-4)|0;f_169dbe();case 0x155405:/*fmul st,st(1)*/ fp_mul_st(1);case 0x155407:/*fld QWORD PTR ds:0x19331d*/ fpush(rdf64(0x19331d));case 0x15540d:/*fxch st(1)*/ fxch(1);case 0x15540f:/*fadd st,st(1)*/ fp_add_st(1);case 0x155411:/*call 0x11338e*/ esp=(esp-4)|0;f_11338e();return 0x155416;default:throw new Error("pc "+pc.toString(16))}}}
 function f_154e10_4(pc){for(;;){switch(pc){case 0x155416:/*fistp DWORD PTR [esp+0x2c]*/ wr32((esp+0x2c|0),fist(f[(S.sp)&7]));S.sp++;case 0x15541a:/*mov eax,DWORD PTR [esp+0x2c]*/ eax=(rd32((esp+0x2c|0)))|0;case 0x15541e:/*mov WORD PTR [ebx+0x12a],ax*/ wr16((ebx+0x12a|0),(eax&0xffff));case 0x155425:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x155427:/*mov ax,WORD PTR [ebx+0x120]*/ eax=(eax&~0xffff)|((rd16((ebx+0x120|0)))&0xffff);case 0x15542e:/*mov DWORD PTR [esp+0x2c],eax*/ wr32((esp+0x2c|0),eax);case 0x155432:/*fild DWORD PTR [esp+0x2c]*/ fpush(rd32((esp+0x2c|0))|0);case 0x155436:/*fmulp st(3),st*/ fp_mul_to(3);S.sp++;case 0x155438:/*fld QWORD PTR [esp+0x3c]*/ fpush(rdf64((esp+0x3c|0)));case 0x15543c:/*fxch st(3)*/ fxch(3);case 0x15543e:/*fld st(3)*/ fpush(f[(S.sp+3)&7]);case 0x155440:/*fxch st(1)*/ fxch(1);case 0x155442:/*call 0x169dbe*/ esp=(esp-4)|0;f_169dbe();case 0x155447:/*fstp st(3)*/ f[(S.sp+3)&7]=f[(S.sp)&7];S.sp++;case 0x155449:/*fxch st(2)*/ fxch(2);case 0x15544b:/*fmulp st(1),st*/ fp_mul_to(1);S.sp++;case 0x15544d:/*faddp st(1),st*/ fp_add_to(1);S.sp++;case 0x15544f:/*call 0x11338e*/ esp=(esp-4)|0;f_11338e();case 0x155454:/*fistp DWORD PTR [esp+0x2c]*/ wr32((esp+0x2c|0),fist(f[(S.sp)&7]));S.sp++;case 0x155458:/*mov eax,DWORD PTR [esp+0x2c]*/ eax=(rd32((esp+0x2c|0)))|0;case 0x15545c:/*mov WORD PTR [ebx+0x120],ax*/ wr16((ebx+0x120|0),(eax&0xffff));case 0x155463:/*jmp 0x15560e*/ return 0x15560e;case 0x155468:/*cmp DWORD PTR [esp+0xc],0x3*/ a_=(rd32((esp+0xc|0)))>>>0;b_=(3)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x15546d:/*jne 0x15560e*/ if(!zf){return 0x15560e;}case 0x155473:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x155475:/*mov eax,DWORD PTR [ebx+0xf8]*/ eax=(rd32((ebx+0xf8|0)))|0;case 0x15547b:/*mov dx,WORD PTR [ebx+0xfc]*/ edx=(edx&~0xffff)|((rd16((ebx+0xfc|0)))&0xffff);case 0x155482:/*xor ecx,ecx*/ a_=(ecx)>>>0;b_=(ecx)>>>0;t=(a_^b_)|0;ecx=(t)|0;case 0x155484:/*mov DWORD PTR [esp+0x18],edx*/ wr32((esp+0x18|0),edx);case 0x155488:/*test edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x15548a:/*jle 0x15560e*/ if((zf||sf!==of)){return 0x15560e;}case 0x155490:/*movzx esi,BYTE PTR [eax]*/ esi=(rd8((eax|0)))|0;case 0x155493:/*mov edx,DWORD PTR [ebx+0x144]*/ edx=(rd32((ebx+0x144|0)))|0;case 0x155499:/*mov dl,BYTE PTR [edx+esi*1]*/ edx=(edx&~0xff)|((rd8((edx+(esi*1)|0)))&0xff);case 0x15549c:/*mov BYTE PTR [eax],dl*/ wr8((eax|0),(edx&0xff));case 0x15549e:/*movzx esi,BYTE PTR [eax+0x1]*/ esi=(rd8((eax+0x1|0)))|0;case 0x1554a2:/*mov edx,DWORD PTR [ebx+0x144]*/ edx=(rd32((ebx+0x144|0)))|0;case 0x1554a8:/*mov dl,BYTE PTR [edx+esi*1]*/ edx=(edx&~0xff)|((rd8((edx+(esi*1)|0)))&0xff);case 0x1554ab:/*mov BYTE PTR [eax+0x1],dl*/ wr8((eax+0x1|0),(edx&0xff));case 0x1554ae:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x1554b0:/*mov esi,DWORD PTR [ebx+0x144]*/ esi=(rd32((ebx+0x144|0)))|0;case 0x1554b6:/*mov dl,BYTE PTR [eax+0x2]*/ edx=(edx&~0xff)|((rd8((eax+0x2|0)))&0xff);case 0x1554b9:/*mov dl,BYTE PTR [edx+esi*1]*/ edx=(edx&~0xff)|((rd8((edx+(esi*1)|0)))&0xff);case 0x1554bc:/*inc ecx*/ a_=(ecx);t=(a_+1)|0;ecx=(t)|0;case 0x1554bd:/*mov BYTE PTR [eax+0x2],dl*/ wr8((eax+0x2|0),(edx&0xff));case 0x1554c0:/*mov edx,DWORD PTR [esp+0x18]*/ edx=(rd32((esp+0x18|0)))|0;case 0x1554c4:/*add eax,0x3*/ a_=(eax)>>>0;b_=(3)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;case 0x1554c7:/*cmp ecx,edx*/ a_=(ecx)>>>0;b_=(edx)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x1554c9:/*jge 0x15560e*/ if((sf===of)){return 0x15560e;}case 0x1554cf:/*jmp 0x155490*/ pc=0x155490;continue;case 0x1554d1:/*test BYTE PTR [ebx+0x54],0x80*/ a_=rd8((ebx+0x54|0));b_=128;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x1554d5:/*je 0x15560e*/ if(zf){return 0x15560e;}case 0x1554db:/*cmp DWORD PTR [esp+0xc],0x3*/ a_=(rd32((esp+0xc|0)))>>>0;b_=(3)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x1554e0:/*jne 0x15560e*/ if(!zf){return 0x15560e;}case 0x1554e6:/*mov al,BYTE PTR [ebx+0x11a]*/ eax=(eax&~0xff)|((rd8((ebx+0x11a|0)))&0xff);case 0x1554ec:/*mov ecx,DWORD PTR [ebx+0xf8]*/ ecx=(rd32((ebx+0xf8|0)))|0;case 0x1554f2:/*mov BYTE PTR [esp+0x30],al*/ wr8((esp+0x30|0),(eax&0xff));case 0x1554f6:/*mov al,BYTE PTR [ebx+0x11c]*/ eax=(eax&~0xff)|((rd8((ebx+0x11c|0)))&0xff);case 0x1554fc:/*xor edi,edi*/ a_=(edi)>>>0;b_=(edi)>>>0;t=(a_^b_)|0;edi=(t)|0;case 0x1554fe:/*mov BYTE PTR [esp+0x31],al*/ wr8((esp+0x31|0),(eax&0xff));case 0x155502:/*mov al,BYTE PTR [ebx+0x11e]*/ eax=(eax&~0xff)|((rd8((ebx+0x11e|0)))&0xff);case 0x155508:/*mov DWORD PTR [esp+0x28],edi*/ wr32((esp+0x28|0),edi);case 0x15550c:/*mov BYTE PTR [esp+0x32],al*/ wr8((esp+0x32|0),(eax&0xff));case 0x155510:/*jmp 0x1555f9*/ return 0x1555f9;case 0x155515:/*mov eax,DWORD PTR [ebx+0x164]*/ eax=(rd32((ebx+0x164|0)))|0;case 0x15551b:/*add eax,esi*/ a_=(eax)>>>0;b_=(esi)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;case 0x15551d:/*mov dl,BYTE PTR [eax]*/ edx=(edx&~0xff)|((rd8((eax|0)))&0xff);case 0x15551f:/*test dl,dl*/ a_=(edx&0xff);b_=(edx&0xff);t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x155521:/*jne 0x155531*/ if(!zf){pc=0x155531;continue;}case 0x155523:/*lea esi,[esp+0x30]*/ esi=((esp+0x30|0))|0;case 0x155527:/*mov edi,ecx*/ edi=(ecx)|0;case 0x155529:/*movs WORD PTR es:[edi],WORD PTR ds:[esi]*/ wr16(edi,rd16(esi));esi=(esi+2)|0;edi=(edi+2)|0;case 0x15552b:/*movs BYTE PTR es:[edi],BYTE PTR ds:[esi]*/ wr8(edi,rd8(esi));esi=(esi+1)|0;edi=(edi+1)|0;case 0x15552c:/*jmp 0x1555ed*/ return 0x1555ed;case 0x155531:/*cmp dl,0xff*/ a_=(edx&0xff);b_=255;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x155534:/*je 0x1555ed*/ if(zf){return 0x1555ed;}case 0x15553a:/*movzx esi,dl*/ esi=((edx&0xff))|0;case 0x15553d:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x15553f:/*mov dl,BYTE PTR [ecx]*/ edx=(edx&~0xff)|((rd8((ecx|0)))&0xff);case 0x155541:/*imul edx,esi*/ edx=(Math.imul(edx,esi))|0;case 0x155544:/*mov al,BYTE PTR [eax]*/ eax=(eax&~0xff)|((rd8((eax|0)))&0xff);case 0x155546:/*mov esi,0xff*/ esi=(255)|0;case 0x15554b:/*and eax,0xff*/ a_=(eax)>>>0;b_=(255)>>>0;t=(a_&b_)|0;eax=(t)|0;case 0x155550:/*sub esi,eax*/ a_=(esi)>>>0;b_=(eax)>>>0;q_=a_-b_-0;t=q_|0;esi=(t)|0;case 0x155552:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x155554:/*mov al,BYTE PTR [esp+0x30]*/ eax=(eax&~0xff)|((rd8((esp+0x30|0)))&0xff);case 0x155558:/*imul eax,esi*/ eax=(Math.imul(eax,esi))|0;case 0x15555b:/*add eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;case 0x15555d:/*mov esi,0xff*/ esi=(255)|0;case 0x155562:/*add eax,0x7f*/ a_=(eax)>>>0;b_=(127)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;case 0x155565:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x155567:/*div esi*/ k_=esi>>>0;if(edx===0){q_=Math.floor((eax>>>0)/k_);r_=(eax>>>0)-q_*k_;}else{b_=((BigInt(edx>>>0)<<32n)|BigInt(eax>>>0));q_=Number(b_/BigInt(k_));r_=Number(b_%BigInt(k_));}eax=q_|0;edx=r_|0;case 0x155569:/*mov BYTE PTR [ecx],al*/ wr8((ecx|0),(eax&0xff));case 0x15556b:/*mov edx,DWORD PTR [esp+0x28]*/ edx=(rd32((esp+0x28|0)))|0;case 0x15556f:/*mov eax,DWORD PTR [ebx+0x164]*/ eax=(rd32((ebx+0x164|0)))|0;case 0x155575:/*add eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;case 0x155577:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x155579:/*movzx esi,BYTE PTR [ecx+0x1]*/ esi=(rd8((ecx+0x1|0)))|0;case 0x15557d:/*mov dl,BYTE PTR [eax]*/ edx=(edx&~0xff)|((rd8((eax|0)))&0xff);case 0x15557f:/*imul esi,edx*/ esi=(Math.imul(esi,edx))|0;return 0x155582;default:throw new Error("pc "+pc.toString(16))}}}
 function f_154e10_5(pc){for(;;){switch(pc){case 0x155582:/*mov al,dl*/ eax=(eax&~0xff)|(((edx&0xff))&0xff);case 0x155584:/*mov edx,0xff*/ edx=(255)|0;case 0x155589:/*and eax,0xff*/ a_=(eax)>>>0;b_=(255)>>>0;t=(a_&b_)|0;eax=(t)|0;case 0x15558e:/*sub edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_-b_-0;t=q_|0;edx=(t)|0;case 0x155590:/*mov eax,edx*/ eax=(edx)|0;case 0x155592:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x155594:/*mov dl,BYTE PTR [esp+0x31]*/ edx=(edx&~0xff)|((rd8((esp+0x31|0)))&0xff);case 0x155598:/*imul eax,edx*/ eax=(Math.imul(eax,edx))|0;case 0x15559b:/*add eax,esi*/ a_=(eax)>>>0;b_=(esi)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;case 0x15559d:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x15559f:/*mov esi,0xff*/ esi=(255)|0;case 0x1555a4:/*add eax,0x7f*/ a_=(eax)>>>0;b_=(127)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;case 0x1555a7:/*div esi*/ k_=esi>>>0;if(edx===0){q_=Math.floor((eax>>>0)/k_);r_=(eax>>>0)-q_*k_;}else{b_=((BigInt(edx>>>0)<<32n)|BigInt(eax>>>0));q_=Number(b_/BigInt(k_));r_=Number(b_%BigInt(k_));}eax=q_|0;edx=r_|0;case 0x1555a9:/*mov BYTE PTR [ecx+0x1],al*/ wr8((ecx+0x1|0),(eax&0xff));case 0x1555ac:/*mov esi,DWORD PTR [esp+0x28]*/ esi=(rd32((esp+0x28|0)))|0;case 0x1555b0:/*mov eax,DWORD PTR [ebx+0x164]*/ eax=(rd32((ebx+0x164|0)))|0;case 0x1555b6:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x1555b8:/*add eax,esi*/ a_=(eax)>>>0;b_=(esi)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;case 0x1555ba:/*mov dl,BYTE PTR [ecx+0x2]*/ edx=(edx&~0xff)|((rd8((ecx+0x2|0)))&0xff);case 0x1555bd:/*movzx esi,BYTE PTR [eax]*/ esi=(rd8((eax|0)))|0;case 0x1555c0:/*imul esi,edx*/ esi=(Math.imul(esi,edx))|0;case 0x1555c3:/*mov al,BYTE PTR [eax]*/ eax=(eax&~0xff)|((rd8((eax|0)))&0xff);case 0x1555c5:/*mov edx,0xff*/ edx=(255)|0;case 0x1555ca:/*and eax,0xff*/ a_=(eax)>>>0;b_=(255)>>>0;t=(a_&b_)|0;eax=(t)|0;case 0x1555cf:/*sub edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_-b_-0;t=q_|0;edx=(t)|0;case 0x1555d1:/*mov eax,edx*/ eax=(edx)|0;case 0x1555d3:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x1555d5:/*mov dl,BYTE PTR [esp+0x32]*/ edx=(edx&~0xff)|((rd8((esp+0x32|0)))&0xff);case 0x1555d9:/*imul eax,edx*/ eax=(Math.imul(eax,edx))|0;case 0x1555dc:/*add eax,esi*/ a_=(eax)>>>0;b_=(esi)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;case 0x1555de:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x1555e0:/*mov esi,0xff*/ esi=(255)|0;case 0x1555e5:/*add eax,0x7f*/ a_=(eax)>>>0;b_=(127)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;case 0x1555e8:/*div esi*/ k_=esi>>>0;if(edx===0){q_=Math.floor((eax>>>0)/k_);r_=(eax>>>0)-q_*k_;}else{b_=((BigInt(edx>>>0)<<32n)|BigInt(eax>>>0));q_=Number(b_/BigInt(k_));r_=Number(b_%BigInt(k_));}eax=q_|0;edx=r_|0;case 0x1555ea:/*mov BYTE PTR [ecx+0x2],al*/ wr8((ecx+0x2|0),(eax&0xff));case 0x1555ed:/*mov edi,DWORD PTR [esp+0x28]*/ edi=(rd32((esp+0x28|0)))|0;case 0x1555f1:/*inc edi*/ a_=(edi);t=(a_+1)|0;edi=(t)|0;case 0x1555f2:/*add ecx,0x3*/ a_=(ecx)>>>0;b_=(3)>>>0;q_=a_+b_+0;t=q_|0;ecx=(t)|0;case 0x1555f5:/*mov DWORD PTR [esp+0x28],edi*/ wr32((esp+0x28|0),edi);case 0x1555f9:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x1555fb:/*mov esi,DWORD PTR [esp+0x28]*/ esi=(rd32((esp+0x28|0)))|0;case 0x1555ff:/*mov ax,WORD PTR [ebx+0xfe]*/ eax=(eax&~0xffff)|((rd16((ebx+0xfe|0)))&0xffff);case 0x155606:/*cmp eax,esi*/ a_=(eax)>>>0;b_=(esi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x155608:/*jg 0x155515*/ if((!zf&&sf===of)){return 0x155515;}case 0x15560e:/*test BYTE PTR [ebx+0x54],0x8*/ a_=rd8((ebx+0x54|0));b_=8;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x155612:/*je 0x1556d3*/ if(zf){return 0x1556d3;}case 0x155618:/*cmp DWORD PTR [esp+0xc],0x3*/ a_=(rd32((esp+0xc|0)))>>>0;b_=(3)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x15561d:/*jne 0x1556d3*/ if(!zf){return 0x1556d3;}case 0x155623:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x155625:/*mov edx,0x8*/ edx=(8)|0;case 0x15562a:/*mov al,BYTE PTR [ebx+0x15c]*/ eax=(eax&~0xff)|((rd8((ebx+0x15c|0)))&0xff);case 0x155630:/*sub edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_-b_-0;t=q_|0;edx=(t)|0;case 0x155632:/*mov DWORD PTR [esp+0x20],edx*/ wr32((esp+0x20|0),edx);case 0x155636:/*test edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x155638:/*jl 0x15563f*/ if((sf!==of)){pc=0x15563f;continue;}case 0x15563a:/*cmp edx,0x8*/ a_=(edx)>>>0;b_=(8)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x15563d:/*jle 0x155645*/ if((zf||sf!==of)){pc=0x155645;continue;}case 0x15563f:/*xor esi,esi*/ a_=(esi)>>>0;b_=(esi)>>>0;t=(a_^b_)|0;esi=(t)|0;case 0x155641:/*mov DWORD PTR [esp+0x20],esi*/ wr32((esp+0x20|0),esi);case 0x155645:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x155647:/*mov edx,0x8*/ edx=(8)|0;case 0x15564c:/*mov al,BYTE PTR [ebx+0x15d]*/ eax=(eax&~0xff)|((rd8((ebx+0x15d|0)))&0xff);case 0x155652:/*sub edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_-b_-0;t=q_|0;edx=(t)|0;case 0x155654:/*mov DWORD PTR [esp+0x14],edx*/ wr32((esp+0x14|0),edx);case 0x155658:/*test edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x15565a:/*jl 0x155661*/ if((sf!==of)){pc=0x155661;continue;}case 0x15565c:/*cmp edx,0x8*/ a_=(edx)>>>0;b_=(8)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x15565f:/*jle 0x155667*/ if((zf||sf!==of)){pc=0x155667;continue;}case 0x155661:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x155663:/*mov DWORD PTR [esp+0x14],edx*/ wr32((esp+0x14|0),edx);case 0x155667:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x155669:/*mov edx,0x8*/ edx=(8)|0;case 0x15566e:/*mov al,BYTE PTR [ebx+0x15e]*/ eax=(eax&~0xff)|((rd8((ebx+0x15e|0)))&0xff);case 0x155674:/*sub edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_-b_-0;t=q_|0;edx=(t)|0;case 0x155676:/*mov DWORD PTR [esp+0x24],edx*/ wr32((esp+0x24|0),edx);case 0x15567a:/*test edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x15567c:/*jl 0x155683*/ if((sf!==of)){pc=0x155683;continue;}case 0x15567e:/*cmp edx,0x8*/ a_=(edx)>>>0;b_=(8)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x155681:/*jle 0x155689*/ if((zf||sf!==of)){pc=0x155689;continue;}case 0x155683:/*xor edi,edi*/ a_=(edi)>>>0;b_=(edi)>>>0;t=(a_^b_)|0;edi=(t)|0;case 0x155685:/*mov DWORD PTR [esp+0x24],edi*/ wr32((esp+0x24|0),edi);case 0x155689:/*mov di,WORD PTR [ebx+0xfc]*/ edi=(edi&~0xffff)|((rd16((ebx+0xfc|0)))&0xffff);case 0x155690:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x155692:/*test di,di*/ a_=(edi&0xffff);b_=(edi&0xffff);t=(a_&b_)&0xffff;cf=false;of=false;zf=(t&0xffff)===0;sf=((t>>>15)&1)===1;case 0x155695:/*jbe 0x1556d3*/ if((cf||zf)){return 0x1556d3;}case 0x155697:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x155699:/*mov dx,ax*/ edx=(edx&~0xffff)|(((eax&0xffff))&0xffff);case 0x15569c:/*mov esi,DWORD PTR [ebx+0xf8]*/ esi=(rd32((ebx+0xf8|0)))|0;case 0x1556a2:/*lea edx,[edx+edx*2]*/ edx=((edx+(edx*2)|0))|0;case 0x1556a5:/*mov cl,BYTE PTR [esp+0x20]*/ ecx=(ecx&~0xff)|((rd8((esp+0x20|0)))&0xff);case 0x1556a9:/*shr BYTE PTR [edx+esi*1],cl*/ a_=((rd8((edx+(esi*1)|0)))&0xff);k_=ecx&31;if(k_){t=(a_>>>k_)|0;wr8((edx+(esi*1)|0),t);}case 0x1556ac:/*mov esi,DWORD PTR [ebx+0xf8]*/ esi=(rd32((ebx+0xf8|0)))|0;case 0x1556b2:/*mov cl,BYTE PTR [esp+0x14]*/ ecx=(ecx&~0xff)|((rd8((esp+0x14|0)))&0xff);case 0x1556b6:/*shr BYTE PTR [edx+esi*1+0x1],cl*/ a_=((rd8((edx+(esi*1)+0x1|0)))&0xff);k_=ecx&31;if(k_){t=(a_>>>k_)|0;wr8((edx+(esi*1)+0x1|0),t);}case 0x1556ba:/*mov ecx,DWORD PTR [ebx+0xf8]*/ ecx=(rd32((ebx+0xf8|0)))|0;case 0x1556c0:/*add edx,ecx*/ a_=(edx)>>>0;b_=(ecx)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x1556c2:/*mov cl,BYTE PTR [esp+0x24]*/ ecx=(ecx&~0xff)|((rd8((esp+0x24|0)))&0xff);case 0x1556c6:/*shr BYTE PTR [edx+0x2],cl*/ a_=((rd8((edx+0x2|0)))&0xff);k_=ecx&31;if(k_){t=(a_>>>k_)|0;wr8((edx+0x2|0),t);}case 0x1556c9:/*inc eax*/ a_=(eax);t=(a_+1)|0;eax=(t)|0;case 0x1556ca:/*cmp ax,WORD PTR [ebx+0xfc]*/ a_=(eax&0xffff);b_=rd16((ebx+0xfc|0));q_=a_-b_-0;t=q_&0xffff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>15&1)===1;zf=(t&0xffff)===0;sf=((t>>>15)&1)===1;return 0x1556d1;default:throw new Error("pc "+pc.toString(16))}}}
@@ -12899,7 +13459,7 @@ case 0x16f199:/*ret */ esp=(esp+4)|0;return;
 default:throw new Error("pc "+pc.toString(16))}}}
 export function f_11338e(pc0){let pc=pc0||0x11338e;for(;;){switch(pc){
 case 0x11338e:/*push eax*/ while(R.tk(0x11338e,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();r_=eax;esp=(esp-4)|0;wr32(esp,r_);
-case 0x11338f:/*fstcw WORD PTR [esp]*/ wr16((esp|0),S.cw);
+case 0x11338f:/*fstcw WORD PTR [esp]*/ while(R.tk(0x113390,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();wr16((esp|0),S.cw);
 case 0x113393:/*fwait */ while(R.tk(0x113393,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();
 case 0x113394:/*push DWORD PTR [esp]*/ r_=rd32((esp|0));esp=(esp-4)|0;wr32(esp,r_);
 case 0x113397:/*mov BYTE PTR [esp+0x1],0x1f*/ while(R.tk(0x113397,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();wr8((esp+0x1|0),31);
@@ -12912,9 +13472,9 @@ case 0x1133aa:/*ret */ esp=(esp+4)|0;return;
 default:throw new Error("pc "+pc.toString(16))}}}
 function f_158240_0(pc){for(;;){switch(pc){case 0x158240:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);case 0x158241:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);case 0x158242:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);case 0x158243:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);case 0x158244:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);case 0x158245:/*push ebp*/ r_=ebp;esp=(esp-4)|0;wr32(esp,r_);case 0x158246:/*mov ebp,esp*/ ebp=(esp)|0;case 0x158248:/*sub esp,0x90*/ a_=(esp)>>>0;b_=(144)>>>0;q_=a_-b_-0;t=q_|0;esp=(t)|0;case 0x15824e:/*and esp,0xfffffff8*/ a_=(esp)>>>0;b_=(4294967288)>>>0;t=(a_&b_)|0;esp=(t)|0;case 0x158251:/*mov ebx,eax*/ ebx=(eax)|0;case 0x158253:/*cmp BYTE PTR [eax+0x10b],0x8*/ a_=rd8((eax+0x10b|0));b_=8;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x15825a:/*ja 0x1583fc*/ if((!cf&&!zf)){return 0x1583fc;}case 0x158260:/*fld DWORD PTR [ebx+0x13c]*/ fpush(rdf32((ebx+0x13c|0)));case 0x158266:/*fmul DWORD PTR [ebx+0x140]*/ fp_mul(rdf32((ebx+0x140|0)));case 0x15826c:/*fld1 */ fpush(1);case 0x15826e:/*fdivrp st(1),st*/ fp_divr_to(1);S.sp++;case 0x158270:/*mov edx,0x100*/ edx=(256)|0;case 0x158275:/*xor esi,esi*/ a_=(esi)>>>0;b_=(esi)>>>0;t=(a_^b_)|0;esi=(t)|0;case 0x158277:/*mov eax,ebx*/ eax=(ebx)|0;case 0x158279:/*mov DWORD PTR [esp+0x80],esi*/ wr32((esp+0x80|0),esi);case 0x158280:/*fstp QWORD PTR [esp+0x5c]*/ wrf64((esp+0x5c|0),f[(S.sp)&7]);S.sp++;case 0x158284:/*call 0x151158*/ esp=(esp-4)|0;f_151158();case 0x158289:/*mov DWORD PTR [ebx+0x144],eax*/ wr32((ebx+0x144|0),eax);case 0x15828f:/*fld QWORD PTR ds:0x19332d*/ fpush(rdf64(0x19332d));case 0x158295:/*fld QWORD PTR ds:0x19334d*/ fpush(rdf64(0x19334d));case 0x15829b:/*fild DWORD PTR [esp+0x80]*/ fpush(rd32((esp+0x80|0))|0);case 0x1582a2:/*fmul QWORD PTR ds:0x193325*/ fp_mul(rdf64(0x193325));case 0x1582a8:/*fld QWORD PTR [esp+0x5c]*/ fpush(rdf64((esp+0x5c|0)));case 0x1582ac:/*fxch st(1)*/ fxch(1);case 0x1582ae:/*call 0x169dbe*/ esp=(esp-4)|0;f_169dbe();case 0x1582b3:/*fmul st,st(2)*/ fp_mul_st(2);case 0x1582b5:/*fadd st,st(1)*/ fp_add_st(1);case 0x1582b7:/*call 0x11338e*/ esp=(esp-4)|0;f_11338e();case 0x1582bc:/*fistp DWORD PTR [esp+0x40]*/ wr32((esp+0x40|0),fist(f[(S.sp)&7]));S.sp++;case 0x1582c0:/*mov al,BYTE PTR [esp+0x40]*/ eax=(eax&~0xff)|((rd8((esp+0x40|0)))&0xff);case 0x1582c4:/*mov esi,DWORD PTR [esp+0x80]*/ esi=(rd32((esp+0x80|0)))|0;case 0x1582cb:/*mov dl,al*/ edx=(edx&~0xff)|(((eax&0xff))&0xff);case 0x1582cd:/*mov eax,DWORD PTR [ebx+0x144]*/ eax=(rd32((ebx+0x144|0)))|0;case 0x1582d3:/*add eax,esi*/ a_=(eax)>>>0;b_=(esi)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;case 0x1582d5:/*lea edi,[esi+0x1]*/ edi=((esi+0x1|0))|0;case 0x1582d8:/*mov BYTE PTR [eax],dl*/ wr8((eax|0),(edx&0xff));case 0x1582da:/*mov DWORD PTR [esp+0x80],edi*/ wr32((esp+0x80|0),edi);case 0x1582e1:/*cmp edi,0x100*/ a_=(edi)>>>0;b_=(256)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x1582e7:/*jl 0x15829b*/ if((sf!==of)){pc=0x15829b;continue;}case 0x1582e9:/*fstp st(0)*/ f[(S.sp+0)&7]=f[(S.sp)&7];S.sp++;case 0x1582eb:/*mov al,BYTE PTR [ebx+0x54]*/ eax=(eax&~0xff)|((rd8((ebx+0x54|0)))&0xff);case 0x1582ee:/*fstp st(0)*/ f[(S.sp+0)&7]=f[(S.sp)&7];S.sp++;case 0x1582f0:/*test al,0x80*/ a_=(eax&0xff);b_=128;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x1582f2:/*je 0x158956*/ if(zf){return 0x158956;}case 0x1582f8:/*fld DWORD PTR [ebx+0x13c]*/ fpush(rdf32((ebx+0x13c|0)));case 0x1582fe:/*fld1 */ fpush(1);case 0x158300:/*fdivrp st(1),st*/ fp_divr_to(1);S.sp++;case 0x158302:/*mov edx,0x100*/ edx=(256)|0;case 0x158307:/*mov eax,ebx*/ eax=(ebx)|0;case 0x158309:/*fstp QWORD PTR [esp+0x54]*/ wrf64((esp+0x54|0),f[(S.sp)&7]);S.sp++;case 0x15830d:/*call 0x151158*/ esp=(esp-4)|0;f_151158();case 0x158312:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x158314:/*mov DWORD PTR [ebx+0x14c],eax*/ wr32((ebx+0x14c|0),eax);case 0x15831a:/*mov DWORD PTR [esp+0x7c],edx*/ wr32((esp+0x7c|0),edx);case 0x15831e:/*fld QWORD PTR ds:0x19332d*/ fpush(rdf64(0x19332d));case 0x158324:/*fld QWORD PTR ds:0x19334d*/ fpush(rdf64(0x19334d));case 0x15832a:/*fild DWORD PTR [esp+0x7c]*/ fpush(rd32((esp+0x7c|0))|0);case 0x15832e:/*fmul QWORD PTR ds:0x193325*/ fp_mul(rdf64(0x193325));case 0x158334:/*fld QWORD PTR [esp+0x54]*/ fpush(rdf64((esp+0x54|0)));case 0x158338:/*fxch st(1)*/ fxch(1);case 0x15833a:/*call 0x169dbe*/ esp=(esp-4)|0;f_169dbe();case 0x15833f:/*fmul st,st(2)*/ fp_mul_st(2);case 0x158341:/*fadd st,st(1)*/ fp_add_st(1);case 0x158343:/*call 0x11338e*/ esp=(esp-4)|0;f_11338e();case 0x158348:/*fistp DWORD PTR [esp+0x40]*/ wr32((esp+0x40|0),fist(f[(S.sp)&7]));S.sp++;case 0x15834c:/*mov al,BYTE PTR [esp+0x40]*/ eax=(eax&~0xff)|((rd8((esp+0x40|0)))&0xff);case 0x158350:/*mov ecx,DWORD PTR [esp+0x7c]*/ ecx=(rd32((esp+0x7c|0)))|0;case 0x158354:/*mov dl,al*/ edx=(edx&~0xff)|(((eax&0xff))&0xff);case 0x158356:/*mov eax,DWORD PTR [ebx+0x14c]*/ eax=(rd32((ebx+0x14c|0)))|0;case 0x15835c:/*add eax,ecx*/ a_=(eax)>>>0;b_=(ecx)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;case 0x15835e:/*lea esi,[ecx+0x1]*/ esi=((ecx+0x1|0))|0;case 0x158361:/*mov BYTE PTR [eax],dl*/ wr8((eax|0),(edx&0xff));case 0x158363:/*mov DWORD PTR [esp+0x7c],esi*/ wr32((esp+0x7c|0),esi);case 0x158367:/*cmp esi,0x100*/ a_=(esi)>>>0;b_=(256)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x15836d:/*jl 0x15832a*/ if((sf!==of)){pc=0x15832a;continue;}case 0x15836f:/*fstp st(0)*/ f[(S.sp+0)&7]=f[(S.sp)&7];S.sp++;case 0x158371:/*fstp st(0)*/ f[(S.sp+0)&7]=f[(S.sp)&7];S.sp++;case 0x158373:/*fld DWORD PTR [ebx+0x140]*/ fpush(rdf32((ebx+0x140|0)));case 0x158379:/*fld1 */ fpush(1);case 0x15837b:/*fdivrp st(1),st*/ fp_divr_to(1);S.sp++;case 0x15837d:/*mov edx,0x100*/ edx=(256)|0;case 0x158382:/*mov eax,ebx*/ eax=(ebx)|0;case 0x158384:/*fstp QWORD PTR [esp+0x4c]*/ wrf64((esp+0x4c|0),f[(S.sp)&7]);S.sp++;case 0x158388:/*call 0x151158*/ esp=(esp-4)|0;f_151158();case 0x15838d:/*mov DWORD PTR [ebx+0x148],eax*/ wr32((ebx+0x148|0),eax);case 0x158393:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x158395:/*mov DWORD PTR [esp+0x84],eax*/ wr32((esp+0x84|0),eax);case 0x15839c:/*fld QWORD PTR ds:0x19332d*/ fpush(rdf64(0x19332d));case 0x1583a2:/*fld QWORD PTR ds:0x19334d*/ fpush(rdf64(0x19334d));case 0x1583a8:/*fild DWORD PTR [esp+0x84]*/ fpush(rd32((esp+0x84|0))|0);case 0x1583af:/*fmul QWORD PTR ds:0x193325*/ fp_mul(rdf64(0x193325));case 0x1583b5:/*fld QWORD PTR [esp+0x4c]*/ fpush(rdf64((esp+0x4c|0)));case 0x1583b9:/*fxch st(1)*/ fxch(1);case 0x1583bb:/*call 0x169dbe*/ esp=(esp-4)|0;f_169dbe();case 0x1583c0:/*fmul st,st(2)*/ fp_mul_st(2);return 0x1583c2;default:throw new Error("pc "+pc.toString(16))}}}
 function f_158240_1(pc){for(;;){switch(pc){case 0x1583c2:/*fadd st,st(1)*/ fp_add_st(1);case 0x1583c4:/*call 0x11338e*/ esp=(esp-4)|0;f_11338e();case 0x1583c9:/*fistp DWORD PTR [esp+0x40]*/ wr32((esp+0x40|0),fist(f[(S.sp)&7]));S.sp++;case 0x1583cd:/*mov al,BYTE PTR [esp+0x40]*/ eax=(eax&~0xff)|((rd8((esp+0x40|0)))&0xff);case 0x1583d1:/*mov ecx,DWORD PTR [esp+0x84]*/ ecx=(rd32((esp+0x84|0)))|0;case 0x1583d8:/*mov dl,al*/ edx=(edx&~0xff)|(((eax&0xff))&0xff);case 0x1583da:/*mov eax,DWORD PTR [ebx+0x148]*/ eax=(rd32((ebx+0x148|0)))|0;case 0x1583e0:/*add eax,ecx*/ a_=(eax)>>>0;b_=(ecx)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;case 0x1583e2:/*lea esi,[ecx+0x1]*/ esi=((ecx+0x1|0))|0;case 0x1583e5:/*mov BYTE PTR [eax],dl*/ wr8((eax|0),(edx&0xff));case 0x1583e7:/*mov DWORD PTR [esp+0x84],esi*/ wr32((esp+0x84|0),esi);case 0x1583ee:/*cmp esi,0x100*/ a_=(esi)>>>0;b_=(256)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x1583f4:/*jge 0x158952*/ if((sf===of)){return 0x158952;}case 0x1583fa:/*jmp 0x1583a8*/ return 0x1583a8;case 0x1583fc:/*test BYTE PTR [ebx+0x10a],0x2*/ a_=rd8((ebx+0x10a|0));b_=2;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x158403:/*je 0x15842b*/ if(zf){pc=0x15842b;continue;}case 0x158405:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x158407:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x158409:/*mov dl,BYTE PTR [ebx+0x15d]*/ edx=(edx&~0xff)|((rd8((ebx+0x15d|0)))&0xff);case 0x15840f:/*mov al,BYTE PTR [ebx+0x15c]*/ eax=(eax&~0xff)|((rd8((ebx+0x15c|0)))&0xff);case 0x158415:/*cmp edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x158417:/*jle 0x15841b*/ if((zf||sf!==of)){pc=0x15841b;continue;}case 0x158419:/*mov eax,edx*/ eax=(edx)|0;case 0x15841b:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x15841d:/*mov dl,BYTE PTR [ebx+0x15e]*/ edx=(edx&~0xff)|((rd8((ebx+0x15e|0)))&0xff);case 0x158423:/*cmp edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x158425:/*jle 0x158433*/ if((zf||sf!==of)){pc=0x158433;continue;}case 0x158427:/*mov eax,edx*/ eax=(edx)|0;case 0x158429:/*jmp 0x158433*/ pc=0x158433;continue;case 0x15842b:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x15842d:/*mov al,BYTE PTR [ebx+0x15f]*/ eax=(eax&~0xff)|((rd8((ebx+0x15f|0)))&0xff);case 0x158433:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x158435:/*jle 0x158440*/ if((zf||sf!==of)){pc=0x158440;continue;}case 0x158437:/*mov edx,0x10*/ edx=(16)|0;case 0x15843c:/*sub edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_-b_-0;t=q_|0;edx=(t)|0;case 0x15843e:/*jmp 0x158442*/ pc=0x158442;continue;case 0x158440:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x158442:/*mov DWORD PTR [esp+0x10],edx*/ wr32((esp+0x10|0),edx);case 0x158446:/*test BYTE PTR [ebx+0x55],0x4*/ a_=rd8((ebx+0x55|0));b_=4;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x15844a:/*je 0x15845b*/ if(zf){pc=0x15845b;continue;}case 0x15844c:/*cmp DWORD PTR [esp+0x10],0x5*/ a_=(rd32((esp+0x10|0)))>>>0;b_=(5)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x158451:/*jge 0x15845b*/ if((sf===of)){pc=0x15845b;continue;}case 0x158453:/*mov DWORD PTR [esp+0x10],0x5*/ wr32((esp+0x10|0),5);case 0x15845b:/*cmp DWORD PTR [esp+0x10],0x8*/ a_=(rd32((esp+0x10|0)))>>>0;b_=(8)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x158460:/*jle 0x15846a*/ if((zf||sf!==of)){pc=0x15846a;continue;}case 0x158462:/*mov DWORD PTR [esp+0x10],0x8*/ wr32((esp+0x10|0),8);case 0x15846a:/*cmp DWORD PTR [esp+0x10],0x0*/ a_=(rd32((esp+0x10|0)))>>>0;b_=(0)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x15846f:/*jge 0x158477*/ if((sf===of)){pc=0x158477;continue;}case 0x158471:/*xor ecx,ecx*/ a_=(ecx)>>>0;b_=(ecx)>>>0;t=(a_^b_)|0;ecx=(t)|0;case 0x158473:/*mov DWORD PTR [esp+0x10],ecx*/ wr32((esp+0x10|0),ecx);case 0x158477:/*fld DWORD PTR [ebx+0x13c]*/ fpush(rdf32((ebx+0x13c|0)));case 0x15847d:/*fmul DWORD PTR [ebx+0x140]*/ fp_mul(rdf32((ebx+0x140|0)));case 0x158483:/*fld1 */ fpush(1);case 0x158485:/*fdivrp st(1),st*/ fp_divr_to(1);S.sp++;case 0x158487:/*mov ecx,0x8*/ ecx=(8)|0;case 0x15848c:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x15848e:/*mov esi,DWORD PTR [esp+0x10]*/ esi=(rd32((esp+0x10|0)))|0;case 0x158492:/*mov al,BYTE PTR [esp+0x10]*/ eax=(eax&~0xff)|((rd8((esp+0x10|0)))&0xff);case 0x158496:/*sub ecx,esi*/ a_=(ecx)>>>0;b_=(esi)>>>0;q_=a_-b_-0;t=q_|0;ecx=(t)|0;case 0x158498:/*mov DWORD PTR [ebx+0x138],eax*/ wr32((ebx+0x138|0),eax);case 0x15849e:/*mov eax,0x1*/ eax=(1)|0;case 0x1584a3:/*shl eax,cl*/ a_=(eax);k_=ecx&31;if(k_){t=(a_<<k_)|0;eax=(t)|0;}case 0x1584a5:/*mov DWORD PTR [esp+0x24],eax*/ wr32((esp+0x24|0),eax);case 0x1584a9:/*lea esi,[eax*4+0x0]*/ esi=(((eax*4)+0x0|0))|0;case 0x1584b0:/*mov edx,esi*/ edx=(esi)|0;case 0x1584b2:/*mov eax,ebx*/ eax=(ebx)|0;case 0x1584b4:/*fstp QWORD PTR [esp+0x74]*/ wrf64((esp+0x74|0),f[(S.sp)&7]);S.sp++;case 0x1584b8:/*call 0x151158*/ esp=(esp-4)|0;f_151158();case 0x1584bd:/*mov cl,BYTE PTR [ebx+0x55]*/ ecx=(ecx&~0xff)|((rd8((ebx+0x55|0)))&0xff);case 0x1584c0:/*mov DWORD PTR [ebx+0x150],eax*/ wr32((ebx+0x150|0),eax);case 0x1584c6:/*test cl,0x4*/ a_=(ecx&0xff);b_=4;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x1584c9:/*je 0x158660*/ if(zf){return 0x158660;}case 0x1584cf:/*test BYTE PTR [ebx+0x54],0x80*/ a_=rd8((ebx+0x54|0));b_=128;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x1584d3:/*jne 0x158660*/ if(!zf){return 0x158660;}case 0x1584d9:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x1584db:/*mov ecx,DWORD PTR [esp+0x24]*/ ecx=(rd32((esp+0x24|0)))|0;case 0x1584df:/*mov DWORD PTR [esp+0x88],edx*/ wr32((esp+0x88|0),edx);case 0x1584e6:/*test ecx,ecx*/ a_=(ecx)>>>0;b_=(ecx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x1584e8:/*jle 0x158518*/ if((zf||sf!==of)){pc=0x158518;continue;}case 0x1584ea:/*xor ecx,ecx*/ a_=(ecx)>>>0;b_=(ecx)>>>0;t=(a_^b_)|0;ecx=(t)|0;case 0x1584ec:/*mov edx,0x200*/ edx=(512)|0;case 0x1584f1:/*mov eax,ebx*/ eax=(ebx)|0;case 0x1584f3:/*mov edi,DWORD PTR [esp+0x88]*/ edi=(rd32((esp+0x88|0)))|0;case 0x1584fa:/*call 0x151158*/ esp=(esp-4)|0;f_151158();case 0x1584ff:/*add ecx,0x4*/ a_=(ecx)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;ecx=(t)|0;case 0x158502:/*inc edi*/ a_=(edi);t=(a_+1)|0;edi=(t)|0;case 0x158503:/*mov edx,DWORD PTR [ebx+0x150]*/ edx=(rd32((ebx+0x150|0)))|0;case 0x158509:/*mov DWORD PTR [esp+0x88],edi*/ wr32((esp+0x88|0),edi);case 0x158510:/*mov DWORD PTR [ecx+edx*1-0x4],eax*/ wr32((ecx+(edx*1)-0x4|0),eax);case 0x158514:/*cmp ecx,esi*/ a_=(ecx)>>>0;b_=(esi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x158516:/*jl 0x1584ec*/ if((sf!==of)){pc=0x1584ec;continue;}case 0x158518:/*fld1 */ fpush(1);case 0x15851a:/*fdiv QWORD PTR [esp+0x74]*/ fp_div(rdf64((esp+0x74|0)));case 0x15851e:/*mov cl,BYTE PTR [esp+0x10]*/ ecx=(ecx&~0xff)|((rd8((esp+0x10|0)))&0xff);case 0x158522:/*mov eax,0xff*/ eax=(255)|0;case 0x158527:/*sar eax,cl*/ a_=(eax);k_=ecx&31;if(k_){t=(a_>>k_)|0;eax=(t)|0;}case 0x158529:/*mov ecx,DWORD PTR [esp+0x10]*/ ecx=(rd32((esp+0x10|0)))|0;case 0x15852d:/*mov DWORD PTR [esp+0x30],eax*/ wr32((esp+0x30|0),eax);case 0x158531:/*mov eax,0x8*/ eax=(8)|0;case 0x158536:/*sub eax,ecx*/ a_=(eax)>>>0;b_=(ecx)>>>0;q_=a_-b_-0;t=q_|0;eax=(t)|0;return 0x158538;default:throw new Error("pc "+pc.toString(16))}}}
-function f_158240_2(pc){for(;;){switch(pc){case 0x158538:/*mov DWORD PTR [esp+0x18],eax*/ wr32((esp+0x18|0),eax);case 0x15853c:/*mov eax,DWORD PTR [esp+0x24]*/ eax=(rd32((esp+0x24|0)))|0;case 0x158540:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x158542:/*shl eax,0x8*/ a_=eax;t=(a_<<8)|0;eax=(t)|0;case 0x158545:/*mov DWORD PTR [esp+0x88],edx*/ wr32((esp+0x88|0),edx);case 0x15854c:/*mov DWORD PTR [esp+0x8c],eax*/ wr32((esp+0x8c|0),eax);case 0x158553:/*mov eax,DWORD PTR [esp+0x88]*/ eax=(rd32((esp+0x88|0)))|0;case 0x15855a:/*shl eax,0x8*/ a_=eax;t=(a_<<8)|0;eax=(t)|0;case 0x15855d:/*mov WORD PTR [esp+0x48],ax*/ wr16((esp+0x48|0),(eax&0xffff));case 0x158562:/*fstp QWORD PTR [esp+0x74]*/ wrf64((esp+0x74|0),f[(S.sp)&7]);S.sp++;case 0x158566:/*fild DWORD PTR [esp+0x88]*/ fpush(rd32((esp+0x88|0))|0);case 0x15856d:/*fadd QWORD PTR ds:0x19334d*/ fp_add(rdf64(0x19334d));case 0x158573:/*fmul QWORD PTR ds:0x193345*/ fp_mul(rdf64(0x193345));case 0x158579:/*fld QWORD PTR [esp+0x74]*/ fpush(rdf64((esp+0x74|0)));case 0x15857d:/*fxch st(1)*/ fxch(1);case 0x15857f:/*call 0x169dbe*/ esp=(esp-4)|0;f_169dbe();case 0x158584:/*xor ecx,ecx*/ a_=(ecx)>>>0;b_=(ecx)>>>0;t=(a_^b_)|0;ecx=(t)|0;case 0x158586:/*mov eax,DWORD PTR [esp+0x8c]*/ eax=(rd32((esp+0x8c|0)))|0;case 0x15858d:/*mov DWORD PTR [esp+0xc],ecx*/ wr32((esp+0xc|0),ecx);case 0x158591:/*mov DWORD PTR [esp+0x8],eax*/ wr32((esp+0x8|0),eax);case 0x158595:/*fild QWORD PTR [esp+0x8]*/ fpush((rd32((esp+0x8|0)+4)|0)*4294967296+(rd32((esp+0x8|0))>>>0));case 0x158599:/*fmulp st(1),st*/ fp_mul_to(1);S.sp++;case 0x15859b:/*call 0x11338e*/ esp=(esp-4)|0;f_11338e();case 0x1585a0:/*fistp QWORD PTR [esp+0x8]*/ R.wrf64i((esp+0x8|0),f[(S.sp)&7]);S.sp++;case 0x1585a4:/*mov edi,DWORD PTR [esp+0x8]*/ edi=(rd32((esp+0x8|0)))|0;case 0x1585a8:/*cmp edx,edi*/ a_=(edx)>>>0;b_=(edi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x1585aa:/*ja 0x1585e8*/ if((!cf&&!zf)){pc=0x1585e8;continue;}case 0x1585ac:/*mov eax,DWORD PTR [esp+0x88]*/ eax=(rd32((esp+0x88|0)))|0;case 0x1585b3:/*mov ecx,DWORD PTR [esp+0x48]*/ ecx=(rd32((esp+0x48|0)))|0;case 0x1585b7:/*or eax,ecx*/ a_=(eax)>>>0;b_=(ecx)>>>0;t=(a_|b_)|0;eax=(t)|0;case 0x1585b9:/*mov DWORD PTR [esp+0x44],eax*/ wr32((esp+0x44|0),eax);case 0x1585bd:/*mov eax,DWORD PTR [esp+0x30]*/ eax=(rd32((esp+0x30|0)))|0;case 0x1585c1:/*and eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;eax=(t)|0;case 0x1585c3:/*mov esi,DWORD PTR [ebx+0x150]*/ esi=(rd32((ebx+0x150|0)))|0;case 0x1585c9:/*shl eax,0x2*/ a_=eax;t=(a_<<2)|0;eax=(t)|0;case 0x1585cc:/*mov cl,BYTE PTR [esp+0x18]*/ ecx=(ecx&~0xff)|((rd8((esp+0x18|0)))&0xff);case 0x1585d0:/*add esi,eax*/ a_=(esi)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;esi=(t)|0;case 0x1585d2:/*mov eax,edx*/ eax=(edx)|0;case 0x1585d4:/*shr eax,cl*/ a_=(eax);k_=ecx&31;if(k_){t=(a_>>>k_)|0;eax=(t)|0;}case 0x1585d6:/*mov ecx,DWORD PTR [esi]*/ ecx=(rd32((esi|0)))|0;case 0x1585d8:/*add eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;case 0x1585da:/*add eax,ecx*/ a_=(eax)>>>0;b_=(ecx)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;case 0x1585dc:/*mov ecx,DWORD PTR [esp+0x44]*/ ecx=(rd32((esp+0x44|0)))|0;case 0x1585e0:/*inc edx*/ a_=(edx);t=(a_+1)|0;edx=(t)|0;case 0x1585e1:/*mov WORD PTR [eax],cx*/ wr16((eax|0),(ecx&0xffff));case 0x1585e4:/*cmp edx,edi*/ a_=(edx)>>>0;b_=(edi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x1585e6:/*jbe 0x1585bd*/ if((cf||zf)){pc=0x1585bd;continue;}case 0x1585e8:/*mov esi,DWORD PTR [esp+0x88]*/ esi=(rd32((esp+0x88|0)))|0;case 0x1585ef:/*mov ah,BYTE PTR [esp+0x49]*/ eax=(eax&~0xff00)|(((rd8((esp+0x49|0)))&0xff)<<8);case 0x1585f3:/*inc esi*/ a_=(esi);t=(a_+1)|0;esi=(t)|0;case 0x1585f4:/*inc ah*/ a_=((((eax>>8)&0xff))&0xff);t=(a_+1)|0;eax=(eax&~0xff00)|(((t)&0xff)<<8);case 0x1585f6:/*mov DWORD PTR [esp+0x88],esi*/ wr32((esp+0x88|0),esi);case 0x1585fd:/*mov BYTE PTR [esp+0x49],ah*/ wr8((esp+0x49|0),((eax>>8)&0xff));case 0x158601:/*cmp esi,0x100*/ a_=(esi)>>>0;b_=(256)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x158607:/*jl 0x158566*/ if((sf!==of)){pc=0x158566;continue;}case 0x15860d:/*mov cl,BYTE PTR [esp+0x10]*/ ecx=(ecx&~0xff)|((rd8((esp+0x10|0)))&0xff);case 0x158611:/*mov eax,0xff*/ eax=(255)|0;case 0x158616:/*sar eax,cl*/ a_=(eax);k_=ecx&31;if(k_){t=(a_>>k_)|0;eax=(t)|0;}case 0x158618:/*mov ecx,DWORD PTR [esp+0x10]*/ ecx=(rd32((esp+0x10|0)))|0;case 0x15861c:/*mov DWORD PTR [esp+0x14],eax*/ wr32((esp+0x14|0),eax);case 0x158620:/*mov eax,0x8*/ eax=(8)|0;case 0x158625:/*sub eax,ecx*/ a_=(eax)>>>0;b_=(ecx)>>>0;q_=a_-b_-0;t=q_|0;eax=(t)|0;case 0x158627:/*mov ecx,DWORD PTR [esp+0x24]*/ ecx=(rd32((esp+0x24|0)))|0;case 0x15862b:/*shl ecx,0x8*/ a_=ecx;t=(a_<<8)|0;ecx=(t)|0;case 0x15862e:/*mov DWORD PTR [esp+0x20],ecx*/ wr32((esp+0x20|0),ecx);case 0x158632:/*cmp edx,DWORD PTR [esp+0x20]*/ a_=(edx)>>>0;b_=(rd32((esp+0x20|0)))>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x158636:/*jae 0x158741*/ if(!cf){return 0x158741;}case 0x15863c:/*mov ecx,DWORD PTR [esp+0x14]*/ ecx=(rd32((esp+0x14|0)))|0;case 0x158640:/*and ecx,edx*/ a_=(ecx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;ecx=(t)|0;case 0x158642:/*mov esi,DWORD PTR [ebx+0x150]*/ esi=(rd32((ebx+0x150|0)))|0;case 0x158648:/*shl ecx,0x2*/ a_=ecx;t=(a_<<2)|0;ecx=(t)|0;case 0x15864b:/*mov edi,edx*/ edi=(edx)|0;case 0x15864d:/*add esi,ecx*/ a_=(esi)>>>0;b_=(ecx)>>>0;q_=a_+b_+0;t=q_|0;esi=(t)|0;case 0x15864f:/*mov cl,al*/ ecx=(ecx&~0xff)|(((eax&0xff))&0xff);case 0x158651:/*shr edi,cl*/ a_=(edi);k_=ecx&31;if(k_){t=(a_>>>k_)|0;edi=(t)|0;}case 0x158653:/*mov esi,DWORD PTR [esi]*/ esi=(rd32((esi|0)))|0;case 0x158655:/*mov ecx,edi*/ ecx=(edi)|0;case 0x158657:/*inc edx*/ a_=(edx);t=(a_+1)|0;edx=(t)|0;case 0x158658:/*mov WORD PTR [esi+ecx*2],0xffff*/ wr16((esi+(ecx*2)|0),65535);case 0x15865e:/*jmp 0x158632*/ pc=0x158632;continue;case 0x158660:/*xor edi,edi*/ a_=(edi)>>>0;b_=(edi)>>>0;t=(a_^b_)|0;edi=(t)|0;case 0x158662:/*mov eax,DWORD PTR [esp+0x24]*/ eax=(rd32((esp+0x24|0)))|0;case 0x158666:/*mov DWORD PTR [esp+0x88],edi*/ wr32((esp+0x88|0),edi);case 0x15866d:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x15866f:/*jle 0x158741*/ if((zf||sf!==of)){return 0x158741;}case 0x158675:/*mov edi,DWORD PTR [esp+0x10]*/ edi=(rd32((esp+0x10|0)))|0;case 0x158679:/*xor esi,esi*/ a_=(esi)>>>0;b_=(esi)>>>0;t=(a_^b_)|0;esi=(t)|0;case 0x15867b:/*shl edi,0x2*/ a_=edi;t=(a_<<2)|0;edi=(t)|0;case 0x15867e:/*mov DWORD PTR [esp+0x2c],esi*/ wr32((esp+0x2c|0),esi);case 0x158682:/*mov edx,0x200*/ edx=(512)|0;case 0x158687:/*mov eax,ebx*/ eax=(ebx)|0;case 0x158689:/*mov ecx,DWORD PTR [esp+0x2c]*/ ecx=(rd32((esp+0x2c|0)))|0;case 0x15868d:/*call 0x151158*/ esp=(esp-4)|0;f_151158();case 0x158692:/*mov edx,DWORD PTR [ebx+0x150]*/ edx=(rd32((ebx+0x150|0)))|0;case 0x158698:/*add edx,ecx*/ a_=(edx)>>>0;b_=(ecx)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x15869a:/*mov DWORD PTR [edx],eax*/ wr32((edx|0),eax);case 0x15869c:/*mov ecx,DWORD PTR [esp+0x88]*/ ecx=(rd32((esp+0x88|0)))|0;case 0x1586a3:/*imul ecx,DWORD PTR [edi+0x196800]*/ ecx=(Math.imul(ecx,rd32((edi+0x196800|0))))|0;case 0x1586aa:/*mov eax,DWORD PTR [esp+0x2c]*/ eax=(rd32((esp+0x2c|0)))|0;case 0x1586ae:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;return 0x1586b0;default:throw new Error("pc "+pc.toString(16))}}}
-function f_158240_3(pc){for(;;){switch(pc){case 0x1586b0:/*mov DWORD PTR [esp+0x38],eax*/ wr32((esp+0x38|0),eax);case 0x1586b4:/*shr ecx,0x4*/ a_=(ecx);t=(a_>>>4)|0;ecx=(t)|0;case 0x1586b7:/*fld QWORD PTR ds:0x19333d*/ fpush(rdf64(0x19333d));case 0x1586bd:/*fld QWORD PTR [esp+0x74]*/ fpush(rdf64((esp+0x74|0)));case 0x1586c1:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x1586c3:/*mov DWORD PTR [esp+0x8],ecx*/ wr32((esp+0x8|0),ecx);case 0x1586c7:/*mov DWORD PTR [esp+0xc],eax*/ wr32((esp+0xc|0),eax);case 0x1586cb:/*fild QWORD PTR [esp+0x8]*/ fpush((rd32((esp+0x8|0)+4)|0)*4294967296+(rd32((esp+0x8|0))>>>0));case 0x1586cf:/*fmul QWORD PTR ds:0x193335*/ fp_mul(rdf64(0x193335));case 0x1586d5:/*fld st(1)*/ fpush(f[(S.sp+1)&7]);case 0x1586d7:/*fxch st(1)*/ fxch(1);case 0x1586d9:/*call 0x169dbe*/ esp=(esp-4)|0;f_169dbe();case 0x1586de:/*fmul st,st(2)*/ fp_mul_st(2);case 0x1586e0:/*fadd QWORD PTR ds:0x19334d*/ fp_add(rdf64(0x19334d));case 0x1586e6:/*call 0x11338e*/ esp=(esp-4)|0;f_11338e();case 0x1586eb:/*fistp DWORD PTR [esp+0x40]*/ wr32((esp+0x40|0),fist(f[(S.sp)&7]));S.sp++;case 0x1586ef:/*mov eax,DWORD PTR [esp+0x40]*/ eax=(rd32((esp+0x40|0)))|0;case 0x1586f3:/*mov esi,eax*/ esi=(eax)|0;case 0x1586f5:/*mov eax,DWORD PTR [ebx+0x150]*/ eax=(rd32((ebx+0x150|0)))|0;case 0x1586fb:/*add eax,DWORD PTR [esp+0x38]*/ a_=(eax)>>>0;b_=(rd32((esp+0x38|0)))>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;case 0x1586ff:/*add edx,0x2*/ a_=(edx)>>>0;b_=(2)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x158702:/*mov eax,DWORD PTR [eax]*/ eax=(rd32((eax|0)))|0;case 0x158704:/*add ecx,0x100*/ a_=(ecx)>>>0;b_=(256)>>>0;q_=a_+b_+0;t=q_|0;ecx=(t)|0;case 0x15870a:/*mov WORD PTR [edx+eax*1-0x2],si*/ wr16((edx+(eax*1)-0x2|0),(esi&0xffff));case 0x15870f:/*cmp edx,0x200*/ a_=(edx)>>>0;b_=(512)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x158715:/*jne 0x1586c1*/ if(!zf){pc=0x1586c1;continue;}case 0x158717:/*fstp st(0)*/ f[(S.sp+0)&7]=f[(S.sp)&7];S.sp++;case 0x158719:/*fstp st(0)*/ f[(S.sp+0)&7]=f[(S.sp)&7];S.sp++;case 0x15871b:/*mov eax,DWORD PTR [esp+0x2c]*/ eax=(rd32((esp+0x2c|0)))|0;case 0x15871f:/*mov edx,DWORD PTR [esp+0x88]*/ edx=(rd32((esp+0x88|0)))|0;case 0x158726:/*mov ecx,DWORD PTR [esp+0x24]*/ ecx=(rd32((esp+0x24|0)))|0;case 0x15872a:/*add eax,0x4*/ a_=(eax)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;case 0x15872d:/*inc edx*/ a_=(edx);t=(a_+1)|0;edx=(t)|0;case 0x15872e:/*mov DWORD PTR [esp+0x2c],eax*/ wr32((esp+0x2c|0),eax);case 0x158732:/*mov DWORD PTR [esp+0x88],edx*/ wr32((esp+0x88|0),edx);case 0x158739:/*cmp edx,ecx*/ a_=(edx)>>>0;b_=(ecx)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x15873b:/*jl 0x158682*/ if((sf!==of)){return 0x158682;}case 0x158741:/*test BYTE PTR [ebx+0x54],0x80*/ a_=rd8((ebx+0x54|0));b_=128;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x158745:/*je 0x158956*/ if(zf){return 0x158956;}case 0x15874b:/*fld DWORD PTR [ebx+0x13c]*/ fpush(rdf32((ebx+0x13c|0)));case 0x158751:/*fld1 */ fpush(1);case 0x158753:/*fdivrp st(1),st*/ fp_divr_to(1);S.sp++;case 0x158755:/*mov edx,DWORD PTR [esp+0x24]*/ edx=(rd32((esp+0x24|0)))|0;case 0x158759:/*mov eax,ebx*/ eax=(ebx)|0;case 0x15875b:/*xor edi,edi*/ a_=(edi)>>>0;b_=(edi)>>>0;t=(a_^b_)|0;edi=(t)|0;case 0x15875d:/*shl edx,0x2*/ a_=edx;t=(a_<<2)|0;edx=(t)|0;case 0x158760:/*fstp QWORD PTR [esp+0x64]*/ wrf64((esp+0x64|0),f[(S.sp)&7]);S.sp++;case 0x158764:/*call 0x151158*/ esp=(esp-4)|0;f_151158();case 0x158769:/*mov DWORD PTR [ebx+0x158],eax*/ wr32((ebx+0x158|0),eax);case 0x15876f:/*mov eax,DWORD PTR [esp+0x24]*/ eax=(rd32((esp+0x24|0)))|0;case 0x158773:/*mov DWORD PTR [esp+0x88],edi*/ wr32((esp+0x88|0),edi);case 0x15877a:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x15877c:/*jle 0x158850*/ if((zf||sf!==of)){return 0x158850;}case 0x158782:/*mov edi,DWORD PTR [esp+0x10]*/ edi=(rd32((esp+0x10|0)))|0;case 0x158786:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x158788:/*shl edi,0x2*/ a_=edi;t=(a_<<2)|0;edi=(t)|0;case 0x15878b:/*mov DWORD PTR [esp+0x1c],edx*/ wr32((esp+0x1c|0),edx);case 0x15878f:/*mov edx,0x200*/ edx=(512)|0;case 0x158794:/*mov eax,ebx*/ eax=(ebx)|0;case 0x158796:/*mov ecx,DWORD PTR [esp+0x1c]*/ ecx=(rd32((esp+0x1c|0)))|0;case 0x15879a:/*call 0x151158*/ esp=(esp-4)|0;f_151158();case 0x15879f:/*mov edx,DWORD PTR [ebx+0x158]*/ edx=(rd32((ebx+0x158|0)))|0;case 0x1587a5:/*add edx,ecx*/ a_=(edx)>>>0;b_=(ecx)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x1587a7:/*mov DWORD PTR [edx],eax*/ wr32((edx|0),eax);case 0x1587a9:/*mov ecx,DWORD PTR [esp+0x88]*/ ecx=(rd32((esp+0x88|0)))|0;case 0x1587b0:/*imul ecx,DWORD PTR [edi+0x196800]*/ ecx=(Math.imul(ecx,rd32((edi+0x196800|0))))|0;case 0x1587b7:/*mov eax,DWORD PTR [esp+0x1c]*/ eax=(rd32((esp+0x1c|0)))|0;case 0x1587bb:/*mov edx,edi*/ edx=(edi)|0;case 0x1587bd:/*mov DWORD PTR [esp+0x3c],eax*/ wr32((esp+0x3c|0),eax);case 0x1587c1:/*xor edx,edi*/ a_=(edx)>>>0;b_=(edi)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x1587c3:/*shr ecx,0x4*/ a_=(ecx);t=(a_>>>4)|0;ecx=(t)|0;case 0x1587c6:/*fld QWORD PTR ds:0x19333d*/ fpush(rdf64(0x19333d));case 0x1587cc:/*fld QWORD PTR [esp+0x64]*/ fpush(rdf64((esp+0x64|0)));case 0x1587d0:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x1587d2:/*mov DWORD PTR [esp+0x8],ecx*/ wr32((esp+0x8|0),ecx);case 0x1587d6:/*mov DWORD PTR [esp+0xc],eax*/ wr32((esp+0xc|0),eax);case 0x1587da:/*fild QWORD PTR [esp+0x8]*/ fpush((rd32((esp+0x8|0)+4)|0)*4294967296+(rd32((esp+0x8|0))>>>0));case 0x1587de:/*fmul QWORD PTR ds:0x193335*/ fp_mul(rdf64(0x193335));case 0x1587e4:/*fld st(1)*/ fpush(f[(S.sp+1)&7]);case 0x1587e6:/*fxch st(1)*/ fxch(1);case 0x1587e8:/*call 0x169dbe*/ esp=(esp-4)|0;f_169dbe();case 0x1587ed:/*fmul st,st(2)*/ fp_mul_st(2);case 0x1587ef:/*fadd QWORD PTR ds:0x19334d*/ fp_add(rdf64(0x19334d));case 0x1587f5:/*call 0x11338e*/ esp=(esp-4)|0;f_11338e();case 0x1587fa:/*fistp DWORD PTR [esp+0x40]*/ wr32((esp+0x40|0),fist(f[(S.sp)&7]));S.sp++;case 0x1587fe:/*mov eax,DWORD PTR [esp+0x40]*/ eax=(rd32((esp+0x40|0)))|0;case 0x158802:/*mov esi,eax*/ esi=(eax)|0;case 0x158804:/*mov eax,DWORD PTR [ebx+0x158]*/ eax=(rd32((ebx+0x158|0)))|0;case 0x15880a:/*add eax,DWORD PTR [esp+0x3c]*/ a_=(eax)>>>0;b_=(rd32((esp+0x3c|0)))>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;case 0x15880e:/*add edx,0x2*/ a_=(edx)>>>0;b_=(2)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x158811:/*mov eax,DWORD PTR [eax]*/ eax=(rd32((eax|0)))|0;case 0x158813:/*add ecx,0x100*/ a_=(ecx)>>>0;b_=(256)>>>0;q_=a_+b_+0;t=q_|0;ecx=(t)|0;case 0x158819:/*mov WORD PTR [edx+eax*1-0x2],si*/ wr16((edx+(eax*1)-0x2|0),(esi&0xffff));case 0x15881e:/*cmp edx,0x200*/ a_=(edx)>>>0;b_=(512)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x158824:/*jne 0x1587d0*/ if(!zf){pc=0x1587d0;continue;}case 0x158826:/*fstp st(0)*/ f[(S.sp+0)&7]=f[(S.sp)&7];S.sp++;case 0x158828:/*fstp st(0)*/ f[(S.sp+0)&7]=f[(S.sp)&7];S.sp++;case 0x15882a:/*mov edx,DWORD PTR [esp+0x1c]*/ edx=(rd32((esp+0x1c|0)))|0;case 0x15882e:/*mov ecx,DWORD PTR [esp+0x88]*/ ecx=(rd32((esp+0x88|0)))|0;case 0x158835:/*mov esi,DWORD PTR [esp+0x24]*/ esi=(rd32((esp+0x24|0)))|0;return 0x158839;default:throw new Error("pc "+pc.toString(16))}}}
-function f_158240_4(pc){for(;;){switch(pc){case 0x158839:/*add edx,0x4*/ a_=(edx)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x15883c:/*inc ecx*/ a_=(ecx);t=(a_+1)|0;ecx=(t)|0;case 0x15883d:/*mov DWORD PTR [esp+0x1c],edx*/ wr32((esp+0x1c|0),edx);case 0x158841:/*mov DWORD PTR [esp+0x88],ecx*/ wr32((esp+0x88|0),ecx);case 0x158848:/*cmp ecx,esi*/ a_=(ecx)>>>0;b_=(esi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x15884a:/*jl 0x15878f*/ if((sf!==of)){return 0x15878f;}case 0x158850:/*fld DWORD PTR [ebx+0x140]*/ fpush(rdf32((ebx+0x140|0)));case 0x158856:/*fld1 */ fpush(1);case 0x158858:/*fdivrp st(1),st*/ fp_divr_to(1);S.sp++;case 0x15885a:/*mov edx,DWORD PTR [esp+0x24]*/ edx=(rd32((esp+0x24|0)))|0;case 0x15885e:/*mov eax,ebx*/ eax=(ebx)|0;case 0x158860:/*xor edi,edi*/ a_=(edi)>>>0;b_=(edi)>>>0;t=(a_^b_)|0;edi=(t)|0;case 0x158862:/*shl edx,0x2*/ a_=edx;t=(a_<<2)|0;edx=(t)|0;case 0x158865:/*fstp QWORD PTR [esp+0x6c]*/ wrf64((esp+0x6c|0),f[(S.sp)&7]);S.sp++;case 0x158869:/*call 0x151158*/ esp=(esp-4)|0;f_151158();case 0x15886e:/*mov DWORD PTR [ebx+0x154],eax*/ wr32((ebx+0x154|0),eax);case 0x158874:/*mov eax,DWORD PTR [esp+0x24]*/ eax=(rd32((esp+0x24|0)))|0;case 0x158878:/*mov DWORD PTR [esp+0x88],edi*/ wr32((esp+0x88|0),edi);case 0x15887f:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x158881:/*jle 0x158956*/ if((zf||sf!==of)){pc=0x158956;continue;}case 0x158887:/*mov edi,DWORD PTR [esp+0x10]*/ edi=(rd32((esp+0x10|0)))|0;case 0x15888b:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x15888d:/*shl edi,0x2*/ a_=edi;t=(a_<<2)|0;edi=(t)|0;case 0x158890:/*mov DWORD PTR [esp+0x28],eax*/ wr32((esp+0x28|0),eax);case 0x158894:/*mov edx,0x200*/ edx=(512)|0;case 0x158899:/*mov eax,ebx*/ eax=(ebx)|0;case 0x15889b:/*mov ecx,DWORD PTR [esp+0x28]*/ ecx=(rd32((esp+0x28|0)))|0;case 0x15889f:/*call 0x151158*/ esp=(esp-4)|0;f_151158();case 0x1588a4:/*mov edx,DWORD PTR [ebx+0x154]*/ edx=(rd32((ebx+0x154|0)))|0;case 0x1588aa:/*add edx,ecx*/ a_=(edx)>>>0;b_=(ecx)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x1588ac:/*mov DWORD PTR [edx],eax*/ wr32((edx|0),eax);case 0x1588ae:/*mov ecx,DWORD PTR [esp+0x88]*/ ecx=(rd32((esp+0x88|0)))|0;case 0x1588b5:/*imul ecx,DWORD PTR [edi+0x196800]*/ ecx=(Math.imul(ecx,rd32((edi+0x196800|0))))|0;case 0x1588bc:/*mov eax,DWORD PTR [esp+0x28]*/ eax=(rd32((esp+0x28|0)))|0;case 0x1588c0:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x1588c2:/*mov DWORD PTR [esp+0x34],eax*/ wr32((esp+0x34|0),eax);case 0x1588c6:/*shr ecx,0x4*/ a_=(ecx);t=(a_>>>4)|0;ecx=(t)|0;case 0x1588c9:/*fld QWORD PTR ds:0x19333d*/ fpush(rdf64(0x19333d));case 0x1588cf:/*fld QWORD PTR ds:0x19334d*/ fpush(rdf64(0x19334d));case 0x1588d5:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x1588d7:/*mov DWORD PTR [esp+0x8],ecx*/ wr32((esp+0x8|0),ecx);case 0x1588db:/*mov DWORD PTR [esp+0xc],eax*/ wr32((esp+0xc|0),eax);case 0x1588df:/*fild QWORD PTR [esp+0x8]*/ fpush((rd32((esp+0x8|0)+4)|0)*4294967296+(rd32((esp+0x8|0))>>>0));case 0x1588e3:/*fmul QWORD PTR ds:0x193335*/ fp_mul(rdf64(0x193335));case 0x1588e9:/*fld QWORD PTR [esp+0x6c]*/ fpush(rdf64((esp+0x6c|0)));case 0x1588ed:/*fxch st(1)*/ fxch(1);case 0x1588ef:/*call 0x169dbe*/ esp=(esp-4)|0;f_169dbe();case 0x1588f4:/*fmul st,st(2)*/ fp_mul_st(2);case 0x1588f6:/*mov esi,DWORD PTR [ebx+0x154]*/ esi=(rd32((ebx+0x154|0)))|0;case 0x1588fc:/*add edx,0x2*/ a_=(edx)>>>0;b_=(2)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x1588ff:/*add esi,DWORD PTR [esp+0x34]*/ a_=(esi)>>>0;b_=(rd32((esp+0x34|0)))>>>0;q_=a_+b_+0;t=q_|0;esi=(t)|0;case 0x158903:/*fadd st,st(1)*/ fp_add_st(1);case 0x158905:/*mov esi,DWORD PTR [esi]*/ esi=(rd32((esi|0)))|0;case 0x158907:/*call 0x11338e*/ esp=(esp-4)|0;f_11338e();case 0x15890c:/*fistp DWORD PTR [esp+0x40]*/ wr32((esp+0x40|0),fist(f[(S.sp)&7]));S.sp++;case 0x158910:/*mov eax,DWORD PTR [esp+0x40]*/ eax=(rd32((esp+0x40|0)))|0;case 0x158914:/*add ecx,0x100*/ a_=(ecx)>>>0;b_=(256)>>>0;q_=a_+b_+0;t=q_|0;ecx=(t)|0;case 0x15891a:/*mov WORD PTR [edx+esi*1-0x2],ax*/ wr16((edx+(esi*1)-0x2|0),(eax&0xffff));case 0x15891f:/*cmp edx,0x200*/ a_=(edx)>>>0;b_=(512)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x158925:/*jne 0x1588d5*/ if(!zf){pc=0x1588d5;continue;}case 0x158927:/*fstp st(0)*/ f[(S.sp+0)&7]=f[(S.sp)&7];S.sp++;case 0x158929:/*fstp st(0)*/ f[(S.sp+0)&7]=f[(S.sp)&7];S.sp++;case 0x15892b:/*mov edx,DWORD PTR [esp+0x28]*/ edx=(rd32((esp+0x28|0)))|0;case 0x15892f:/*mov ecx,DWORD PTR [esp+0x88]*/ ecx=(rd32((esp+0x88|0)))|0;case 0x158936:/*mov esi,DWORD PTR [esp+0x24]*/ esi=(rd32((esp+0x24|0)))|0;case 0x15893a:/*add edx,0x4*/ a_=(edx)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x15893d:/*inc ecx*/ a_=(ecx);t=(a_+1)|0;ecx=(t)|0;case 0x15893e:/*mov DWORD PTR [esp+0x28],edx*/ wr32((esp+0x28|0),edx);case 0x158942:/*mov DWORD PTR [esp+0x88],ecx*/ wr32((esp+0x88|0),ecx);case 0x158949:/*cmp ecx,esi*/ a_=(ecx)>>>0;b_=(esi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x15894b:/*jge 0x158956*/ if((sf===of)){pc=0x158956;continue;}case 0x15894d:/*jmp 0x158894*/ pc=0x158894;continue;case 0x158952:/*fstp st(0)*/ f[(S.sp+0)&7]=f[(S.sp)&7];S.sp++;case 0x158954:/*fstp st(0)*/ f[(S.sp+0)&7]=f[(S.sp)&7];S.sp++;case 0x158956:/*mov esp,ebp*/ esp=(ebp)|0;case 0x158958:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;case 0x158959:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;case 0x15895a:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;case 0x15895b:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;case 0x15895c:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;case 0x15895d:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;case 0x15895e:/*ret */ esp=(esp+4)|0;return -1;default:throw new Error("pc "+pc.toString(16))}}}
+function f_158240_2(pc){for(;;){switch(pc){case 0x158538:/*mov DWORD PTR [esp+0x18],eax*/ wr32((esp+0x18|0),eax);case 0x15853c:/*mov eax,DWORD PTR [esp+0x24]*/ eax=(rd32((esp+0x24|0)))|0;case 0x158540:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x158542:/*shl eax,0x8*/ a_=eax;t=(a_<<8)|0;eax=(t)|0;case 0x158545:/*mov DWORD PTR [esp+0x88],edx*/ wr32((esp+0x88|0),edx);case 0x15854c:/*mov DWORD PTR [esp+0x8c],eax*/ wr32((esp+0x8c|0),eax);case 0x158553:/*mov eax,DWORD PTR [esp+0x88]*/ eax=(rd32((esp+0x88|0)))|0;case 0x15855a:/*shl eax,0x8*/ a_=eax;t=(a_<<8)|0;eax=(t)|0;case 0x15855d:/*mov WORD PTR [esp+0x48],ax*/ wr16((esp+0x48|0),(eax&0xffff));case 0x158562:/*fstp QWORD PTR [esp+0x74]*/ wrf64((esp+0x74|0),f[(S.sp)&7]);S.sp++;case 0x158566:/*fild DWORD PTR [esp+0x88]*/ fpush(rd32((esp+0x88|0))|0);case 0x15856d:/*fadd QWORD PTR ds:0x19334d*/ fp_add(rdf64(0x19334d));case 0x158573:/*fmul QWORD PTR ds:0x193345*/ fp_mul(rdf64(0x193345));case 0x158579:/*fld QWORD PTR [esp+0x74]*/ fpush(rdf64((esp+0x74|0)));case 0x15857d:/*fxch st(1)*/ fxch(1);case 0x15857f:/*call 0x169dbe*/ esp=(esp-4)|0;f_169dbe();case 0x158584:/*xor ecx,ecx*/ a_=(ecx)>>>0;b_=(ecx)>>>0;t=(a_^b_)|0;ecx=(t)|0;case 0x158586:/*mov eax,DWORD PTR [esp+0x8c]*/ eax=(rd32((esp+0x8c|0)))|0;case 0x15858d:/*mov DWORD PTR [esp+0xc],ecx*/ wr32((esp+0xc|0),ecx);case 0x158591:/*mov DWORD PTR [esp+0x8],eax*/ wr32((esp+0x8|0),eax);case 0x158595:/*fild QWORD PTR [esp+0x8]*/ R.fild64((esp+0x8|0));case 0x158599:/*fmulp st(1),st*/ fp_mul_to(1);S.sp++;case 0x15859b:/*call 0x11338e*/ esp=(esp-4)|0;f_11338e();case 0x1585a0:/*fistp QWORD PTR [esp+0x8]*/ R.fistp64((esp+0x8|0));case 0x1585a4:/*mov edi,DWORD PTR [esp+0x8]*/ edi=(rd32((esp+0x8|0)))|0;case 0x1585a8:/*cmp edx,edi*/ a_=(edx)>>>0;b_=(edi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x1585aa:/*ja 0x1585e8*/ if((!cf&&!zf)){pc=0x1585e8;continue;}case 0x1585ac:/*mov eax,DWORD PTR [esp+0x88]*/ eax=(rd32((esp+0x88|0)))|0;case 0x1585b3:/*mov ecx,DWORD PTR [esp+0x48]*/ ecx=(rd32((esp+0x48|0)))|0;case 0x1585b7:/*or eax,ecx*/ a_=(eax)>>>0;b_=(ecx)>>>0;t=(a_|b_)|0;eax=(t)|0;case 0x1585b9:/*mov DWORD PTR [esp+0x44],eax*/ wr32((esp+0x44|0),eax);case 0x1585bd:/*mov eax,DWORD PTR [esp+0x30]*/ eax=(rd32((esp+0x30|0)))|0;case 0x1585c1:/*and eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;eax=(t)|0;case 0x1585c3:/*mov esi,DWORD PTR [ebx+0x150]*/ esi=(rd32((ebx+0x150|0)))|0;case 0x1585c9:/*shl eax,0x2*/ a_=eax;t=(a_<<2)|0;eax=(t)|0;case 0x1585cc:/*mov cl,BYTE PTR [esp+0x18]*/ ecx=(ecx&~0xff)|((rd8((esp+0x18|0)))&0xff);case 0x1585d0:/*add esi,eax*/ a_=(esi)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;esi=(t)|0;case 0x1585d2:/*mov eax,edx*/ eax=(edx)|0;case 0x1585d4:/*shr eax,cl*/ a_=(eax);k_=ecx&31;if(k_){t=(a_>>>k_)|0;eax=(t)|0;}case 0x1585d6:/*mov ecx,DWORD PTR [esi]*/ ecx=(rd32((esi|0)))|0;case 0x1585d8:/*add eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;case 0x1585da:/*add eax,ecx*/ a_=(eax)>>>0;b_=(ecx)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;case 0x1585dc:/*mov ecx,DWORD PTR [esp+0x44]*/ ecx=(rd32((esp+0x44|0)))|0;case 0x1585e0:/*inc edx*/ a_=(edx);t=(a_+1)|0;edx=(t)|0;case 0x1585e1:/*mov WORD PTR [eax],cx*/ wr16((eax|0),(ecx&0xffff));case 0x1585e4:/*cmp edx,edi*/ a_=(edx)>>>0;b_=(edi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x1585e6:/*jbe 0x1585bd*/ if((cf||zf)){pc=0x1585bd;continue;}case 0x1585e8:/*mov esi,DWORD PTR [esp+0x88]*/ esi=(rd32((esp+0x88|0)))|0;case 0x1585ef:/*mov ah,BYTE PTR [esp+0x49]*/ eax=(eax&~0xff00)|(((rd8((esp+0x49|0)))&0xff)<<8);case 0x1585f3:/*inc esi*/ a_=(esi);t=(a_+1)|0;esi=(t)|0;case 0x1585f4:/*inc ah*/ a_=((((eax>>8)&0xff))&0xff);t=(a_+1)|0;eax=(eax&~0xff00)|(((t)&0xff)<<8);case 0x1585f6:/*mov DWORD PTR [esp+0x88],esi*/ wr32((esp+0x88|0),esi);case 0x1585fd:/*mov BYTE PTR [esp+0x49],ah*/ wr8((esp+0x49|0),((eax>>8)&0xff));case 0x158601:/*cmp esi,0x100*/ a_=(esi)>>>0;b_=(256)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x158607:/*jl 0x158566*/ if((sf!==of)){pc=0x158566;continue;}case 0x15860d:/*mov cl,BYTE PTR [esp+0x10]*/ ecx=(ecx&~0xff)|((rd8((esp+0x10|0)))&0xff);case 0x158611:/*mov eax,0xff*/ eax=(255)|0;case 0x158616:/*sar eax,cl*/ a_=(eax);k_=ecx&31;if(k_){t=(a_>>k_)|0;eax=(t)|0;}case 0x158618:/*mov ecx,DWORD PTR [esp+0x10]*/ ecx=(rd32((esp+0x10|0)))|0;case 0x15861c:/*mov DWORD PTR [esp+0x14],eax*/ wr32((esp+0x14|0),eax);case 0x158620:/*mov eax,0x8*/ eax=(8)|0;case 0x158625:/*sub eax,ecx*/ a_=(eax)>>>0;b_=(ecx)>>>0;q_=a_-b_-0;t=q_|0;eax=(t)|0;case 0x158627:/*mov ecx,DWORD PTR [esp+0x24]*/ ecx=(rd32((esp+0x24|0)))|0;case 0x15862b:/*shl ecx,0x8*/ a_=ecx;t=(a_<<8)|0;ecx=(t)|0;case 0x15862e:/*mov DWORD PTR [esp+0x20],ecx*/ wr32((esp+0x20|0),ecx);case 0x158632:/*cmp edx,DWORD PTR [esp+0x20]*/ a_=(edx)>>>0;b_=(rd32((esp+0x20|0)))>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x158636:/*jae 0x158741*/ if(!cf){return 0x158741;}case 0x15863c:/*mov ecx,DWORD PTR [esp+0x14]*/ ecx=(rd32((esp+0x14|0)))|0;case 0x158640:/*and ecx,edx*/ a_=(ecx)>>>0;b_=(edx)>>>0;t=(a_&b_)|0;ecx=(t)|0;case 0x158642:/*mov esi,DWORD PTR [ebx+0x150]*/ esi=(rd32((ebx+0x150|0)))|0;case 0x158648:/*shl ecx,0x2*/ a_=ecx;t=(a_<<2)|0;ecx=(t)|0;case 0x15864b:/*mov edi,edx*/ edi=(edx)|0;case 0x15864d:/*add esi,ecx*/ a_=(esi)>>>0;b_=(ecx)>>>0;q_=a_+b_+0;t=q_|0;esi=(t)|0;case 0x15864f:/*mov cl,al*/ ecx=(ecx&~0xff)|(((eax&0xff))&0xff);case 0x158651:/*shr edi,cl*/ a_=(edi);k_=ecx&31;if(k_){t=(a_>>>k_)|0;edi=(t)|0;}case 0x158653:/*mov esi,DWORD PTR [esi]*/ esi=(rd32((esi|0)))|0;case 0x158655:/*mov ecx,edi*/ ecx=(edi)|0;case 0x158657:/*inc edx*/ a_=(edx);t=(a_+1)|0;edx=(t)|0;case 0x158658:/*mov WORD PTR [esi+ecx*2],0xffff*/ wr16((esi+(ecx*2)|0),65535);case 0x15865e:/*jmp 0x158632*/ pc=0x158632;continue;case 0x158660:/*xor edi,edi*/ a_=(edi)>>>0;b_=(edi)>>>0;t=(a_^b_)|0;edi=(t)|0;case 0x158662:/*mov eax,DWORD PTR [esp+0x24]*/ eax=(rd32((esp+0x24|0)))|0;case 0x158666:/*mov DWORD PTR [esp+0x88],edi*/ wr32((esp+0x88|0),edi);case 0x15866d:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x15866f:/*jle 0x158741*/ if((zf||sf!==of)){return 0x158741;}case 0x158675:/*mov edi,DWORD PTR [esp+0x10]*/ edi=(rd32((esp+0x10|0)))|0;case 0x158679:/*xor esi,esi*/ a_=(esi)>>>0;b_=(esi)>>>0;t=(a_^b_)|0;esi=(t)|0;case 0x15867b:/*shl edi,0x2*/ a_=edi;t=(a_<<2)|0;edi=(t)|0;case 0x15867e:/*mov DWORD PTR [esp+0x2c],esi*/ wr32((esp+0x2c|0),esi);case 0x158682:/*mov edx,0x200*/ edx=(512)|0;case 0x158687:/*mov eax,ebx*/ eax=(ebx)|0;case 0x158689:/*mov ecx,DWORD PTR [esp+0x2c]*/ ecx=(rd32((esp+0x2c|0)))|0;case 0x15868d:/*call 0x151158*/ esp=(esp-4)|0;f_151158();case 0x158692:/*mov edx,DWORD PTR [ebx+0x150]*/ edx=(rd32((ebx+0x150|0)))|0;case 0x158698:/*add edx,ecx*/ a_=(edx)>>>0;b_=(ecx)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x15869a:/*mov DWORD PTR [edx],eax*/ wr32((edx|0),eax);case 0x15869c:/*mov ecx,DWORD PTR [esp+0x88]*/ ecx=(rd32((esp+0x88|0)))|0;case 0x1586a3:/*imul ecx,DWORD PTR [edi+0x196800]*/ ecx=(Math.imul(ecx,rd32((edi+0x196800|0))))|0;case 0x1586aa:/*mov eax,DWORD PTR [esp+0x2c]*/ eax=(rd32((esp+0x2c|0)))|0;case 0x1586ae:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;return 0x1586b0;default:throw new Error("pc "+pc.toString(16))}}}
+function f_158240_3(pc){for(;;){switch(pc){case 0x1586b0:/*mov DWORD PTR [esp+0x38],eax*/ wr32((esp+0x38|0),eax);case 0x1586b4:/*shr ecx,0x4*/ a_=(ecx);t=(a_>>>4)|0;ecx=(t)|0;case 0x1586b7:/*fld QWORD PTR ds:0x19333d*/ fpush(rdf64(0x19333d));case 0x1586bd:/*fld QWORD PTR [esp+0x74]*/ fpush(rdf64((esp+0x74|0)));case 0x1586c1:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x1586c3:/*mov DWORD PTR [esp+0x8],ecx*/ wr32((esp+0x8|0),ecx);case 0x1586c7:/*mov DWORD PTR [esp+0xc],eax*/ wr32((esp+0xc|0),eax);case 0x1586cb:/*fild QWORD PTR [esp+0x8]*/ R.fild64((esp+0x8|0));case 0x1586cf:/*fmul QWORD PTR ds:0x193335*/ fp_mul(rdf64(0x193335));case 0x1586d5:/*fld st(1)*/ fpush(f[(S.sp+1)&7]);case 0x1586d7:/*fxch st(1)*/ fxch(1);case 0x1586d9:/*call 0x169dbe*/ esp=(esp-4)|0;f_169dbe();case 0x1586de:/*fmul st,st(2)*/ fp_mul_st(2);case 0x1586e0:/*fadd QWORD PTR ds:0x19334d*/ fp_add(rdf64(0x19334d));case 0x1586e6:/*call 0x11338e*/ esp=(esp-4)|0;f_11338e();case 0x1586eb:/*fistp DWORD PTR [esp+0x40]*/ wr32((esp+0x40|0),fist(f[(S.sp)&7]));S.sp++;case 0x1586ef:/*mov eax,DWORD PTR [esp+0x40]*/ eax=(rd32((esp+0x40|0)))|0;case 0x1586f3:/*mov esi,eax*/ esi=(eax)|0;case 0x1586f5:/*mov eax,DWORD PTR [ebx+0x150]*/ eax=(rd32((ebx+0x150|0)))|0;case 0x1586fb:/*add eax,DWORD PTR [esp+0x38]*/ a_=(eax)>>>0;b_=(rd32((esp+0x38|0)))>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;case 0x1586ff:/*add edx,0x2*/ a_=(edx)>>>0;b_=(2)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x158702:/*mov eax,DWORD PTR [eax]*/ eax=(rd32((eax|0)))|0;case 0x158704:/*add ecx,0x100*/ a_=(ecx)>>>0;b_=(256)>>>0;q_=a_+b_+0;t=q_|0;ecx=(t)|0;case 0x15870a:/*mov WORD PTR [edx+eax*1-0x2],si*/ wr16((edx+(eax*1)-0x2|0),(esi&0xffff));case 0x15870f:/*cmp edx,0x200*/ a_=(edx)>>>0;b_=(512)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x158715:/*jne 0x1586c1*/ if(!zf){pc=0x1586c1;continue;}case 0x158717:/*fstp st(0)*/ f[(S.sp+0)&7]=f[(S.sp)&7];S.sp++;case 0x158719:/*fstp st(0)*/ f[(S.sp+0)&7]=f[(S.sp)&7];S.sp++;case 0x15871b:/*mov eax,DWORD PTR [esp+0x2c]*/ eax=(rd32((esp+0x2c|0)))|0;case 0x15871f:/*mov edx,DWORD PTR [esp+0x88]*/ edx=(rd32((esp+0x88|0)))|0;case 0x158726:/*mov ecx,DWORD PTR [esp+0x24]*/ ecx=(rd32((esp+0x24|0)))|0;case 0x15872a:/*add eax,0x4*/ a_=(eax)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;case 0x15872d:/*inc edx*/ a_=(edx);t=(a_+1)|0;edx=(t)|0;case 0x15872e:/*mov DWORD PTR [esp+0x2c],eax*/ wr32((esp+0x2c|0),eax);case 0x158732:/*mov DWORD PTR [esp+0x88],edx*/ wr32((esp+0x88|0),edx);case 0x158739:/*cmp edx,ecx*/ a_=(edx)>>>0;b_=(ecx)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x15873b:/*jl 0x158682*/ if((sf!==of)){return 0x158682;}case 0x158741:/*test BYTE PTR [ebx+0x54],0x80*/ a_=rd8((ebx+0x54|0));b_=128;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x158745:/*je 0x158956*/ if(zf){return 0x158956;}case 0x15874b:/*fld DWORD PTR [ebx+0x13c]*/ fpush(rdf32((ebx+0x13c|0)));case 0x158751:/*fld1 */ fpush(1);case 0x158753:/*fdivrp st(1),st*/ fp_divr_to(1);S.sp++;case 0x158755:/*mov edx,DWORD PTR [esp+0x24]*/ edx=(rd32((esp+0x24|0)))|0;case 0x158759:/*mov eax,ebx*/ eax=(ebx)|0;case 0x15875b:/*xor edi,edi*/ a_=(edi)>>>0;b_=(edi)>>>0;t=(a_^b_)|0;edi=(t)|0;case 0x15875d:/*shl edx,0x2*/ a_=edx;t=(a_<<2)|0;edx=(t)|0;case 0x158760:/*fstp QWORD PTR [esp+0x64]*/ wrf64((esp+0x64|0),f[(S.sp)&7]);S.sp++;case 0x158764:/*call 0x151158*/ esp=(esp-4)|0;f_151158();case 0x158769:/*mov DWORD PTR [ebx+0x158],eax*/ wr32((ebx+0x158|0),eax);case 0x15876f:/*mov eax,DWORD PTR [esp+0x24]*/ eax=(rd32((esp+0x24|0)))|0;case 0x158773:/*mov DWORD PTR [esp+0x88],edi*/ wr32((esp+0x88|0),edi);case 0x15877a:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x15877c:/*jle 0x158850*/ if((zf||sf!==of)){return 0x158850;}case 0x158782:/*mov edi,DWORD PTR [esp+0x10]*/ edi=(rd32((esp+0x10|0)))|0;case 0x158786:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x158788:/*shl edi,0x2*/ a_=edi;t=(a_<<2)|0;edi=(t)|0;case 0x15878b:/*mov DWORD PTR [esp+0x1c],edx*/ wr32((esp+0x1c|0),edx);case 0x15878f:/*mov edx,0x200*/ edx=(512)|0;case 0x158794:/*mov eax,ebx*/ eax=(ebx)|0;case 0x158796:/*mov ecx,DWORD PTR [esp+0x1c]*/ ecx=(rd32((esp+0x1c|0)))|0;case 0x15879a:/*call 0x151158*/ esp=(esp-4)|0;f_151158();case 0x15879f:/*mov edx,DWORD PTR [ebx+0x158]*/ edx=(rd32((ebx+0x158|0)))|0;case 0x1587a5:/*add edx,ecx*/ a_=(edx)>>>0;b_=(ecx)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x1587a7:/*mov DWORD PTR [edx],eax*/ wr32((edx|0),eax);case 0x1587a9:/*mov ecx,DWORD PTR [esp+0x88]*/ ecx=(rd32((esp+0x88|0)))|0;case 0x1587b0:/*imul ecx,DWORD PTR [edi+0x196800]*/ ecx=(Math.imul(ecx,rd32((edi+0x196800|0))))|0;case 0x1587b7:/*mov eax,DWORD PTR [esp+0x1c]*/ eax=(rd32((esp+0x1c|0)))|0;case 0x1587bb:/*mov edx,edi*/ edx=(edi)|0;case 0x1587bd:/*mov DWORD PTR [esp+0x3c],eax*/ wr32((esp+0x3c|0),eax);case 0x1587c1:/*xor edx,edi*/ a_=(edx)>>>0;b_=(edi)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x1587c3:/*shr ecx,0x4*/ a_=(ecx);t=(a_>>>4)|0;ecx=(t)|0;case 0x1587c6:/*fld QWORD PTR ds:0x19333d*/ fpush(rdf64(0x19333d));case 0x1587cc:/*fld QWORD PTR [esp+0x64]*/ fpush(rdf64((esp+0x64|0)));case 0x1587d0:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x1587d2:/*mov DWORD PTR [esp+0x8],ecx*/ wr32((esp+0x8|0),ecx);case 0x1587d6:/*mov DWORD PTR [esp+0xc],eax*/ wr32((esp+0xc|0),eax);case 0x1587da:/*fild QWORD PTR [esp+0x8]*/ R.fild64((esp+0x8|0));case 0x1587de:/*fmul QWORD PTR ds:0x193335*/ fp_mul(rdf64(0x193335));case 0x1587e4:/*fld st(1)*/ fpush(f[(S.sp+1)&7]);case 0x1587e6:/*fxch st(1)*/ fxch(1);case 0x1587e8:/*call 0x169dbe*/ esp=(esp-4)|0;f_169dbe();case 0x1587ed:/*fmul st,st(2)*/ fp_mul_st(2);case 0x1587ef:/*fadd QWORD PTR ds:0x19334d*/ fp_add(rdf64(0x19334d));case 0x1587f5:/*call 0x11338e*/ esp=(esp-4)|0;f_11338e();case 0x1587fa:/*fistp DWORD PTR [esp+0x40]*/ wr32((esp+0x40|0),fist(f[(S.sp)&7]));S.sp++;case 0x1587fe:/*mov eax,DWORD PTR [esp+0x40]*/ eax=(rd32((esp+0x40|0)))|0;case 0x158802:/*mov esi,eax*/ esi=(eax)|0;case 0x158804:/*mov eax,DWORD PTR [ebx+0x158]*/ eax=(rd32((ebx+0x158|0)))|0;case 0x15880a:/*add eax,DWORD PTR [esp+0x3c]*/ a_=(eax)>>>0;b_=(rd32((esp+0x3c|0)))>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;case 0x15880e:/*add edx,0x2*/ a_=(edx)>>>0;b_=(2)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x158811:/*mov eax,DWORD PTR [eax]*/ eax=(rd32((eax|0)))|0;case 0x158813:/*add ecx,0x100*/ a_=(ecx)>>>0;b_=(256)>>>0;q_=a_+b_+0;t=q_|0;ecx=(t)|0;case 0x158819:/*mov WORD PTR [edx+eax*1-0x2],si*/ wr16((edx+(eax*1)-0x2|0),(esi&0xffff));case 0x15881e:/*cmp edx,0x200*/ a_=(edx)>>>0;b_=(512)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x158824:/*jne 0x1587d0*/ if(!zf){pc=0x1587d0;continue;}case 0x158826:/*fstp st(0)*/ f[(S.sp+0)&7]=f[(S.sp)&7];S.sp++;case 0x158828:/*fstp st(0)*/ f[(S.sp+0)&7]=f[(S.sp)&7];S.sp++;case 0x15882a:/*mov edx,DWORD PTR [esp+0x1c]*/ edx=(rd32((esp+0x1c|0)))|0;case 0x15882e:/*mov ecx,DWORD PTR [esp+0x88]*/ ecx=(rd32((esp+0x88|0)))|0;case 0x158835:/*mov esi,DWORD PTR [esp+0x24]*/ esi=(rd32((esp+0x24|0)))|0;return 0x158839;default:throw new Error("pc "+pc.toString(16))}}}
+function f_158240_4(pc){for(;;){switch(pc){case 0x158839:/*add edx,0x4*/ a_=(edx)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x15883c:/*inc ecx*/ a_=(ecx);t=(a_+1)|0;ecx=(t)|0;case 0x15883d:/*mov DWORD PTR [esp+0x1c],edx*/ wr32((esp+0x1c|0),edx);case 0x158841:/*mov DWORD PTR [esp+0x88],ecx*/ wr32((esp+0x88|0),ecx);case 0x158848:/*cmp ecx,esi*/ a_=(ecx)>>>0;b_=(esi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x15884a:/*jl 0x15878f*/ if((sf!==of)){return 0x15878f;}case 0x158850:/*fld DWORD PTR [ebx+0x140]*/ fpush(rdf32((ebx+0x140|0)));case 0x158856:/*fld1 */ fpush(1);case 0x158858:/*fdivrp st(1),st*/ fp_divr_to(1);S.sp++;case 0x15885a:/*mov edx,DWORD PTR [esp+0x24]*/ edx=(rd32((esp+0x24|0)))|0;case 0x15885e:/*mov eax,ebx*/ eax=(ebx)|0;case 0x158860:/*xor edi,edi*/ a_=(edi)>>>0;b_=(edi)>>>0;t=(a_^b_)|0;edi=(t)|0;case 0x158862:/*shl edx,0x2*/ a_=edx;t=(a_<<2)|0;edx=(t)|0;case 0x158865:/*fstp QWORD PTR [esp+0x6c]*/ wrf64((esp+0x6c|0),f[(S.sp)&7]);S.sp++;case 0x158869:/*call 0x151158*/ esp=(esp-4)|0;f_151158();case 0x15886e:/*mov DWORD PTR [ebx+0x154],eax*/ wr32((ebx+0x154|0),eax);case 0x158874:/*mov eax,DWORD PTR [esp+0x24]*/ eax=(rd32((esp+0x24|0)))|0;case 0x158878:/*mov DWORD PTR [esp+0x88],edi*/ wr32((esp+0x88|0),edi);case 0x15887f:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x158881:/*jle 0x158956*/ if((zf||sf!==of)){pc=0x158956;continue;}case 0x158887:/*mov edi,DWORD PTR [esp+0x10]*/ edi=(rd32((esp+0x10|0)))|0;case 0x15888b:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x15888d:/*shl edi,0x2*/ a_=edi;t=(a_<<2)|0;edi=(t)|0;case 0x158890:/*mov DWORD PTR [esp+0x28],eax*/ wr32((esp+0x28|0),eax);case 0x158894:/*mov edx,0x200*/ edx=(512)|0;case 0x158899:/*mov eax,ebx*/ eax=(ebx)|0;case 0x15889b:/*mov ecx,DWORD PTR [esp+0x28]*/ ecx=(rd32((esp+0x28|0)))|0;case 0x15889f:/*call 0x151158*/ esp=(esp-4)|0;f_151158();case 0x1588a4:/*mov edx,DWORD PTR [ebx+0x154]*/ edx=(rd32((ebx+0x154|0)))|0;case 0x1588aa:/*add edx,ecx*/ a_=(edx)>>>0;b_=(ecx)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x1588ac:/*mov DWORD PTR [edx],eax*/ wr32((edx|0),eax);case 0x1588ae:/*mov ecx,DWORD PTR [esp+0x88]*/ ecx=(rd32((esp+0x88|0)))|0;case 0x1588b5:/*imul ecx,DWORD PTR [edi+0x196800]*/ ecx=(Math.imul(ecx,rd32((edi+0x196800|0))))|0;case 0x1588bc:/*mov eax,DWORD PTR [esp+0x28]*/ eax=(rd32((esp+0x28|0)))|0;case 0x1588c0:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x1588c2:/*mov DWORD PTR [esp+0x34],eax*/ wr32((esp+0x34|0),eax);case 0x1588c6:/*shr ecx,0x4*/ a_=(ecx);t=(a_>>>4)|0;ecx=(t)|0;case 0x1588c9:/*fld QWORD PTR ds:0x19333d*/ fpush(rdf64(0x19333d));case 0x1588cf:/*fld QWORD PTR ds:0x19334d*/ fpush(rdf64(0x19334d));case 0x1588d5:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x1588d7:/*mov DWORD PTR [esp+0x8],ecx*/ wr32((esp+0x8|0),ecx);case 0x1588db:/*mov DWORD PTR [esp+0xc],eax*/ wr32((esp+0xc|0),eax);case 0x1588df:/*fild QWORD PTR [esp+0x8]*/ R.fild64((esp+0x8|0));case 0x1588e3:/*fmul QWORD PTR ds:0x193335*/ fp_mul(rdf64(0x193335));case 0x1588e9:/*fld QWORD PTR [esp+0x6c]*/ fpush(rdf64((esp+0x6c|0)));case 0x1588ed:/*fxch st(1)*/ fxch(1);case 0x1588ef:/*call 0x169dbe*/ esp=(esp-4)|0;f_169dbe();case 0x1588f4:/*fmul st,st(2)*/ fp_mul_st(2);case 0x1588f6:/*mov esi,DWORD PTR [ebx+0x154]*/ esi=(rd32((ebx+0x154|0)))|0;case 0x1588fc:/*add edx,0x2*/ a_=(edx)>>>0;b_=(2)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x1588ff:/*add esi,DWORD PTR [esp+0x34]*/ a_=(esi)>>>0;b_=(rd32((esp+0x34|0)))>>>0;q_=a_+b_+0;t=q_|0;esi=(t)|0;case 0x158903:/*fadd st,st(1)*/ fp_add_st(1);case 0x158905:/*mov esi,DWORD PTR [esi]*/ esi=(rd32((esi|0)))|0;case 0x158907:/*call 0x11338e*/ esp=(esp-4)|0;f_11338e();case 0x15890c:/*fistp DWORD PTR [esp+0x40]*/ wr32((esp+0x40|0),fist(f[(S.sp)&7]));S.sp++;case 0x158910:/*mov eax,DWORD PTR [esp+0x40]*/ eax=(rd32((esp+0x40|0)))|0;case 0x158914:/*add ecx,0x100*/ a_=(ecx)>>>0;b_=(256)>>>0;q_=a_+b_+0;t=q_|0;ecx=(t)|0;case 0x15891a:/*mov WORD PTR [edx+esi*1-0x2],ax*/ wr16((edx+(esi*1)-0x2|0),(eax&0xffff));case 0x15891f:/*cmp edx,0x200*/ a_=(edx)>>>0;b_=(512)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x158925:/*jne 0x1588d5*/ if(!zf){pc=0x1588d5;continue;}case 0x158927:/*fstp st(0)*/ f[(S.sp+0)&7]=f[(S.sp)&7];S.sp++;case 0x158929:/*fstp st(0)*/ f[(S.sp+0)&7]=f[(S.sp)&7];S.sp++;case 0x15892b:/*mov edx,DWORD PTR [esp+0x28]*/ edx=(rd32((esp+0x28|0)))|0;case 0x15892f:/*mov ecx,DWORD PTR [esp+0x88]*/ ecx=(rd32((esp+0x88|0)))|0;case 0x158936:/*mov esi,DWORD PTR [esp+0x24]*/ esi=(rd32((esp+0x24|0)))|0;case 0x15893a:/*add edx,0x4*/ a_=(edx)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x15893d:/*inc ecx*/ a_=(ecx);t=(a_+1)|0;ecx=(t)|0;case 0x15893e:/*mov DWORD PTR [esp+0x28],edx*/ wr32((esp+0x28|0),edx);case 0x158942:/*mov DWORD PTR [esp+0x88],ecx*/ wr32((esp+0x88|0),ecx);case 0x158949:/*cmp ecx,esi*/ a_=(ecx)>>>0;b_=(esi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x15894b:/*jge 0x158956*/ if((sf===of)){pc=0x158956;continue;}case 0x15894d:/*jmp 0x158894*/ pc=0x158894;continue;case 0x158952:/*fstp st(0)*/ f[(S.sp+0)&7]=f[(S.sp)&7];S.sp++;case 0x158954:/*fstp st(0)*/ f[(S.sp+0)&7]=f[(S.sp)&7];S.sp++;case 0x158956:/*mov esp,ebp*/ esp=(ebp)|0;case 0x158958:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;case 0x158959:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;case 0x15895a:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;case 0x15895b:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;case 0x15895c:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;case 0x15895d:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;case 0x15895e:/*ret */ esp=(esp+4)|0;return -1;default:throw new Error("pc "+pc.toString(16))}}}
 export function f_158240(pc0){let pc=pc0||0x158240;for(;;){pc=pc<0x1583c2?f_158240_0(pc):pc<0x158538?f_158240_1(pc):pc<0x1586b0?f_158240_2(pc):pc<0x158839?f_158240_3(pc):f_158240_4(pc);if(pc<0)return;}}
 export function f_153d78(pc0){let pc=pc0||0x153d78;for(;;){switch(pc){
 case 0x153d78:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);
@@ -13790,7 +14350,7 @@ case 0x16e2f9:/*mov edx,DWORD PTR [esp+0x10]*/ edx=(rd32((esp+0x10|0)))|0;
 case 0x16e2fd:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);
 case 0x16e2fe:/*mov eax,ecx*/ eax=(ecx)|0;
 case 0x16e300:/*shr ecx,0x2*/ a_=(ecx);t=(a_>>>2)|0;ecx=(t)|0;
-case 0x16e303:/*repnz movs DWORD PTR es:[edi],DWORD PTR ds:[esi]*/ while(R.tk(0x16e303,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();while(ecx!==0){wr32(edi,rd32(esi));esi=(esi+4)|0;edi=(edi+4)|0;ecx=(ecx-1)|0;}
+case 0x16e303:/*repnz movs DWORD PTR es:[edi],DWORD PTR ds:[esi]*/ while(R.tk(0x16e303,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();while(ecx!==0){wr32(edi,rd32(esi));esi=(esi+4)|0;edi=(edi+4)|0;ecx=(ecx-1)|0;while(R.tk(0x16e303,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();}
 case 0x16e305:/*mov cl,al*/ ecx=(ecx&~0xff)|(((eax&0xff))&0xff);
 case 0x16e307:/*and cl,0x3*/ a_=(ecx&0xff);b_=3;t=(a_&b_)&0xff;ecx=(ecx&~0xff)|((t)&0xff);
 case 0x16e30a:/*repnz movs BYTE PTR es:[edi],BYTE PTR ds:[esi]*/ while(ecx!==0){wr8(edi,rd8(esi));esi=(esi+1)|0;edi=(edi+1)|0;ecx=(ecx-1)|0;}
@@ -16637,10 +17197,10 @@ case 0x169b01:/*shr ebx,0x3*/ a_=(ebx);t=(a_>>>3)|0;ebx=(t)|0;
 case 0x169b04:/*mov DWORD PTR [edx+0xc],ebx*/ wr32((edx+0xc|0),ebx);
 case 0x169b07:/*ret 0x14*/ esp=(esp+24)|0;return;
 default:throw new Error("pc "+pc.toString(16))}}}
-function f_152438_0(pc){for(;;){switch(pc){case 0x152438:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);case 0x152439:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);case 0x15243a:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);case 0x15243b:/*push ebp*/ r_=ebp;esp=(esp-4)|0;wr32(esp,r_);case 0x15243c:/*mov ebp,esp*/ ebp=(esp)|0;case 0x15243e:/*sub esp,0x6c*/ a_=(esp)>>>0;b_=(108)>>>0;q_=a_-b_-0;t=q_|0;esp=(t)|0;case 0x152441:/*and esp,0xfffffff8*/ a_=(esp)>>>0;b_=(4294967288)>>>0;t=(a_&b_)|0;esp=(t)|0;case 0x152444:/*mov ecx,eax*/ ecx=(eax)|0;case 0x152446:/*mov esi,edx*/ esi=(edx)|0;case 0x152448:/*test BYTE PTR [eax+0x4c],0x1*/ a_=rd8((eax+0x4c|0));b_=1;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x15244c:/*jne 0x15245c*/ if(!zf){pc=0x15245c;continue;}case 0x15244e:/*mov edx,0x192d60*/ edx=(1650016)|0;case 0x152453:/*mov eax,ecx*/ eax=(ecx)|0;case 0x152455:/*call 0x151240*/ esp=(esp-4)|0;f_151240();case 0x15245a:/*jmp 0x1524b5*/ pc=0x1524b5;continue;case 0x15245c:/*mov dl,BYTE PTR [ecx+0x4c]*/ edx=(edx&~0xff)|((rd8((ecx+0x4c|0)))&0xff);case 0x15245f:/*test dl,0x4*/ a_=(edx&0xff);b_=4;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x152462:/*je 0x15247e*/ if(zf){pc=0x15247e;continue;}case 0x152464:/*mov edx,0x192de0*/ edx=(1650144)|0;case 0x152469:/*mov eax,ecx*/ eax=(ecx)|0;case 0x15246b:/*call 0x151260*/ esp=(esp-4)|0;f_151260();case 0x152470:/*mov edx,ebx*/ edx=(ebx)|0;case 0x152472:/*mov eax,ecx*/ eax=(ecx)|0;case 0x152474:/*call 0x151c24*/ esp=(esp-4)|0;f_151c24();case 0x152479:/*jmp 0x15295b*/ return 0x15295b;case 0x15247e:/*test dl,0x2*/ a_=(edx&0xff);b_=2;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x152481:/*je 0x152491*/ if(zf){pc=0x152491;continue;}case 0x152483:/*mov edx,0x192df8*/ edx=(1650168)|0;case 0x152488:/*mov eax,ecx*/ eax=(ecx)|0;case 0x15248a:/*call 0x151260*/ esp=(esp-4)|0;f_151260();case 0x15248f:/*jmp 0x1524b5*/ pc=0x1524b5;continue;case 0x152491:/*test esi,esi*/ a_=(esi)>>>0;b_=(esi)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x152493:/*je 0x1524b5*/ if(zf){pc=0x1524b5;continue;}case 0x152495:/*test BYTE PTR [esi+0x8],0x4*/ a_=rd8((esi+0x8|0));b_=4;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x152499:/*je 0x1524b5*/ if(zf){pc=0x1524b5;continue;}case 0x15249b:/*mov edx,0x192e14*/ edx=(1650196)|0;case 0x1524a0:/*mov eax,ecx*/ eax=(ecx)|0;case 0x1524a2:/*call 0x151260*/ esp=(esp-4)|0;f_151260();case 0x1524a7:/*mov edx,ebx*/ edx=(ebx)|0;case 0x1524a9:/*mov eax,ecx*/ eax=(ecx)|0;case 0x1524ab:/*call 0x151c24*/ esp=(esp-4)|0;f_151c24();case 0x1524b0:/*jmp 0x15295b*/ return 0x15295b;case 0x1524b5:/*cmp ebx,0x20*/ a_=(ebx)>>>0;b_=(32)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x1524b8:/*je 0x1524d6*/ if(zf){pc=0x1524d6;continue;}case 0x1524ba:/*mov edx,0x192e2c*/ edx=(1650220)|0;case 0x1524bf:/*mov eax,ecx*/ eax=(ecx)|0;case 0x1524c1:/*call 0x151260*/ esp=(esp-4)|0;f_151260();case 0x1524c6:/*mov edx,ebx*/ edx=(ebx)|0;case 0x1524c8:/*mov eax,ecx*/ eax=(ecx)|0;case 0x1524ca:/*call 0x151c24*/ esp=(esp-4)|0;f_151c24();case 0x1524cf:/*mov esp,ebp*/ esp=(ebp)|0;case 0x1524d1:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;case 0x1524d2:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;case 0x1524d3:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;case 0x1524d4:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;case 0x1524d5:/*ret */ esp=(esp+4)|0;return -1;case 0x1524d6:/*mov ebx,0x4*/ ebx=(4)|0;case 0x1524db:/*lea edx,[esp+0x8]*/ edx=((esp+0x8|0))|0;case 0x1524df:/*mov eax,ecx*/ eax=(ecx)|0;case 0x1524e1:/*call 0x151bd0*/ esp=(esp-4)|0;f_151bd0();case 0x1524e6:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x1524e8:/*mov al,BYTE PTR [esp+0x9]*/ eax=(eax&~0xff)|((rd8((esp+0x9|0)))&0xff);case 0x1524ec:/*mov edx,eax*/ edx=(eax)|0;case 0x1524ee:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x1524f0:/*mov al,BYTE PTR [esp+0x8]*/ eax=(eax&~0xff)|((rd8((esp+0x8|0)))&0xff);case 0x1524f4:/*shl edx,0x10*/ a_=edx;t=(a_<<16)|0;edx=(t)|0;case 0x1524f7:/*shl eax,0x18*/ a_=eax;t=(a_<<24)|0;eax=(t)|0;case 0x1524fa:/*add edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x1524fc:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x1524fe:/*mov al,BYTE PTR [esp+0xa]*/ eax=(eax&~0xff)|((rd8((esp+0xa|0)))&0xff);case 0x152502:/*shl eax,0x8*/ a_=eax;t=(a_<<8)|0;eax=(t)|0;case 0x152505:/*add edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x152507:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x152509:/*mov al,BYTE PTR [esp+0xb]*/ eax=(eax&~0xff)|((rd8((esp+0xb|0)))&0xff);case 0x15250d:/*add eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;case 0x15250f:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x152511:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);case 0x152514:/*mov DWORD PTR [esp+0x4],edx*/ wr32((esp+0x4|0),edx);case 0x152518:/*fild QWORD PTR [esp]*/ fpush((rd32((esp|0)+4)|0)*4294967296+(rd32((esp|0))>>>0));case 0x15251b:/*fmul DWORD PTR ds:0x192eb0*/ fp_mul(rdf32(0x192eb0));case 0x152521:/*mov ebx,0x4*/ ebx=(4)|0;case 0x152526:/*mov eax,ecx*/ eax=(ecx)|0;case 0x152528:/*lea edx,[esp+0x8]*/ edx=((esp+0x8|0))|0;case 0x15252c:/*fstp DWORD PTR [esp+0x64]*/ wrf32((esp+0x64|0),f[(S.sp)&7]);S.sp++;case 0x152530:/*call 0x151bd0*/ esp=(esp-4)|0;f_151bd0();case 0x152535:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x152537:/*mov al,BYTE PTR [esp+0x9]*/ eax=(eax&~0xff)|((rd8((esp+0x9|0)))&0xff);case 0x15253b:/*mov edx,eax*/ edx=(eax)|0;case 0x15253d:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x15253f:/*mov al,BYTE PTR [esp+0x8]*/ eax=(eax&~0xff)|((rd8((esp+0x8|0)))&0xff);case 0x152543:/*shl edx,0x10*/ a_=edx;t=(a_<<16)|0;edx=(t)|0;case 0x152546:/*shl eax,0x18*/ a_=eax;t=(a_<<24)|0;eax=(t)|0;case 0x152549:/*add edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x15254b:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x15254d:/*mov al,BYTE PTR [esp+0xa]*/ eax=(eax&~0xff)|((rd8((esp+0xa|0)))&0xff);case 0x152551:/*shl eax,0x8*/ a_=eax;t=(a_<<8)|0;eax=(t)|0;case 0x152554:/*add edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x152556:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x152558:/*mov al,BYTE PTR [esp+0xb]*/ eax=(eax&~0xff)|((rd8((esp+0xb|0)))&0xff);case 0x15255c:/*xor ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_^b_)|0;ebx=(t)|0;return 0x15255e;default:throw new Error("pc "+pc.toString(16))}}}
-function f_152438_1(pc){for(;;){switch(pc){case 0x15255e:/*add eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;q_=a_+b_+0;t=q_|0;cf=q_>0xffffffff;of=(((a_^t)&(b_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;eax=(t)|0;case 0x152560:/*mov DWORD PTR [esp+0x4],ebx*/ wr32((esp+0x4|0),ebx);case 0x152564:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);case 0x152567:/*fild QWORD PTR [esp]*/ fpush((rd32((esp|0)+4)|0)*4294967296+(rd32((esp|0))>>>0));case 0x15256a:/*fmul DWORD PTR ds:0x192eb0*/ fp_mul(rdf32(0x192eb0));case 0x152570:/*fldz */ fpush(0);case 0x152572:/*fxch st(1)*/ fxch(1);case 0x152574:/*fstp DWORD PTR [esp+0x60]*/ wrf32((esp+0x60|0),f[(S.sp)&7]);S.sp++;case 0x152578:/*fcomp DWORD PTR [esp+0x64]*/ fp_com(rdf32((esp+0x64|0)));S.sp++;case 0x15257c:/*fnstsw ax*/ eax=(eax&~0xffff)|S.fsw;case 0x15257e:/*sahf */ cf=(eax>>8&1)===1;zf=(eax>>14&1)===1;sf=(eax>>15&1)===1;case 0x15257f:/*ja 0x1525c3*/ if((!cf&&!zf)){pc=0x1525c3;continue;}case 0x152581:/*fld DWORD PTR [esp+0x64]*/ fpush(rdf32((esp+0x64|0)));case 0x152585:/*fst QWORD PTR [esp+0x24]*/ wrf64((esp+0x24|0),f[(S.sp)&7]);case 0x152589:/*fcomp QWORD PTR ds:0x192eb4*/ fp_com(rdf64(0x192eb4));S.sp++;case 0x15258f:/*fnstsw ax*/ eax=(eax&~0xffff)|S.fsw;case 0x152591:/*sahf */ cf=(eax>>8&1)===1;zf=(eax>>14&1)===1;sf=(eax>>15&1)===1;case 0x152592:/*ja 0x1525c3*/ if((!cf&&!zf)){pc=0x1525c3;continue;}case 0x152594:/*fldz */ fpush(0);case 0x152596:/*fcomp DWORD PTR [esp+0x60]*/ fp_com(rdf32((esp+0x60|0)));S.sp++;case 0x15259a:/*fnstsw ax*/ eax=(eax&~0xffff)|S.fsw;case 0x15259c:/*sahf */ cf=(eax>>8&1)===1;zf=(eax>>14&1)===1;sf=(eax>>15&1)===1;case 0x15259d:/*ja 0x1525c3*/ if((!cf&&!zf)){pc=0x1525c3;continue;}case 0x15259f:/*fld DWORD PTR [esp+0x60]*/ fpush(rdf32((esp+0x60|0)));case 0x1525a3:/*fst QWORD PTR [esp+0x34]*/ wrf64((esp+0x34|0),f[(S.sp)&7]);case 0x1525a7:/*fcomp QWORD PTR ds:0x192eb4*/ fp_com(rdf64(0x192eb4));S.sp++;case 0x1525ad:/*fnstsw ax*/ eax=(eax&~0xffff)|S.fsw;case 0x1525af:/*sahf */ cf=(eax>>8&1)===1;zf=(eax>>14&1)===1;sf=(eax>>15&1)===1;case 0x1525b0:/*ja 0x1525c3*/ if((!cf&&!zf)){pc=0x1525c3;continue;}case 0x1525b2:/*fld DWORD PTR [esp+0x64]*/ fpush(rdf32((esp+0x64|0)));case 0x1525b6:/*fadd DWORD PTR [esp+0x60]*/ fp_add(rdf32((esp+0x60|0)));case 0x1525ba:/*fld1 */ fpush(1);case 0x1525bc:/*fcompp */ fp_com_st(1);S.sp+=2;case 0x1525be:/*fnstsw ax*/ eax=(eax&~0xffff)|S.fsw;case 0x1525c0:/*sahf */ cf=(eax>>8&1)===1;zf=(eax>>14&1)===1;sf=(eax>>15&1)===1;case 0x1525c1:/*jae 0x1525e2*/ if(!cf){pc=0x1525e2;continue;}case 0x1525c3:/*mov edx,0x192e48*/ edx=(1650248)|0;case 0x1525c8:/*mov eax,ecx*/ eax=(ecx)|0;case 0x1525ca:/*call 0x151260*/ esp=(esp-4)|0;f_151260();case 0x1525cf:/*mov edx,0x18*/ edx=(24)|0;case 0x1525d4:/*mov eax,ecx*/ eax=(ecx)|0;case 0x1525d6:/*call 0x151c24*/ esp=(esp-4)|0;f_151c24();case 0x1525db:/*mov esp,ebp*/ esp=(ebp)|0;case 0x1525dd:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;case 0x1525de:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;case 0x1525df:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;case 0x1525e0:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;case 0x1525e1:/*ret */ esp=(esp+4)|0;return -1;case 0x1525e2:/*mov ebx,0x4*/ ebx=(4)|0;case 0x1525e7:/*lea edx,[esp+0x8]*/ edx=((esp+0x8|0))|0;case 0x1525eb:/*mov eax,ecx*/ eax=(ecx)|0;case 0x1525ed:/*call 0x151bd0*/ esp=(esp-4)|0;f_151bd0();case 0x1525f2:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x1525f4:/*mov al,BYTE PTR [esp+0x9]*/ eax=(eax&~0xff)|((rd8((esp+0x9|0)))&0xff);case 0x1525f8:/*mov edx,eax*/ edx=(eax)|0;case 0x1525fa:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x1525fc:/*mov al,BYTE PTR [esp+0x8]*/ eax=(eax&~0xff)|((rd8((esp+0x8|0)))&0xff);case 0x152600:/*shl edx,0x10*/ a_=edx;t=(a_<<16)|0;edx=(t)|0;case 0x152603:/*shl eax,0x18*/ a_=eax;t=(a_<<24)|0;eax=(t)|0;case 0x152606:/*add edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x152608:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x15260a:/*mov al,BYTE PTR [esp+0xa]*/ eax=(eax&~0xff)|((rd8((esp+0xa|0)))&0xff);case 0x15260e:/*shl eax,0x8*/ a_=eax;t=(a_<<8)|0;eax=(t)|0;case 0x152611:/*add eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;case 0x152613:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x152615:/*mov dl,BYTE PTR [esp+0xb]*/ edx=(edx&~0xff)|((rd8((esp+0xb|0)))&0xff);case 0x152619:/*xor edi,edi*/ a_=(edi)>>>0;b_=(edi)>>>0;t=(a_^b_)|0;edi=(t)|0;case 0x15261b:/*add eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;case 0x15261d:/*mov DWORD PTR [esp+0x4],edi*/ wr32((esp+0x4|0),edi);case 0x152621:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);case 0x152624:/*fild QWORD PTR [esp]*/ fpush((rd32((esp|0)+4)|0)*4294967296+(rd32((esp|0))>>>0));case 0x152627:/*fmul DWORD PTR ds:0x192eb0*/ fp_mul(rdf32(0x192eb0));case 0x15262d:/*mov ebx,0x4*/ ebx=(4)|0;case 0x152632:/*lea edx,[esp+0x8]*/ edx=((esp+0x8|0))|0;case 0x152636:/*mov eax,ecx*/ eax=(ecx)|0;case 0x152638:/*fstp DWORD PTR [esp+0x5c]*/ wrf32((esp+0x5c|0),f[(S.sp)&7]);S.sp++;case 0x15263c:/*call 0x151bd0*/ esp=(esp-4)|0;f_151bd0();case 0x152641:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x152643:/*mov al,BYTE PTR [esp+0x9]*/ eax=(eax&~0xff)|((rd8((esp+0x9|0)))&0xff);case 0x152647:/*mov edx,eax*/ edx=(eax)|0;case 0x152649:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x15264b:/*mov al,BYTE PTR [esp+0x8]*/ eax=(eax&~0xff)|((rd8((esp+0x8|0)))&0xff);case 0x15264f:/*shl edx,0x10*/ a_=edx;t=(a_<<16)|0;edx=(t)|0;case 0x152652:/*shl eax,0x18*/ a_=eax;t=(a_<<24)|0;eax=(t)|0;case 0x152655:/*add edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x152657:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x152659:/*mov al,BYTE PTR [esp+0xa]*/ eax=(eax&~0xff)|((rd8((esp+0xa|0)))&0xff);case 0x15265d:/*shl eax,0x8*/ a_=eax;t=(a_<<8)|0;eax=(t)|0;case 0x152660:/*add edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x152662:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x152664:/*mov al,BYTE PTR [esp+0xb]*/ eax=(eax&~0xff)|((rd8((esp+0xb|0)))&0xff);case 0x152668:/*add eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;q_=a_+b_+0;t=q_|0;cf=q_>0xffffffff;of=(((a_^t)&(b_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;eax=(t)|0;case 0x15266a:/*mov DWORD PTR [esp+0x4],edi*/ wr32((esp+0x4|0),edi);case 0x15266e:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);case 0x152671:/*fild QWORD PTR [esp]*/ fpush((rd32((esp|0)+4)|0)*4294967296+(rd32((esp|0))>>>0));case 0x152674:/*fmul DWORD PTR ds:0x192eb0*/ fp_mul(rdf32(0x192eb0));case 0x15267a:/*fldz */ fpush(0);case 0x15267c:/*fxch st(1)*/ fxch(1);case 0x15267e:/*fstp DWORD PTR [esp+0x58]*/ wrf32((esp+0x58|0),f[(S.sp)&7]);S.sp++;case 0x152682:/*fcomp DWORD PTR [esp+0x5c]*/ fp_com(rdf32((esp+0x5c|0)));S.sp++;return 0x152686;default:throw new Error("pc "+pc.toString(16))}}}
-function f_152438_2(pc){for(;;){switch(pc){case 0x152686:/*fnstsw ax*/ eax=(eax&~0xffff)|S.fsw;case 0x152688:/*sahf */ cf=(eax>>8&1)===1;zf=(eax>>14&1)===1;sf=(eax>>15&1)===1;case 0x152689:/*ja 0x1526cd*/ if((!cf&&!zf)){pc=0x1526cd;continue;}case 0x15268b:/*fld DWORD PTR [esp+0x5c]*/ fpush(rdf32((esp+0x5c|0)));case 0x15268f:/*fst QWORD PTR [esp+0x3c]*/ wrf64((esp+0x3c|0),f[(S.sp)&7]);case 0x152693:/*fcomp QWORD PTR ds:0x192eb4*/ fp_com(rdf64(0x192eb4));S.sp++;case 0x152699:/*fnstsw ax*/ eax=(eax&~0xffff)|S.fsw;case 0x15269b:/*sahf */ cf=(eax>>8&1)===1;zf=(eax>>14&1)===1;sf=(eax>>15&1)===1;case 0x15269c:/*ja 0x1526cd*/ if((!cf&&!zf)){pc=0x1526cd;continue;}case 0x15269e:/*fldz */ fpush(0);case 0x1526a0:/*fcomp DWORD PTR [esp+0x58]*/ fp_com(rdf32((esp+0x58|0)));S.sp++;case 0x1526a4:/*fnstsw ax*/ eax=(eax&~0xffff)|S.fsw;case 0x1526a6:/*sahf */ cf=(eax>>8&1)===1;zf=(eax>>14&1)===1;sf=(eax>>15&1)===1;case 0x1526a7:/*ja 0x1526cd*/ if((!cf&&!zf)){pc=0x1526cd;continue;}case 0x1526a9:/*fld DWORD PTR [esp+0x58]*/ fpush(rdf32((esp+0x58|0)));case 0x1526ad:/*fst QWORD PTR [esp+0x44]*/ wrf64((esp+0x44|0),f[(S.sp)&7]);case 0x1526b1:/*fcomp QWORD PTR ds:0x192eb4*/ fp_com(rdf64(0x192eb4));S.sp++;case 0x1526b7:/*fnstsw ax*/ eax=(eax&~0xffff)|S.fsw;case 0x1526b9:/*sahf */ cf=(eax>>8&1)===1;zf=(eax>>14&1)===1;sf=(eax>>15&1)===1;case 0x1526ba:/*ja 0x1526cd*/ if((!cf&&!zf)){pc=0x1526cd;continue;}case 0x1526bc:/*fld DWORD PTR [esp+0x5c]*/ fpush(rdf32((esp+0x5c|0)));case 0x1526c0:/*fadd DWORD PTR [esp+0x58]*/ fp_add(rdf32((esp+0x58|0)));case 0x1526c4:/*fld1 */ fpush(1);case 0x1526c6:/*fcompp */ fp_com_st(1);S.sp+=2;case 0x1526c8:/*fnstsw ax*/ eax=(eax&~0xffff)|S.fsw;case 0x1526ca:/*sahf */ cf=(eax>>8&1)===1;zf=(eax>>14&1)===1;sf=(eax>>15&1)===1;case 0x1526cb:/*jae 0x1526ec*/ if(!cf){pc=0x1526ec;continue;}case 0x1526cd:/*mov edx,0x192e64*/ edx=(1650276)|0;case 0x1526d2:/*mov eax,ecx*/ eax=(ecx)|0;case 0x1526d4:/*call 0x151260*/ esp=(esp-4)|0;f_151260();case 0x1526d9:/*mov edx,0x10*/ edx=(16)|0;case 0x1526de:/*mov eax,ecx*/ eax=(ecx)|0;case 0x1526e0:/*call 0x151c24*/ esp=(esp-4)|0;f_151c24();case 0x1526e5:/*mov esp,ebp*/ esp=(ebp)|0;case 0x1526e7:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;case 0x1526e8:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;case 0x1526e9:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;case 0x1526ea:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;case 0x1526eb:/*ret */ esp=(esp+4)|0;return -1;case 0x1526ec:/*mov ebx,0x4*/ ebx=(4)|0;case 0x1526f1:/*lea edx,[esp+0x8]*/ edx=((esp+0x8|0))|0;case 0x1526f5:/*mov eax,ecx*/ eax=(ecx)|0;case 0x1526f7:/*call 0x151bd0*/ esp=(esp-4)|0;f_151bd0();case 0x1526fc:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x1526fe:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x152700:/*mov dl,BYTE PTR [esp+0x9]*/ edx=(edx&~0xff)|((rd8((esp+0x9|0)))&0xff);case 0x152704:/*mov al,BYTE PTR [esp+0x8]*/ eax=(eax&~0xff)|((rd8((esp+0x8|0)))&0xff);case 0x152708:/*shl edx,0x10*/ a_=edx;t=(a_<<16)|0;edx=(t)|0;case 0x15270b:/*shl eax,0x18*/ a_=eax;t=(a_<<24)|0;eax=(t)|0;case 0x15270e:/*add edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x152710:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x152712:/*mov al,BYTE PTR [esp+0xa]*/ eax=(eax&~0xff)|((rd8((esp+0xa|0)))&0xff);case 0x152716:/*shl eax,0x8*/ a_=eax;t=(a_<<8)|0;eax=(t)|0;case 0x152719:/*add edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x15271b:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x15271d:/*mov al,BYTE PTR [esp+0xb]*/ eax=(eax&~0xff)|((rd8((esp+0xb|0)))&0xff);case 0x152721:/*add eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;case 0x152723:/*mov DWORD PTR [esp+0x4],edi*/ wr32((esp+0x4|0),edi);case 0x152727:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);case 0x15272a:/*fild QWORD PTR [esp]*/ fpush((rd32((esp|0)+4)|0)*4294967296+(rd32((esp|0))>>>0));case 0x15272d:/*fmul DWORD PTR ds:0x192eb0*/ fp_mul(rdf32(0x192eb0));case 0x152733:/*mov ebx,0x4*/ ebx=(4)|0;case 0x152738:/*lea edx,[esp+0x8]*/ edx=((esp+0x8|0))|0;case 0x15273c:/*mov eax,ecx*/ eax=(ecx)|0;case 0x15273e:/*fstp DWORD PTR [esp+0x54]*/ wrf32((esp+0x54|0),f[(S.sp)&7]);S.sp++;case 0x152742:/*call 0x151bd0*/ esp=(esp-4)|0;f_151bd0();case 0x152747:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x152749:/*mov al,BYTE PTR [esp+0x9]*/ eax=(eax&~0xff)|((rd8((esp+0x9|0)))&0xff);case 0x15274d:/*mov edx,eax*/ edx=(eax)|0;case 0x15274f:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x152751:/*mov al,BYTE PTR [esp+0x8]*/ eax=(eax&~0xff)|((rd8((esp+0x8|0)))&0xff);case 0x152755:/*shl edx,0x10*/ a_=edx;t=(a_<<16)|0;edx=(t)|0;case 0x152758:/*shl eax,0x18*/ a_=eax;t=(a_<<24)|0;eax=(t)|0;case 0x15275b:/*add edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x15275d:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x15275f:/*mov al,BYTE PTR [esp+0xa]*/ eax=(eax&~0xff)|((rd8((esp+0xa|0)))&0xff);case 0x152763:/*shl eax,0x8*/ a_=eax;t=(a_<<8)|0;eax=(t)|0;case 0x152766:/*add edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x152768:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x15276a:/*mov al,BYTE PTR [esp+0xb]*/ eax=(eax&~0xff)|((rd8((esp+0xb|0)))&0xff);case 0x15276e:/*add eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;q_=a_+b_+0;t=q_|0;cf=q_>0xffffffff;of=(((a_^t)&(b_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;eax=(t)|0;case 0x152770:/*mov DWORD PTR [esp+0x4],edi*/ wr32((esp+0x4|0),edi);case 0x152774:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);case 0x152777:/*fild QWORD PTR [esp]*/ fpush((rd32((esp|0)+4)|0)*4294967296+(rd32((esp|0))>>>0));case 0x15277a:/*fmul DWORD PTR ds:0x192eb0*/ fp_mul(rdf32(0x192eb0));case 0x152780:/*fldz */ fpush(0);case 0x152782:/*fxch st(1)*/ fxch(1);case 0x152784:/*fstp DWORD PTR [esp+0x50]*/ wrf32((esp+0x50|0),f[(S.sp)&7]);S.sp++;case 0x152788:/*fcomp DWORD PTR [esp+0x54]*/ fp_com(rdf32((esp+0x54|0)));S.sp++;case 0x15278c:/*fnstsw ax*/ eax=(eax&~0xffff)|S.fsw;case 0x15278e:/*sahf */ cf=(eax>>8&1)===1;zf=(eax>>14&1)===1;sf=(eax>>15&1)===1;case 0x15278f:/*ja 0x1527d3*/ if((!cf&&!zf)){return 0x1527d3;}case 0x152791:/*fld DWORD PTR [esp+0x54]*/ fpush(rdf32((esp+0x54|0)));case 0x152795:/*fst QWORD PTR [esp+0xc]*/ wrf64((esp+0xc|0),f[(S.sp)&7]);case 0x152799:/*fcomp QWORD PTR ds:0x192eb4*/ fp_com(rdf64(0x192eb4));S.sp++;case 0x15279f:/*fnstsw ax*/ eax=(eax&~0xffff)|S.fsw;case 0x1527a1:/*sahf */ cf=(eax>>8&1)===1;zf=(eax>>14&1)===1;sf=(eax>>15&1)===1;case 0x1527a2:/*ja 0x1527d3*/ if((!cf&&!zf)){return 0x1527d3;}case 0x1527a4:/*fldz */ fpush(0);case 0x1527a6:/*fcomp DWORD PTR [esp+0x50]*/ fp_com(rdf32((esp+0x50|0)));S.sp++;return 0x1527aa;default:throw new Error("pc "+pc.toString(16))}}}
-function f_152438_3(pc){for(;;){switch(pc){case 0x1527aa:/*fnstsw ax*/ eax=(eax&~0xffff)|S.fsw;case 0x1527ac:/*sahf */ cf=(eax>>8&1)===1;zf=(eax>>14&1)===1;sf=(eax>>15&1)===1;case 0x1527ad:/*ja 0x1527d3*/ if((!cf&&!zf)){pc=0x1527d3;continue;}case 0x1527af:/*fld DWORD PTR [esp+0x50]*/ fpush(rdf32((esp+0x50|0)));case 0x1527b3:/*fst QWORD PTR [esp+0x1c]*/ wrf64((esp+0x1c|0),f[(S.sp)&7]);case 0x1527b7:/*fcomp QWORD PTR ds:0x192eb4*/ fp_com(rdf64(0x192eb4));S.sp++;case 0x1527bd:/*fnstsw ax*/ eax=(eax&~0xffff)|S.fsw;case 0x1527bf:/*sahf */ cf=(eax>>8&1)===1;zf=(eax>>14&1)===1;sf=(eax>>15&1)===1;case 0x1527c0:/*ja 0x1527d3*/ if((!cf&&!zf)){pc=0x1527d3;continue;}case 0x1527c2:/*fld DWORD PTR [esp+0x54]*/ fpush(rdf32((esp+0x54|0)));case 0x1527c6:/*fadd DWORD PTR [esp+0x50]*/ fp_add(rdf32((esp+0x50|0)));case 0x1527ca:/*fld1 */ fpush(1);case 0x1527cc:/*fcompp */ fp_com_st(1);S.sp+=2;case 0x1527ce:/*fnstsw ax*/ eax=(eax&~0xffff)|S.fsw;case 0x1527d0:/*sahf */ cf=(eax>>8&1)===1;zf=(eax>>14&1)===1;sf=(eax>>15&1)===1;case 0x1527d1:/*jae 0x1527f2*/ if(!cf){pc=0x1527f2;continue;}case 0x1527d3:/*mov edx,0x192e7c*/ edx=(1650300)|0;case 0x1527d8:/*mov eax,ecx*/ eax=(ecx)|0;case 0x1527da:/*call 0x151260*/ esp=(esp-4)|0;f_151260();case 0x1527df:/*mov edx,0x8*/ edx=(8)|0;case 0x1527e4:/*mov eax,ecx*/ eax=(ecx)|0;case 0x1527e6:/*call 0x151c24*/ esp=(esp-4)|0;f_151c24();case 0x1527eb:/*mov esp,ebp*/ esp=(ebp)|0;case 0x1527ed:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;case 0x1527ee:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;case 0x1527ef:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;case 0x1527f0:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;case 0x1527f1:/*ret */ esp=(esp+4)|0;return -1;case 0x1527f2:/*mov ebx,0x4*/ ebx=(4)|0;case 0x1527f7:/*lea edx,[esp+0x8]*/ edx=((esp+0x8|0))|0;case 0x1527fb:/*mov eax,ecx*/ eax=(ecx)|0;case 0x1527fd:/*call 0x151bd0*/ esp=(esp-4)|0;f_151bd0();case 0x152802:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x152804:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x152806:/*mov dl,BYTE PTR [esp+0x9]*/ edx=(edx&~0xff)|((rd8((esp+0x9|0)))&0xff);case 0x15280a:/*mov al,BYTE PTR [esp+0x8]*/ eax=(eax&~0xff)|((rd8((esp+0x8|0)))&0xff);case 0x15280e:/*shl edx,0x10*/ a_=edx;t=(a_<<16)|0;edx=(t)|0;case 0x152811:/*shl eax,0x18*/ a_=eax;t=(a_<<24)|0;eax=(t)|0;case 0x152814:/*add edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x152816:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x152818:/*mov al,BYTE PTR [esp+0xa]*/ eax=(eax&~0xff)|((rd8((esp+0xa|0)))&0xff);case 0x15281c:/*shl eax,0x8*/ a_=eax;t=(a_<<8)|0;eax=(t)|0;case 0x15281f:/*add edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x152821:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x152823:/*mov al,BYTE PTR [esp+0xb]*/ eax=(eax&~0xff)|((rd8((esp+0xb|0)))&0xff);case 0x152827:/*add eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;case 0x152829:/*mov DWORD PTR [esp+0x4],edi*/ wr32((esp+0x4|0),edi);case 0x15282d:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);case 0x152830:/*fild QWORD PTR [esp]*/ fpush((rd32((esp|0)+4)|0)*4294967296+(rd32((esp|0))>>>0));case 0x152833:/*fmul DWORD PTR ds:0x192eb0*/ fp_mul(rdf32(0x192eb0));case 0x152839:/*mov ebx,0x4*/ ebx=(4)|0;case 0x15283e:/*lea edx,[esp+0x8]*/ edx=((esp+0x8|0))|0;case 0x152842:/*mov eax,ecx*/ eax=(ecx)|0;case 0x152844:/*fstp DWORD PTR [esp+0x4c]*/ wrf32((esp+0x4c|0),f[(S.sp)&7]);S.sp++;case 0x152848:/*call 0x151bd0*/ esp=(esp-4)|0;f_151bd0();case 0x15284d:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x15284f:/*mov al,BYTE PTR [esp+0x9]*/ eax=(eax&~0xff)|((rd8((esp+0x9|0)))&0xff);case 0x152853:/*mov edx,eax*/ edx=(eax)|0;case 0x152855:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x152857:/*mov al,BYTE PTR [esp+0x8]*/ eax=(eax&~0xff)|((rd8((esp+0x8|0)))&0xff);case 0x15285b:/*shl edx,0x10*/ a_=edx;t=(a_<<16)|0;edx=(t)|0;case 0x15285e:/*shl eax,0x18*/ a_=eax;t=(a_<<24)|0;eax=(t)|0;case 0x152861:/*add edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x152863:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x152865:/*mov al,BYTE PTR [esp+0xa]*/ eax=(eax&~0xff)|((rd8((esp+0xa|0)))&0xff);case 0x152869:/*shl eax,0x8*/ a_=eax;t=(a_<<8)|0;eax=(t)|0;case 0x15286c:/*add edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x15286e:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x152870:/*mov al,BYTE PTR [esp+0xb]*/ eax=(eax&~0xff)|((rd8((esp+0xb|0)))&0xff);case 0x152874:/*add eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;q_=a_+b_+0;t=q_|0;cf=q_>0xffffffff;of=(((a_^t)&(b_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;eax=(t)|0;case 0x152876:/*mov DWORD PTR [esp+0x4],edi*/ wr32((esp+0x4|0),edi);case 0x15287a:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);case 0x15287d:/*fild QWORD PTR [esp]*/ fpush((rd32((esp|0)+4)|0)*4294967296+(rd32((esp|0))>>>0));case 0x152880:/*fmul DWORD PTR ds:0x192eb0*/ fp_mul(rdf32(0x192eb0));case 0x152886:/*fldz */ fpush(0);case 0x152888:/*fxch st(1)*/ fxch(1);case 0x15288a:/*fstp DWORD PTR [esp+0x68]*/ wrf32((esp+0x68|0),f[(S.sp)&7]);S.sp++;case 0x15288e:/*fcomp DWORD PTR [esp+0x4c]*/ fp_com(rdf32((esp+0x4c|0)));S.sp++;case 0x152892:/*fnstsw ax*/ eax=(eax&~0xffff)|S.fsw;case 0x152894:/*sahf */ cf=(eax>>8&1)===1;zf=(eax>>14&1)===1;sf=(eax>>15&1)===1;case 0x152895:/*ja 0x1528d9*/ if((!cf&&!zf)){return 0x1528d9;}case 0x152897:/*fld DWORD PTR [esp+0x4c]*/ fpush(rdf32((esp+0x4c|0)));case 0x15289b:/*fst QWORD PTR [esp+0x14]*/ wrf64((esp+0x14|0),f[(S.sp)&7]);case 0x15289f:/*fcomp QWORD PTR ds:0x192eb4*/ fp_com(rdf64(0x192eb4));S.sp++;case 0x1528a5:/*fnstsw ax*/ eax=(eax&~0xffff)|S.fsw;case 0x1528a7:/*sahf */ cf=(eax>>8&1)===1;zf=(eax>>14&1)===1;sf=(eax>>15&1)===1;case 0x1528a8:/*ja 0x1528d9*/ if((!cf&&!zf)){return 0x1528d9;}case 0x1528aa:/*fldz */ fpush(0);case 0x1528ac:/*fcomp DWORD PTR [esp+0x68]*/ fp_com(rdf32((esp+0x68|0)));S.sp++;case 0x1528b0:/*fnstsw ax*/ eax=(eax&~0xffff)|S.fsw;case 0x1528b2:/*sahf */ cf=(eax>>8&1)===1;zf=(eax>>14&1)===1;sf=(eax>>15&1)===1;case 0x1528b3:/*ja 0x1528d9*/ if((!cf&&!zf)){return 0x1528d9;}case 0x1528b5:/*fld DWORD PTR [esp+0x68]*/ fpush(rdf32((esp+0x68|0)));case 0x1528b9:/*fst QWORD PTR [esp+0x2c]*/ wrf64((esp+0x2c|0),f[(S.sp)&7]);case 0x1528bd:/*fcomp QWORD PTR ds:0x192eb4*/ fp_com(rdf64(0x192eb4));S.sp++;case 0x1528c3:/*fnstsw ax*/ eax=(eax&~0xffff)|S.fsw;case 0x1528c5:/*sahf */ cf=(eax>>8&1)===1;zf=(eax>>14&1)===1;sf=(eax>>15&1)===1;case 0x1528c6:/*ja 0x1528d9*/ if((!cf&&!zf)){return 0x1528d9;}case 0x1528c8:/*fld DWORD PTR [esp+0x4c]*/ fpush(rdf32((esp+0x4c|0)));case 0x1528cc:/*fadd DWORD PTR [esp+0x68]*/ fp_add(rdf32((esp+0x68|0)));return 0x1528d0;default:throw new Error("pc "+pc.toString(16))}}}
+function f_152438_0(pc){for(;;){switch(pc){case 0x152438:/*push ecx*/ r_=ecx;esp=(esp-4)|0;wr32(esp,r_);case 0x152439:/*push esi*/ r_=esi;esp=(esp-4)|0;wr32(esp,r_);case 0x15243a:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);case 0x15243b:/*push ebp*/ r_=ebp;esp=(esp-4)|0;wr32(esp,r_);case 0x15243c:/*mov ebp,esp*/ ebp=(esp)|0;case 0x15243e:/*sub esp,0x6c*/ a_=(esp)>>>0;b_=(108)>>>0;q_=a_-b_-0;t=q_|0;esp=(t)|0;case 0x152441:/*and esp,0xfffffff8*/ a_=(esp)>>>0;b_=(4294967288)>>>0;t=(a_&b_)|0;esp=(t)|0;case 0x152444:/*mov ecx,eax*/ ecx=(eax)|0;case 0x152446:/*mov esi,edx*/ esi=(edx)|0;case 0x152448:/*test BYTE PTR [eax+0x4c],0x1*/ a_=rd8((eax+0x4c|0));b_=1;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x15244c:/*jne 0x15245c*/ if(!zf){pc=0x15245c;continue;}case 0x15244e:/*mov edx,0x192d60*/ edx=(1650016)|0;case 0x152453:/*mov eax,ecx*/ eax=(ecx)|0;case 0x152455:/*call 0x151240*/ esp=(esp-4)|0;f_151240();case 0x15245a:/*jmp 0x1524b5*/ pc=0x1524b5;continue;case 0x15245c:/*mov dl,BYTE PTR [ecx+0x4c]*/ edx=(edx&~0xff)|((rd8((ecx+0x4c|0)))&0xff);case 0x15245f:/*test dl,0x4*/ a_=(edx&0xff);b_=4;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x152462:/*je 0x15247e*/ if(zf){pc=0x15247e;continue;}case 0x152464:/*mov edx,0x192de0*/ edx=(1650144)|0;case 0x152469:/*mov eax,ecx*/ eax=(ecx)|0;case 0x15246b:/*call 0x151260*/ esp=(esp-4)|0;f_151260();case 0x152470:/*mov edx,ebx*/ edx=(ebx)|0;case 0x152472:/*mov eax,ecx*/ eax=(ecx)|0;case 0x152474:/*call 0x151c24*/ esp=(esp-4)|0;f_151c24();case 0x152479:/*jmp 0x15295b*/ return 0x15295b;case 0x15247e:/*test dl,0x2*/ a_=(edx&0xff);b_=2;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x152481:/*je 0x152491*/ if(zf){pc=0x152491;continue;}case 0x152483:/*mov edx,0x192df8*/ edx=(1650168)|0;case 0x152488:/*mov eax,ecx*/ eax=(ecx)|0;case 0x15248a:/*call 0x151260*/ esp=(esp-4)|0;f_151260();case 0x15248f:/*jmp 0x1524b5*/ pc=0x1524b5;continue;case 0x152491:/*test esi,esi*/ a_=(esi)>>>0;b_=(esi)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x152493:/*je 0x1524b5*/ if(zf){pc=0x1524b5;continue;}case 0x152495:/*test BYTE PTR [esi+0x8],0x4*/ a_=rd8((esi+0x8|0));b_=4;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x152499:/*je 0x1524b5*/ if(zf){pc=0x1524b5;continue;}case 0x15249b:/*mov edx,0x192e14*/ edx=(1650196)|0;case 0x1524a0:/*mov eax,ecx*/ eax=(ecx)|0;case 0x1524a2:/*call 0x151260*/ esp=(esp-4)|0;f_151260();case 0x1524a7:/*mov edx,ebx*/ edx=(ebx)|0;case 0x1524a9:/*mov eax,ecx*/ eax=(ecx)|0;case 0x1524ab:/*call 0x151c24*/ esp=(esp-4)|0;f_151c24();case 0x1524b0:/*jmp 0x15295b*/ return 0x15295b;case 0x1524b5:/*cmp ebx,0x20*/ a_=(ebx)>>>0;b_=(32)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x1524b8:/*je 0x1524d6*/ if(zf){pc=0x1524d6;continue;}case 0x1524ba:/*mov edx,0x192e2c*/ edx=(1650220)|0;case 0x1524bf:/*mov eax,ecx*/ eax=(ecx)|0;case 0x1524c1:/*call 0x151260*/ esp=(esp-4)|0;f_151260();case 0x1524c6:/*mov edx,ebx*/ edx=(ebx)|0;case 0x1524c8:/*mov eax,ecx*/ eax=(ecx)|0;case 0x1524ca:/*call 0x151c24*/ esp=(esp-4)|0;f_151c24();case 0x1524cf:/*mov esp,ebp*/ esp=(ebp)|0;case 0x1524d1:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;case 0x1524d2:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;case 0x1524d3:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;case 0x1524d4:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;case 0x1524d5:/*ret */ esp=(esp+4)|0;return -1;case 0x1524d6:/*mov ebx,0x4*/ ebx=(4)|0;case 0x1524db:/*lea edx,[esp+0x8]*/ edx=((esp+0x8|0))|0;case 0x1524df:/*mov eax,ecx*/ eax=(ecx)|0;case 0x1524e1:/*call 0x151bd0*/ esp=(esp-4)|0;f_151bd0();case 0x1524e6:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x1524e8:/*mov al,BYTE PTR [esp+0x9]*/ eax=(eax&~0xff)|((rd8((esp+0x9|0)))&0xff);case 0x1524ec:/*mov edx,eax*/ edx=(eax)|0;case 0x1524ee:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x1524f0:/*mov al,BYTE PTR [esp+0x8]*/ eax=(eax&~0xff)|((rd8((esp+0x8|0)))&0xff);case 0x1524f4:/*shl edx,0x10*/ a_=edx;t=(a_<<16)|0;edx=(t)|0;case 0x1524f7:/*shl eax,0x18*/ a_=eax;t=(a_<<24)|0;eax=(t)|0;case 0x1524fa:/*add edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x1524fc:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x1524fe:/*mov al,BYTE PTR [esp+0xa]*/ eax=(eax&~0xff)|((rd8((esp+0xa|0)))&0xff);case 0x152502:/*shl eax,0x8*/ a_=eax;t=(a_<<8)|0;eax=(t)|0;case 0x152505:/*add edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x152507:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x152509:/*mov al,BYTE PTR [esp+0xb]*/ eax=(eax&~0xff)|((rd8((esp+0xb|0)))&0xff);case 0x15250d:/*add eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;case 0x15250f:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x152511:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);case 0x152514:/*mov DWORD PTR [esp+0x4],edx*/ wr32((esp+0x4|0),edx);case 0x152518:/*fild QWORD PTR [esp]*/ R.fild64((esp|0));case 0x15251b:/*fmul DWORD PTR ds:0x192eb0*/ fp_mul(rdf32(0x192eb0));case 0x152521:/*mov ebx,0x4*/ ebx=(4)|0;case 0x152526:/*mov eax,ecx*/ eax=(ecx)|0;case 0x152528:/*lea edx,[esp+0x8]*/ edx=((esp+0x8|0))|0;case 0x15252c:/*fstp DWORD PTR [esp+0x64]*/ wrf32((esp+0x64|0),f[(S.sp)&7]);S.sp++;case 0x152530:/*call 0x151bd0*/ esp=(esp-4)|0;f_151bd0();case 0x152535:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x152537:/*mov al,BYTE PTR [esp+0x9]*/ eax=(eax&~0xff)|((rd8((esp+0x9|0)))&0xff);case 0x15253b:/*mov edx,eax*/ edx=(eax)|0;case 0x15253d:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x15253f:/*mov al,BYTE PTR [esp+0x8]*/ eax=(eax&~0xff)|((rd8((esp+0x8|0)))&0xff);case 0x152543:/*shl edx,0x10*/ a_=edx;t=(a_<<16)|0;edx=(t)|0;case 0x152546:/*shl eax,0x18*/ a_=eax;t=(a_<<24)|0;eax=(t)|0;case 0x152549:/*add edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x15254b:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x15254d:/*mov al,BYTE PTR [esp+0xa]*/ eax=(eax&~0xff)|((rd8((esp+0xa|0)))&0xff);case 0x152551:/*shl eax,0x8*/ a_=eax;t=(a_<<8)|0;eax=(t)|0;case 0x152554:/*add edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x152556:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x152558:/*mov al,BYTE PTR [esp+0xb]*/ eax=(eax&~0xff)|((rd8((esp+0xb|0)))&0xff);case 0x15255c:/*xor ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_^b_)|0;ebx=(t)|0;return 0x15255e;default:throw new Error("pc "+pc.toString(16))}}}
+function f_152438_1(pc){for(;;){switch(pc){case 0x15255e:/*add eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;q_=a_+b_+0;t=q_|0;cf=q_>0xffffffff;of=(((a_^t)&(b_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;eax=(t)|0;case 0x152560:/*mov DWORD PTR [esp+0x4],ebx*/ wr32((esp+0x4|0),ebx);case 0x152564:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);case 0x152567:/*fild QWORD PTR [esp]*/ R.fild64((esp|0));case 0x15256a:/*fmul DWORD PTR ds:0x192eb0*/ fp_mul(rdf32(0x192eb0));case 0x152570:/*fldz */ fpush(0);case 0x152572:/*fxch st(1)*/ fxch(1);case 0x152574:/*fstp DWORD PTR [esp+0x60]*/ wrf32((esp+0x60|0),f[(S.sp)&7]);S.sp++;case 0x152578:/*fcomp DWORD PTR [esp+0x64]*/ fp_com(rdf32((esp+0x64|0)));S.sp++;case 0x15257c:/*fnstsw ax*/ eax=(eax&~0xffff)|S.fsw;case 0x15257e:/*sahf */ cf=(eax>>8&1)===1;zf=(eax>>14&1)===1;sf=(eax>>15&1)===1;case 0x15257f:/*ja 0x1525c3*/ if((!cf&&!zf)){pc=0x1525c3;continue;}case 0x152581:/*fld DWORD PTR [esp+0x64]*/ fpush(rdf32((esp+0x64|0)));case 0x152585:/*fst QWORD PTR [esp+0x24]*/ wrf64((esp+0x24|0),f[(S.sp)&7]);case 0x152589:/*fcomp QWORD PTR ds:0x192eb4*/ fp_com(rdf64(0x192eb4));S.sp++;case 0x15258f:/*fnstsw ax*/ eax=(eax&~0xffff)|S.fsw;case 0x152591:/*sahf */ cf=(eax>>8&1)===1;zf=(eax>>14&1)===1;sf=(eax>>15&1)===1;case 0x152592:/*ja 0x1525c3*/ if((!cf&&!zf)){pc=0x1525c3;continue;}case 0x152594:/*fldz */ fpush(0);case 0x152596:/*fcomp DWORD PTR [esp+0x60]*/ fp_com(rdf32((esp+0x60|0)));S.sp++;case 0x15259a:/*fnstsw ax*/ eax=(eax&~0xffff)|S.fsw;case 0x15259c:/*sahf */ cf=(eax>>8&1)===1;zf=(eax>>14&1)===1;sf=(eax>>15&1)===1;case 0x15259d:/*ja 0x1525c3*/ if((!cf&&!zf)){pc=0x1525c3;continue;}case 0x15259f:/*fld DWORD PTR [esp+0x60]*/ fpush(rdf32((esp+0x60|0)));case 0x1525a3:/*fst QWORD PTR [esp+0x34]*/ wrf64((esp+0x34|0),f[(S.sp)&7]);case 0x1525a7:/*fcomp QWORD PTR ds:0x192eb4*/ fp_com(rdf64(0x192eb4));S.sp++;case 0x1525ad:/*fnstsw ax*/ eax=(eax&~0xffff)|S.fsw;case 0x1525af:/*sahf */ cf=(eax>>8&1)===1;zf=(eax>>14&1)===1;sf=(eax>>15&1)===1;case 0x1525b0:/*ja 0x1525c3*/ if((!cf&&!zf)){pc=0x1525c3;continue;}case 0x1525b2:/*fld DWORD PTR [esp+0x64]*/ fpush(rdf32((esp+0x64|0)));case 0x1525b6:/*fadd DWORD PTR [esp+0x60]*/ fp_add(rdf32((esp+0x60|0)));case 0x1525ba:/*fld1 */ fpush(1);case 0x1525bc:/*fcompp */ fp_com_st(1);S.sp+=2;case 0x1525be:/*fnstsw ax*/ eax=(eax&~0xffff)|S.fsw;case 0x1525c0:/*sahf */ cf=(eax>>8&1)===1;zf=(eax>>14&1)===1;sf=(eax>>15&1)===1;case 0x1525c1:/*jae 0x1525e2*/ if(!cf){pc=0x1525e2;continue;}case 0x1525c3:/*mov edx,0x192e48*/ edx=(1650248)|0;case 0x1525c8:/*mov eax,ecx*/ eax=(ecx)|0;case 0x1525ca:/*call 0x151260*/ esp=(esp-4)|0;f_151260();case 0x1525cf:/*mov edx,0x18*/ edx=(24)|0;case 0x1525d4:/*mov eax,ecx*/ eax=(ecx)|0;case 0x1525d6:/*call 0x151c24*/ esp=(esp-4)|0;f_151c24();case 0x1525db:/*mov esp,ebp*/ esp=(ebp)|0;case 0x1525dd:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;case 0x1525de:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;case 0x1525df:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;case 0x1525e0:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;case 0x1525e1:/*ret */ esp=(esp+4)|0;return -1;case 0x1525e2:/*mov ebx,0x4*/ ebx=(4)|0;case 0x1525e7:/*lea edx,[esp+0x8]*/ edx=((esp+0x8|0))|0;case 0x1525eb:/*mov eax,ecx*/ eax=(ecx)|0;case 0x1525ed:/*call 0x151bd0*/ esp=(esp-4)|0;f_151bd0();case 0x1525f2:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x1525f4:/*mov al,BYTE PTR [esp+0x9]*/ eax=(eax&~0xff)|((rd8((esp+0x9|0)))&0xff);case 0x1525f8:/*mov edx,eax*/ edx=(eax)|0;case 0x1525fa:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x1525fc:/*mov al,BYTE PTR [esp+0x8]*/ eax=(eax&~0xff)|((rd8((esp+0x8|0)))&0xff);case 0x152600:/*shl edx,0x10*/ a_=edx;t=(a_<<16)|0;edx=(t)|0;case 0x152603:/*shl eax,0x18*/ a_=eax;t=(a_<<24)|0;eax=(t)|0;case 0x152606:/*add edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x152608:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x15260a:/*mov al,BYTE PTR [esp+0xa]*/ eax=(eax&~0xff)|((rd8((esp+0xa|0)))&0xff);case 0x15260e:/*shl eax,0x8*/ a_=eax;t=(a_<<8)|0;eax=(t)|0;case 0x152611:/*add eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;case 0x152613:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x152615:/*mov dl,BYTE PTR [esp+0xb]*/ edx=(edx&~0xff)|((rd8((esp+0xb|0)))&0xff);case 0x152619:/*xor edi,edi*/ a_=(edi)>>>0;b_=(edi)>>>0;t=(a_^b_)|0;edi=(t)|0;case 0x15261b:/*add eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;case 0x15261d:/*mov DWORD PTR [esp+0x4],edi*/ wr32((esp+0x4|0),edi);case 0x152621:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);case 0x152624:/*fild QWORD PTR [esp]*/ R.fild64((esp|0));case 0x152627:/*fmul DWORD PTR ds:0x192eb0*/ fp_mul(rdf32(0x192eb0));case 0x15262d:/*mov ebx,0x4*/ ebx=(4)|0;case 0x152632:/*lea edx,[esp+0x8]*/ edx=((esp+0x8|0))|0;case 0x152636:/*mov eax,ecx*/ eax=(ecx)|0;case 0x152638:/*fstp DWORD PTR [esp+0x5c]*/ wrf32((esp+0x5c|0),f[(S.sp)&7]);S.sp++;case 0x15263c:/*call 0x151bd0*/ esp=(esp-4)|0;f_151bd0();case 0x152641:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x152643:/*mov al,BYTE PTR [esp+0x9]*/ eax=(eax&~0xff)|((rd8((esp+0x9|0)))&0xff);case 0x152647:/*mov edx,eax*/ edx=(eax)|0;case 0x152649:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x15264b:/*mov al,BYTE PTR [esp+0x8]*/ eax=(eax&~0xff)|((rd8((esp+0x8|0)))&0xff);case 0x15264f:/*shl edx,0x10*/ a_=edx;t=(a_<<16)|0;edx=(t)|0;case 0x152652:/*shl eax,0x18*/ a_=eax;t=(a_<<24)|0;eax=(t)|0;case 0x152655:/*add edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x152657:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x152659:/*mov al,BYTE PTR [esp+0xa]*/ eax=(eax&~0xff)|((rd8((esp+0xa|0)))&0xff);case 0x15265d:/*shl eax,0x8*/ a_=eax;t=(a_<<8)|0;eax=(t)|0;case 0x152660:/*add edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x152662:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x152664:/*mov al,BYTE PTR [esp+0xb]*/ eax=(eax&~0xff)|((rd8((esp+0xb|0)))&0xff);case 0x152668:/*add eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;q_=a_+b_+0;t=q_|0;cf=q_>0xffffffff;of=(((a_^t)&(b_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;eax=(t)|0;case 0x15266a:/*mov DWORD PTR [esp+0x4],edi*/ wr32((esp+0x4|0),edi);case 0x15266e:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);case 0x152671:/*fild QWORD PTR [esp]*/ R.fild64((esp|0));case 0x152674:/*fmul DWORD PTR ds:0x192eb0*/ fp_mul(rdf32(0x192eb0));case 0x15267a:/*fldz */ fpush(0);case 0x15267c:/*fxch st(1)*/ fxch(1);case 0x15267e:/*fstp DWORD PTR [esp+0x58]*/ wrf32((esp+0x58|0),f[(S.sp)&7]);S.sp++;case 0x152682:/*fcomp DWORD PTR [esp+0x5c]*/ fp_com(rdf32((esp+0x5c|0)));S.sp++;return 0x152686;default:throw new Error("pc "+pc.toString(16))}}}
+function f_152438_2(pc){for(;;){switch(pc){case 0x152686:/*fnstsw ax*/ eax=(eax&~0xffff)|S.fsw;case 0x152688:/*sahf */ cf=(eax>>8&1)===1;zf=(eax>>14&1)===1;sf=(eax>>15&1)===1;case 0x152689:/*ja 0x1526cd*/ if((!cf&&!zf)){pc=0x1526cd;continue;}case 0x15268b:/*fld DWORD PTR [esp+0x5c]*/ fpush(rdf32((esp+0x5c|0)));case 0x15268f:/*fst QWORD PTR [esp+0x3c]*/ wrf64((esp+0x3c|0),f[(S.sp)&7]);case 0x152693:/*fcomp QWORD PTR ds:0x192eb4*/ fp_com(rdf64(0x192eb4));S.sp++;case 0x152699:/*fnstsw ax*/ eax=(eax&~0xffff)|S.fsw;case 0x15269b:/*sahf */ cf=(eax>>8&1)===1;zf=(eax>>14&1)===1;sf=(eax>>15&1)===1;case 0x15269c:/*ja 0x1526cd*/ if((!cf&&!zf)){pc=0x1526cd;continue;}case 0x15269e:/*fldz */ fpush(0);case 0x1526a0:/*fcomp DWORD PTR [esp+0x58]*/ fp_com(rdf32((esp+0x58|0)));S.sp++;case 0x1526a4:/*fnstsw ax*/ eax=(eax&~0xffff)|S.fsw;case 0x1526a6:/*sahf */ cf=(eax>>8&1)===1;zf=(eax>>14&1)===1;sf=(eax>>15&1)===1;case 0x1526a7:/*ja 0x1526cd*/ if((!cf&&!zf)){pc=0x1526cd;continue;}case 0x1526a9:/*fld DWORD PTR [esp+0x58]*/ fpush(rdf32((esp+0x58|0)));case 0x1526ad:/*fst QWORD PTR [esp+0x44]*/ wrf64((esp+0x44|0),f[(S.sp)&7]);case 0x1526b1:/*fcomp QWORD PTR ds:0x192eb4*/ fp_com(rdf64(0x192eb4));S.sp++;case 0x1526b7:/*fnstsw ax*/ eax=(eax&~0xffff)|S.fsw;case 0x1526b9:/*sahf */ cf=(eax>>8&1)===1;zf=(eax>>14&1)===1;sf=(eax>>15&1)===1;case 0x1526ba:/*ja 0x1526cd*/ if((!cf&&!zf)){pc=0x1526cd;continue;}case 0x1526bc:/*fld DWORD PTR [esp+0x5c]*/ fpush(rdf32((esp+0x5c|0)));case 0x1526c0:/*fadd DWORD PTR [esp+0x58]*/ fp_add(rdf32((esp+0x58|0)));case 0x1526c4:/*fld1 */ fpush(1);case 0x1526c6:/*fcompp */ fp_com_st(1);S.sp+=2;case 0x1526c8:/*fnstsw ax*/ eax=(eax&~0xffff)|S.fsw;case 0x1526ca:/*sahf */ cf=(eax>>8&1)===1;zf=(eax>>14&1)===1;sf=(eax>>15&1)===1;case 0x1526cb:/*jae 0x1526ec*/ if(!cf){pc=0x1526ec;continue;}case 0x1526cd:/*mov edx,0x192e64*/ edx=(1650276)|0;case 0x1526d2:/*mov eax,ecx*/ eax=(ecx)|0;case 0x1526d4:/*call 0x151260*/ esp=(esp-4)|0;f_151260();case 0x1526d9:/*mov edx,0x10*/ edx=(16)|0;case 0x1526de:/*mov eax,ecx*/ eax=(ecx)|0;case 0x1526e0:/*call 0x151c24*/ esp=(esp-4)|0;f_151c24();case 0x1526e5:/*mov esp,ebp*/ esp=(ebp)|0;case 0x1526e7:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;case 0x1526e8:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;case 0x1526e9:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;case 0x1526ea:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;case 0x1526eb:/*ret */ esp=(esp+4)|0;return -1;case 0x1526ec:/*mov ebx,0x4*/ ebx=(4)|0;case 0x1526f1:/*lea edx,[esp+0x8]*/ edx=((esp+0x8|0))|0;case 0x1526f5:/*mov eax,ecx*/ eax=(ecx)|0;case 0x1526f7:/*call 0x151bd0*/ esp=(esp-4)|0;f_151bd0();case 0x1526fc:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x1526fe:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x152700:/*mov dl,BYTE PTR [esp+0x9]*/ edx=(edx&~0xff)|((rd8((esp+0x9|0)))&0xff);case 0x152704:/*mov al,BYTE PTR [esp+0x8]*/ eax=(eax&~0xff)|((rd8((esp+0x8|0)))&0xff);case 0x152708:/*shl edx,0x10*/ a_=edx;t=(a_<<16)|0;edx=(t)|0;case 0x15270b:/*shl eax,0x18*/ a_=eax;t=(a_<<24)|0;eax=(t)|0;case 0x15270e:/*add edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x152710:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x152712:/*mov al,BYTE PTR [esp+0xa]*/ eax=(eax&~0xff)|((rd8((esp+0xa|0)))&0xff);case 0x152716:/*shl eax,0x8*/ a_=eax;t=(a_<<8)|0;eax=(t)|0;case 0x152719:/*add edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x15271b:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x15271d:/*mov al,BYTE PTR [esp+0xb]*/ eax=(eax&~0xff)|((rd8((esp+0xb|0)))&0xff);case 0x152721:/*add eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;case 0x152723:/*mov DWORD PTR [esp+0x4],edi*/ wr32((esp+0x4|0),edi);case 0x152727:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);case 0x15272a:/*fild QWORD PTR [esp]*/ R.fild64((esp|0));case 0x15272d:/*fmul DWORD PTR ds:0x192eb0*/ fp_mul(rdf32(0x192eb0));case 0x152733:/*mov ebx,0x4*/ ebx=(4)|0;case 0x152738:/*lea edx,[esp+0x8]*/ edx=((esp+0x8|0))|0;case 0x15273c:/*mov eax,ecx*/ eax=(ecx)|0;case 0x15273e:/*fstp DWORD PTR [esp+0x54]*/ wrf32((esp+0x54|0),f[(S.sp)&7]);S.sp++;case 0x152742:/*call 0x151bd0*/ esp=(esp-4)|0;f_151bd0();case 0x152747:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x152749:/*mov al,BYTE PTR [esp+0x9]*/ eax=(eax&~0xff)|((rd8((esp+0x9|0)))&0xff);case 0x15274d:/*mov edx,eax*/ edx=(eax)|0;case 0x15274f:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x152751:/*mov al,BYTE PTR [esp+0x8]*/ eax=(eax&~0xff)|((rd8((esp+0x8|0)))&0xff);case 0x152755:/*shl edx,0x10*/ a_=edx;t=(a_<<16)|0;edx=(t)|0;case 0x152758:/*shl eax,0x18*/ a_=eax;t=(a_<<24)|0;eax=(t)|0;case 0x15275b:/*add edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x15275d:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x15275f:/*mov al,BYTE PTR [esp+0xa]*/ eax=(eax&~0xff)|((rd8((esp+0xa|0)))&0xff);case 0x152763:/*shl eax,0x8*/ a_=eax;t=(a_<<8)|0;eax=(t)|0;case 0x152766:/*add edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x152768:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x15276a:/*mov al,BYTE PTR [esp+0xb]*/ eax=(eax&~0xff)|((rd8((esp+0xb|0)))&0xff);case 0x15276e:/*add eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;q_=a_+b_+0;t=q_|0;cf=q_>0xffffffff;of=(((a_^t)&(b_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;eax=(t)|0;case 0x152770:/*mov DWORD PTR [esp+0x4],edi*/ wr32((esp+0x4|0),edi);case 0x152774:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);case 0x152777:/*fild QWORD PTR [esp]*/ R.fild64((esp|0));case 0x15277a:/*fmul DWORD PTR ds:0x192eb0*/ fp_mul(rdf32(0x192eb0));case 0x152780:/*fldz */ fpush(0);case 0x152782:/*fxch st(1)*/ fxch(1);case 0x152784:/*fstp DWORD PTR [esp+0x50]*/ wrf32((esp+0x50|0),f[(S.sp)&7]);S.sp++;case 0x152788:/*fcomp DWORD PTR [esp+0x54]*/ fp_com(rdf32((esp+0x54|0)));S.sp++;case 0x15278c:/*fnstsw ax*/ eax=(eax&~0xffff)|S.fsw;case 0x15278e:/*sahf */ cf=(eax>>8&1)===1;zf=(eax>>14&1)===1;sf=(eax>>15&1)===1;case 0x15278f:/*ja 0x1527d3*/ if((!cf&&!zf)){return 0x1527d3;}case 0x152791:/*fld DWORD PTR [esp+0x54]*/ fpush(rdf32((esp+0x54|0)));case 0x152795:/*fst QWORD PTR [esp+0xc]*/ wrf64((esp+0xc|0),f[(S.sp)&7]);case 0x152799:/*fcomp QWORD PTR ds:0x192eb4*/ fp_com(rdf64(0x192eb4));S.sp++;case 0x15279f:/*fnstsw ax*/ eax=(eax&~0xffff)|S.fsw;case 0x1527a1:/*sahf */ cf=(eax>>8&1)===1;zf=(eax>>14&1)===1;sf=(eax>>15&1)===1;case 0x1527a2:/*ja 0x1527d3*/ if((!cf&&!zf)){return 0x1527d3;}case 0x1527a4:/*fldz */ fpush(0);case 0x1527a6:/*fcomp DWORD PTR [esp+0x50]*/ fp_com(rdf32((esp+0x50|0)));S.sp++;return 0x1527aa;default:throw new Error("pc "+pc.toString(16))}}}
+function f_152438_3(pc){for(;;){switch(pc){case 0x1527aa:/*fnstsw ax*/ eax=(eax&~0xffff)|S.fsw;case 0x1527ac:/*sahf */ cf=(eax>>8&1)===1;zf=(eax>>14&1)===1;sf=(eax>>15&1)===1;case 0x1527ad:/*ja 0x1527d3*/ if((!cf&&!zf)){pc=0x1527d3;continue;}case 0x1527af:/*fld DWORD PTR [esp+0x50]*/ fpush(rdf32((esp+0x50|0)));case 0x1527b3:/*fst QWORD PTR [esp+0x1c]*/ wrf64((esp+0x1c|0),f[(S.sp)&7]);case 0x1527b7:/*fcomp QWORD PTR ds:0x192eb4*/ fp_com(rdf64(0x192eb4));S.sp++;case 0x1527bd:/*fnstsw ax*/ eax=(eax&~0xffff)|S.fsw;case 0x1527bf:/*sahf */ cf=(eax>>8&1)===1;zf=(eax>>14&1)===1;sf=(eax>>15&1)===1;case 0x1527c0:/*ja 0x1527d3*/ if((!cf&&!zf)){pc=0x1527d3;continue;}case 0x1527c2:/*fld DWORD PTR [esp+0x54]*/ fpush(rdf32((esp+0x54|0)));case 0x1527c6:/*fadd DWORD PTR [esp+0x50]*/ fp_add(rdf32((esp+0x50|0)));case 0x1527ca:/*fld1 */ fpush(1);case 0x1527cc:/*fcompp */ fp_com_st(1);S.sp+=2;case 0x1527ce:/*fnstsw ax*/ eax=(eax&~0xffff)|S.fsw;case 0x1527d0:/*sahf */ cf=(eax>>8&1)===1;zf=(eax>>14&1)===1;sf=(eax>>15&1)===1;case 0x1527d1:/*jae 0x1527f2*/ if(!cf){pc=0x1527f2;continue;}case 0x1527d3:/*mov edx,0x192e7c*/ edx=(1650300)|0;case 0x1527d8:/*mov eax,ecx*/ eax=(ecx)|0;case 0x1527da:/*call 0x151260*/ esp=(esp-4)|0;f_151260();case 0x1527df:/*mov edx,0x8*/ edx=(8)|0;case 0x1527e4:/*mov eax,ecx*/ eax=(ecx)|0;case 0x1527e6:/*call 0x151c24*/ esp=(esp-4)|0;f_151c24();case 0x1527eb:/*mov esp,ebp*/ esp=(ebp)|0;case 0x1527ed:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;case 0x1527ee:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;case 0x1527ef:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;case 0x1527f0:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;case 0x1527f1:/*ret */ esp=(esp+4)|0;return -1;case 0x1527f2:/*mov ebx,0x4*/ ebx=(4)|0;case 0x1527f7:/*lea edx,[esp+0x8]*/ edx=((esp+0x8|0))|0;case 0x1527fb:/*mov eax,ecx*/ eax=(ecx)|0;case 0x1527fd:/*call 0x151bd0*/ esp=(esp-4)|0;f_151bd0();case 0x152802:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x152804:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x152806:/*mov dl,BYTE PTR [esp+0x9]*/ edx=(edx&~0xff)|((rd8((esp+0x9|0)))&0xff);case 0x15280a:/*mov al,BYTE PTR [esp+0x8]*/ eax=(eax&~0xff)|((rd8((esp+0x8|0)))&0xff);case 0x15280e:/*shl edx,0x10*/ a_=edx;t=(a_<<16)|0;edx=(t)|0;case 0x152811:/*shl eax,0x18*/ a_=eax;t=(a_<<24)|0;eax=(t)|0;case 0x152814:/*add edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x152816:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x152818:/*mov al,BYTE PTR [esp+0xa]*/ eax=(eax&~0xff)|((rd8((esp+0xa|0)))&0xff);case 0x15281c:/*shl eax,0x8*/ a_=eax;t=(a_<<8)|0;eax=(t)|0;case 0x15281f:/*add edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x152821:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x152823:/*mov al,BYTE PTR [esp+0xb]*/ eax=(eax&~0xff)|((rd8((esp+0xb|0)))&0xff);case 0x152827:/*add eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;case 0x152829:/*mov DWORD PTR [esp+0x4],edi*/ wr32((esp+0x4|0),edi);case 0x15282d:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);case 0x152830:/*fild QWORD PTR [esp]*/ R.fild64((esp|0));case 0x152833:/*fmul DWORD PTR ds:0x192eb0*/ fp_mul(rdf32(0x192eb0));case 0x152839:/*mov ebx,0x4*/ ebx=(4)|0;case 0x15283e:/*lea edx,[esp+0x8]*/ edx=((esp+0x8|0))|0;case 0x152842:/*mov eax,ecx*/ eax=(ecx)|0;case 0x152844:/*fstp DWORD PTR [esp+0x4c]*/ wrf32((esp+0x4c|0),f[(S.sp)&7]);S.sp++;case 0x152848:/*call 0x151bd0*/ esp=(esp-4)|0;f_151bd0();case 0x15284d:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x15284f:/*mov al,BYTE PTR [esp+0x9]*/ eax=(eax&~0xff)|((rd8((esp+0x9|0)))&0xff);case 0x152853:/*mov edx,eax*/ edx=(eax)|0;case 0x152855:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x152857:/*mov al,BYTE PTR [esp+0x8]*/ eax=(eax&~0xff)|((rd8((esp+0x8|0)))&0xff);case 0x15285b:/*shl edx,0x10*/ a_=edx;t=(a_<<16)|0;edx=(t)|0;case 0x15285e:/*shl eax,0x18*/ a_=eax;t=(a_<<24)|0;eax=(t)|0;case 0x152861:/*add edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x152863:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x152865:/*mov al,BYTE PTR [esp+0xa]*/ eax=(eax&~0xff)|((rd8((esp+0xa|0)))&0xff);case 0x152869:/*shl eax,0x8*/ a_=eax;t=(a_<<8)|0;eax=(t)|0;case 0x15286c:/*add edx,eax*/ a_=(edx)>>>0;b_=(eax)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x15286e:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x152870:/*mov al,BYTE PTR [esp+0xb]*/ eax=(eax&~0xff)|((rd8((esp+0xb|0)))&0xff);case 0x152874:/*add eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;q_=a_+b_+0;t=q_|0;cf=q_>0xffffffff;of=(((a_^t)&(b_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;eax=(t)|0;case 0x152876:/*mov DWORD PTR [esp+0x4],edi*/ wr32((esp+0x4|0),edi);case 0x15287a:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);case 0x15287d:/*fild QWORD PTR [esp]*/ R.fild64((esp|0));case 0x152880:/*fmul DWORD PTR ds:0x192eb0*/ fp_mul(rdf32(0x192eb0));case 0x152886:/*fldz */ fpush(0);case 0x152888:/*fxch st(1)*/ fxch(1);case 0x15288a:/*fstp DWORD PTR [esp+0x68]*/ wrf32((esp+0x68|0),f[(S.sp)&7]);S.sp++;case 0x15288e:/*fcomp DWORD PTR [esp+0x4c]*/ fp_com(rdf32((esp+0x4c|0)));S.sp++;case 0x152892:/*fnstsw ax*/ eax=(eax&~0xffff)|S.fsw;case 0x152894:/*sahf */ cf=(eax>>8&1)===1;zf=(eax>>14&1)===1;sf=(eax>>15&1)===1;case 0x152895:/*ja 0x1528d9*/ if((!cf&&!zf)){return 0x1528d9;}case 0x152897:/*fld DWORD PTR [esp+0x4c]*/ fpush(rdf32((esp+0x4c|0)));case 0x15289b:/*fst QWORD PTR [esp+0x14]*/ wrf64((esp+0x14|0),f[(S.sp)&7]);case 0x15289f:/*fcomp QWORD PTR ds:0x192eb4*/ fp_com(rdf64(0x192eb4));S.sp++;case 0x1528a5:/*fnstsw ax*/ eax=(eax&~0xffff)|S.fsw;case 0x1528a7:/*sahf */ cf=(eax>>8&1)===1;zf=(eax>>14&1)===1;sf=(eax>>15&1)===1;case 0x1528a8:/*ja 0x1528d9*/ if((!cf&&!zf)){return 0x1528d9;}case 0x1528aa:/*fldz */ fpush(0);case 0x1528ac:/*fcomp DWORD PTR [esp+0x68]*/ fp_com(rdf32((esp+0x68|0)));S.sp++;case 0x1528b0:/*fnstsw ax*/ eax=(eax&~0xffff)|S.fsw;case 0x1528b2:/*sahf */ cf=(eax>>8&1)===1;zf=(eax>>14&1)===1;sf=(eax>>15&1)===1;case 0x1528b3:/*ja 0x1528d9*/ if((!cf&&!zf)){return 0x1528d9;}case 0x1528b5:/*fld DWORD PTR [esp+0x68]*/ fpush(rdf32((esp+0x68|0)));case 0x1528b9:/*fst QWORD PTR [esp+0x2c]*/ wrf64((esp+0x2c|0),f[(S.sp)&7]);case 0x1528bd:/*fcomp QWORD PTR ds:0x192eb4*/ fp_com(rdf64(0x192eb4));S.sp++;case 0x1528c3:/*fnstsw ax*/ eax=(eax&~0xffff)|S.fsw;case 0x1528c5:/*sahf */ cf=(eax>>8&1)===1;zf=(eax>>14&1)===1;sf=(eax>>15&1)===1;case 0x1528c6:/*ja 0x1528d9*/ if((!cf&&!zf)){return 0x1528d9;}case 0x1528c8:/*fld DWORD PTR [esp+0x4c]*/ fpush(rdf32((esp+0x4c|0)));case 0x1528cc:/*fadd DWORD PTR [esp+0x68]*/ fp_add(rdf32((esp+0x68|0)));return 0x1528d0;default:throw new Error("pc "+pc.toString(16))}}}
 function f_152438_4(pc){for(;;){switch(pc){case 0x1528d0:/*fld1 */ fpush(1);case 0x1528d2:/*fcompp */ fp_com_st(1);S.sp+=2;case 0x1528d4:/*fnstsw ax*/ eax=(eax&~0xffff)|S.fsw;case 0x1528d6:/*sahf */ cf=(eax>>8&1)===1;zf=(eax>>14&1)===1;sf=(eax>>15&1)===1;case 0x1528d7:/*jae 0x1528f5*/ if(!cf){pc=0x1528f5;continue;}case 0x1528d9:/*mov edx,0x192e98*/ edx=(1650328)|0;case 0x1528de:/*mov eax,ecx*/ eax=(ecx)|0;case 0x1528e0:/*call 0x151260*/ esp=(esp-4)|0;f_151260();case 0x1528e5:/*mov eax,ecx*/ eax=(ecx)|0;case 0x1528e7:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x1528e9:/*call 0x151c24*/ esp=(esp-4)|0;f_151c24();case 0x1528ee:/*mov esp,ebp*/ esp=(ebp)|0;case 0x1528f0:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;case 0x1528f1:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;case 0x1528f2:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;case 0x1528f3:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;case 0x1528f4:/*ret */ esp=(esp+4)|0;return -1;case 0x1528f5:/*mov eax,ecx*/ eax=(ecx)|0;case 0x1528f7:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x1528f9:/*call 0x151c24*/ esp=(esp-4)|0;f_151c24();case 0x1528fe:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x152900:/*jne 0x15295b*/ if(!zf){pc=0x15295b;continue;}case 0x152902:/*mov edx,DWORD PTR [esp+0x30]*/ edx=(rd32((esp+0x30|0)))|0;case 0x152906:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);case 0x152907:/*mov ebx,DWORD PTR [esp+0x30]*/ ebx=(rd32((esp+0x30|0)))|0;case 0x15290b:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);case 0x15290c:/*mov edi,DWORD PTR [esp+0x20]*/ edi=(rd32((esp+0x20|0)))|0;case 0x152910:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);case 0x152911:/*mov eax,DWORD PTR [esp+0x20]*/ eax=(rd32((esp+0x20|0)))|0;case 0x152915:/*push eax*/ r_=eax;esp=(esp-4)|0;wr32(esp,r_);case 0x152916:/*mov edx,DWORD PTR [esp+0x30]*/ edx=(rd32((esp+0x30|0)))|0;case 0x15291a:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);case 0x15291b:/*mov ebx,DWORD PTR [esp+0x30]*/ ebx=(rd32((esp+0x30|0)))|0;case 0x15291f:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);case 0x152920:/*mov edi,DWORD PTR [esp+0x28]*/ edi=(rd32((esp+0x28|0)))|0;case 0x152924:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);case 0x152925:/*mov eax,DWORD PTR [esp+0x28]*/ eax=(rd32((esp+0x28|0)))|0;case 0x152929:/*push eax*/ r_=eax;esp=(esp-4)|0;wr32(esp,r_);case 0x15292a:/*mov edx,DWORD PTR [esp+0x68]*/ edx=(rd32((esp+0x68|0)))|0;case 0x15292e:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);case 0x15292f:/*mov ebx,DWORD PTR [esp+0x68]*/ ebx=(rd32((esp+0x68|0)))|0;case 0x152933:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);case 0x152934:/*mov edi,DWORD PTR [esp+0x68]*/ edi=(rd32((esp+0x68|0)))|0;case 0x152938:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);case 0x152939:/*mov eax,DWORD PTR [esp+0x68]*/ eax=(rd32((esp+0x68|0)))|0;case 0x15293d:/*push eax*/ r_=eax;esp=(esp-4)|0;wr32(esp,r_);case 0x15293e:/*mov edx,DWORD PTR [esp+0x68]*/ edx=(rd32((esp+0x68|0)))|0;case 0x152942:/*push edx*/ r_=edx;esp=(esp-4)|0;wr32(esp,r_);case 0x152943:/*mov ebx,DWORD PTR [esp+0x68]*/ ebx=(rd32((esp+0x68|0)))|0;case 0x152947:/*push ebx*/ r_=ebx;esp=(esp-4)|0;wr32(esp,r_);case 0x152948:/*mov edi,DWORD PTR [esp+0x60]*/ edi=(rd32((esp+0x60|0)))|0;case 0x15294c:/*push edi*/ r_=edi;esp=(esp-4)|0;wr32(esp,r_);case 0x15294d:/*mov eax,DWORD PTR [esp+0x60]*/ eax=(rd32((esp+0x60|0)))|0;case 0x152951:/*push eax*/ r_=eax;esp=(esp-4)|0;wr32(esp,r_);case 0x152952:/*mov edx,esi*/ edx=(esi)|0;case 0x152954:/*mov eax,ecx*/ eax=(ecx)|0;case 0x152956:/*call 0x169b68*/ esp=(esp-4)|0;f_169b68();case 0x15295b:/*mov esp,ebp*/ esp=(ebp)|0;case 0x15295d:/*pop ebp*/ a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;case 0x15295e:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;case 0x15295f:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;case 0x152960:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;case 0x152961:/*ret */ esp=(esp+4)|0;return -1;default:throw new Error("pc "+pc.toString(16))}}}
 export function f_152438(pc0){let pc=pc0||0x152438;for(;;){pc=pc<0x15255e?f_152438_0(pc):pc<0x152686?f_152438_1(pc):pc<0x1527aa?f_152438_2(pc):pc<0x1528d0?f_152438_3(pc):f_152438_4(pc);if(pc<0)return;}}
 export function f_169b68(pc0){let pc=pc0||0x169b68;for(;;){switch(pc){
@@ -17005,7 +17565,7 @@ case 0x1522d9:/*je 0x15230a*/ if(zf){pc=0x15230a;continue;}
 case 0x1522db:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;
 case 0x1522dd:/*mov DWORD PTR [esp],ebx*/ wr32((esp|0),ebx);
 case 0x1522e0:/*mov DWORD PTR [esp+0x4],edx*/ wr32((esp+0x4|0),edx);
-case 0x1522e4:/*fild QWORD PTR [esp]*/ fpush((rd32((esp|0)+4)|0)*4294967296+(rd32((esp|0))>>>0));
+case 0x1522e4:/*fild QWORD PTR [esp]*/ R.fild64((esp|0));
 case 0x1522e7:/*fmul DWORD PTR ds:0x192d5c*/ fp_mul(rdf32(0x192d5c));
 case 0x1522ed:/*mov edx,esi*/ edx=(esi)|0;
 case 0x1522ef:/*fst DWORD PTR [esp+0xc]*/ wrf32((esp+0xc|0),f[(S.sp)&7]);
@@ -28510,7 +29070,7 @@ case 0x1303e5:/*mov eax,DWORD PTR [ecx+edx*4+0x4]*/ eax=(rd32((ecx+(edx*4)+0x4|0
 case 0x1303e9:/*xor ecx,ecx*/ a_=(ecx)>>>0;b_=(ecx)>>>0;t=(a_^b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;ecx=(t)|0;
 case 0x1303eb:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);
 case 0x1303ee:/*mov DWORD PTR [esp+0x4],ecx*/ wr32((esp+0x4|0),ecx);
-case 0x1303f2:/*fild QWORD PTR [esp]*/ fpush((rd32((esp|0)+4)|0)*4294967296+(rd32((esp|0))>>>0));
+case 0x1303f2:/*fild QWORD PTR [esp]*/ R.fild64((esp|0));
 case 0x1303f5:/*fcomp DWORD PTR [esp+0x1c]*/ fp_com(rdf32((esp+0x1c|0)));S.sp++;
 case 0x1303f9:/*fnstsw ax*/ eax=(eax&~0xffff)|S.fsw;
 case 0x1303fb:/*sahf */ cf=(eax>>8&1)===1;zf=(eax>>14&1)===1;sf=(eax>>15&1)===1;
@@ -30292,17 +30852,6 @@ case 0x175c48:/*ret */ esp=(esp+4)|0;return;
 case 0x175c49:/*stc */ cf=true;
 case 0x175c4a:/*ret */ esp=(esp+4)|0;return;
 default:throw new Error("pc "+pc.toString(16))}}}
-export function f_176219(pc0){let pc=pc0||0x176219;for(;;){switch(pc){
-case 0x176219:/*mov DWORD PTR ds:0x175160,ebp*/ wr32(0x175160,ebp);
-case 0x17621f:/*cmp BYTE PTR [ebp+0x17934d],0x0*/ a_=rd8((ebp+0x17934d|0));b_=0;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x176226:/*je 0x176232*/ if(zf){pc=0x176232;continue;}
-case 0x176228:/*movzx ebp,BYTE PTR [ebp+0x17934d]*/ ebp=(rd8((ebp+0x17934d|0)))|0;
-case 0x17622f:/*dec ebp*/ a_=(ebp);t=(a_-1)|0;ebp=(t)|0;
-case 0x176230:/*clc */ cf=false;
-case 0x176231:/*ret */ esp=(esp+4)|0;return;
-case 0x176232:/*stc */ cf=true;
-case 0x176233:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
 export function f_174a6e(pc0){let pc=pc0||0x174a6e;for(;;){switch(pc){
 case 0x174a6e:/*mov al,BYTE PTR [ebp+0x1735a3]*/ eax=(eax&~0xff)|((rd8((ebp+0x1735a3|0)))&0xff);
 case 0x174a74:/*cmp al,BYTE PTR ds:0x172a3d*/ a_=(eax&0xff);b_=rd8(0x172a3d);q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
@@ -30808,19 +31357,6 @@ case 0x175a17:/*mov ebp,DWORD PTR ds:0x175160*/ ebp=(rd32(0x175160))|0;
 case 0x175a1d:/*stc */ cf=true;
 case 0x175a1e:/*ret */ esp=(esp+4)|0;return;
 default:throw new Error("pc "+pc.toString(16))}}}
-export function f_175c6c(pc0){let pc=pc0||0x175c6c;for(;;){switch(pc){
-case 0x175c6c:/*cmp al,0x40*/ a_=(eax&0xff);b_=64;q_=a_-b_-0;t=q_&0xff;cf=q_<0;of=(((a_^b_)&(a_^t))>>>7&1)===1;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;
-case 0x175c6e:/*jbe 0x175c72*/ if((cf||zf)){pc=0x175c72;continue;}
-case 0x175c70:/*mov al,0x40*/ eax=(eax&~0xff)|((64)&0xff);
-case 0x175c72:/*mov BYTE PTR [ebp+0x1793cd],al*/ wr8((ebp+0x1793cd|0),(eax&0xff));
-case 0x175c78:/*call 0x176219*/ esp=(esp-4)|0;f_176219();
-case 0x175c7d:/*jb 0x175c8f*/ if(cf){pc=0x175c8f;continue;}
-case 0x175c7f:/*mov BYTE PTR [ebp+0x178ecd],al*/ wr8((ebp+0x178ecd|0),(eax&0xff));
-case 0x175c85:/*or WORD PTR [ebp*2+0x178c8d],0x80*/ a_=rd16(((ebp*2)+0x178c8d|0));b_=128;t=(a_|b_)&0xffff;wr16(((ebp*2)+0x178c8d|0),t);
-case 0x175c8f:/*mov ebp,DWORD PTR ds:0x175160*/ ebp=(rd32(0x175160))|0;
-case 0x175c95:/*clc */ cf=false;
-case 0x175c96:/*ret */ esp=(esp+4)|0;return;
-default:throw new Error("pc "+pc.toString(16))}}}
 export function f_175d29(pc0){let pc=pc0||0x175d29;for(;;){switch(pc){
 case 0x175d29:/*call 0x176219*/ esp=(esp-4)|0;f_176219();
 case 0x175d2e:/*jb 0x175d39*/ if(cf){pc=0x175d39;continue;}
@@ -30960,7 +31496,7 @@ case 0x118810:/*mov eax,ds:0x19437c*/ eax=(rd32(0x19437c))|0;
 case 0x118815:/*xor esi,esi*/ a_=(esi)>>>0;b_=(esi)>>>0;t=(a_^b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;esi=(t)|0;
 case 0x118817:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);
 case 0x11881a:/*mov DWORD PTR [esp+0x4],esi*/ wr32((esp+0x4|0),esi);
-case 0x11881e:/*fild QWORD PTR [esp]*/ fpush((rd32((esp|0)+4)|0)*4294967296+(rd32((esp|0))>>>0));
+case 0x11881e:/*fild QWORD PTR [esp]*/ R.fild64((esp|0));
 case 0x118821:/*fmulp st(1),st*/ fp_mul_to(1);S.sp++;
 case 0x118823:/*fld DWORD PTR ds:0x1a1484*/ fpush(rdf32(0x1a1484));
 case 0x118829:/*fadd QWORD PTR ds:0x190b47*/ fp_add(rdf64(0x190b47));
@@ -31062,13 +31598,13 @@ case 0x11898c:/*xor ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_^b_)|0;ebx=(t)|0;
 case 0x11898e:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);
 case 0x118991:/*mov DWORD PTR [esp+0x4],ebx*/ wr32((esp+0x4|0),ebx);
 case 0x118995:/*mov DWORD PTR ds:0x1942f4,ecx*/ wr32(0x1942f4,ecx);
-case 0x11899b:/*fild QWORD PTR [esp]*/ fpush((rd32((esp|0)+4)|0)*4294967296+(rd32((esp|0))>>>0));
+case 0x11899b:/*fild QWORD PTR [esp]*/ R.fild64((esp|0));
 case 0x11899e:/*fstp DWORD PTR ds:0x1a1264*/ wrf32(0x1a1264,f[(S.sp)&7]);S.sp++;
 case 0x1189a4:/*mov eax,ds:0x19437c*/ eax=(rd32(0x19437c))|0;
 case 0x1189a9:/*xor esi,esi*/ a_=(esi)>>>0;b_=(esi)>>>0;t=(a_^b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;esi=(t)|0;
 case 0x1189ab:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);
 case 0x1189ae:/*mov DWORD PTR [esp+0x4],esi*/ wr32((esp+0x4|0),esi);
-case 0x1189b2:/*fild QWORD PTR [esp]*/ fpush((rd32((esp|0)+4)|0)*4294967296+(rd32((esp|0))>>>0));
+case 0x1189b2:/*fild QWORD PTR [esp]*/ R.fild64((esp|0));
 case 0x1189b5:/*fsub DWORD PTR ds:0x1a1264*/ fp_sub(rdf32(0x1a1264));
 case 0x1189bb:/*fld DWORD PTR ds:0x1a1288*/ fpush(rdf32(0x1a1288));
 case 0x1189c1:/*fmul DWORD PTR ds:0x190b57*/ fp_mul(rdf32(0x190b57));
@@ -32305,7 +32841,7 @@ case 0x15983a:/*pop eax*/ a_=rd32(esp);esp=(esp+4)|0;eax=(a_)|0;
 case 0x15983b:/*fwait */ 
 case 0x15983c:/*ret 0xc*/ esp=(esp+16)|0;return;
 default:throw new Error("pc "+pc.toString(16))}}}
-function f_142370_0(pc){for(;;){switch(pc){case 0x142370:/*push ebx*/ while(R.tk(0x142370,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();r_=ebx;esp=(esp-4)|0;wr32(esp,r_);case 0x142371:/*push ecx*/ while(R.tk(0x142371,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();r_=ecx;esp=(esp-4)|0;wr32(esp,r_);case 0x142372:/*push edx*/ while(R.tk(0x142372,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();r_=edx;esp=(esp-4)|0;wr32(esp,r_);case 0x142373:/*push esi*/ while(R.tk(0x142373,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();r_=esi;esp=(esp-4)|0;wr32(esp,r_);case 0x142374:/*push edi*/ while(R.tk(0x142374,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();r_=edi;esp=(esp-4)|0;wr32(esp,r_);case 0x142375:/*push ebp*/ while(R.tk(0x142375,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();r_=ebp;esp=(esp-4)|0;wr32(esp,r_);case 0x142376:/*sub esp,0x20*/ a_=(esp)>>>0;b_=(32)>>>0;q_=a_-b_-0;t=q_|0;esp=(t)|0;case 0x142379:/*mov DWORD PTR [esp+0x4],eax*/ wr32((esp+0x4|0),eax);case 0x14237d:/*mov eax,DWORD PTR [eax+0x4]*/ eax=(rd32((eax+0x4|0)))|0;case 0x142380:/*mov ds:0x1c61a0,eax*/ while(R.tk(0x142380,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();wr32(0x1c61a0,eax);case 0x142385:/*test BYTE PTR ds:0x1c61a0,0x10*/ while(R.tk(0x142385,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=rd8(0x1c61a0);b_=16;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x14238c:/*je 0x142395*/ if(zf){pc=0x142395;continue;}case 0x14238e:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x142390:/*jmp 0x142863*/ return 0x142863;case 0x142395:/*mov eax,DWORD PTR [esp+0x4]*/ while(R.tk(0x142395,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();eax=(rd32((esp+0x4|0)))|0;case 0x142399:/*xor edx,edx*/ while(R.tk(0x142399,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x14239b:/*xor esi,esi*/ while(R.tk(0x14239b,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=(esi)>>>0;b_=(esi)>>>0;t=(a_^b_)|0;esi=(t)|0;case 0x14239d:/*mov ebx,DWORD PTR [eax+0x10]*/ while(R.tk(0x14239d,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();ebx=(rd32((eax+0x10|0)))|0;case 0x1423a0:/*mov DWORD PTR [esp+0x1c],edx*/ wr32((esp+0x1c|0),edx);case 0x1423a4:/*test ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x1423a6:/*jle 0x1423c5*/ while(R.tk(0x1423a6,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();if((zf||sf!==of)){pc=0x1423c5;continue;}case 0x1423a8:/*mov ebx,DWORD PTR [eax+0x30]*/ while(R.tk(0x1423a8,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();ebx=(rd32((eax+0x30|0)))|0;case 0x1423ab:/*mov ecx,DWORD PTR [esp+0x1c]*/ while(R.tk(0x1423ab,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();ecx=(rd32((esp+0x1c|0)))|0;case 0x1423af:/*or ecx,DWORD PTR [ebx+0x3c]*/ while(R.tk(0x1423af,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=(ecx)>>>0;b_=(rd32((ebx+0x3c|0)))>>>0;t=(a_|b_)|0;ecx=(t)|0;case 0x1423b2:/*mov ebx,DWORD PTR [esp+0x4]*/ while(R.tk(0x1423b2,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();ebx=(rd32((esp+0x4|0)))|0;case 0x1423b6:/*add eax,0x4*/ while(R.tk(0x1423b6,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=(eax)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;case 0x1423b9:/*inc esi*/ while(R.tk(0x1423b9,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=(esi);t=(a_+1)|0;esi=(t)|0;case 0x1423ba:/*mov edi,DWORD PTR [ebx+0x10]*/ while(R.tk(0x1423ba,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();edi=(rd32((ebx+0x10|0)))|0;case 0x1423bd:/*mov DWORD PTR [esp+0x1c],ecx*/ while(R.tk(0x1423bd,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();wr32((esp+0x1c|0),ecx);case 0x1423c1:/*cmp esi,edi*/ while(R.tk(0x1423c1,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=(esi)>>>0;b_=(edi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x1423c3:/*jl 0x1423a8*/ while(R.tk(0x1423c3,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();if((sf!==of)){pc=0x1423a8;continue;}case 0x1423c5:/*mov ebp,DWORD PTR [esp+0x1c]*/ while(R.tk(0x1423c5,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();ebp=(rd32((esp+0x1c|0)))|0;case 0x1423c9:/*test ebp,ebp*/ while(R.tk(0x1423c9,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=(ebp)>>>0;b_=(ebp)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x1423cb:/*jne 0x1423e0*/ while(R.tk(0x1423cb,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();if(!zf){pc=0x1423e0;continue;}case 0x1423cd:/*mov eax,DWORD PTR [esp+0x4]*/ while(R.tk(0x1423cd,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();eax=(rd32((esp+0x4|0)))|0;case 0x1423d1:/*mov DWORD PTR [eax+0xc],ebp*/ while(R.tk(0x1423d1,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();wr32((eax+0xc|0),ebp);case 0x1423d4:/*xor eax,eax*/ while(R.tk(0x1423d4,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x1423d6:/*add esp,0x20*/ a_=(esp)>>>0;b_=(32)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;case 0x1423d9:/*pop ebp*/ while(R.tk(0x1423d9,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;case 0x1423da:/*pop edi*/ while(R.tk(0x1423da,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;case 0x1423db:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;case 0x1423dc:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;case 0x1423dd:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;case 0x1423de:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;case 0x1423df:/*ret */ while(R.tk(0x1423df,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();esp=(esp+4)|0;return -1;case 0x1423e0:/*mov eax,0x14*/ eax=(20)|0;case 0x1423e5:/*mov ecx,DWORD PTR [esp+0x4]*/ ecx=(rd32((esp+0x4|0)))|0;case 0x1423e9:/*call 0x11a2f0*/ esp=(esp-4)|0;f_11a2f0();case 0x1423ee:/*mov ds:0x1c61a4,eax*/ wr32(0x1c61a4,eax);case 0x1423f3:/*mov eax,0x14*/ eax=(20)|0;case 0x1423f8:/*mov esi,DWORD PTR [esp+0x4]*/ esi=(rd32((esp+0x4|0)))|0;case 0x1423fc:/*call 0x11a2f0*/ while(R.tk(0x1423fc,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();esp=(esp-4)|0;f_11a2f0();case 0x142401:/*mov ecx,DWORD PTR [ecx+0x10]*/ while(R.tk(0x142401,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();ecx=(rd32((ecx+0x10|0)))|0;case 0x142404:/*mov edi,DWORD PTR ds:0x1c61a4*/ edi=(rd32(0x1c61a4))|0;case 0x14240a:/*add ecx,0xc*/ while(R.tk(0x14240a,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=(ecx)>>>0;b_=(12)>>>0;q_=a_+b_+0;t=q_|0;ecx=(t)|0;case 0x14240d:/*mov dl,BYTE PTR [esp+0x1c]*/ edx=(edx&~0xff)|((rd8((esp+0x1c|0)))&0xff);case 0x142411:/*rep movs DWORD PTR es:[edi],DWORD PTR ds:[esi]*/ while(R.tk(0x142411,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();while(ecx!==0){wr32(edi,rd32(esi));esi=(esi+4)|0;edi=(edi+4)|0;ecx=(ecx-1)|0;}case 0x142413:/*mov ecx,0xc*/ ecx=(12)|0;case 0x142418:/*mov esi,DWORD PTR [esp+0x4]*/ esi=(rd32((esp+0x4|0)))|0;case 0x14241c:/*mov edi,eax*/ edi=(eax)|0;case 0x14241e:/*mov ebp,eax*/ ebp=(eax)|0;case 0x142420:/*rep movs DWORD PTR es:[edi],DWORD PTR ds:[esi]*/ while(R.tk(0x142420,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();while(ecx!==0){wr32(edi,rd32(esi));esi=(esi+4)|0;edi=(edi+4)|0;ecx=(ecx-1)|0;}case 0x142422:/*test dl,0x10*/ a_=(edx&0xff);b_=16;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x142425:/*je 0x1424d6*/ if(zf){return 0x1424d6;}case 0x14242b:/*mov ebp,DWORD PTR ds:0x1c61a4*/ ebp=(rd32(0x1c61a4))|0;case 0x142431:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x142433:/*xor edi,edi*/ a_=(edi)>>>0;b_=(edi)>>>0;t=(a_^b_)|0;edi=(t)|0;case 0x142435:/*mov ds:0x1c61a4,eax*/ wr32(0x1c61a4,eax);case 0x14243a:/*mov DWORD PTR [esp+0x1c],edx*/ wr32((esp+0x1c|0),edx);case 0x14243e:/*mov esi,DWORD PTR [ebp+0x30]*/ esi=(rd32((ebp+0x30|0)))|0;case 0x142441:/*mov ebx,DWORD PTR [ebp+0x10]*/ ebx=(rd32((ebp+0x10|0)))|0;case 0x142444:/*lea ecx,[eax+0x30]*/ ecx=((eax+0x30|0))|0;case 0x142447:/*test ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x142449:/*jle 0x1424c6*/ if((zf||sf!==of)){return 0x1424c6;}case 0x14244f:/*mov DWORD PTR [esp+0x8],ebp*/ wr32((esp+0x8|0),ebp);case 0x142453:/*mov ebx,esi*/ ebx=(esi)|0;case 0x142455:/*lea eax,[edi+0x1]*/ eax=((edi+0x1|0))|0;case 0x142458:/*cmp eax,DWORD PTR [ebp+0x10]*/ a_=(eax)>>>0;b_=(rd32((ebp+0x10|0)))>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x14245b:/*jne 0x142462*/ if(!zf){pc=0x142462;continue;}case 0x14245d:/*mov esi,DWORD PTR [ebp+0x30]*/ esi=(rd32((ebp+0x30|0)))|0;case 0x142460:/*jmp 0x142469*/ pc=0x142469;continue;case 0x142462:/*mov esi,DWORD PTR [esp+0x8]*/ esi=(rd32((esp+0x8|0)))|0;case 0x142466:/*mov esi,DWORD PTR [esi+0x34]*/ esi=(rd32((esi+0x34|0)))|0;case 0x142469:/*test BYTE PTR [ebx+0x3c],0x10*/ a_=rd8((ebx+0x3c|0));b_=16;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x14246d:/*jne 0x14247f*/ if(!zf){pc=0x14247f;continue;}case 0x14246f:/*mov DWORD PTR [ecx],ebx*/ wr32((ecx|0),ebx);case 0x142471:/*mov edx,DWORD PTR [esp+0x1c]*/ edx=(rd32((esp+0x1c|0)))|0;case 0x142475:/*or edx,DWORD PTR [ebx+0x3c]*/ a_=(edx)>>>0;b_=(rd32((ebx+0x3c|0)))>>>0;t=(a_|b_)|0;edx=(t)|0;case 0x142478:/*add ecx,0x4*/ a_=(ecx)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;ecx=(t)|0;case 0x14247b:/*mov DWORD PTR [esp+0x1c],edx*/ wr32((esp+0x1c|0),edx);case 0x14247f:/*mov edx,DWORD PTR [esi+0x3c]*/ edx=(rd32((esi+0x3c|0)))|0;case 0x142482:/*mov eax,DWORD PTR [ebx+0x3c]*/ eax=(rd32((ebx+0x3c|0)))|0;case 0x142485:/*xor eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x142487:/*test al,0x10*/ a_=(eax&0xff);b_=16;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x142489:/*je 0x1424b3*/ if(zf){return 0x1424b3;}case 0x14248b:/*fld DWORD PTR [ebx+0x28]*/ fpush(rdf32((ebx+0x28|0)));case 0x14248e:/*fsub DWORD PTR [esi+0x28]*/ fp_sub(rdf32((esi+0x28|0)));case 0x142491:/*mov edx,esi*/ edx=(esi)|0;case 0x142493:/*fld DWORD PTR [ebx+0x28]*/ fpush(rdf32((ebx+0x28|0)));case 0x142496:/*fsub DWORD PTR ds:0x1a1404*/ fp_sub(rdf32(0x1a1404));return 0x14249c;default:throw new Error("pc "+pc.toString(16))}}}
+function f_142370_0(pc){for(;;){switch(pc){case 0x142370:/*push ebx*/ while(R.tk(0x142370,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();r_=ebx;esp=(esp-4)|0;wr32(esp,r_);case 0x142371:/*push ecx*/ while(R.tk(0x142371,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();r_=ecx;esp=(esp-4)|0;wr32(esp,r_);case 0x142372:/*push edx*/ while(R.tk(0x142372,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();r_=edx;esp=(esp-4)|0;wr32(esp,r_);case 0x142373:/*push esi*/ while(R.tk(0x142373,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();r_=esi;esp=(esp-4)|0;wr32(esp,r_);case 0x142374:/*push edi*/ while(R.tk(0x142374,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();r_=edi;esp=(esp-4)|0;wr32(esp,r_);case 0x142375:/*push ebp*/ while(R.tk(0x142375,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();r_=ebp;esp=(esp-4)|0;wr32(esp,r_);case 0x142376:/*sub esp,0x20*/ a_=(esp)>>>0;b_=(32)>>>0;q_=a_-b_-0;t=q_|0;esp=(t)|0;case 0x142379:/*mov DWORD PTR [esp+0x4],eax*/ wr32((esp+0x4|0),eax);case 0x14237d:/*mov eax,DWORD PTR [eax+0x4]*/ eax=(rd32((eax+0x4|0)))|0;case 0x142380:/*mov ds:0x1c61a0,eax*/ while(R.tk(0x142380,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();wr32(0x1c61a0,eax);case 0x142385:/*test BYTE PTR ds:0x1c61a0,0x10*/ while(R.tk(0x142385,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=rd8(0x1c61a0);b_=16;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x14238c:/*je 0x142395*/ if(zf){pc=0x142395;continue;}case 0x14238e:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x142390:/*jmp 0x142863*/ return 0x142863;case 0x142395:/*mov eax,DWORD PTR [esp+0x4]*/ while(R.tk(0x142395,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();eax=(rd32((esp+0x4|0)))|0;case 0x142399:/*xor edx,edx*/ while(R.tk(0x142399,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x14239b:/*xor esi,esi*/ while(R.tk(0x14239b,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=(esi)>>>0;b_=(esi)>>>0;t=(a_^b_)|0;esi=(t)|0;case 0x14239d:/*mov ebx,DWORD PTR [eax+0x10]*/ while(R.tk(0x14239d,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();ebx=(rd32((eax+0x10|0)))|0;case 0x1423a0:/*mov DWORD PTR [esp+0x1c],edx*/ wr32((esp+0x1c|0),edx);case 0x1423a4:/*test ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x1423a6:/*jle 0x1423c5*/ while(R.tk(0x1423a6,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();if((zf||sf!==of)){pc=0x1423c5;continue;}case 0x1423a8:/*mov ebx,DWORD PTR [eax+0x30]*/ while(R.tk(0x1423a8,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();ebx=(rd32((eax+0x30|0)))|0;case 0x1423ab:/*mov ecx,DWORD PTR [esp+0x1c]*/ while(R.tk(0x1423ab,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();ecx=(rd32((esp+0x1c|0)))|0;case 0x1423af:/*or ecx,DWORD PTR [ebx+0x3c]*/ while(R.tk(0x1423af,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=(ecx)>>>0;b_=(rd32((ebx+0x3c|0)))>>>0;t=(a_|b_)|0;ecx=(t)|0;case 0x1423b2:/*mov ebx,DWORD PTR [esp+0x4]*/ while(R.tk(0x1423b2,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();ebx=(rd32((esp+0x4|0)))|0;case 0x1423b6:/*add eax,0x4*/ while(R.tk(0x1423b6,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=(eax)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;case 0x1423b9:/*inc esi*/ while(R.tk(0x1423b9,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=(esi);t=(a_+1)|0;esi=(t)|0;case 0x1423ba:/*mov edi,DWORD PTR [ebx+0x10]*/ while(R.tk(0x1423ba,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();edi=(rd32((ebx+0x10|0)))|0;case 0x1423bd:/*mov DWORD PTR [esp+0x1c],ecx*/ while(R.tk(0x1423bd,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();wr32((esp+0x1c|0),ecx);case 0x1423c1:/*cmp esi,edi*/ while(R.tk(0x1423c1,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=(esi)>>>0;b_=(edi)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x1423c3:/*jl 0x1423a8*/ while(R.tk(0x1423c3,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();if((sf!==of)){pc=0x1423a8;continue;}case 0x1423c5:/*mov ebp,DWORD PTR [esp+0x1c]*/ while(R.tk(0x1423c5,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();ebp=(rd32((esp+0x1c|0)))|0;case 0x1423c9:/*test ebp,ebp*/ while(R.tk(0x1423c9,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=(ebp)>>>0;b_=(ebp)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x1423cb:/*jne 0x1423e0*/ while(R.tk(0x1423cb,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();if(!zf){pc=0x1423e0;continue;}case 0x1423cd:/*mov eax,DWORD PTR [esp+0x4]*/ while(R.tk(0x1423cd,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();eax=(rd32((esp+0x4|0)))|0;case 0x1423d1:/*mov DWORD PTR [eax+0xc],ebp*/ while(R.tk(0x1423d1,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();wr32((eax+0xc|0),ebp);case 0x1423d4:/*xor eax,eax*/ while(R.tk(0x1423d4,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x1423d6:/*add esp,0x20*/ a_=(esp)>>>0;b_=(32)>>>0;q_=a_+b_+0;t=q_|0;esp=(t)|0;case 0x1423d9:/*pop ebp*/ while(R.tk(0x1423d9,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=rd32(esp);esp=(esp+4)|0;ebp=(a_)|0;case 0x1423da:/*pop edi*/ while(R.tk(0x1423da,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;case 0x1423db:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;case 0x1423dc:/*pop edx*/ a_=rd32(esp);esp=(esp+4)|0;edx=(a_)|0;case 0x1423dd:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;case 0x1423de:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;case 0x1423df:/*ret */ while(R.tk(0x1423df,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();esp=(esp+4)|0;return -1;case 0x1423e0:/*mov eax,0x14*/ eax=(20)|0;case 0x1423e5:/*mov ecx,DWORD PTR [esp+0x4]*/ ecx=(rd32((esp+0x4|0)))|0;case 0x1423e9:/*call 0x11a2f0*/ esp=(esp-4)|0;f_11a2f0();case 0x1423ee:/*mov ds:0x1c61a4,eax*/ wr32(0x1c61a4,eax);case 0x1423f3:/*mov eax,0x14*/ eax=(20)|0;case 0x1423f8:/*mov esi,DWORD PTR [esp+0x4]*/ esi=(rd32((esp+0x4|0)))|0;case 0x1423fc:/*call 0x11a2f0*/ while(R.tk(0x1423fc,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();esp=(esp-4)|0;f_11a2f0();case 0x142401:/*mov ecx,DWORD PTR [ecx+0x10]*/ while(R.tk(0x142401,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();ecx=(rd32((ecx+0x10|0)))|0;case 0x142404:/*mov edi,DWORD PTR ds:0x1c61a4*/ edi=(rd32(0x1c61a4))|0;case 0x14240a:/*add ecx,0xc*/ while(R.tk(0x14240a,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=(ecx)>>>0;b_=(12)>>>0;q_=a_+b_+0;t=q_|0;ecx=(t)|0;case 0x14240d:/*mov dl,BYTE PTR [esp+0x1c]*/ edx=(edx&~0xff)|((rd8((esp+0x1c|0)))&0xff);case 0x142411:/*rep movs DWORD PTR es:[edi],DWORD PTR ds:[esi]*/ while(R.tk(0x142411,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();while(ecx!==0){wr32(edi,rd32(esi));esi=(esi+4)|0;edi=(edi+4)|0;ecx=(ecx-1)|0;while(R.tk(0x142411,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();}case 0x142413:/*mov ecx,0xc*/ ecx=(12)|0;case 0x142418:/*mov esi,DWORD PTR [esp+0x4]*/ esi=(rd32((esp+0x4|0)))|0;case 0x14241c:/*mov edi,eax*/ edi=(eax)|0;case 0x14241e:/*mov ebp,eax*/ ebp=(eax)|0;case 0x142420:/*rep movs DWORD PTR es:[edi],DWORD PTR ds:[esi]*/ while(R.tk(0x142420,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();while(ecx!==0){wr32(edi,rd32(esi));esi=(esi+4)|0;edi=(edi+4)|0;ecx=(ecx-1)|0;while(R.tk(0x142420,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();}case 0x142422:/*test dl,0x10*/ a_=(edx&0xff);b_=16;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x142425:/*je 0x1424d6*/ if(zf){return 0x1424d6;}case 0x14242b:/*mov ebp,DWORD PTR ds:0x1c61a4*/ ebp=(rd32(0x1c61a4))|0;case 0x142431:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;edx=(t)|0;case 0x142433:/*xor edi,edi*/ a_=(edi)>>>0;b_=(edi)>>>0;t=(a_^b_)|0;edi=(t)|0;case 0x142435:/*mov ds:0x1c61a4,eax*/ wr32(0x1c61a4,eax);case 0x14243a:/*mov DWORD PTR [esp+0x1c],edx*/ wr32((esp+0x1c|0),edx);case 0x14243e:/*mov esi,DWORD PTR [ebp+0x30]*/ esi=(rd32((ebp+0x30|0)))|0;case 0x142441:/*mov ebx,DWORD PTR [ebp+0x10]*/ ebx=(rd32((ebp+0x10|0)))|0;case 0x142444:/*lea ecx,[eax+0x30]*/ ecx=((eax+0x30|0))|0;case 0x142447:/*test ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x142449:/*jle 0x1424c6*/ if((zf||sf!==of)){return 0x1424c6;}case 0x14244f:/*mov DWORD PTR [esp+0x8],ebp*/ wr32((esp+0x8|0),ebp);case 0x142453:/*mov ebx,esi*/ ebx=(esi)|0;case 0x142455:/*lea eax,[edi+0x1]*/ eax=((edi+0x1|0))|0;case 0x142458:/*cmp eax,DWORD PTR [ebp+0x10]*/ a_=(eax)>>>0;b_=(rd32((ebp+0x10|0)))>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x14245b:/*jne 0x142462*/ if(!zf){pc=0x142462;continue;}case 0x14245d:/*mov esi,DWORD PTR [ebp+0x30]*/ esi=(rd32((ebp+0x30|0)))|0;case 0x142460:/*jmp 0x142469*/ pc=0x142469;continue;case 0x142462:/*mov esi,DWORD PTR [esp+0x8]*/ esi=(rd32((esp+0x8|0)))|0;case 0x142466:/*mov esi,DWORD PTR [esi+0x34]*/ esi=(rd32((esi+0x34|0)))|0;case 0x142469:/*test BYTE PTR [ebx+0x3c],0x10*/ a_=rd8((ebx+0x3c|0));b_=16;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x14246d:/*jne 0x14247f*/ if(!zf){pc=0x14247f;continue;}case 0x14246f:/*mov DWORD PTR [ecx],ebx*/ wr32((ecx|0),ebx);case 0x142471:/*mov edx,DWORD PTR [esp+0x1c]*/ edx=(rd32((esp+0x1c|0)))|0;case 0x142475:/*or edx,DWORD PTR [ebx+0x3c]*/ a_=(edx)>>>0;b_=(rd32((ebx+0x3c|0)))>>>0;t=(a_|b_)|0;edx=(t)|0;case 0x142478:/*add ecx,0x4*/ a_=(ecx)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;ecx=(t)|0;case 0x14247b:/*mov DWORD PTR [esp+0x1c],edx*/ wr32((esp+0x1c|0),edx);case 0x14247f:/*mov edx,DWORD PTR [esi+0x3c]*/ edx=(rd32((esi+0x3c|0)))|0;case 0x142482:/*mov eax,DWORD PTR [ebx+0x3c]*/ eax=(rd32((ebx+0x3c|0)))|0;case 0x142485:/*xor eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x142487:/*test al,0x10*/ a_=(eax&0xff);b_=16;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x142489:/*je 0x1424b3*/ if(zf){return 0x1424b3;}case 0x14248b:/*fld DWORD PTR [ebx+0x28]*/ fpush(rdf32((ebx+0x28|0)));case 0x14248e:/*fsub DWORD PTR [esi+0x28]*/ fp_sub(rdf32((esi+0x28|0)));case 0x142491:/*mov edx,esi*/ edx=(esi)|0;case 0x142493:/*fld DWORD PTR [ebx+0x28]*/ fpush(rdf32((ebx+0x28|0)));case 0x142496:/*fsub DWORD PTR ds:0x1a1404*/ fp_sub(rdf32(0x1a1404));return 0x14249c;default:throw new Error("pc "+pc.toString(16))}}}
 function f_142370_1(pc){for(;;){switch(pc){case 0x14249c:/*mov eax,ecx*/ eax=(ecx)|0;case 0x14249e:/*fdivrp st(1),st*/ fp_divr_to(1);S.sp++;case 0x1424a0:/*call 0x15a6f0*/ esp=(esp-4)|0;f_15a6f0();case 0x1424a5:/*mov ebx,DWORD PTR [esp+0x1c]*/ ebx=(rd32((esp+0x1c|0)))|0;case 0x1424a9:/*or ebx,DWORD PTR [eax+0x3c]*/ a_=(ebx)>>>0;b_=(rd32((eax+0x3c|0)))>>>0;t=(a_|b_)|0;ebx=(t)|0;case 0x1424ac:/*add ecx,0x4*/ a_=(ecx)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;ecx=(t)|0;case 0x1424af:/*mov DWORD PTR [esp+0x1c],ebx*/ wr32((esp+0x1c|0),ebx);case 0x1424b3:/*mov eax,DWORD PTR [esp+0x8]*/ eax=(rd32((esp+0x8|0)))|0;case 0x1424b7:/*inc edi*/ a_=(edi);t=(a_+1)|0;edi=(t)|0;case 0x1424b8:/*add eax,0x4*/ a_=(eax)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;eax=(t)|0;case 0x1424bb:/*mov edx,DWORD PTR [ebp+0x10]*/ edx=(rd32((ebp+0x10|0)))|0;case 0x1424be:/*mov DWORD PTR [esp+0x8],eax*/ wr32((esp+0x8|0),eax);case 0x1424c2:/*cmp edi,edx*/ a_=(edi)>>>0;b_=(edx)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x1424c4:/*jl 0x142453*/ if((sf!==of)){return 0x142453;}case 0x1424c6:/*mov eax,ds:0x1c61a4*/ eax=(rd32(0x1c61a4))|0;case 0x1424cb:/*lea ebx,[eax+0x30]*/ ebx=((eax+0x30|0))|0;case 0x1424ce:/*sub ecx,ebx*/ a_=(ecx)>>>0;b_=(ebx)>>>0;q_=a_-b_-0;t=q_|0;ecx=(t)|0;case 0x1424d0:/*sar ecx,0x2*/ a_=(ecx);t=(a_>>2)|0;ecx=(t)|0;case 0x1424d3:/*mov DWORD PTR [eax+0x10],ecx*/ wr32((eax+0x10|0),ecx);case 0x1424d6:/*test BYTE PTR [esp+0x1c],0x2*/ a_=rd8((esp+0x1c|0));b_=2;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x1424db:/*je 0x1425b8*/ if(zf){pc=0x1425b8;continue;}case 0x1424e1:/*mov esi,ebp*/ esi=(ebp)|0;case 0x1424e3:/*xor ecx,ecx*/ a_=(ecx)>>>0;b_=(ecx)>>>0;t=(a_^b_)|0;ecx=(t)|0;case 0x1424e5:/*xor edi,edi*/ a_=(edi)>>>0;b_=(edi)>>>0;t=(a_^b_)|0;edi=(t)|0;case 0x1424e7:/*mov ebp,DWORD PTR ds:0x1c61a4*/ ebp=(rd32(0x1c61a4))|0;case 0x1424ed:/*mov DWORD PTR [esp+0x1c],ecx*/ wr32((esp+0x1c|0),ecx);case 0x1424f1:/*mov DWORD PTR ds:0x1c61a4,esi*/ wr32(0x1c61a4,esi);case 0x1424f7:/*mov ecx,DWORD PTR [ebp+0x30]*/ ecx=(rd32((ebp+0x30|0)))|0;case 0x1424fa:/*mov eax,DWORD PTR [ebp+0x10]*/ eax=(rd32((ebp+0x10|0)))|0;case 0x1424fd:/*add esi,0x30*/ a_=(esi)>>>0;b_=(48)>>>0;q_=a_+b_+0;t=q_|0;esi=(t)|0;case 0x142500:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x142502:/*jle 0x1425a6*/ if((zf||sf!==of)){pc=0x1425a6;continue;}case 0x142508:/*mov DWORD PTR [esp+0x10],ebp*/ wr32((esp+0x10|0),ebp);case 0x14250c:/*mov ebx,ecx*/ ebx=(ecx)|0;case 0x14250e:/*lea eax,[edi+0x1]*/ while(R.tk(0x14250e,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();eax=((edi+0x1|0))|0;case 0x142511:/*cmp eax,DWORD PTR [ebp+0x10]*/ a_=(eax)>>>0;b_=(rd32((ebp+0x10|0)))>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x142514:/*jne 0x14251b*/ if(!zf){pc=0x14251b;continue;}case 0x142516:/*mov ecx,DWORD PTR [ebp+0x30]*/ ecx=(rd32((ebp+0x30|0)))|0;case 0x142519:/*jmp 0x142522*/ while(R.tk(0x142519,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();pc=0x142522;continue;case 0x14251b:/*mov ecx,DWORD PTR [esp+0x10]*/ ecx=(rd32((esp+0x10|0)))|0;case 0x14251f:/*mov ecx,DWORD PTR [ecx+0x34]*/ ecx=(rd32((ecx+0x34|0)))|0;case 0x142522:/*test BYTE PTR [ebx+0x3c],0x2*/ a_=rd8((ebx+0x3c|0));b_=2;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x142526:/*jne 0x142538*/ if(!zf){pc=0x142538;continue;}case 0x142528:/*mov DWORD PTR [esi],ebx*/ wr32((esi|0),ebx);case 0x14252a:/*mov edx,DWORD PTR [esp+0x1c]*/ edx=(rd32((esp+0x1c|0)))|0;case 0x14252e:/*or edx,DWORD PTR [ebx+0x3c]*/ a_=(edx)>>>0;b_=(rd32((ebx+0x3c|0)))>>>0;t=(a_|b_)|0;edx=(t)|0;case 0x142531:/*add esi,0x4*/ a_=(esi)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;esi=(t)|0;case 0x142534:/*mov DWORD PTR [esp+0x1c],edx*/ while(R.tk(0x142534,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();wr32((esp+0x1c|0),edx);case 0x142538:/*mov edx,DWORD PTR [ecx+0x3c]*/ edx=(rd32((ecx+0x3c|0)))|0;case 0x14253b:/*mov eax,DWORD PTR [ebx+0x3c]*/ eax=(rd32((ebx+0x3c|0)))|0;case 0x14253e:/*xor eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x142540:/*test al,0x2*/ a_=(eax&0xff);b_=2;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x142542:/*je 0x14258f*/ if(zf){pc=0x14258f;continue;}case 0x142544:/*fld DWORD PTR [ecx+0x18]*/ fpush(rdf32((ecx+0x18|0)));case 0x142547:/*fsub DWORD PTR [ebx+0x18]*/ while(R.tk(0x142547,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();fp_sub(rdf32((ebx+0x18|0)));case 0x14254a:/*fld DWORD PTR ds:0x1a13f4*/ fpush(rdf32(0x1a13f4));case 0x142550:/*fxch st(1)*/ fxch(1);case 0x142552:/*fmul st,st(1)*/ fp_mul_st(1);case 0x142554:/*fld DWORD PTR [ecx+0x28]*/ fpush(rdf32((ecx+0x28|0)));case 0x142557:/*fsub DWORD PTR [ebx+0x28]*/ fp_sub(rdf32((ebx+0x28|0)));case 0x14255a:/*fld DWORD PTR ds:0x1a1400*/ fpush(rdf32(0x1a1400));case 0x142560:/*fxch st(1)*/ fxch(1);case 0x142562:/*fmul st,st(1)*/ while(R.tk(0x142562,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();fp_mul_st(1);case 0x142564:/*faddp st(2),st*/ fp_add_to(2);S.sp++;case 0x142566:/*fxch st(2)*/ while(R.tk(0x142566,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();fxch(2);case 0x142568:/*fmul DWORD PTR [ebx+0x18]*/ fp_mul(rdf32((ebx+0x18|0)));case 0x14256b:/*fxch st(2)*/ fxch(2);case 0x14256d:/*fmul DWORD PTR [ebx+0x28]*/ fp_mul(rdf32((ebx+0x28|0)));case 0x142570:/*faddp st(2),st*/ fp_add_to(2);S.sp++;case 0x142572:/*mov edx,ecx*/ edx=(ecx)|0;case 0x142574:/*fxch st(1)*/ fxch(1);case 0x142576:/*fchs */ f[(S.sp)&7]=-f[(S.sp)&7];case 0x142578:/*mov eax,esi*/ eax=(esi)|0;case 0x14257a:/*fdivrp st(1),st*/ fp_divr_to(1);S.sp++;case 0x14257c:/*call 0x15a6f0*/ esp=(esp-4)|0;f_15a6f0();case 0x142581:/*mov ebx,DWORD PTR [esp+0x1c]*/ while(R.tk(0x142581,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();ebx=(rd32((esp+0x1c|0)))|0;case 0x142585:/*or ebx,DWORD PTR [eax+0x3c]*/ a_=(ebx)>>>0;b_=(rd32((eax+0x3c|0)))>>>0;t=(a_|b_)|0;ebx=(t)|0;case 0x142588:/*add esi,0x4*/ a_=(esi)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;esi=(t)|0;case 0x14258b:/*mov DWORD PTR [esp+0x1c],ebx*/ wr32((esp+0x1c|0),ebx);case 0x14258f:/*mov edx,DWORD PTR [esp+0x10]*/ while(R.tk(0x14258f,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();edx=(rd32((esp+0x10|0)))|0;case 0x142593:/*inc edi*/ while(R.tk(0x142593,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=(edi);t=(a_+1)|0;edi=(t)|0;case 0x142594:/*add edx,0x4*/ a_=(edx)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x142597:/*mov ebx,DWORD PTR [ebp+0x10]*/ ebx=(rd32((ebp+0x10|0)))|0;case 0x14259a:/*mov DWORD PTR [esp+0x10],edx*/ wr32((esp+0x10|0),edx);case 0x14259e:/*cmp edi,ebx*/ a_=(edi)>>>0;b_=(ebx)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x1425a0:/*jl 0x14250c*/ while(R.tk(0x1425a0,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();if((sf!==of)){pc=0x14250c;continue;}case 0x1425a6:/*mov eax,ds:0x1c61a4*/ eax=(rd32(0x1c61a4))|0;case 0x1425ab:/*lea ebx,[eax+0x30]*/ ebx=((eax+0x30|0))|0;case 0x1425ae:/*sub esi,ebx*/ a_=(esi)>>>0;b_=(ebx)>>>0;q_=a_-b_-0;t=q_|0;esi=(t)|0;case 0x1425b0:/*mov ebx,esi*/ ebx=(esi)|0;case 0x1425b2:/*sar ebx,0x2*/ a_=(ebx);t=(a_>>2)|0;ebx=(t)|0;case 0x1425b5:/*mov DWORD PTR [eax+0x10],ebx*/ wr32((eax+0x10|0),ebx);case 0x1425b8:/*test BYTE PTR [esp+0x1c],0x1*/ a_=rd8((esp+0x1c|0));b_=1;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x1425bd:/*je 0x142698*/ if(zf){return 0x142698;}case 0x1425c3:/*mov esi,ebp*/ esi=(ebp)|0;case 0x1425c5:/*xor ecx,ecx*/ a_=(ecx)>>>0;b_=(ecx)>>>0;t=(a_^b_)|0;ecx=(t)|0;case 0x1425c7:/*xor edi,edi*/ a_=(edi)>>>0;b_=(edi)>>>0;t=(a_^b_)|0;edi=(t)|0;case 0x1425c9:/*mov ebp,DWORD PTR ds:0x1c61a4*/ ebp=(rd32(0x1c61a4))|0;case 0x1425cf:/*mov DWORD PTR [esp+0x1c],ecx*/ wr32((esp+0x1c|0),ecx);case 0x1425d3:/*mov DWORD PTR ds:0x1c61a4,esi*/ while(R.tk(0x1425d3,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();wr32(0x1c61a4,esi);return 0x1425d9;default:throw new Error("pc "+pc.toString(16))}}}
 function f_142370_2(pc){for(;;){switch(pc){case 0x1425d9:/*mov ecx,DWORD PTR [ebp+0x30]*/ ecx=(rd32((ebp+0x30|0)))|0;case 0x1425dc:/*mov eax,DWORD PTR [ebp+0x10]*/ eax=(rd32((ebp+0x10|0)))|0;case 0x1425df:/*add esi,0x30*/ a_=(esi)>>>0;b_=(48)>>>0;q_=a_+b_+0;t=q_|0;esi=(t)|0;case 0x1425e2:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x1425e4:/*jle 0x142688*/ if((zf||sf!==of)){pc=0x142688;continue;}case 0x1425ea:/*mov DWORD PTR [esp+0x14],ebp*/ wr32((esp+0x14|0),ebp);case 0x1425ee:/*mov ebx,ecx*/ ebx=(ecx)|0;case 0x1425f0:/*lea eax,[edi+0x1]*/ eax=((edi+0x1|0))|0;case 0x1425f3:/*cmp eax,DWORD PTR [ebp+0x10]*/ a_=(eax)>>>0;b_=(rd32((ebp+0x10|0)))>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x1425f6:/*jne 0x1425fd*/ if(!zf){pc=0x1425fd;continue;}case 0x1425f8:/*mov ecx,DWORD PTR [ebp+0x30]*/ ecx=(rd32((ebp+0x30|0)))|0;case 0x1425fb:/*jmp 0x142604*/ pc=0x142604;continue;case 0x1425fd:/*mov ecx,DWORD PTR [esp+0x14]*/ ecx=(rd32((esp+0x14|0)))|0;case 0x142601:/*mov ecx,DWORD PTR [ecx+0x34]*/ ecx=(rd32((ecx+0x34|0)))|0;case 0x142604:/*test BYTE PTR [ebx+0x3c],0x1*/ a_=rd8((ebx+0x3c|0));b_=1;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x142608:/*jne 0x14261a*/ if(!zf){pc=0x14261a;continue;}case 0x14260a:/*mov DWORD PTR [esi],ebx*/ wr32((esi|0),ebx);case 0x14260c:/*mov edx,DWORD PTR [esp+0x1c]*/ edx=(rd32((esp+0x1c|0)))|0;case 0x142610:/*or edx,DWORD PTR [ebx+0x3c]*/ a_=(edx)>>>0;b_=(rd32((ebx+0x3c|0)))>>>0;t=(a_|b_)|0;edx=(t)|0;case 0x142613:/*add esi,0x4*/ a_=(esi)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;esi=(t)|0;case 0x142616:/*mov DWORD PTR [esp+0x1c],edx*/ wr32((esp+0x1c|0),edx);case 0x14261a:/*mov edx,DWORD PTR [ecx+0x3c]*/ edx=(rd32((ecx+0x3c|0)))|0;case 0x14261d:/*mov eax,DWORD PTR [ebx+0x3c]*/ eax=(rd32((ebx+0x3c|0)))|0;case 0x142620:/*xor eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x142622:/*test al,0x1*/ a_=(eax&0xff);b_=1;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x142624:/*je 0x142671*/ while(R.tk(0x142624,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();if(zf){pc=0x142671;continue;}case 0x142626:/*fld DWORD PTR [ecx+0x18]*/ fpush(rdf32((ecx+0x18|0)));case 0x142629:/*fsub DWORD PTR [ebx+0x18]*/ fp_sub(rdf32((ebx+0x18|0)));case 0x14262c:/*fld DWORD PTR ds:0x1a13f4*/ fpush(rdf32(0x1a13f4));case 0x142632:/*fxch st(1)*/ fxch(1);case 0x142634:/*fmul st,st(1)*/ fp_mul_st(1);case 0x142636:/*fld DWORD PTR [ecx+0x28]*/ fpush(rdf32((ecx+0x28|0)));case 0x142639:/*fsub DWORD PTR [ebx+0x28]*/ fp_sub(rdf32((ebx+0x28|0)));case 0x14263c:/*fld DWORD PTR ds:0x1a1400*/ fpush(rdf32(0x1a1400));case 0x142642:/*fxch st(1)*/ fxch(1);case 0x142644:/*fmul st,st(1)*/ fp_mul_st(1);case 0x142646:/*fsubp st(2),st*/ fp_sub_to(2);S.sp++;case 0x142648:/*fxch st(2)*/ fxch(2);case 0x14264a:/*fmul DWORD PTR [ebx+0x18]*/ fp_mul(rdf32((ebx+0x18|0)));case 0x14264d:/*fxch st(2)*/ fxch(2);case 0x14264f:/*fmul DWORD PTR [ebx+0x28]*/ fp_mul(rdf32((ebx+0x28|0)));case 0x142652:/*fsubp st(2),st*/ fp_sub_to(2);S.sp++;case 0x142654:/*mov edx,ecx*/ edx=(ecx)|0;case 0x142656:/*fxch st(1)*/ fxch(1);case 0x142658:/*fchs */ f[(S.sp)&7]=-f[(S.sp)&7];case 0x14265a:/*mov eax,esi*/ while(R.tk(0x14265a,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();eax=(esi)|0;case 0x14265c:/*fdivrp st(1),st*/ fp_divr_to(1);S.sp++;case 0x14265e:/*call 0x15a6f0*/ esp=(esp-4)|0;f_15a6f0();case 0x142663:/*mov ebx,DWORD PTR [esp+0x1c]*/ while(R.tk(0x142663,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();ebx=(rd32((esp+0x1c|0)))|0;case 0x142667:/*or ebx,DWORD PTR [eax+0x3c]*/ a_=(ebx)>>>0;b_=(rd32((eax+0x3c|0)))>>>0;t=(a_|b_)|0;ebx=(t)|0;case 0x14266a:/*add esi,0x4*/ a_=(esi)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;esi=(t)|0;case 0x14266d:/*mov DWORD PTR [esp+0x1c],ebx*/ wr32((esp+0x1c|0),ebx);case 0x142671:/*mov edx,DWORD PTR [esp+0x14]*/ edx=(rd32((esp+0x14|0)))|0;case 0x142675:/*inc edi*/ a_=(edi);t=(a_+1)|0;edi=(t)|0;case 0x142676:/*add edx,0x4*/ a_=(edx)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x142679:/*mov ebx,DWORD PTR [ebp+0x10]*/ ebx=(rd32((ebp+0x10|0)))|0;case 0x14267c:/*mov DWORD PTR [esp+0x14],edx*/ wr32((esp+0x14|0),edx);case 0x142680:/*cmp edi,ebx*/ a_=(edi)>>>0;b_=(ebx)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x142682:/*jl 0x1425ee*/ while(R.tk(0x142682,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();if((sf!==of)){pc=0x1425ee;continue;}case 0x142688:/*mov eax,ds:0x1c61a4*/ eax=(rd32(0x1c61a4))|0;case 0x14268d:/*lea ebx,[eax+0x30]*/ ebx=((eax+0x30|0))|0;case 0x142690:/*sub esi,ebx*/ a_=(esi)>>>0;b_=(ebx)>>>0;q_=a_-b_-0;t=q_|0;esi=(t)|0;case 0x142692:/*sar esi,0x2*/ a_=(esi);t=(a_>>2)|0;esi=(t)|0;case 0x142695:/*mov DWORD PTR [eax+0x10],esi*/ wr32((eax+0x10|0),esi);case 0x142698:/*test BYTE PTR [esp+0x1c],0x8*/ a_=rd8((esp+0x1c|0));b_=8;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x14269d:/*je 0x142778*/ while(R.tk(0x14269d,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();if(zf){return 0x142778;}case 0x1426a3:/*mov esi,ebp*/ esi=(ebp)|0;case 0x1426a5:/*xor ecx,ecx*/ a_=(ecx)>>>0;b_=(ecx)>>>0;t=(a_^b_)|0;ecx=(t)|0;case 0x1426a7:/*xor edi,edi*/ a_=(edi)>>>0;b_=(edi)>>>0;t=(a_^b_)|0;edi=(t)|0;case 0x1426a9:/*mov ebp,DWORD PTR ds:0x1c61a4*/ ebp=(rd32(0x1c61a4))|0;case 0x1426af:/*mov DWORD PTR [esp+0x1c],ecx*/ wr32((esp+0x1c|0),ecx);case 0x1426b3:/*mov DWORD PTR ds:0x1c61a4,esi*/ wr32(0x1c61a4,esi);case 0x1426b9:/*mov ecx,DWORD PTR [ebp+0x30]*/ ecx=(rd32((ebp+0x30|0)))|0;case 0x1426bc:/*mov eax,DWORD PTR [ebp+0x10]*/ eax=(rd32((ebp+0x10|0)))|0;case 0x1426bf:/*add esi,0x30*/ while(R.tk(0x1426bf,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=(esi)>>>0;b_=(48)>>>0;q_=a_+b_+0;t=q_|0;esi=(t)|0;case 0x1426c2:/*test eax,eax*/ while(R.tk(0x1426c2,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x1426c4:/*jle 0x142768*/ if((zf||sf!==of)){return 0x142768;}case 0x1426ca:/*mov DWORD PTR [esp+0x18],ebp*/ wr32((esp+0x18|0),ebp);case 0x1426ce:/*mov ebx,ecx*/ ebx=(ecx)|0;case 0x1426d0:/*lea eax,[edi+0x1]*/ eax=((edi+0x1|0))|0;case 0x1426d3:/*cmp eax,DWORD PTR [ebp+0x10]*/ a_=(eax)>>>0;b_=(rd32((ebp+0x10|0)))>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x1426d6:/*jne 0x1426dd*/ if(!zf){pc=0x1426dd;continue;}case 0x1426d8:/*mov ecx,DWORD PTR [ebp+0x30]*/ ecx=(rd32((ebp+0x30|0)))|0;case 0x1426db:/*jmp 0x1426e4*/ pc=0x1426e4;continue;case 0x1426dd:/*mov ecx,DWORD PTR [esp+0x18]*/ while(R.tk(0x1426dd,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();ecx=(rd32((esp+0x18|0)))|0;case 0x1426e1:/*mov ecx,DWORD PTR [ecx+0x34]*/ ecx=(rd32((ecx+0x34|0)))|0;case 0x1426e4:/*test BYTE PTR [ebx+0x3c],0x8*/ a_=rd8((ebx+0x3c|0));b_=8;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x1426e8:/*jne 0x1426fa*/ if(!zf){pc=0x1426fa;continue;}case 0x1426ea:/*mov DWORD PTR [esi],ebx*/ while(R.tk(0x1426ea,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();wr32((esi|0),ebx);case 0x1426ec:/*mov edx,DWORD PTR [esp+0x1c]*/ edx=(rd32((esp+0x1c|0)))|0;case 0x1426f0:/*or edx,DWORD PTR [ebx+0x3c]*/ while(R.tk(0x1426f0,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=(edx)>>>0;b_=(rd32((ebx+0x3c|0)))>>>0;t=(a_|b_)|0;edx=(t)|0;case 0x1426f3:/*add esi,0x4*/ a_=(esi)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;esi=(t)|0;case 0x1426f6:/*mov DWORD PTR [esp+0x1c],edx*/ wr32((esp+0x1c|0),edx);case 0x1426fa:/*mov edx,DWORD PTR [ecx+0x3c]*/ edx=(rd32((ecx+0x3c|0)))|0;case 0x1426fd:/*mov eax,DWORD PTR [ebx+0x3c]*/ eax=(rd32((ebx+0x3c|0)))|0;case 0x142700:/*xor eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x142702:/*test al,0x8*/ a_=(eax&0xff);b_=8;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x142704:/*je 0x142751*/ if(zf){return 0x142751;}case 0x142706:/*fld DWORD PTR [ecx+0x1c]*/ fpush(rdf32((ecx+0x1c|0)));case 0x142709:/*fsub DWORD PTR [ebx+0x1c]*/ while(R.tk(0x142709,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();fp_sub(rdf32((ebx+0x1c|0)));return 0x14270c;default:throw new Error("pc "+pc.toString(16))}}}
 function f_142370_3(pc){for(;;){switch(pc){case 0x14270c:/*fld DWORD PTR ds:0x1a13f8*/ fpush(rdf32(0x1a13f8));case 0x142712:/*fxch st(1)*/ fxch(1);case 0x142714:/*fmul st,st(1)*/ fp_mul_st(1);case 0x142716:/*fld DWORD PTR [ecx+0x28]*/ fpush(rdf32((ecx+0x28|0)));case 0x142719:/*fsub DWORD PTR [ebx+0x28]*/ fp_sub(rdf32((ebx+0x28|0)));case 0x14271c:/*fld DWORD PTR ds:0x1a13fc*/ fpush(rdf32(0x1a13fc));case 0x142722:/*fxch st(1)*/ fxch(1);case 0x142724:/*fmul st,st(1)*/ fp_mul_st(1);case 0x142726:/*faddp st(2),st*/ fp_add_to(2);S.sp++;case 0x142728:/*fxch st(2)*/ fxch(2);case 0x14272a:/*fmul DWORD PTR [ebx+0x1c]*/ while(R.tk(0x14272a,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();fp_mul(rdf32((ebx+0x1c|0)));case 0x14272d:/*fxch st(2)*/ fxch(2);case 0x14272f:/*fmul DWORD PTR [ebx+0x28]*/ fp_mul(rdf32((ebx+0x28|0)));case 0x142732:/*faddp st(2),st*/ fp_add_to(2);S.sp++;case 0x142734:/*mov edx,ecx*/ edx=(ecx)|0;case 0x142736:/*fxch st(1)*/ fxch(1);case 0x142738:/*fchs */ f[(S.sp)&7]=-f[(S.sp)&7];case 0x14273a:/*mov eax,esi*/ eax=(esi)|0;case 0x14273c:/*fdivrp st(1),st*/ fp_divr_to(1);S.sp++;case 0x14273e:/*call 0x15a6f0*/ esp=(esp-4)|0;f_15a6f0();case 0x142743:/*mov ebx,DWORD PTR [esp+0x1c]*/ while(R.tk(0x142743,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();ebx=(rd32((esp+0x1c|0)))|0;case 0x142747:/*or ebx,DWORD PTR [eax+0x3c]*/ a_=(ebx)>>>0;b_=(rd32((eax+0x3c|0)))>>>0;t=(a_|b_)|0;ebx=(t)|0;case 0x14274a:/*add esi,0x4*/ a_=(esi)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;esi=(t)|0;case 0x14274d:/*mov DWORD PTR [esp+0x1c],ebx*/ wr32((esp+0x1c|0),ebx);case 0x142751:/*mov edx,DWORD PTR [esp+0x18]*/ edx=(rd32((esp+0x18|0)))|0;case 0x142755:/*inc edi*/ a_=(edi);t=(a_+1)|0;edi=(t)|0;case 0x142756:/*add edx,0x4*/ while(R.tk(0x142756,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=(edx)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x142759:/*mov ebx,DWORD PTR [ebp+0x10]*/ ebx=(rd32((ebp+0x10|0)))|0;case 0x14275c:/*mov DWORD PTR [esp+0x18],edx*/ while(R.tk(0x14275c,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();wr32((esp+0x18|0),edx);case 0x142760:/*cmp edi,ebx*/ a_=(edi)>>>0;b_=(ebx)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x142762:/*jl 0x1426ce*/ if((sf!==of)){return 0x1426ce;}case 0x142768:/*mov eax,ds:0x1c61a4*/ eax=(rd32(0x1c61a4))|0;case 0x14276d:/*lea ebx,[eax+0x30]*/ ebx=((eax+0x30|0))|0;case 0x142770:/*sub esi,ebx*/ a_=(esi)>>>0;b_=(ebx)>>>0;q_=a_-b_-0;t=q_|0;esi=(t)|0;case 0x142772:/*sar esi,0x2*/ while(R.tk(0x142772,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=(esi);t=(a_>>2)|0;esi=(t)|0;case 0x142775:/*mov DWORD PTR [eax+0x10],esi*/ wr32((eax+0x10|0),esi);case 0x142778:/*test BYTE PTR [esp+0x1c],0x4*/ a_=rd8((esp+0x1c|0));b_=4;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x14277d:/*je 0x14283f*/ if(zf){return 0x14283f;}case 0x142783:/*mov esi,ebp*/ esi=(ebp)|0;case 0x142785:/*mov ebp,DWORD PTR ds:0x1c61a4*/ ebp=(rd32(0x1c61a4))|0;case 0x14278b:/*xor edi,edi*/ a_=(edi)>>>0;b_=(edi)>>>0;t=(a_^b_)|0;edi=(t)|0;case 0x14278d:/*mov DWORD PTR ds:0x1c61a4,esi*/ wr32(0x1c61a4,esi);case 0x142793:/*mov ecx,DWORD PTR [ebp+0x30]*/ ecx=(rd32((ebp+0x30|0)))|0;case 0x142796:/*mov eax,DWORD PTR [ebp+0x10]*/ eax=(rd32((ebp+0x10|0)))|0;case 0x142799:/*add esi,0x30*/ a_=(esi)>>>0;b_=(48)>>>0;q_=a_+b_+0;t=q_|0;esi=(t)|0;case 0x14279c:/*test eax,eax*/ while(R.tk(0x14279c,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x14279e:/*jle 0x14282d*/ if((zf||sf!==of)){pc=0x14282d;continue;}case 0x1427a4:/*mov DWORD PTR [esp+0xc],ebp*/ while(R.tk(0x1427a4,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();wr32((esp+0xc|0),ebp);case 0x1427a8:/*mov ebx,ecx*/ while(R.tk(0x1427a8,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();ebx=(ecx)|0;case 0x1427aa:/*lea eax,[edi+0x1]*/ eax=((edi+0x1|0))|0;case 0x1427ad:/*cmp eax,DWORD PTR [ebp+0x10]*/ a_=(eax)>>>0;b_=(rd32((ebp+0x10|0)))>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x1427b0:/*jne 0x1427b7*/ if(!zf){pc=0x1427b7;continue;}case 0x1427b2:/*mov ecx,DWORD PTR [ebp+0x30]*/ ecx=(rd32((ebp+0x30|0)))|0;case 0x1427b5:/*jmp 0x1427be*/ pc=0x1427be;continue;case 0x1427b7:/*mov ecx,DWORD PTR [esp+0xc]*/ ecx=(rd32((esp+0xc|0)))|0;case 0x1427bb:/*mov ecx,DWORD PTR [ecx+0x34]*/ ecx=(rd32((ecx+0x34|0)))|0;case 0x1427be:/*test BYTE PTR [ebx+0x3c],0x4*/ while(R.tk(0x1427be,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=rd8((ebx+0x3c|0));b_=4;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x1427c2:/*jne 0x1427ca*/ if(!zf){pc=0x1427ca;continue;}case 0x1427c4:/*add esi,0x4*/ a_=(esi)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;esi=(t)|0;case 0x1427c7:/*mov DWORD PTR [esi-0x4],ebx*/ wr32((esi-0x4|0),ebx);case 0x1427ca:/*mov edx,DWORD PTR [ecx+0x3c]*/ while(R.tk(0x1427ca,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();edx=(rd32((ecx+0x3c|0)))|0;case 0x1427cd:/*mov eax,DWORD PTR [ebx+0x3c]*/ while(R.tk(0x1427cd,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();eax=(rd32((ebx+0x3c|0)))|0;case 0x1427d0:/*xor eax,edx*/ a_=(eax)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;eax=(t)|0;case 0x1427d2:/*test al,0x4*/ a_=(eax&0xff);b_=4;t=(a_&b_)&0xff;cf=false;of=false;zf=(t&0xff)===0;sf=((t>>>7)&1)===1;case 0x1427d4:/*je 0x142816*/ if(zf){pc=0x142816;continue;}case 0x1427d6:/*fld DWORD PTR [ecx+0x1c]*/ while(R.tk(0x1427d6,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();fpush(rdf32((ecx+0x1c|0)));case 0x1427d9:/*fsub DWORD PTR [ebx+0x1c]*/ fp_sub(rdf32((ebx+0x1c|0)));case 0x1427dc:/*fld DWORD PTR ds:0x1a13f8*/ fpush(rdf32(0x1a13f8));case 0x1427e2:/*fxch st(1)*/ while(R.tk(0x1427e2,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();fxch(1);case 0x1427e4:/*fmul st,st(1)*/ fp_mul_st(1);case 0x1427e6:/*fld DWORD PTR [ecx+0x28]*/ while(R.tk(0x1427e6,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();fpush(rdf32((ecx+0x28|0)));case 0x1427e9:/*fsub DWORD PTR [ebx+0x28]*/ while(R.tk(0x1427e9,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();fp_sub(rdf32((ebx+0x28|0)));case 0x1427ec:/*fld DWORD PTR ds:0x1a13fc*/ fpush(rdf32(0x1a13fc));case 0x1427f2:/*fxch st(1)*/ fxch(1);case 0x1427f4:/*fmul st,st(1)*/ fp_mul_st(1);case 0x1427f6:/*fsubp st(2),st*/ while(R.tk(0x1427f6,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();fp_sub_to(2);S.sp++;case 0x1427f8:/*fxch st(2)*/ while(R.tk(0x1427f8,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();fxch(2);case 0x1427fa:/*fmul DWORD PTR [ebx+0x1c]*/ fp_mul(rdf32((ebx+0x1c|0)));case 0x1427fd:/*fxch st(2)*/ fxch(2);case 0x1427ff:/*fmul DWORD PTR [ebx+0x28]*/ fp_mul(rdf32((ebx+0x28|0)));case 0x142802:/*fsubp st(2),st*/ fp_sub_to(2);S.sp++;case 0x142804:/*mov edx,ecx*/ while(R.tk(0x142804,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();edx=(ecx)|0;case 0x142806:/*fxch st(1)*/ fxch(1);case 0x142808:/*fchs */ f[(S.sp)&7]=-f[(S.sp)&7];case 0x14280a:/*mov eax,esi*/ eax=(esi)|0;case 0x14280c:/*add esi,0x4*/ a_=(esi)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;esi=(t)|0;case 0x14280f:/*fdivrp st(1),st*/ fp_divr_to(1);S.sp++;case 0x142811:/*call 0x15a6f0*/ esp=(esp-4)|0;f_15a6f0();case 0x142816:/*mov edx,DWORD PTR [esp+0xc]*/ edx=(rd32((esp+0xc|0)))|0;case 0x14281a:/*inc edi*/ while(R.tk(0x14281a,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=(edi);t=(a_+1)|0;edi=(t)|0;case 0x14281b:/*add edx,0x4*/ while(R.tk(0x14281b,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();a_=(edx)>>>0;b_=(4)>>>0;q_=a_+b_+0;t=q_|0;edx=(t)|0;case 0x14281e:/*mov ebx,DWORD PTR [ebp+0x10]*/ ebx=(rd32((ebp+0x10|0)))|0;case 0x142821:/*mov DWORD PTR [esp+0xc],edx*/ wr32((esp+0xc|0),edx);case 0x142825:/*cmp edi,ebx*/ a_=(edi)>>>0;b_=(ebx)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;case 0x142827:/*jl 0x1427a8*/ while(R.tk(0x142827,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();if((sf!==of)){pc=0x1427a8;continue;}case 0x14282d:/*mov eax,ds:0x1c61a4*/ eax=(rd32(0x1c61a4))|0;case 0x142832:/*lea ebx,[eax+0x30]*/ ebx=((eax+0x30|0))|0;case 0x142835:/*sub esi,ebx*/ a_=(esi)>>>0;b_=(ebx)>>>0;q_=a_-b_-0;t=q_|0;esi=(t)|0;case 0x142837:/*mov ebx,esi*/ ebx=(esi)|0;case 0x142839:/*sar ebx,0x2*/ a_=(ebx);t=(a_>>2)|0;ebx=(t)|0;return 0x14283c;default:throw new Error("pc "+pc.toString(16))}}}
@@ -36211,7 +36747,7 @@ case 0x110117:/*fld DWORD PTR [ecx*4+0x19ebe0]*/ fpush(rdf32(((ecx*4)+0x19ebe0|0
 case 0x11011e:/*fmul DWORD PTR ds:0x190004*/ fp_mul(rdf32(0x190004));
 case 0x110124:/*fdiv DWORD PTR ds:0x1a1288*/ fp_div(rdf32(0x1a1288));
 case 0x11012a:/*call 0x11338e*/ esp=(esp-4)|0;f_11338e();
-case 0x11012f:/*fistp QWORD PTR [esp]*/ R.wrf64i((esp|0),f[(S.sp)&7]);S.sp++;
+case 0x11012f:/*fistp QWORD PTR [esp]*/ R.fistp64((esp|0));
 case 0x110132:/*mov eax,DWORD PTR [esp]*/ eax=(rd32((esp|0)))|0;
 case 0x110135:/*mov ds:0x19437c,eax*/ wr32(0x19437c,eax);
 case 0x11013a:/*inc ecx*/ a_=(ecx);t=(a_+1)|0;ecx=(t)|0;
@@ -39826,7 +40362,7 @@ case 0x119dcc:/*mov eax,ds:0x19437c*/ eax=(rd32(0x19437c))|0;
 case 0x119dd1:/*xor esi,esi*/ a_=(esi)>>>0;b_=(esi)>>>0;t=(a_^b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;esi=(t)|0;
 case 0x119dd3:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);
 case 0x119dd6:/*mov DWORD PTR [esp+0x4],esi*/ wr32((esp+0x4|0),esi);
-case 0x119dda:/*fild QWORD PTR [esp]*/ fpush((rd32((esp|0)+4)|0)*4294967296+(rd32((esp|0))>>>0));
+case 0x119dda:/*fild QWORD PTR [esp]*/ R.fild64((esp|0));
 case 0x119ddd:/*fmulp st(1),st*/ fp_mul_to(1);S.sp++;
 case 0x119ddf:/*fld DWORD PTR ds:0x1a1484*/ fpush(rdf32(0x1a1484));
 case 0x119de5:/*fadd QWORD PTR ds:0x190cbf*/ fp_add(rdf64(0x190cbf));
@@ -39988,7 +40524,7 @@ case 0x11a016:/*mov eax,ds:0x19437c*/ eax=(rd32(0x19437c))|0;
 case 0x11a01b:/*xor edx,edx*/ a_=(edx)>>>0;b_=(edx)>>>0;t=(a_^b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;edx=(t)|0;
 case 0x11a01d:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);
 case 0x11a020:/*mov DWORD PTR [esp+0x4],edx*/ wr32((esp+0x4|0),edx);
-case 0x11a024:/*fild QWORD PTR [esp]*/ fpush((rd32((esp|0)+4)|0)*4294967296+(rd32((esp|0))>>>0));
+case 0x11a024:/*fild QWORD PTR [esp]*/ R.fild64((esp|0));
 case 0x11a027:/*fmulp st(1),st*/ fp_mul_to(1);S.sp++;
 case 0x11a029:/*fld DWORD PTR ds:0x1a1484*/ fpush(rdf32(0x1a1484));
 case 0x11a02f:/*fadd QWORD PTR ds:0x190cdd*/ fp_add(rdf64(0x190cdd));
@@ -40125,7 +40661,7 @@ case 0x11936c:/*mov eax,ds:0x19437c*/ eax=(rd32(0x19437c))|0;
 case 0x119371:/*xor esi,esi*/ a_=(esi)>>>0;b_=(esi)>>>0;t=(a_^b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;esi=(t)|0;
 case 0x119373:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);
 case 0x119376:/*mov DWORD PTR [esp+0x4],esi*/ wr32((esp+0x4|0),esi);
-case 0x11937a:/*fild QWORD PTR [esp]*/ fpush((rd32((esp|0)+4)|0)*4294967296+(rd32((esp|0))>>>0));
+case 0x11937a:/*fild QWORD PTR [esp]*/ R.fild64((esp|0));
 case 0x11937d:/*fmulp st(1),st*/ fp_mul_to(1);S.sp++;
 case 0x11937f:/*fld DWORD PTR ds:0x1a1484*/ fpush(rdf32(0x1a1484));
 case 0x119385:/*fadd QWORD PTR ds:0x190c15*/ fp_add(rdf64(0x190c15));
@@ -40232,7 +40768,7 @@ case 0x119502:/*mov DWORD PTR [esp],edx*/ wr32((esp|0),edx);
 case 0x119505:/*mov DWORD PTR [esp+0x4],ebx*/ wr32((esp+0x4|0),ebx);
 case 0x119509:/*mov edx,DWORD PTR [eax*4+0x19d7c0]*/ edx=(rd32(((eax*4)+0x19d7c0|0)))|0;
 case 0x119510:/*mov eax,ds:0x1a13e8*/ eax=(rd32(0x1a13e8))|0;
-case 0x119515:/*fild QWORD PTR [esp]*/ fpush((rd32((esp|0)+4)|0)*4294967296+(rd32((esp|0))>>>0));
+case 0x119515:/*fild QWORD PTR [esp]*/ R.fild64((esp|0));
 case 0x119518:/*mov ebx,DWORD PTR ds:0x1a1254*/ ebx=(rd32(0x1a1254))|0;
 case 0x11951e:/*mov eax,DWORD PTR [eax+0x4]*/ eax=(rd32((eax+0x4|0)))|0;
 case 0x119521:/*fstp DWORD PTR ds:0x1c2bc0*/ wrf32(0x1c2bc0,f[(S.sp)&7]);S.sp++;
@@ -40241,7 +40777,7 @@ case 0x11952c:/*mov eax,ds:0x194380*/ eax=(rd32(0x194380))|0;
 case 0x119531:/*xor ecx,ecx*/ a_=(ecx)>>>0;b_=(ecx)>>>0;t=(a_^b_)|0;ecx=(t)|0;
 case 0x119533:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);
 case 0x119536:/*mov DWORD PTR [esp+0x4],ecx*/ wr32((esp+0x4|0),ecx);
-case 0x11953a:/*fild QWORD PTR [esp]*/ fpush((rd32((esp|0)+4)|0)*4294967296+(rd32((esp|0))>>>0));
+case 0x11953a:/*fild QWORD PTR [esp]*/ R.fild64((esp|0));
 case 0x11953d:/*fsub DWORD PTR ds:0x1c2bc0*/ fp_sub(rdf32(0x1c2bc0));
 case 0x119543:/*fmul QWORD PTR ds:0x190c25*/ fp_mul(rdf64(0x190c25));
 case 0x119549:/*call 0x11338e*/ esp=(esp-4)|0;f_11338e();
@@ -40389,7 +40925,7 @@ case 0x1190d0:/*mov eax,ds:0x19437c*/ eax=(rd32(0x19437c))|0;
 case 0x1190d5:/*xor esi,esi*/ a_=(esi)>>>0;b_=(esi)>>>0;t=(a_^b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;esi=(t)|0;
 case 0x1190d7:/*mov DWORD PTR [esp+0xc],eax*/ wr32((esp+0xc|0),eax);
 case 0x1190db:/*mov DWORD PTR [esp+0x10],esi*/ wr32((esp+0x10|0),esi);
-case 0x1190df:/*fild QWORD PTR [esp+0xc]*/ fpush((rd32((esp+0xc|0)+4)|0)*4294967296+(rd32((esp+0xc|0))>>>0));
+case 0x1190df:/*fild QWORD PTR [esp+0xc]*/ R.fild64((esp+0xc|0));
 case 0x1190e3:/*fmulp st(1),st*/ fp_mul_to(1);S.sp++;
 case 0x1190e5:/*fld DWORD PTR ds:0x1a1484*/ fpush(rdf32(0x1a1484));
 case 0x1190eb:/*fadd QWORD PTR ds:0x190bd9*/ fp_add(rdf64(0x190bd9));
@@ -40589,7 +41125,7 @@ case 0x1197e8:/*mov eax,ds:0x19437c*/ eax=(rd32(0x19437c))|0;
 case 0x1197ed:/*xor esi,esi*/ a_=(esi)>>>0;b_=(esi)>>>0;t=(a_^b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;esi=(t)|0;
 case 0x1197ef:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);
 case 0x1197f2:/*mov DWORD PTR [esp+0x4],esi*/ wr32((esp+0x4|0),esi);
-case 0x1197f6:/*fild QWORD PTR [esp]*/ fpush((rd32((esp|0)+4)|0)*4294967296+(rd32((esp|0))>>>0));
+case 0x1197f6:/*fild QWORD PTR [esp]*/ R.fild64((esp|0));
 case 0x1197f9:/*fmulp st(1),st*/ fp_mul_to(1);S.sp++;
 case 0x1197fb:/*fld DWORD PTR ds:0x1a1484*/ fpush(rdf32(0x1a1484));
 case 0x119801:/*fadd QWORD PTR ds:0x190c59*/ fp_add(rdf64(0x190c59));
@@ -40712,7 +41248,7 @@ case 0x119990:/*mov eax,ds:0x19437c*/ eax=(rd32(0x19437c))|0;
 case 0x119995:/*xor esi,esi*/ a_=(esi)>>>0;b_=(esi)>>>0;t=(a_^b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;esi=(t)|0;
 case 0x119997:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);
 case 0x11999a:/*mov DWORD PTR [esp+0x4],esi*/ wr32((esp+0x4|0),esi);
-case 0x11999e:/*fild QWORD PTR [esp]*/ fpush((rd32((esp|0)+4)|0)*4294967296+(rd32((esp|0))>>>0));
+case 0x11999e:/*fild QWORD PTR [esp]*/ R.fild64((esp|0));
 case 0x1199a1:/*fmulp st(1),st*/ fp_mul_to(1);S.sp++;
 case 0x1199a3:/*fld DWORD PTR ds:0x1a1484*/ fpush(rdf32(0x1a1484));
 case 0x1199a9:/*fadd QWORD PTR ds:0x190c6d*/ fp_add(rdf64(0x190c6d));
@@ -40879,7 +41415,7 @@ case 0x118e88:/*mov eax,ds:0x19437c*/ eax=(rd32(0x19437c))|0;
 case 0x118e8d:/*xor esi,esi*/ a_=(esi)>>>0;b_=(esi)>>>0;t=(a_^b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;esi=(t)|0;
 case 0x118e8f:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);
 case 0x118e92:/*mov DWORD PTR [esp+0x4],esi*/ wr32((esp+0x4|0),esi);
-case 0x118e96:/*fild QWORD PTR [esp]*/ fpush((rd32((esp|0)+4)|0)*4294967296+(rd32((esp|0))>>>0));
+case 0x118e96:/*fild QWORD PTR [esp]*/ R.fild64((esp|0));
 case 0x118e99:/*fmulp st(1),st*/ fp_mul_to(1);S.sp++;
 case 0x118e9b:/*fld DWORD PTR ds:0x1a1484*/ fpush(rdf32(0x1a1484));
 case 0x118ea1:/*fadd QWORD PTR ds:0x190bbd*/ fp_add(rdf64(0x190bbd));
@@ -40981,13 +41517,13 @@ case 0x119004:/*xor ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_^b_)|0;ebx=(t)|0;
 case 0x119006:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);
 case 0x119009:/*mov DWORD PTR [esp+0x4],ebx*/ wr32((esp+0x4|0),ebx);
 case 0x11900d:/*mov DWORD PTR ds:0x1942fc,ecx*/ wr32(0x1942fc,ecx);
-case 0x119013:/*fild QWORD PTR [esp]*/ fpush((rd32((esp|0)+4)|0)*4294967296+(rd32((esp|0))>>>0));
+case 0x119013:/*fild QWORD PTR [esp]*/ R.fild64((esp|0));
 case 0x119016:/*fstp DWORD PTR ds:0x1a1264*/ wrf32(0x1a1264,f[(S.sp)&7]);S.sp++;
 case 0x11901c:/*mov eax,ds:0x19437c*/ eax=(rd32(0x19437c))|0;
 case 0x119021:/*xor esi,esi*/ a_=(esi)>>>0;b_=(esi)>>>0;t=(a_^b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;esi=(t)|0;
 case 0x119023:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);
 case 0x119026:/*mov DWORD PTR [esp+0x4],esi*/ wr32((esp+0x4|0),esi);
-case 0x11902a:/*fild QWORD PTR [esp]*/ fpush((rd32((esp|0)+4)|0)*4294967296+(rd32((esp|0))>>>0));
+case 0x11902a:/*fild QWORD PTR [esp]*/ R.fild64((esp|0));
 case 0x11902d:/*fsub DWORD PTR ds:0x1a1264*/ fp_sub(rdf32(0x1a1264));
 case 0x119033:/*fld DWORD PTR ds:0x1a1288*/ fpush(rdf32(0x1a1288));
 case 0x119039:/*fmul DWORD PTR ds:0x190bcd*/ fp_mul(rdf32(0x190bcd));
@@ -41042,7 +41578,7 @@ case 0x1195d4:/*mov eax,ds:0x19437c*/ eax=(rd32(0x19437c))|0;
 case 0x1195d9:/*xor esi,esi*/ a_=(esi)>>>0;b_=(esi)>>>0;t=(a_^b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;esi=(t)|0;
 case 0x1195db:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);
 case 0x1195de:/*mov DWORD PTR [esp+0x4],esi*/ wr32((esp+0x4|0),esi);
-case 0x1195e2:/*fild QWORD PTR [esp]*/ fpush((rd32((esp|0)+4)|0)*4294967296+(rd32((esp|0))>>>0));
+case 0x1195e2:/*fild QWORD PTR [esp]*/ R.fild64((esp|0));
 case 0x1195e5:/*fmulp st(1),st*/ fp_mul_to(1);S.sp++;
 case 0x1195e7:/*fld DWORD PTR ds:0x1a1484*/ fpush(rdf32(0x1a1484));
 case 0x1195ed:/*fadd QWORD PTR ds:0x190c31*/ fp_add(rdf64(0x190c31));
@@ -41137,7 +41673,7 @@ case 0x119734:/*mov eax,ds:0x19437c*/ eax=(rd32(0x19437c))|0;
 case 0x119739:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);
 case 0x11973c:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;eax=(t)|0;
 case 0x11973e:/*mov DWORD PTR [esp+0x4],eax*/ wr32((esp+0x4|0),eax);
-case 0x119742:/*fild QWORD PTR [esp]*/ fpush((rd32((esp|0)+4)|0)*4294967296+(rd32((esp|0))>>>0));
+case 0x119742:/*fild QWORD PTR [esp]*/ R.fild64((esp|0));
 case 0x119745:/*fmul QWORD PTR ds:0x190c41*/ fp_mul(rdf64(0x190c41));
 case 0x11974b:/*fcos */ f[(S.sp)&7]=R.ccos(f[(S.sp)&7]);
 case 0x11974d:/*fmul QWORD PTR ds:0x190c49*/ fp_mul(rdf64(0x190c49));
@@ -41194,7 +41730,7 @@ case 0x118a64:/*mov eax,ds:0x19437c*/ eax=(rd32(0x19437c))|0;
 case 0x118a69:/*xor esi,esi*/ a_=(esi)>>>0;b_=(esi)>>>0;t=(a_^b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;esi=(t)|0;
 case 0x118a6b:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);
 case 0x118a6e:/*mov DWORD PTR [esp+0x4],esi*/ wr32((esp+0x4|0),esi);
-case 0x118a72:/*fild QWORD PTR [esp]*/ fpush((rd32((esp|0)+4)|0)*4294967296+(rd32((esp|0))>>>0));
+case 0x118a72:/*fild QWORD PTR [esp]*/ R.fild64((esp|0));
 case 0x118a75:/*fmulp st(1),st*/ fp_mul_to(1);S.sp++;
 case 0x118a77:/*fld DWORD PTR ds:0x1a1484*/ fpush(rdf32(0x1a1484));
 case 0x118a7d:/*fadd QWORD PTR ds:0x190b95*/ fp_add(rdf64(0x190b95));
@@ -41340,13 +41876,13 @@ case 0x118c88:/*xor eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_^b_)|0;eax=(t)|0;
 case 0x118c8a:/*mov edx,0x2*/ edx=(2)|0;
 case 0x118c8f:/*mov DWORD PTR [esp+0x4],eax*/ wr32((esp+0x4|0),eax);
 case 0x118c93:/*mov DWORD PTR ds:0x1942f8,edx*/ wr32(0x1942f8,edx);
-case 0x118c99:/*fild QWORD PTR [esp]*/ fpush((rd32((esp|0)+4)|0)*4294967296+(rd32((esp|0))>>>0));
+case 0x118c99:/*fild QWORD PTR [esp]*/ R.fild64((esp|0));
 case 0x118c9c:/*fstp DWORD PTR ds:0x1a1264*/ wrf32(0x1a1264,f[(S.sp)&7]);S.sp++;
 case 0x118ca2:/*mov eax,ds:0x19437c*/ eax=(rd32(0x19437c))|0;
 case 0x118ca7:/*xor ebx,ebx*/ a_=(ebx)>>>0;b_=(ebx)>>>0;t=(a_^b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;ebx=(t)|0;
 case 0x118ca9:/*mov DWORD PTR [esp],eax*/ wr32((esp|0),eax);
 case 0x118cac:/*mov DWORD PTR [esp+0x4],ebx*/ wr32((esp+0x4|0),ebx);
-case 0x118cb0:/*fild QWORD PTR [esp]*/ fpush((rd32((esp|0)+4)|0)*4294967296+(rd32((esp|0))>>>0));
+case 0x118cb0:/*fild QWORD PTR [esp]*/ R.fild64((esp|0));
 case 0x118cb3:/*fsub DWORD PTR ds:0x1a1264*/ fp_sub(rdf32(0x1a1264));
 case 0x118cb9:/*fld DWORD PTR ds:0x1a1288*/ fpush(rdf32(0x1a1288));
 case 0x118cbf:/*fmul QWORD PTR ds:0x190ba5*/ fp_mul(rdf64(0x190ba5));
@@ -41584,7 +42120,7 @@ case 0x111520:/*cmp DWORD PTR [eax+0x1987a0],0x0*/ a_=(rd32((eax+0x1987a0|0)))>>
 case 0x111527:/*je 0x11152f*/ if(zf){pc=0x11152f;continue;}
 case 0x111529:/*call DWORD PTR [eax+0x1987a0]*/ r_=rd32((eax+0x1987a0|0));esp=(esp-4)|0;R.ind(r_);
 case 0x11152f:/*mov BYTE PTR ds:0x1a12c8,0x1*/ wr8(0x1a12c8,1);
-case 0x111536:/*call 0x117434*/ while(R.tk(0x111536,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();eax=0;
+case 0x111536:/*call 0x117434*/ while(R.tk(0x111536,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();esp=(esp-4)|0;f_117434();
 case 0x11153b:/*test eax,eax*/ a_=(eax)>>>0;b_=(eax)>>>0;t=(a_&b_)|0;cf=false;of=false;zf=(t)===0;sf=((t>>>31)&1)===1;
 case 0x11153d:/*je 0x11173f*/ if(zf){pc=0x11173f;continue;}
 case 0x111543:/*call 0x11744b*/ esp=(esp-4)|0;f_11744b();
@@ -41741,6 +42277,16 @@ case 0x111748:/*pop ecx*/ a_=rd32(esp);esp=(esp+4)|0;ecx=(a_)|0;
 case 0x111749:/*pop ebx*/ a_=rd32(esp);esp=(esp+4)|0;ebx=(a_)|0;
 case 0x11174a:/*mov eax,eax*/ eax=(eax)|0;
 case 0x11174c:/*ret */ esp=(esp+4)|0;return;
+default:throw new Error("pc "+pc.toString(16))}}}
+export function f_117434(pc0){let pc=pc0||0x117434;for(;;){switch(pc){
+case 0x117434:/*cmp DWORD PTR ds:0x1959e8,0x0*/ a_=(rd32(0x1959e8))>>>0;b_=(0)>>>0;q_=a_-b_-0;t=q_|0;cf=q_<0;of=(((a_^b_)&(a_^t))>>>31&1)===1;zf=(t)===0;sf=((t>>>31)&1)===1;
+case 0x11743b:/*je 0x117443*/ while(R.tk(0x11743b,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();if(zf){pc=0x117443;continue;}
+case 0x11743d:/*mov eax,0x1*/ eax=(1)|0;
+case 0x117442:/*ret */ esp=(esp+4)|0;return;
+case 0x117443:/*mov ah,0xb*/ eax=(eax&~0xff00)|(((11)&0xff)<<8);
+case 0x117445:/*int 0x21*/ {const o_=R.H.int(33,{eax,ecx,edx,ebx,esi,edi,ebp,esp,cf});({eax,ecx,edx,ebx,esi,edi,ebp,cf}=o_);}
+case 0x117447:/*movsx eax,al*/ while(R.tk(0x117447,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();eax=((((eax&0xff))<<24>>24))|0;
+case 0x11744a:/*ret */ esp=(esp+4)|0;return;
 default:throw new Error("pc "+pc.toString(16))}}}
 export function f_173bca(pc0){let pc=pc0||0x173bca;for(;;){switch(pc){
 case 0x173bca:/*mov esi,DWORD PTR ds:0x172a26*/ esi=(rd32(0x172a26))|0;
@@ -42031,6 +42577,6 @@ case 0x12ab67:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
 case 0x12ab68:/*pop esi*/ a_=rd32(esp);esp=(esp+4)|0;esi=(a_)|0;
 case 0x12ab69:/*ret */ esp=(esp+4)|0;return;
 default:throw new Error("pc "+pc.toString(16))}}}
-export const FN={0x1100c8:f_1100c8,0x110adc:f_110adc,0x110f0c:f_110f0c,0x111310:f_111310,0x111368:f_111368,0x111798:f_111798,0x1118dc:f_1118dc,0x111964:f_111964,0x1119e0:f_1119e0,0x111c0c:f_111c0c,0x111cb0:f_111cb0,0x111d54:f_111d54,0x111df8:f_111df8,0x111e74:f_111e74,0x111ef0:f_111ef0,0x111fd8:f_111fd8,0x1120f0:f_1120f0,0x112208:f_112208,0x1122a4:f_1122a4,0x112340:f_112340,0x1123dc:f_1123dc,0x112478:f_112478,0x1124e8:f_1124e8,0x112584:f_112584,0x112620:f_112620,0x1126bc:f_1126bc,0x112758:f_112758,0x1127cc:f_1127cc,0x112840:f_112840,0x1128b4:f_1128b4,0x112928:f_112928,0x11299c:f_11299c,0x112a10:f_112a10,0x112a84:f_112a84,0x112b44:f_112b44,0x11338e:f_11338e,0x1133b0:f_1133b0,0x1134ec:f_1134ec,0x1135f4:f_1135f4,0x113620:f_113620,0x1136ac:f_1136ac,0x1136cc:f_1136cc,0x113768:f_113768,0x113aa0:f_113aa0,0x113ab8:f_113ab8,0x113ad1:f_113ad1,0x114b18:f_114b18,0x114ce0:f_114ce0,0x114cfc:f_114cfc,0x114ecc:f_114ecc,0x114f64:f_114f64,0x115174:f_115174,0x1151a4:f_1151a4,0x1151d7:f_1151d7,0x115242:f_115242,0x1152ae:f_1152ae,0x115301:f_115301,0x115496:f_115496,0x1154d7:f_1154d7,0x11558b:f_11558b,0x1155bc:f_1155bc,0x115648:f_115648,0x115688:f_115688,0x1156c8:f_1156c8,0x115958:f_115958,0x1159c0:f_1159c0,0x115a94:f_115a94,0x115bb8:f_115bb8,0x115c2c:f_115c2c,0x115cb8:f_115cb8,0x115de4:f_115de4,0x116148:f_116148,0x1162e8:f_1162e8,0x1162f8:f_1162f8,0x116310:f_116310,0x116364:f_116364,0x1163f0:f_1163f0,0x1165d0:f_1165d0,0x1165ec:f_1165ec,0x116674:f_116674,0x1167d8:f_1167d8,0x116ae4:f_116ae4,0x116dd8:f_116dd8,0x117258:f_117258,0x11735b:f_11735b,0x117390:f_117390,0x1173c7:f_1173c7,0x11744b:f_11744b,0x11747b:f_11747b,0x1174b0:f_1174b0,0x117528:f_117528,0x117624:f_117624,0x117785:f_117785,0x1177ac:f_1177ac,0x117818:f_117818,0x117924:f_117924,0x117f8c:f_117f8c,0x118194:f_118194,0x1187dc:f_1187dc,0x118a30:f_118a30,0x118da0:f_118da0,0x118e54:f_118e54,0x11909c:f_11909c,0x119338:f_119338,0x1195a0:f_1195a0,0x1197b4:f_1197b4,0x11995c:f_11995c,0x119bb4:f_119bb4,0x119d98:f_119d98,0x119fa8:f_119fa8,0x11a1d0:f_11a1d0,0x11a271:f_11a271,0x11a2e4:f_11a2e4,0x11a2f0:f_11a2f0,0x11a75c:f_11a75c,0x11a8fc:f_11a8fc,0x11a914:f_11a914,0x11a92c:f_11a92c,0x11acbd:f_11acbd,0x11ad04:f_11ad04,0x11ad23:f_11ad23,0x11aef8:f_11aef8,0x11af19:f_11af19,0x11af29:f_11af29,0x11af41:f_11af41,0x11afc4:f_11afc4,0x11b3a2:f_11b3a2,0x11b3b3:f_11b3b3,0x11b432:f_11b432,0x11c8f2:f_11c8f2,0x11c9c3:f_11c9c3,0x11ca87:f_11ca87,0x11cac0:f_11cac0,0x11cb74:f_11cb74,0x11cd4f:f_11cd4f,0x11cd91:f_11cd91,0x11d344:f_11d344,0x11d371:f_11d371,0x11d386:f_11d386,0x11d392:f_11d392,0x11d3f7:f_11d3f7,0x11d487:f_11d487,0x11d4ac:f_11d4ac,0x11d628:f_11d628,0x11d8d0:f_11d8d0,0x11dad0:f_11dad0,0x11db00:f_11db00,0x11dc41:f_11dc41,0x11dd7c:f_11dd7c,0x11de16:f_11de16,0x11df27:f_11df27,0x122640:f_122640,0x1226c0:f_1226c0,0x122710:f_122710,0x1228cc:f_1228cc,0x12345b:f_12345b,0x123515:f_123515,0x123602:f_123602,0x12379e:f_12379e,0x12386e:f_12386e,0x1238c7:f_1238c7,0x124121:f_124121,0x1249e2:f_1249e2,0x124d55:f_124d55,0x12534c:f_12534c,0x12541f:f_12541f,0x1258d0:f_1258d0,0x1258e8:f_1258e8,0x1259b3:f_1259b3,0x126304:f_126304,0x12645e:f_12645e,0x1265d2:f_1265d2,0x126cb7:f_126cb7,0x126cfd:f_126cfd,0x126d90:f_126d90,0x127053:f_127053,0x12747a:f_12747a,0x1279f7:f_1279f7,0x127a62:f_127a62,0x127b3a:f_127b3a,0x127cb8:f_127cb8,0x127cc9:f_127cc9,0x127dd2:f_127dd2,0x128f18:f_128f18,0x128f2b:f_128f2b,0x128f49:f_128f49,0x128f58:f_128f58,0x128fb4:f_128fb4,0x128fb8:f_128fb8,0x128fbf:f_128fbf,0x129004:f_129004,0x129050:f_129050,0x12905c:f_12905c,0x129104:f_129104,0x12920f:f_12920f,0x129260:f_129260,0x1292bc:f_1292bc,0x1293bb:f_1293bb,0x12942f:f_12942f,0x12947f:f_12947f,0x129550:f_129550,0x129600:f_129600,0x12974c:f_12974c,0x1297c9:f_1297c9,0x1297cc:f_1297cc,0x1297d2:f_1297d2,0x129808:f_129808,0x129a98:f_129a98,0x129cab:f_129cab,0x129d26:f_129d26,0x129dcc:f_129dcc,0x12a16b:f_12a16b,0x12a2a9:f_12a2a9,0x12a308:f_12a308,0x12a32c:f_12a32c,0x12a34f:f_12a34f,0x12a3ad:f_12a3ad,0x12a4a2:f_12a4a2,0x12a4a9:f_12a4a9,0x12a992:f_12a992,0x12a9aa:f_12a9aa,0x12ab6a:f_12ab6a,0x12ab71:f_12ab71,0x12ab79:f_12ab79,0x12adc0:f_12adc0,0x12aeb5:f_12aeb5,0x12aef4:f_12aef4,0x12af89:f_12af89,0x12b0ac:f_12b0ac,0x12b10a:f_12b10a,0x12b14d:f_12b14d,0x12b247:f_12b247,0x12b55e:f_12b55e,0x12b74e:f_12b74e,0x12b775:f_12b775,0x12b7a0:f_12b7a0,0x12dd58:f_12dd58,0x12e020:f_12e020,0x12e058:f_12e058,0x12e07c:f_12e07c,0x12e0e0:f_12e0e0,0x12e11c:f_12e11c,0x12e174:f_12e174,0x12e208:f_12e208,0x12e2a0:f_12e2a0,0x12e40c:f_12e40c,0x12ecfc:f_12ecfc,0x12edc0:f_12edc0,0x12ee80:f_12ee80,0x12ef84:f_12ef84,0x12f074:f_12f074,0x12f180:f_12f180,0x12f2f0:f_12f2f0,0x12f90c:f_12f90c,0x12f9c8:f_12f9c8,0x12fa88:f_12fa88,0x12fbb8:f_12fbb8,0x12ff10:f_12ff10,0x130018:f_130018,0x1300f8:f_1300f8,0x130248:f_130248,0x1303b4:f_1303b4,0x130434:f_130434,0x13083c:f_13083c,0x130bd8:f_130bd8,0x130ec0:f_130ec0,0x130fd0:f_130fd0,0x13110c:f_13110c,0x131230:f_131230,0x13128c:f_13128c,0x1312d4:f_1312d4,0x131b00:f_131b00,0x131f80:f_131f80,0x132038:f_132038,0x132118:f_132118,0x1322ac:f_1322ac,0x13236c:f_13236c,0x132408:f_132408,0x132490:f_132490,0x132518:f_132518,0x1325b4:f_1325b4,0x132608:f_132608,0x132e04:f_132e04,0x132e82:f_132e82,0x133258:f_133258,0x133298:f_133298,0x1334dc:f_1334dc,0x13354c:f_13354c,0x1339b0:f_1339b0,0x1339f4:f_1339f4,0x133b2c:f_133b2c,0x133cd8:f_133cd8,0x133e50:f_133e50,0x133ee4:f_133ee4,0x134048:f_134048,0x13416c:f_13416c,0x134894:f_134894,0x134aa0:f_134aa0,0x134c70:f_134c70,0x134ce4:f_134ce4,0x134d25:f_134d25,0x134dcb:f_134dcb,0x134ebd:f_134ebd,0x135188:f_135188,0x13518e:f_13518e,0x1351a0:f_1351a0,0x1351f5:f_1351f5,0x13520a:f_13520a,0x13520f:f_13520f,0x13521b:f_13521b,0x135232:f_135232,0x135249:f_135249,0x1352ba:f_1352ba,0x1352c3:f_1352c3,0x13539c:f_13539c,0x1353a1:f_1353a1,0x1353d0:f_1353d0,0x135447:f_135447,0x13546f:f_13546f,0x1354a1:f_1354a1,0x1356ef:f_1356ef,0x135720:f_135720,0x1357f7:f_1357f7,0x1358a3:f_1358a3,0x1358e6:f_1358e6,0x1358f7:f_1358f7,0x1358fd:f_1358fd,0x13593f:f_13593f,0x135974:f_135974,0x135bb4:f_135bb4,0x135c84:f_135c84,0x135c9c:f_135c9c,0x135d00:f_135d00,0x135dc4:f_135dc4,0x135e18:f_135e18,0x135fc0:f_135fc0,0x136064:f_136064,0x136168:f_136168,0x136220:f_136220,0x13622c:f_13622c,0x1362dc:f_1362dc,0x1362e0:f_1362e0,0x136350:f_136350,0x13643c:f_13643c,0x136504:f_136504,0x136728:f_136728,0x136820:f_136820,0x137d5c:f_137d5c,0x137f48:f_137f48,0x138368:f_138368,0x13881c:f_13881c,0x1388e0:f_1388e0,0x138d04:f_138d04,0x138d84:f_138d84,0x138fb4:f_138fb4,0x139020:f_139020,0x139064:f_139064,0x13906c:f_13906c,0x139088:f_139088,0x1390a0:f_1390a0,0x139148:f_139148,0x139198:f_139198,0x1391a0:f_1391a0,0x139314:f_139314,0x139408:f_139408,0x13947c:f_13947c,0x139674:f_139674,0x139698:f_139698,0x139720:f_139720,0x139788:f_139788,0x1397f8:f_1397f8,0x139898:f_139898,0x1399e0:f_1399e0,0x1399e8:f_1399e8,0x139a28:f_139a28,0x139b80:f_139b80,0x139ba0:f_139ba0,0x139e54:f_139e54,0x139e94:f_139e94,0x139edc:f_139edc,0x139fe0:f_139fe0,0x13a044:f_13a044,0x13a1ef:f_13a1ef,0x13ac45:f_13ac45,0x13b000:f_13b000,0x13b103:f_13b103,0x13b117:f_13b117,0x13b235:f_13b235,0x13bf59:f_13bf59,0x13c480:f_13c480,0x13c54d:f_13c54d,0x13c5fd:f_13c5fd,0x13c70c:f_13c70c,0x13cb4a:f_13cb4a,0x13cd0a:f_13cd0a,0x13cd24:f_13cd24,0x13ee1c:f_13ee1c,0x13ee3c:f_13ee3c,0x13ee41:f_13ee41,0x13ee85:f_13ee85,0x13f308:f_13f308,0x13f352:f_13f352,0x13f4fb:f_13f4fb,0x13f500:f_13f500,0x13f520:f_13f520,0x13f56a:f_13f56a,0x13f5b4:f_13f5b4,0x13f6e4:f_13f6e4,0x13f6ee:f_13f6ee,0x13f7eb:f_13f7eb,0x13f8db:f_13f8db,0x13f925:f_13f925,0x13f952:f_13f952,0x13f960:f_13f960,0x13f9d4:f_13f9d4,0x13f9da:f_13f9da,0x13f9e0:f_13f9e0,0x13fa30:f_13fa30,0x13fde0:f_13fde0,0x140024:f_140024,0x140270:f_140270,0x1407f8:f_1407f8,0x1409bc:f_1409bc,0x140aec:f_140aec,0x140c12:f_140c12,0x140c42:f_140c42,0x140c70:f_140c70,0x141288:f_141288,0x1414a4:f_1414a4,0x1414d8:f_1414d8,0x142370:f_142370,0x142870:f_142870,0x142876:f_142876,0x142ddc:f_142ddc,0x142e2c:f_142e2c,0x1438d4:f_1438d4,0x1438da:f_1438da,0x144346:f_144346,0x144378:f_144378,0x14437e:f_14437e,0x1451b7:f_1451b7,0x145364:f_145364,0x145380:f_145380,0x145386:f_145386,0x145eb7:f_145eb7,0x145ee4:f_145ee4,0x1494dc:f_1494dc,0x149fa0:f_149fa0,0x14ac7c:f_14ac7c,0x14ac82:f_14ac82,0x14b6c7:f_14b6c7,0x14b6e0:f_14b6e0,0x14c3d0:f_14c3d0,0x14c5b8:f_14c5b8,0x14c718:f_14c718,0x14c7fc:f_14c7fc,0x14c940:f_14c940,0x14cfa4:f_14cfa4,0x14cfcb:f_14cfcb,0x14d010:f_14d010,0x14d05c:f_14d05c,0x14d07c:f_14d07c,0x14d0c8:f_14d0c8,0x14d214:f_14d214,0x14d2bc:f_14d2bc,0x14d380:f_14d380,0x14d51c:f_14d51c,0x14dad0:f_14dad0,0x14dbd0:f_14dbd0,0x14dc0c:f_14dc0c,0x14dd50:f_14dd50,0x14de08:f_14de08,0x14e110:f_14e110,0x14e3e0:f_14e3e0,0x14e81c:f_14e81c,0x14e99c:f_14e99c,0x14ed9c:f_14ed9c,0x14efe8:f_14efe8,0x14f0c0:f_14f0c0,0x14f15c:f_14f15c,0x14f264:f_14f264,0x14f2e4:f_14f2e4,0x14f758:f_14f758,0x14f7a0:f_14f7a0,0x14f870:f_14f870,0x14fa58:f_14fa58,0x14fbec:f_14fbec,0x14fcb4:f_14fcb4,0x14fcec:f_14fcec,0x14fcfc:f_14fcfc,0x14fdec:f_14fdec,0x14fe30:f_14fe30,0x14fe80:f_14fe80,0x14ff28:f_14ff28,0x150140:f_150140,0x1501d8:f_1501d8,0x150404:f_150404,0x15056c:f_15056c,0x15060c:f_15060c,0x151110:f_151110,0x15114c:f_15114c,0x151158:f_151158,0x151188:f_151188,0x15119c:f_15119c,0x151240:f_151240,0x151260:f_151260,0x151278:f_151278,0x15129c:f_15129c,0x1512b4:f_1512b4,0x1512d0:f_1512d0,0x151330:f_151330,0x151380:f_151380,0x1514a0:f_1514a0,0x1514ec:f_1514ec,0x151a60:f_151a60,0x151a7c:f_151a7c,0x151aa8:f_151aa8,0x151ad0:f_151ad0,0x151afc:f_151afc,0x151bd0:f_151bd0,0x151c24:f_151c24,0x151dc0:f_151dc0,0x152004:f_152004,0x1521c8:f_1521c8,0x152204:f_152204,0x152310:f_152310,0x152438:f_152438,0x152964:f_152964,0x152b6c:f_152b6c,0x152d58:f_152d58,0x152e80:f_152e80,0x152f80:f_152f80,0x153080:f_153080,0x153158:f_153158,0x1531f4:f_1531f4,0x153588:f_153588,0x1535e4:f_1535e4,0x153684:f_153684,0x1539a4:f_1539a4,0x153d78:f_153d78,0x153f98:f_153f98,0x15425c:f_15425c,0x154e10:f_154e10,0x1557f0:f_1557f0,0x1559f8:f_1559f8,0x155b80:f_155b80,0x155d6c:f_155d6c,0x155dc0:f_155dc0,0x155ea4:f_155ea4,0x1560f0:f_1560f0,0x1575c0:f_1575c0,0x1579bc:f_1579bc,0x157c80:f_157c80,0x1580b8:f_1580b8,0x158240:f_158240,0x158a78:f_158a78,0x158aac:f_158aac,0x158ae8:f_158ae8,0x158c08:f_158c08,0x158d0d:f_158d0d,0x158dab:f_158dab,0x158e6d:f_158e6d,0x158f96:f_158f96,0x15932a:f_15932a,0x15933b:f_15933b,0x159364:f_159364,0x15950a:f_15950a,0x1595cf:f_1595cf,0x15969b:f_15969b,0x15971f:f_15971f,0x1597f8:f_1597f8,0x159826:f_159826,0x159c40:f_159c40,0x159c6e:f_159c6e,0x159c8f:f_159c8f,0x159c94:f_159c94,0x159d19:f_159d19,0x159dc3:f_159dc3,0x15a655:f_15a655,0x15a6f0:f_15a6f0,0x15a824:f_15a824,0x15b500:f_15b500,0x15b508:f_15b508,0x15b510:f_15b510,0x15b518:f_15b518,0x15b520:f_15b520,0x15b524:f_15b524,0x15b534:f_15b534,0x15b538:f_15b538,0x15b680:f_15b680,0x15b694:f_15b694,0x15b6b0:f_15b6b0,0x15b720:f_15b720,0x15b72c:f_15b72c,0x15b89c:f_15b89c,0x15b9bc:f_15b9bc,0x15bb80:f_15bb80,0x15c4a0:f_15c4a0,0x15c5e8:f_15c5e8,0x15dca8:f_15dca8,0x15de9c:f_15de9c,0x15dff0:f_15dff0,0x15e0cc:f_15e0cc,0x15e0e4:f_15e0e4,0x15e384:f_15e384,0x15e5fc:f_15e5fc,0x15e690:f_15e690,0x15eb14:f_15eb14,0x15f21c:f_15f21c,0x15f480:f_15f480,0x15f70c:f_15f70c,0x15f880:f_15f880,0x15fb14:f_15fb14,0x160cc4:f_160cc4,0x160dc0:f_160dc0,0x160f14:f_160f14,0x1611e0:f_1611e0,0x1612dc:f_1612dc,0x1613e8:f_1613e8,0x161464:f_161464,0x161924:f_161924,0x161970:f_161970,0x1619c8:f_1619c8,0x1619d4:f_1619d4,0x161a10:f_161a10,0x162148:f_162148,0x162ca8:f_162ca8,0x162dd0:f_162dd0,0x162eb4:f_162eb4,0x1632a4:f_1632a4,0x163318:f_163318,0x1634ec:f_1634ec,0x1688f0:f_1688f0,0x16896c:f_16896c,0x168a04:f_168a04,0x1698ec:f_1698ec,0x169970:f_169970,0x169aa0:f_169aa0,0x169b0c:f_169b0c,0x169b24:f_169b24,0x169b3c:f_169b3c,0x169b68:f_169b68,0x169bd0:f_169bd0,0x169c1c:f_169c1c,0x169c48:f_169c48,0x169c5c:f_169c5c,0x169c7c:f_169c7c,0x169c9c:f_169c9c,0x169cc8:f_169cc8,0x169da8:f_169da8,0x169dbe:f_169dbe,0x169ef1:f_169ef1,0x169f24:f_169f24,0x169f2d:f_169f2d,0x169f65:f_169f65,0x16a1c8:f_16a1c8,0x16a1cc:f_16a1cc,0x16a1e5:f_16a1e5,0x16a1f5:f_16a1f5,0x16a664:f_16a664,0x16a684:f_16a684,0x16a898:f_16a898,0x16a8cc:f_16a8cc,0x16acf6:f_16acf6,0x16b9e0:f_16b9e0,0x16ce50:f_16ce50,0x16cec0:f_16cec0,0x16d7d4:f_16d7d4,0x16d7f0:f_16d7f0,0x16df7c:f_16df7c,0x16dfc8:f_16dfc8,0x16e0bc:f_16e0bc,0x16e218:f_16e218,0x16e260:f_16e260,0x16e3ed:f_16e3ed,0x16e480:f_16e480,0x16e4ec:f_16e4ec,0x16e603:f_16e603,0x16ec2c:f_16ec2c,0x16ec70:f_16ec70,0x16ef90:f_16ef90,0x16f190:f_16f190,0x16f19a:f_16f19a,0x16f350:f_16f350,0x16f790:f_16f790,0x16f7d8:f_16f7d8,0x170057:f_170057,0x170074:f_170074,0x170160:f_170160,0x1701d2:f_1701d2,0x170314:f_170314,0x1703ba:f_1703ba,0x17045e:f_17045e,0x170875:f_170875,0x1708c2:f_1708c2,0x1708f1:f_1708f1,0x170a30:f_170a30,0x170fbe:f_170fbe,0x171e22:f_171e22,0x171e6f:f_171e6f,0x171e7a:f_171e7a,0x171ecf:f_171ecf,0x171eec:f_171eec,0x171f86:f_171f86,0x173bca:f_173bca,0x173bf9:f_173bf9,0x173c26:f_173c26,0x173ce5:f_173ce5,0x173e6a:f_173e6a,0x173fd9:f_173fd9,0x174017:f_174017,0x174031:f_174031,0x17403e:f_17403e,0x174098:f_174098,0x1740e7:f_1740e7,0x174128:f_174128,0x174161:f_174161,0x17416d:f_17416d,0x174215:f_174215,0x174220:f_174220,0x17422b:f_17422b,0x1742da:f_1742da,0x1742ee:f_1742ee,0x17444c:f_17444c,0x174458:f_174458,0x1744a0:f_1744a0,0x1745a0:f_1745a0,0x1745cc:f_1745cc,0x174648:f_174648,0x1746ed:f_1746ed,0x17472c:f_17472c,0x174761:f_174761,0x174781:f_174781,0x174869:f_174869,0x174a6e:f_174a6e,0x17586b:f_17586b,0x175962:f_175962,0x175a1f:f_175a1f,0x175b16:f_175b16,0x175b3c:f_175b3c,0x175b70:f_175b70,0x175ba0:f_175ba0,0x175bd5:f_175bd5,0x175bde:f_175bde,0x175bf1:f_175bf1,0x175c4b:f_175c4b,0x175c6c:f_175c6c,0x175c9e:f_175c9e,0x175d29:f_175d29,0x175d41:f_175d41,0x175d58:f_175d58,0x175d5f:f_175d5f,0x175dad:f_175dad,0x175f59:f_175f59,0x17601b:f_17601b,0x176102:f_176102,0x176219:f_176219,0x176237:f_176237,0x1763ad:f_1763ad,0x17646b:f_17646b,0x1764cd:f_1764cd,0x1765bd:f_1765bd,0x176609:f_176609,0x177c29:f_177c29,0x17c7cc:f_17c7cc,0x180304:f_180304,0x18050a:f_18050a,0x180880:f_180880,0x1c1508:f_1c1508,0x1d10d8:f_1d10d8};
+export const FN={0x1100c8:f_1100c8,0x110adc:f_110adc,0x110f0c:f_110f0c,0x111164:f_111164,0x111310:f_111310,0x111368:f_111368,0x111798:f_111798,0x1118dc:f_1118dc,0x111964:f_111964,0x1119e0:f_1119e0,0x111c0c:f_111c0c,0x111cb0:f_111cb0,0x111d54:f_111d54,0x111df8:f_111df8,0x111e74:f_111e74,0x111ef0:f_111ef0,0x111fd8:f_111fd8,0x1120f0:f_1120f0,0x112208:f_112208,0x1122a4:f_1122a4,0x112340:f_112340,0x1123dc:f_1123dc,0x112478:f_112478,0x1124e8:f_1124e8,0x112584:f_112584,0x112620:f_112620,0x1126bc:f_1126bc,0x112758:f_112758,0x1127cc:f_1127cc,0x112840:f_112840,0x1128b4:f_1128b4,0x112928:f_112928,0x11299c:f_11299c,0x112a10:f_112a10,0x112a84:f_112a84,0x112b44:f_112b44,0x11338e:f_11338e,0x1133b0:f_1133b0,0x1134ec:f_1134ec,0x1135f4:f_1135f4,0x113620:f_113620,0x1136ac:f_1136ac,0x1136cc:f_1136cc,0x113768:f_113768,0x113aa0:f_113aa0,0x113ab8:f_113ab8,0x113ad1:f_113ad1,0x114b18:f_114b18,0x114ce0:f_114ce0,0x114cfc:f_114cfc,0x114ecc:f_114ecc,0x114f64:f_114f64,0x115174:f_115174,0x1151a4:f_1151a4,0x1151d7:f_1151d7,0x115242:f_115242,0x1152ae:f_1152ae,0x115301:f_115301,0x115496:f_115496,0x1154d7:f_1154d7,0x11558b:f_11558b,0x1155bc:f_1155bc,0x115648:f_115648,0x115688:f_115688,0x1156c8:f_1156c8,0x115958:f_115958,0x1159c0:f_1159c0,0x115a94:f_115a94,0x115bb8:f_115bb8,0x115c2c:f_115c2c,0x115cb8:f_115cb8,0x115de4:f_115de4,0x116148:f_116148,0x1162e8:f_1162e8,0x1162f8:f_1162f8,0x116310:f_116310,0x116364:f_116364,0x1163f0:f_1163f0,0x1165d0:f_1165d0,0x1165ec:f_1165ec,0x116674:f_116674,0x1167d8:f_1167d8,0x116ae4:f_116ae4,0x116dd8:f_116dd8,0x117258:f_117258,0x11735b:f_11735b,0x117390:f_117390,0x1173c7:f_1173c7,0x117434:f_117434,0x11744b:f_11744b,0x11747b:f_11747b,0x1174b0:f_1174b0,0x117528:f_117528,0x117624:f_117624,0x117785:f_117785,0x1177ac:f_1177ac,0x117818:f_117818,0x117924:f_117924,0x117f8c:f_117f8c,0x118194:f_118194,0x1187dc:f_1187dc,0x118a30:f_118a30,0x118da0:f_118da0,0x118e54:f_118e54,0x11909c:f_11909c,0x119338:f_119338,0x1195a0:f_1195a0,0x1197b4:f_1197b4,0x11995c:f_11995c,0x119bb4:f_119bb4,0x119d98:f_119d98,0x119fa8:f_119fa8,0x11a1d0:f_11a1d0,0x11a271:f_11a271,0x11a2e4:f_11a2e4,0x11a2f0:f_11a2f0,0x11a75c:f_11a75c,0x11a8fc:f_11a8fc,0x11a914:f_11a914,0x11a92c:f_11a92c,0x11acbd:f_11acbd,0x11ad04:f_11ad04,0x11ad23:f_11ad23,0x11aef8:f_11aef8,0x11af19:f_11af19,0x11af29:f_11af29,0x11af41:f_11af41,0x11afc4:f_11afc4,0x11b3a2:f_11b3a2,0x11b3b3:f_11b3b3,0x11b432:f_11b432,0x11c8f2:f_11c8f2,0x11c9c3:f_11c9c3,0x11ca87:f_11ca87,0x11cac0:f_11cac0,0x11cb74:f_11cb74,0x11cd4f:f_11cd4f,0x11cd91:f_11cd91,0x11d344:f_11d344,0x11d371:f_11d371,0x11d386:f_11d386,0x11d392:f_11d392,0x11d3f7:f_11d3f7,0x11d487:f_11d487,0x11d4ac:f_11d4ac,0x11d628:f_11d628,0x11d8d0:f_11d8d0,0x11dad0:f_11dad0,0x11db00:f_11db00,0x11dc41:f_11dc41,0x11dd7c:f_11dd7c,0x11de16:f_11de16,0x11df27:f_11df27,0x122640:f_122640,0x1226c0:f_1226c0,0x122710:f_122710,0x1228cc:f_1228cc,0x12345b:f_12345b,0x123515:f_123515,0x123602:f_123602,0x12379e:f_12379e,0x12386e:f_12386e,0x1238c7:f_1238c7,0x124121:f_124121,0x1249e2:f_1249e2,0x124d55:f_124d55,0x12534c:f_12534c,0x12541f:f_12541f,0x1258d0:f_1258d0,0x1258e8:f_1258e8,0x1259b3:f_1259b3,0x126304:f_126304,0x12645e:f_12645e,0x1265d2:f_1265d2,0x126cb7:f_126cb7,0x126cfd:f_126cfd,0x126d90:f_126d90,0x127053:f_127053,0x12747a:f_12747a,0x1279f7:f_1279f7,0x127a62:f_127a62,0x127b3a:f_127b3a,0x127cb8:f_127cb8,0x127cc9:f_127cc9,0x127dd2:f_127dd2,0x128f18:f_128f18,0x128f2b:f_128f2b,0x128f49:f_128f49,0x128f58:f_128f58,0x128fb4:f_128fb4,0x128fb8:f_128fb8,0x128fbf:f_128fbf,0x129004:f_129004,0x129050:f_129050,0x12905c:f_12905c,0x129104:f_129104,0x12920f:f_12920f,0x129260:f_129260,0x1292bc:f_1292bc,0x1293bb:f_1293bb,0x12942f:f_12942f,0x12947f:f_12947f,0x129550:f_129550,0x129600:f_129600,0x12974c:f_12974c,0x1297c9:f_1297c9,0x1297cc:f_1297cc,0x1297d2:f_1297d2,0x129808:f_129808,0x129a98:f_129a98,0x129cab:f_129cab,0x129d26:f_129d26,0x129dcc:f_129dcc,0x12a16b:f_12a16b,0x12a2a9:f_12a2a9,0x12a308:f_12a308,0x12a32c:f_12a32c,0x12a34f:f_12a34f,0x12a3ad:f_12a3ad,0x12a4a2:f_12a4a2,0x12a4a9:f_12a4a9,0x12a992:f_12a992,0x12a9aa:f_12a9aa,0x12ab6a:f_12ab6a,0x12ab71:f_12ab71,0x12ab79:f_12ab79,0x12adc0:f_12adc0,0x12aeb5:f_12aeb5,0x12aef4:f_12aef4,0x12af89:f_12af89,0x12b0ac:f_12b0ac,0x12b10a:f_12b10a,0x12b14d:f_12b14d,0x12b247:f_12b247,0x12b55e:f_12b55e,0x12b74e:f_12b74e,0x12b775:f_12b775,0x12b7a0:f_12b7a0,0x12dd58:f_12dd58,0x12e020:f_12e020,0x12e058:f_12e058,0x12e07c:f_12e07c,0x12e0e0:f_12e0e0,0x12e11c:f_12e11c,0x12e174:f_12e174,0x12e208:f_12e208,0x12e2a0:f_12e2a0,0x12e40c:f_12e40c,0x12ecfc:f_12ecfc,0x12edc0:f_12edc0,0x12ee80:f_12ee80,0x12ef84:f_12ef84,0x12f074:f_12f074,0x12f180:f_12f180,0x12f2f0:f_12f2f0,0x12f90c:f_12f90c,0x12f9c8:f_12f9c8,0x12fa88:f_12fa88,0x12fbb8:f_12fbb8,0x12ff10:f_12ff10,0x130018:f_130018,0x1300f8:f_1300f8,0x130248:f_130248,0x1303b4:f_1303b4,0x130434:f_130434,0x13083c:f_13083c,0x130bd8:f_130bd8,0x130ec0:f_130ec0,0x130fd0:f_130fd0,0x13110c:f_13110c,0x131230:f_131230,0x13128c:f_13128c,0x1312d4:f_1312d4,0x131b00:f_131b00,0x131f80:f_131f80,0x132038:f_132038,0x132118:f_132118,0x1322ac:f_1322ac,0x13236c:f_13236c,0x132408:f_132408,0x132490:f_132490,0x132518:f_132518,0x1325b4:f_1325b4,0x132608:f_132608,0x132e04:f_132e04,0x132e82:f_132e82,0x133258:f_133258,0x133298:f_133298,0x1334dc:f_1334dc,0x13354c:f_13354c,0x1339b0:f_1339b0,0x1339f4:f_1339f4,0x133b2c:f_133b2c,0x133cd8:f_133cd8,0x133e50:f_133e50,0x133ee4:f_133ee4,0x134048:f_134048,0x13416c:f_13416c,0x134894:f_134894,0x134aa0:f_134aa0,0x134c70:f_134c70,0x134ce4:f_134ce4,0x134d25:f_134d25,0x134dcb:f_134dcb,0x134ebd:f_134ebd,0x135188:f_135188,0x13518e:f_13518e,0x1351a0:f_1351a0,0x1351f5:f_1351f5,0x13520a:f_13520a,0x13520f:f_13520f,0x13521b:f_13521b,0x135232:f_135232,0x135249:f_135249,0x1352ba:f_1352ba,0x1352c3:f_1352c3,0x13539c:f_13539c,0x1353a1:f_1353a1,0x1353d0:f_1353d0,0x135447:f_135447,0x13546f:f_13546f,0x1354a1:f_1354a1,0x1356ef:f_1356ef,0x135720:f_135720,0x1357f7:f_1357f7,0x1358a3:f_1358a3,0x1358e6:f_1358e6,0x1358f7:f_1358f7,0x1358fd:f_1358fd,0x13593f:f_13593f,0x135974:f_135974,0x135bb4:f_135bb4,0x135c84:f_135c84,0x135c9c:f_135c9c,0x135d00:f_135d00,0x135dc4:f_135dc4,0x135e18:f_135e18,0x135fc0:f_135fc0,0x136064:f_136064,0x136168:f_136168,0x136220:f_136220,0x13622c:f_13622c,0x1362a8:f_1362a8,0x1362dc:f_1362dc,0x1362e0:f_1362e0,0x136350:f_136350,0x13643c:f_13643c,0x136504:f_136504,0x136728:f_136728,0x136820:f_136820,0x137d5c:f_137d5c,0x137f48:f_137f48,0x138368:f_138368,0x13881c:f_13881c,0x1388e0:f_1388e0,0x138d04:f_138d04,0x138d84:f_138d84,0x138fb4:f_138fb4,0x139020:f_139020,0x139064:f_139064,0x13906c:f_13906c,0x139088:f_139088,0x1390a0:f_1390a0,0x139148:f_139148,0x139198:f_139198,0x1391a0:f_1391a0,0x139314:f_139314,0x139408:f_139408,0x13947c:f_13947c,0x139674:f_139674,0x139698:f_139698,0x139720:f_139720,0x139788:f_139788,0x1397f8:f_1397f8,0x139898:f_139898,0x1399e0:f_1399e0,0x1399e8:f_1399e8,0x139a28:f_139a28,0x139b80:f_139b80,0x139ba0:f_139ba0,0x139e54:f_139e54,0x139e94:f_139e94,0x139edc:f_139edc,0x139fe0:f_139fe0,0x13a044:f_13a044,0x13a1ef:f_13a1ef,0x13ac45:f_13ac45,0x13b000:f_13b000,0x13b103:f_13b103,0x13b117:f_13b117,0x13b235:f_13b235,0x13bf59:f_13bf59,0x13c480:f_13c480,0x13c54d:f_13c54d,0x13c5fd:f_13c5fd,0x13c70c:f_13c70c,0x13cb4a:f_13cb4a,0x13cd0a:f_13cd0a,0x13cd24:f_13cd24,0x13ee1c:f_13ee1c,0x13ee3c:f_13ee3c,0x13ee41:f_13ee41,0x13ee85:f_13ee85,0x13f308:f_13f308,0x13f352:f_13f352,0x13f4fb:f_13f4fb,0x13f500:f_13f500,0x13f520:f_13f520,0x13f56a:f_13f56a,0x13f5b4:f_13f5b4,0x13f6e4:f_13f6e4,0x13f6ee:f_13f6ee,0x13f7eb:f_13f7eb,0x13f8db:f_13f8db,0x13f925:f_13f925,0x13f952:f_13f952,0x13f960:f_13f960,0x13f9d4:f_13f9d4,0x13f9da:f_13f9da,0x13f9e0:f_13f9e0,0x13fa30:f_13fa30,0x13fde0:f_13fde0,0x140024:f_140024,0x140270:f_140270,0x1407f8:f_1407f8,0x1409bc:f_1409bc,0x140aec:f_140aec,0x140c12:f_140c12,0x140c42:f_140c42,0x140c70:f_140c70,0x141288:f_141288,0x1414a4:f_1414a4,0x1414d8:f_1414d8,0x142370:f_142370,0x142870:f_142870,0x142876:f_142876,0x142ddc:f_142ddc,0x142e2c:f_142e2c,0x1438d4:f_1438d4,0x1438da:f_1438da,0x144346:f_144346,0x144378:f_144378,0x14437e:f_14437e,0x1451b7:f_1451b7,0x145364:f_145364,0x145380:f_145380,0x145386:f_145386,0x145eb7:f_145eb7,0x145ee4:f_145ee4,0x1494dc:f_1494dc,0x149fa0:f_149fa0,0x14ac7c:f_14ac7c,0x14ac82:f_14ac82,0x14b6c7:f_14b6c7,0x14b6e0:f_14b6e0,0x14c3d0:f_14c3d0,0x14c5b8:f_14c5b8,0x14c718:f_14c718,0x14c7fc:f_14c7fc,0x14c940:f_14c940,0x14cfa4:f_14cfa4,0x14cfcb:f_14cfcb,0x14d010:f_14d010,0x14d05c:f_14d05c,0x14d07c:f_14d07c,0x14d0c8:f_14d0c8,0x14d214:f_14d214,0x14d2bc:f_14d2bc,0x14d380:f_14d380,0x14d51c:f_14d51c,0x14dad0:f_14dad0,0x14dbd0:f_14dbd0,0x14dc0c:f_14dc0c,0x14dd50:f_14dd50,0x14de08:f_14de08,0x14e110:f_14e110,0x14e3e0:f_14e3e0,0x14e65c:f_14e65c,0x14e81c:f_14e81c,0x14e99c:f_14e99c,0x14ed9c:f_14ed9c,0x14efe8:f_14efe8,0x14f0c0:f_14f0c0,0x14f15c:f_14f15c,0x14f264:f_14f264,0x14f2e4:f_14f2e4,0x14f5b4:f_14f5b4,0x14f758:f_14f758,0x14f7a0:f_14f7a0,0x14f870:f_14f870,0x14fa58:f_14fa58,0x14fbec:f_14fbec,0x14fcb4:f_14fcb4,0x14fcec:f_14fcec,0x14fcfc:f_14fcfc,0x14fdec:f_14fdec,0x14fe30:f_14fe30,0x14fe80:f_14fe80,0x14ff28:f_14ff28,0x150140:f_150140,0x1501d8:f_1501d8,0x150404:f_150404,0x15056c:f_15056c,0x15060c:f_15060c,0x151110:f_151110,0x15114c:f_15114c,0x151158:f_151158,0x151188:f_151188,0x15119c:f_15119c,0x151240:f_151240,0x151260:f_151260,0x151278:f_151278,0x15129c:f_15129c,0x1512b4:f_1512b4,0x1512d0:f_1512d0,0x151330:f_151330,0x151380:f_151380,0x1514a0:f_1514a0,0x1514ec:f_1514ec,0x151a60:f_151a60,0x151a7c:f_151a7c,0x151aa8:f_151aa8,0x151ad0:f_151ad0,0x151afc:f_151afc,0x151bd0:f_151bd0,0x151c24:f_151c24,0x151dc0:f_151dc0,0x152004:f_152004,0x1521c8:f_1521c8,0x152204:f_152204,0x152310:f_152310,0x152438:f_152438,0x152964:f_152964,0x152b6c:f_152b6c,0x152d58:f_152d58,0x152e80:f_152e80,0x152f80:f_152f80,0x153080:f_153080,0x153158:f_153158,0x1531f4:f_1531f4,0x153588:f_153588,0x1535e4:f_1535e4,0x153684:f_153684,0x1539a4:f_1539a4,0x153d78:f_153d78,0x153f98:f_153f98,0x15425c:f_15425c,0x154e10:f_154e10,0x1557f0:f_1557f0,0x1559f8:f_1559f8,0x155b80:f_155b80,0x155d6c:f_155d6c,0x155dc0:f_155dc0,0x155ea4:f_155ea4,0x1560f0:f_1560f0,0x1575c0:f_1575c0,0x1579bc:f_1579bc,0x157c80:f_157c80,0x1580b8:f_1580b8,0x158240:f_158240,0x158a78:f_158a78,0x158aac:f_158aac,0x158ae8:f_158ae8,0x158c08:f_158c08,0x158d0d:f_158d0d,0x158dab:f_158dab,0x158e6d:f_158e6d,0x158f96:f_158f96,0x15932a:f_15932a,0x15933b:f_15933b,0x159364:f_159364,0x15950a:f_15950a,0x1595cf:f_1595cf,0x15969b:f_15969b,0x15971f:f_15971f,0x1597f8:f_1597f8,0x159826:f_159826,0x159c40:f_159c40,0x159c6e:f_159c6e,0x159c8f:f_159c8f,0x159c94:f_159c94,0x159d19:f_159d19,0x159dc3:f_159dc3,0x15a655:f_15a655,0x15a6f0:f_15a6f0,0x15a824:f_15a824,0x15b500:f_15b500,0x15b508:f_15b508,0x15b510:f_15b510,0x15b518:f_15b518,0x15b520:f_15b520,0x15b524:f_15b524,0x15b534:f_15b534,0x15b538:f_15b538,0x15b680:f_15b680,0x15b694:f_15b694,0x15b6b0:f_15b6b0,0x15b720:f_15b720,0x15b72c:f_15b72c,0x15b89c:f_15b89c,0x15b9bc:f_15b9bc,0x15bb80:f_15bb80,0x15c4a0:f_15c4a0,0x15c5e8:f_15c5e8,0x15dca8:f_15dca8,0x15de9c:f_15de9c,0x15dff0:f_15dff0,0x15e0cc:f_15e0cc,0x15e0e4:f_15e0e4,0x15e384:f_15e384,0x15e5fc:f_15e5fc,0x15e690:f_15e690,0x15e76c:f_15e76c,0x15e770:f_15e770,0x15eb14:f_15eb14,0x15ec80:f_15ec80,0x15ec9c:f_15ec9c,0x15ede4:f_15ede4,0x15f21c:f_15f21c,0x15f480:f_15f480,0x15f70c:f_15f70c,0x15f880:f_15f880,0x15fb14:f_15fb14,0x160cc4:f_160cc4,0x160dc0:f_160dc0,0x160f14:f_160f14,0x1611e0:f_1611e0,0x1612dc:f_1612dc,0x1613e8:f_1613e8,0x161464:f_161464,0x161924:f_161924,0x161970:f_161970,0x1619c8:f_1619c8,0x1619d4:f_1619d4,0x161a10:f_161a10,0x162148:f_162148,0x162ca8:f_162ca8,0x162dd0:f_162dd0,0x162eb4:f_162eb4,0x1632a4:f_1632a4,0x163318:f_163318,0x1634ec:f_1634ec,0x1688f0:f_1688f0,0x16896c:f_16896c,0x168a04:f_168a04,0x1698ec:f_1698ec,0x169970:f_169970,0x169aa0:f_169aa0,0x169b0c:f_169b0c,0x169b24:f_169b24,0x169b3c:f_169b3c,0x169b68:f_169b68,0x169bd0:f_169bd0,0x169c1c:f_169c1c,0x169c48:f_169c48,0x169c5c:f_169c5c,0x169c7c:f_169c7c,0x169c9c:f_169c9c,0x169cc8:f_169cc8,0x169da8:f_169da8,0x169dbe:f_169dbe,0x169ef1:f_169ef1,0x169f24:f_169f24,0x169f2d:f_169f2d,0x169f65:f_169f65,0x16a1c8:f_16a1c8,0x16a1cc:f_16a1cc,0x16a1e5:f_16a1e5,0x16a1f5:f_16a1f5,0x16a664:f_16a664,0x16a684:f_16a684,0x16a898:f_16a898,0x16a8cc:f_16a8cc,0x16acf6:f_16acf6,0x16b9e0:f_16b9e0,0x16ce50:f_16ce50,0x16cec0:f_16cec0,0x16d7d4:f_16d7d4,0x16d7f0:f_16d7f0,0x16df7c:f_16df7c,0x16dfc8:f_16dfc8,0x16e0bc:f_16e0bc,0x16e218:f_16e218,0x16e260:f_16e260,0x16e3ed:f_16e3ed,0x16e480:f_16e480,0x16e4ec:f_16e4ec,0x16e603:f_16e603,0x16ec2c:f_16ec2c,0x16ec70:f_16ec70,0x16ef90:f_16ef90,0x16f190:f_16f190,0x16f19a:f_16f19a,0x16f350:f_16f350,0x16f790:f_16f790,0x16f7d8:f_16f7d8,0x170057:f_170057,0x170074:f_170074,0x170160:f_170160,0x1701d2:f_1701d2,0x170314:f_170314,0x1703ba:f_1703ba,0x17045e:f_17045e,0x170875:f_170875,0x1708c2:f_1708c2,0x1708f1:f_1708f1,0x170a30:f_170a30,0x170fbe:f_170fbe,0x171e22:f_171e22,0x171e6f:f_171e6f,0x171e7a:f_171e7a,0x171ecf:f_171ecf,0x171eec:f_171eec,0x171f86:f_171f86,0x173bca:f_173bca,0x173bf9:f_173bf9,0x173c26:f_173c26,0x173ce5:f_173ce5,0x173e6a:f_173e6a,0x173fd9:f_173fd9,0x174017:f_174017,0x174031:f_174031,0x17403e:f_17403e,0x174098:f_174098,0x1740e7:f_1740e7,0x174128:f_174128,0x174161:f_174161,0x17416d:f_17416d,0x174215:f_174215,0x174220:f_174220,0x17422b:f_17422b,0x1742da:f_1742da,0x1742ee:f_1742ee,0x17444c:f_17444c,0x174458:f_174458,0x174485:f_174485,0x1744a0:f_1744a0,0x1745a0:f_1745a0,0x1745cc:f_1745cc,0x174648:f_174648,0x174672:f_174672,0x1746ed:f_1746ed,0x17472c:f_17472c,0x174761:f_174761,0x174781:f_174781,0x174869:f_174869,0x174a6e:f_174a6e,0x175816:f_175816,0x17586b:f_17586b,0x175962:f_175962,0x175a1f:f_175a1f,0x175b16:f_175b16,0x175b3c:f_175b3c,0x175b70:f_175b70,0x175ba0:f_175ba0,0x175bd5:f_175bd5,0x175bde:f_175bde,0x175bf1:f_175bf1,0x175c4b:f_175c4b,0x175c6c:f_175c6c,0x175c9e:f_175c9e,0x175d29:f_175d29,0x175d41:f_175d41,0x175d58:f_175d58,0x175d5f:f_175d5f,0x175dad:f_175dad,0x175f59:f_175f59,0x17601b:f_17601b,0x176102:f_176102,0x176219:f_176219,0x176237:f_176237,0x1763ad:f_1763ad,0x17646b:f_17646b,0x1764cd:f_1764cd,0x1765bd:f_1765bd,0x176609:f_176609,0x177c29:f_177c29,0x17c7cc:f_17c7cc,0x180304:f_180304,0x18050a:f_18050a,0x180880:f_180880,0x1c1508:f_1c1508,0x1d10d8:f_1d10d8};
 export function setRegs(o){({eax,ecx,edx,ebx,esp,ebp,esi,edi,cf,zf,sf,of,a_,b_,x_,t,q_,r_,k_}=o);}
 export function getRegs(){return {eax,ecx,edx,ebx,esp,ebp,esi,edi,cf,zf,sf,of,a_,b_,x_,t,q_,r_,k_};}

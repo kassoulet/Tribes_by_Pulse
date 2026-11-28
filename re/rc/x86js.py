@@ -10,6 +10,8 @@ for kv in filter(None,os.environ.get('NATIVES','').split('@@')): k,v=kv.split('=
 NOROUND={int(x,16) for x in filter(None,os.environ.get('NOROUND','').split(','))}
 FP24=os.environ.get('FP24')   # guest x87 runs with 24-bit precision control: sqrt rounds to float32 too (add/mul/... are rounded in x86rt)
 RNG=[tuple(int(y,16) for y in x.split('-')) for x in os.environ.get('RANGE','0-ffffffff').split(',')]; EXTS=set()
+import json as _j
+TKEIP={q[0] for q in _j.load(open(os.environ['TKF']))} if os.environ.get('TKF') else set()
 def inrng(t): return any(a<=t<b for a,b in RNG)
 PATCH={int(kv.split('=',1)[0],16):kv.split('=',1)[1] for kv in filter(None,(open(os.environ['PATCHFILE']).read() if os.environ.get('PATCHFILE') else os.environ.get('PATCHES','')).split('@@'))}
 def isext(t): return t in NATIVE or not inrng(t)
@@ -123,8 +125,10 @@ def gen(a):
     b,m,o=ins[a]; n=nxt[a]
     if m in('ds','es','cs','ss','fs','gs','data16') and o: m,_,o=o.partition(' '); o=o.strip()   # lone prefix mnemonics
     ops=[x.strip() for x in re.split(r',(?![^\[]*\])',o)] if o else []
-    if b[0]==0x9b and len(b)>1 and 0xd8<=b[1]<=0xdf: b=b[1:]   # fwait-prefixed fstenv/fsave/fstcw
-    if b[0]>=0xd8 and b[0]<=0xdf: return fpu(a,b,m,o)
+    pre=''
+    if b[0]==0x9b and len(b)>1 and 0xd8<=b[1]<=0xdf:   # fwait-prefixed fstenv/fsave/fstcw: the emulator sees fwait and the x87 op as two instructions, a tick can land between them
+        b=b[1:]; pre='while(R.tk(0x%x,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();'%(a+1) if a+1 in TKEIP else ''
+    if b[0]>=0xd8 and b[0]<=0xdf: return pre+fpu(a,b,m,o)
     if len(ops)==2 and m not in('lea','movzx','movsx'):   # a bare memory operand takes the size of the register operand
         for i in (0,1):
             r=ops[1-i]; w=32 if r in R32 else 16 if r in R16 else 8 if (r in R8L or r in R8H) else 0
@@ -247,8 +251,9 @@ def gen(a):
     if m=='repnz': m='rep'
     if m=='rep' and re.match(r'(movs|stos)',ops[0] if ops else ''):   # ponytail: direction flag assumed clear
         n=4 if 'DWORD' in ops[0] else 2 if ' WORD' in ' '+ops[0] else 1; ro,wo={4:('rd32','wr32'),2:('rd16','wr16'),1:('rd8','wr8')}[n]
-        if ops[0].startswith('movs'): return 'while(ecx!==0){%s(edi,%s(esi));esi=(esi+%d)|0;edi=(edi+%d)|0;ecx=(ecx-1)|0;}'%(wo,ro,n,n)
-        return 'while(ecx!==0){%s(edi,eax);edi=(edi+%d)|0;ecx=(ecx-1)|0;}'%(wo,n)
+        tkc=('while(R.tk(0x%x,eax,ecx,edx,ebx,esp,ebp,esi,edi))R.H.isr();'%a) if a in TKEIP else ''   # a tick can land between two iterations (recorded with ecx mid-count)
+        if ops[0].startswith('movs'): return 'while(ecx!==0){%s(edi,%s(esi));esi=(esi+%d)|0;edi=(edi+%d)|0;ecx=(ecx-1)|0;%s}'%(wo,ro,n,n,tkc)
+        return 'while(ecx!==0){%s(edi,eax);edi=(edi+%d)|0;ecx=(ecx-1)|0;%s}'%(wo,n,tkc)
     if m.startswith('set') and m[3:] in COND: d=opnd(ops[0]); return put(d,'(%s)?1:0'%COND[m[3:]])
     if m=='nop' or m=='xchg' and ops[0]==ops[1]: return ''
     if m=='jmp' and a in TBL: d=opnd(ops[0]); return 'pc=%s;continue;'%get(d)   # switch table jump
@@ -299,8 +304,8 @@ def fpu_(a,b,m,o):
         if o0==0xdb:
             if reg==0: return 'fpush(rd32(%s)|0);'%ad
             if reg in(2,3): return 'wr32(%s,fist(f[sp]));%s'%(ad,'sp++;' if reg==3 else '')
-        if o0==0xdf and reg==7: return 'R.wrf64i(%s,f[sp]);sp++;'%ad
-        if o0==0xdf and reg==5: return 'fpush((rd32(%s+4)|0)*4294967296+(rd32(%s)>>>0));'%(ad,ad)
+        if o0==0xdf and reg==7: return 'R.fistp64(%s);'%ad
+        if o0==0xdf and reg==5: return 'R.fild64(%s);'%ad
         if o0==0xdf and reg==0: return 'fpush(sx16(rd16(%s)));'%ad
         raise Exception('fpu mem %x /%d %s @%x'%(o0,reg,o,a))
     arith=['add','mul','com','comp','sub','subr','div','divr']

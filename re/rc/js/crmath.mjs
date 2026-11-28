@@ -1,6 +1,6 @@
 // Correctly rounded sin/cos/atan2 (BigInt fixed point).  The guest ran under Unicorn/QEMU, whose x87 fsin/fcos/fpatan call the host glibc double functions
 // (almost always the correctly rounded value); V8's fdlibm Math.sin/atan2 differ in the last bit about 1.5% of the time, and the slerp's acos is ill-conditioned.
-const P = 200n, ONE = 1n << P;
+const P = 100n, ONE = 1n << P;
 const dv = new DataView(new ArrayBuffer(8));
 const toFix = x => { dv.setFloat64(0, x); const h = dv.getUint32(0), l = dv.getUint32(4), e = (h >>> 20) & 0x7ff;
   let m = (BigInt(h & 0xfffff) << 32n) | BigInt(l); if (e) m |= 1n << 52n; const sh = BigInt((e || 1) - 1075) + P;
@@ -18,7 +18,8 @@ const atanInv = (k, Q) => { const kk = BigInt(k), k2 = kk * kk; let t = (1n << Q
 const Q = P + 40n, PIq = 16n * atanInv(5, Q) - 4n * atanInv(239, Q), PI = PIq >> 40n;
 const taylorSin = x => { let t = x, s = x; const x2 = mul(x, x); for (let n = 2n; t !== 0n; n += 2n) { t = -mul(t, x2) / (n * (n + 1n)); s += t; } return s; };
 const taylorCos = x => { let t = ONE, s = ONE; const x2 = mul(x, x); for (let n = 1n; t !== 0n; n += 2n) { t = -mul(t, x2) / (n * (n + 1n)); s += t; } return s; };
-const sincos = x => { // returns [sin,cos] fixed for double x (|x| < 2^60)
+const sincos = x => { if (globalThis.CRDBG && (globalThis.CRN = (globalThis.CRN | 0) + 1) % 100000 === 0) console.error('crmath sincos calls', globalThis.CRN);
+  // returns [sin,cos] fixed for double x (|x| < 2^60)
   const f = toFix(x), halfPi = PIq >> 1n;
   // nearest integer quadrant
   const r2 = (f << 1n) * ONE / PI, q = (r2 + (r2 >= 0n ? ONE / 2n : -ONE / 2n)) / ONE;

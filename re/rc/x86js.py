@@ -139,6 +139,7 @@ def gen(a):
         if m=='pop': return 'esp=(esp+4)|0;'
         if ops[0] in SEG: return ''
         return put(opnd(ops[0]),'0x10')
+    if m=='lds': return put(opnd(ops[0]),'rd32(%s)'%memexpr(ops[1]))   # DS reload (flat model) ignored
     if m=='les': return put(opnd(ops[0]),'rd32(%s)'%memexpr(ops[1]))   # ES (flat model) ignored
     if m=='verr': return 'zf=true;'   # flat selectors are readable
     if m=='lss': return 'esp=rd32(%s);'%memexpr(ops[1])
@@ -150,6 +151,7 @@ def gen(a):
     if m=='clc': return 'cf=false;'
     if m=='stc': return 'cf=true;'
     if m=='cmc': return 'cf=!cf;'
+    if m in('cli','sti'): return ''   # interrupt flag: the emulator injects no tick while IF=0, so such ticks are simply absent from the tick file
     if m=='cwde': return 'eax=(eax<<16)>>16;'
     if m=='cbw': return 'eax=(eax&~0xffff)|(((eax<<24>>24))&0xffff);'
     if m=='leave': return 'esp=ebp;a_=rd32(esp);esp=(esp+4)|0;ebp=a_;'

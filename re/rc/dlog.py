@@ -18,7 +18,7 @@ def hi(no=0x21):
 for no in (0x21,0x31,0x10,0x16): E.hooks_int[no]=(lambda no: lambda: hi(no))(no)
 def hk2(uc,a,s,u):
     if on[0]:
-        b=E.u32(E.ireg('ESP')+0x400); open('/tmp/tr/pic_emu.bin','wb').write(bytes(E.mu.mem_read(b,0x8000))); print('dumped',hex(b),flush=True); os._exit(0)
+        b=E.u32(E.ireg('ESP')+0x400); open(os.environ.get('TR','/tmp/tr')+'/pic_emu.bin','wb').write(bytes(E.mu.mem_read(b,0x8000))); print('dumped',hex(b),flush=True); os._exit(0)
 E.mu.hook_add(UC_HOOK_CODE,hk2,begin=0x110b39,end=0x110b39)
 def hk3(uc,a,s,u):
     if on[0]: print('DISP',hex(E.ireg('EDX')&255),hex(E.ireg('EAX')),bytes(E.mu.mem_read(E.ireg('EAX'),32)).hex(' '),flush=True)

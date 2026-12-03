@@ -10,7 +10,7 @@ def cb(vt,tk):
     if vt>1.5 and not sent[0]: sent[0]=1; E.keyq.extend([0x5000]*10+[0x1c0d])
 orig=T.inject
 def inj(h):
-    if st[0]: res.append([E.ireg('EIP')]+[E.ireg(r) for r in 'EAX ECX EDX EBX ESP EBP ESI EDI'.split()])
+    if st[0]: res.append([E.ireg('EIP')]+[E.ireg(r) for r in 'EAX ECX EDX EBX ESP EBP ESI EDI'.split()]+[n[0]-K,T.TK[0]])   # +[flips since the snapshot flip K, tick number] (diagnostics; JS matches on [0..8])
     orig(h)
 T.inject=inj
 def hk(uc,a,s,u):

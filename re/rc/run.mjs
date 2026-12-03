@@ -21,10 +21,10 @@ R.H.ind = a => { const f = G.FN[a]; if (!f) throw new Error('ind to non-function
 const first = [];
 R.H.flip = (src, dst, n) => {
   if (n !== 128000) { if (process.env.FLIPLOG) console.log('other flip', n, src.toString(16), dst.toString(16), 'after', k); return; }
-  if (process.env.TKF) for (let i = R.tkDrain(0x180880, 0x1808e0); i > 0; i--) isr();
+  if (process.env.TKF) for (let i = R.tkDrain(0x180880, 0x1808e0, 1, q => q.length > 9 ? q[9] === k + 1 : (q[8] >>> 0) >= (dst >>> 0) && (q[8] >>> 0) <= ((dst + n) >>> 0)); i > 0; i--) isr();   // a tick inside this copy: recorded during this flip (q[9] = flips since the snapshot, counted at memcpy entry; the copy's registers are the same every flip)
   if (process.env.DUMP && k < 8) fs.writeFileSync(process.env.DUMP + k + '.bin', R.m8.subarray(src, src + 128000));
   if (process.env.DUMP && k < 3) console.log('flip src', src.toString(16));
-  if (process.env.DUMPK && k === +process.env.DUMPK) fs.writeFileSync('/tmp/tr/jsk.bin', R.m8.subarray(src, src + 128000));
+  if (process.env.DUMPK && k === +process.env.DUMPK) fs.writeFileSync((process.env.TR || '/tmp/tr') + '/jsk.bin', R.m8.subarray(src, src + 128000));
   const g = gold.subarray(k * 128000, k * 128000 + 128000); let d = 0;
   for (let i = 0; i < 128000; i++) if (R.m8[src + i] !== g[i]) d++;
   if (d === 0) ok++; else { bad++; if (bad < 60) console.log('flip', k, 'differs in', d, 'bytes'); }

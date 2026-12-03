@@ -264,9 +264,9 @@ def gen(a):
     if m=='jmp': return 'pc=%s;continue;'%hex(num(ops[0].split()[0]))
     if m.startswith('j') and m[1:] in COND: return 'if(%s){pc=%s;continue;}'%(COND[m[1:]],hex(num(ops[0].split()[0])))
     if m=='call' and not re.match(r'^(0x)?[0-9a-f]+$',ops[0].split()[0]):   # indirect: dispatch through the table of generated functions
-        return 'r_=%s;esp=(esp-4)|0;R.ind(r_);'%get(opnd(ops[0]))
+        return 'r_=%s;esp=(esp-4)|0;wr32(esp,0x%x);R.ind(r_);'%(get(opnd(ops[0])),n)   # the return address is stored like the CPU does: code that reads uninitialised locals sees it
     if m=='call':
-        t=num(ops[0].split()[0]); return ('R.S.rpc=0x%x;R.S.rfn=@E@;'%n if 'PRESENT' in NATIVE[t] else '')+NATIVE[t] if t in NATIVE else 'esp=(esp-4)|0;f_%x();'%t
+        t=num(ops[0].split()[0]); return ('R.S.rpc=0x%x;R.S.rfn=@E@;'%n if 'PRESENT' in NATIVE[t] else '')+NATIVE[t] if t in NATIVE else 'esp=(esp-4)|0;wr32(esp,0x%x);f_%x();'%(n,t)
     if m=='ret': k=num(ops[0]) if ops else 0; return 'esp=(esp+%d)|0;return;'%(4+k)
     raise Exception('unhandled %s %s @%x'%(m,o,a))
 def fpu(a,b,m,o):

@@ -10,7 +10,7 @@ j.pages.forEach((p, i) => R.m8.set(bin.subarray(i * 4096, i * 4096 + 4096), p));
 R.setPC53(!process.env.NOPC); if (process.env.NANTRAP) globalThis.NANTRAP = 1;
 class Done extends Error {}
 let k = 0, ok = 0, bad = 0, stop = false;
-const isr = () => { const h = (R.H.vecs && R.H.vecs[8]) || 0x177c29; if (h === 0x3fe00000) return; /* timer vector restored to the default iretd stub (between the two parts) */ const r = G.getRegs(); G.setRegs({ ...r, esp: (r.esp - 12) | 0 }); G.FN[h](); G.setRegs(r); };
+const isr = () => { const h = (R.H.vecs && R.H.vecs[8]) || 0x177c29; if (h === 0x3fe00000) return; /* timer vector restored to the default iretd stub (between the two parts) */ const r = G.getRegs(), sp = (r.esp - 12) | 0; /* interrupt frame like the emulator's inject(): EIP, CS=8, EFLAGS (IF + the flags JS models; AF/PF approximated) */ R.wr32(sp, R.TKA.a); R.wr32(sp + 4, 8); R.wr32(sp + 8, 0x202 | (r.cf ? 1 : 0) | (r.pf ? 4 : 0) | (r.zf ? 0x40 : 0) | (r.sf ? 0x80 : 0) | (r.of ? 0x800 : 0)); G.setRegs({ ...r, esp: sp }); G.FN[h](); G.setRegs(r); };
 R.H.isr = isr;
 if (process.env.TKF) R.TKQ.push(...JSON.parse(fs.readFileSync(process.env.TKF)).map(q => q.map((x, i) => i ? x | 0 : x)));
 import * as DOS from './js/dos.mjs';
@@ -36,7 +36,7 @@ const r = j.regs; G.setRegs({ eax: r.EAX | 0, ecx: r.ECX | 0, edx: r.EDX | 0, eb
 if (j.fpu) { R.S.sp = j.fpu.top; j.fpu.fp.forEach(([m, e], i) => { const v = m === 0 ? 0 : Math.pow(2, (e & 0x7fff) - 16383 - 63) * Number(BigInt(m)); R.f[i] = (e & 0x8000) ? -v : v; }); }
 for (let i = +(process.env.PRE || 0); i > 0; i--) isr();
 const t0 = Date.now();
-try { for (;;) { const s = G.getRegs(); G.setRegs({ ...s, esp: (s.esp - 4) | 0 }); G.FN[0x111368](); if (G.getRegs().eax & 0xff) { if (G.FN[0x11311d] && !process.env.NOCONT) { /* end of part 1 (SCRIPT.UNR): continue main() after its first dispatcher loop (part-2 load + second loop) */ console.log('part 1 end at flip', k); G.FN[0x11311d](); } console.log('demo end'); break; }
+try { for (;;) { const s = G.getRegs(); G.setRegs({ ...s, esp: (s.esp - 4) | 0 }); R.wr32((s.esp - 4) | 0, 0x113119); G.FN[0x111368](); if (G.getRegs().eax & 0xff) { if (G.FN[0x11311d] && !process.env.NOCONT) { /* end of part 1 (SCRIPT.UNR): continue main() after its first dispatcher loop (part-2 load + second loop) */ console.log('part 1 end at flip', k); G.FN[0x11311d](); } console.log('demo end'); break; }
     /* main loop 0x113114 (call dispatcher; test al; je) is not recompiled: ticks that landed in it */ if (process.env.TKF) { const q = G.getRegs(); for (const pc of [0x113119, 0x11311b, 0x113114]) while (R.tk(pc, q.eax, q.ecx, q.edx, q.ebx, q.esp, q.ebp, q.esi, q.edi)) isr(); } if (stop) { fs.writeFileSync(process.env.MEMOUT, R.m8.subarray(0, 0x4a00000)); break; } } }
 catch (e) { if (!(e instanceof Done)) { console.log('STOP:', e.message.split('\n')[0], 'at flip', k); console.log((e.stack || '').split('\n').slice(1, 80).join('\n')); } }
 console.log('bit-exact flips', ok, 'differing', bad, 'reached flip', k, 'in', Date.now() - t0, 'ms');

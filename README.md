@@ -1,5 +1,7 @@
 # Tribes (Melon Dezign & Pulse) - reverse engineering / web port (in progress)
 
+> **Change of approach (2026-12-03):** a static recompile is not accepted as the port (it is a mechanical translation of the machine code). The recompile in `re/rc/` stays as an offline reference; the web port will be readable JavaScript written per effect. The uncommitted `re/rc/x86js.py` changes are a stopped experiment.
+
 DOS4GW (Watcom) demo, 320x200 16 bit, music by the USS XM player, 3D scenes driven by `SCRIPT.UNR` (XM order/row timeline). Original files (`Tribes.exe`, `TRIBES.TP7`, NFOs) are untouched. Display at 4:3 (pixels are not square) when it gets a player; the player must have pause and seek.
 
 ## Status: not playable, not a port yet

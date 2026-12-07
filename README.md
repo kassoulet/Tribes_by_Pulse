@@ -25,16 +25,22 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   **95 entries, 32 exact byte for byte (18 LZSS + 5 stored + 9 arithmetic-coded), 0 differing bytes, 1.2 s**; the 63 textures
   are decoded and compared separately (see the texture bullets below). The arithmetic entries: BEGIN.XM 1 033 504 bytes and ALEX.XM 899 852 decoded from 555 110 / 638 190, the seven
   192 000-byte RGB/RAW pictures, all 0 differing bytes; per-entry sizes are in `re/NOTES.md` sessions 12-13.
-- `web/js/data/exp.js` - the UEXP scene parser (0x12b7a0): header (six counts + one float), material records (name,
-  upper-cased texture name, nine floats, bytes) and mesh records (name/alternate name, counts, fifteen floats, vertices, UVs,
-  triangles with their material, and the two keyframe arrays), read in file order. Not yet ported: the object/scene/keyframe
-  records, the vertex/UV transform the loader applies after reading (0x1339b0/0x1334dc), and the keyframe normalisation
-  (0x134c70); those values are kept raw.
+- `web/js/data/exp.js` - the UEXP scene parser (0x12b7a0): header (six counts + one float), materials, meshes, objects,
+  scenes and keyframe (light) lists, read in file order and then put through the loader's own transforms: the 4x4 matrix
+  helpers (identity 0x1334dc, copy 0x1339b0), quaternion normalisation (0x134c70), the relative turn keys (each key composed
+  with the one before it, first time zeroed), the vertex transform (0x12bf13: subtract the matrix translation row, dot with
+  the three basis rows), the UV scale (256.0, 0x190f83) and the scene value tracks (2400/(v*180/pi), 0x12ceaa). Record
+  layouts, all derived from the disassembly and then checked against memory, are in the file header.
   Reference: `re/uexpref2.py` runs the original parser on a scene file without booting the demo (it fakes the file read and the
-  Watcom allocator) and dumps its structures. Check: `node web/tools/test-exp.mjs` - **14/14 EXP entries exact** on the header,
-  every material field (except byte +0x6c, which the original overwrites with a loader value, 2 instead of the file's 3, for
-  SCENE8's `KID TORSE`), and every mesh's names, counts, fifteen floats, triangle vertex/material indices and post-triangle
-  floats. Not compared: mesh vertices/UVs (transformed in place) and keyframe values (normalised by 0x134c70).
+  Watcom allocator) and dumps its structures; `PTRACE=1`/`BTRACE=1` hook its record stores when a layout needs pinning down.
+  Check: `node web/tools/test-exp.mjs` - **14/14 EXP entries exact** on the header, every material field (except byte +0x6c,
+  which the original overwrites with a loader value, 2 instead of the file's 3, for SCENE8's `KID TORSE`), every mesh's names,
+  counts, fifteen floats, triangle indices, every object (matrix, two vectors, u16, both key counts), every scene's four track
+  counts and every key list's name, colour, energy and key count.
+  **The transform stage is structurally right but not bit-exact:** mesh turn keys match to **3e-7** (17129 of 20840 floats
+  equal, the rest one float32 ulp: the loader works in 80-bit x87, the port in doubles), vertices 32524/94338 equal with
+  max |diff| 5.6e6 on the largest meshes (the 0x13416c renormalisation copy is not reproduced yet), UVs 31247/59616 equal.
+  Those numbers are printed by the same test; they are measured, not estimated.
 - `web/js/data/jpeg.js` - baseline JPEG, for the 45 photographic textures (and the four `GRD6*.PNG` entries, which are JPEGs
   with a misleading extension). It reproduces the decoder the executable links (IJG libjpeg 6a; its error strings are in the
   binary and the loader builds a `jpeg_decompress_struct` with version 61) rather than merely "a" JPEG: the same integer IDCT
@@ -51,8 +57,13 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   **Caveat, measured not inferred:** this is exactness against libjpeg-turbo/libpng, the libraries the original links, not against
   the 1997 binary itself. `re/texref.py` runs the original texture loader under Unicorn but its archive stream comes up empty
   (the TP7 entry never reaches libjpeg's source manager), so the binary's own decoded pixels have not been compared yet; what is
-  proven is that the port implements the same documented integer pipeline the linked libjpeg 6a uses.
-- Not ported yet: the object/scene/keyframe records, the transforms above, the renderer, the timeline and the player.
+  proven is that the port implements the same documented integer pipeline the linked libjpeg 6a uses. The wrapper's stream
+  path is traced now: 0x1358a3 is `lseek` (int 21h ah=0x42, whence in BL, offset in EDX), 0x1358e6 is `tell` (lseek whence 1),
+  0x1358fd adds the buffered position at +0x4, and the read still has to be found - no int 21h ah=0x3f for the archive fd is
+  reached, so the stream object handed to libjpeg is not the one the harness opens (details: `re/NOTES.md` session 16).
+- Not ported yet: the renderer, the timeline and the player. `node web/tools/still.mjs out.ppm` writes a wireframe of
+  SCENE1.EXP's meshes from the port's own data (an orthographic top view, for looking at the parse) - it is **not** a frame
+  of the demo and nothing about it is checked against a golden.
 
 ### Offline reference: static recompile (`re/rc/`, not shipped in `web/`)
 A static recompile of the whole x86 code object to JS (same pipeline as acme_303), kept to check the port against the emulator:
@@ -66,6 +77,6 @@ What is bit-exact in the recompile today (honest list):
 - Nothing else: no cold start (loader/JPEG/DOS calls unrecompiled), no other scene or snapshot (the self-modifying-code sites are found from the K=20 snapshot plus a static scan of stores into the code image), no audio, no web player, no seek.
 - The match depends on emulating what the *emulator* did, not the ideal maths: sin/cos/atan2 are correctly rounded (`re/rc/js/crmath.mjs`, BigInt) because Unicorn calls glibc, whose results differ from V8's Math.* in the last bit ~1.5 % of the time (the slerp's acos is ill-conditioned, so that tipped the camera/rotation after one frame).
 
-Next steps for the port: finish the UEXP records (objects/scenes/keyframe lists) and the transforms the loader applies, then
-scene 1 (the opening logo over the animated credit strip). The recompile's remaining gaps (colder snapshots, part 2) only matter
-where they are the oracle for something the port needs.
+Next steps for the port: make the transform stage bit-exact (reproduce 0x13416c's orthonormalising copy of the mesh matrix and
+x87 extended-precision rounding), then the renderer for scene 1, the timeline and the player. The recompile's remaining gaps
+(colder snapshots, part 2) only matter where they are the oracle for something the port needs.

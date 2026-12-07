@@ -82,6 +82,18 @@ def skip_call(uc, a, s, u):
     E.w('EIP', ret)
 for a in (0x11558b, 0x1155bc): E.mu.hook_add(UC_HOOK_CODE, skip_call, begin=a, end=a)
 
+def store_hk(uc, a, s, u):
+    print('store at %s edx=%08x ecx=%08x eax=%08x' % (hex(a), E.ireg('EDX'), E.ireg('ECX'), E.ireg('EAX')), flush=True)
+if os.environ.get('BTRACE'):
+    for _a in (0x12c60e, 0x12c61d, 0x12c632, 0x12c769):
+        E.mu.hook_add(UC_HOOK_CODE, store_hk, begin=_a, end=_a)
+curlog = []
+def cur_hk(uc, a, s, u):
+    curlog.append((a, E.ireg('ESP')))
+if os.environ.get('PTRACE'):
+    for _a in (0x12c5ab, 0x12c7ad, 0x12c866, 0x12d705, 0x12d6cf, 0x12d738, 0x12d763, 0x12d78e, 0x12d7b9, 0x12d81c, 0x12db45, 0x12dc37):
+        E.mu.hook_add(UC_HOOK_CODE, cur_hk, begin=_a, end=_a)
+
 trail = []
 def trail_hk(uc, a, s, u):
     trail.append(a)
@@ -167,6 +179,12 @@ def parse(name):
     out['keys'] = raw(kb, kc, 0xf4)
     out['objbase'], out['scenebase'], out['keybase'] = ob, sb, kb
     out['meshesraw'] = raw(G(0x1a1444), G(0x1a1470), 0x358) if os.environ.get('RAWALL') else []
+    if os.environ.get('PTRACE'):
+        # the parser's file cursor is [esp+0x74] inside its frame; log it at each record loop
+        for a, esp in curlog[:80]:
+            cur = G(E.ireg('ESP') & 0) if False else None
+        out['curlog'] = [(hex(a), struct.unpack('<I', bytes(E.mu.mem_read(esp + 0x74, 4)))[0]) for a, esp in curlog[:400]]
+        print('curlog', out['curlog'][:40], flush=True)
     json.dump(out, open(os.path.join(OUT, name + '.json'), 'w'))
     print('%-12s counts %s mats %d meshes %d objects %d scenes %d keys %d' %
           (name, out['counts'], len(out['materials']), len(ms), oc, sc, kc), flush=True)

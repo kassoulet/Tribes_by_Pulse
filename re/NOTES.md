@@ -267,3 +267,35 @@ through their first dword (+0x00 points at the next object, 0 in the last), buil
 at +0x38/+0x3c (camera target), small counts at +0x60..+0x6c and four array pointers at +0x80..+0x8c; keyframe-list records
 hold a name/string area and colour floats at +0x34..+0x40 plus pointers at +0x60. The port of these three records, the
 transforms 0x1334dc/0x1339b0/0x134c70 and the renderer are the next sessions.
+
+## Session 16: the UEXP object/scene/key records, the loader transforms, the texture stream traced
+**Record layouts (from the disassembly, then pinned by running the parser and matching file bytes to memory).** Objects
+(0x12c5ab, 0x1c0 bytes in memory; the file record is smaller): u32 A, u32 B, u16, twelve floats (rows 0-2 of a 4x4 matrix,
+then the translation row), three floats, three floats, u32 turn-key count, count * 8 floats, u32 position-key count, count *
+7 floats.  A and B are written to +0x9c/+0xa0 and then overwritten by the two real counts at the end of the record (the hooks
+at 0x12c60e/0x12c61d print edx=0 for every object in SCENE1); the u16 lands at +0x1be and the loader also stores
+meshCount+objectIndex at +0x1bc.  Scenes (0x12cafe, count at +0x60/+0x64/+0x68/+0x6c): two tracks of 7-float keys and two of
+2-float keys, each `u32 count` followed by its keys - track 3/4's second float is stored as 2400/(v*180*(1/pi))
+(0x12ceaa, constants at 0x190fbb/0x190fc3/0x190fd3) and the other slots zeroed.  Keys (light lists, 0xf4 bytes): 16-byte
+name, three colour floats, three floats (80, 320, 0 in every record here), u32 count, count * 7 floats; the name lands at
++0x04, the colour at +0x38, the file's 320 at +0x34, the count at +0x58.
+**Transforms.** 0x1334dc is a 4x4 identity, 0x1339b0 a 16-float copy, 0x134c70 a quaternion normalisation.  The mesh turn
+keys are *relative*: the stored key i is normalise(q(i-1) * q(i)) in (w,x,y,z) Hamilton order (checked by hand against
+SCENE1 mesh 0: the product gives 0.98154,-0.14481,-0.03253,-0.12065, the dump has exactly that), and the first key's time is
+zeroed.  Vertices: (v - T) dotted with the three matrix rows (0x12bf13; it reads the transpose 0x13416c builds at +0x1a8),
+UVs * 256.0.  Object position keys and scene tracks get sentinel copies at both ends with times 0/0/65534/65535.
+**Results** (`node web/tools/test-exp.mjs`, dumps from `re/uexpref2.py /tmp/tribes-agent/uexp2 <all 14 .EXP>`): **14/14 EXP
+entries exact** on every record field - header, materials, meshes, objects (matrix, vectors, u16, both counts), scenes (all
+four track counts) and keys (name, colour, energy, count).  Transform residuals, same run: mesh turn keys 17129/20840
+floats equal, max |diff| 3e-7 (one float32 ulp: x87 80-bit vs double); vertices 32524/94338 equal, max |diff| 5.6e6 on the
+largest meshes (0x13416c's renormalising copy of the matrix is not reproduced); UVs 31247/59616 equal.  So the transform
+semantics are right and the last bits are not, and 0x13416c is the next thing to port.
+**Texture stream, traced.** 0x1358a3 is `lseek` (int 21h ah=0x42, whence in BL, 32-bit offset split into CX:DX), 0x1358e6
+is `tell` (lseek with whence 1), 0x1358fd adds the buffered byte count at +0x4 to a tell, 0x13593f is the close (ah=0x3e)
+path and 0x135974 jumps to 0x14cfe8 (ah=0x41, delete).  The C++ stream at [eax+0x10] holds the DOS fd; 0x1362e0 builds the
+libjpeg source manager from it and installs 0x136220/0x13622c/0x1362a8/0x14f63c/0x1362dc as its callbacks.  What the harness
+still does not see is the read: no int 21h ah=0x3f for the archive fd is reached, so the stream the wrapper holds is not the
+one 0x114ecc/0x114f64 opened, and libjpeg still reports an empty file.  Next: hook 0x136220 (the source manager read) and
+follow it to the actual read call instead of hunting for int 21h.
+**Also this session:** `re/uexpref2.py` gained `PTRACE=1` (record-loop cursors) and `BTRACE=1` (the object record stores),
+`web/tools/still.mjs` writes a wireframe preview of SCENE1.EXP's meshes from the port's data (explicitly not a demo frame).

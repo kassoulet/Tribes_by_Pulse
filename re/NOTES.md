@@ -380,3 +380,46 @@ pass hands the loader our fake entry, and libpng then reports **`Call to NULL re
 unmapping into an int 0d at 0x1511e6.  So the C++ stream object exists but its read method is not installed on this path -
 the next thing to read is the wrapper constructor at 0x1362e0 (the object libpng is given) and where its read pointer is
 supposed to come from, not libjpeg's source manager as the session-16 note guessed. (`WTRACE`, `WPOS`, `SETDBG`, `NORMDBG`).
+
+## Session 19: the animation stage ported and checked, the camera located, 0x136220 identified
+
+**0x12f180 is a quaternion slerp**, 141 instructions, 11 arguments: `(q1[4], q2[4], out, t, phase)`. The dot product is
+summed in the order `x1*x2 + y1*y2 + z1*z2 + w1*w2` (0x12f1bc..0x12f1df), flipped to positive with a separate sign when it
+is negative (0x12f1f0), and when `1 - dot < 1e-5` (the double at 0x191024) the weights are simply `1 - t` and `t`
+(0x12f220..0x12f243 - the two `fstp`s store `t` into `[esp+0x58]`, copy it to `[esp+0x70]`, and store `1 - t` into
+`[esp+0x60]`; my first reading had them the other way round). Otherwise `theta = acos(dot)` through the Watcom helper at
+0x140c12, `sin(theta)` from `fsin`, `t*(theta + phase*pi)` with pi at 0x19102c, and the two weights are
+`sin(t*theta)/sin(theta)` and `sin((1-t)*theta)/sin(theta)`, the second multiplied by the sign. The result is
+`a*w1 + b*w2`, four float32 stores at `[edx+4],[+8],[+0xc],[+0]`.
+All six call sites in 0x130434 (0x1304ac, 0x1304ef, 0x130560, 0x1308b4, 0x1308f7, 0x13096e) push 0 for `phase`; the first
+one interpolates the mesh's own pair of quaternions at `+0x30..0x3c` / `+0x60..0x6c` with `t = [mesh+0x25c]`.
+
+**0x12f90c is the key search** on a 0x34-byte record array (element 0 = sentinel copy of key 0, keys at 1..n, end sentinels
+65534 and 65535): `if (keys[i].time > t) { do { i--; } while (keys[i].time > t); }` (0x12f92d..0x12f94a - the test is on the
+*new* index, which an obvious `while (keys[i-1].time > t)` gets wrong by one), then `while (keys[i].time < t && keys[i+1].time < t) i++`,
+then the index goes to 0x1c3c98 and the factor `(t - keys[i])/(keys[i+1] - keys[i])` is returned in st(0).
+
+**0x134aa0 is the quaternion -> basis builder**, 120 instructions, 5 arguments `(x, y, z, w, out)`: it writes an identity
+through 0x1334dc, squares y, z and w into **float32** stack slots (`fstp DWORD PTR [esp+0x48]` etc., so the squares are
+rounded), keeps the 2.0 at 0x1911be / 0x1911c6, and stores nine float32s at +0x00..+0x28. The nine expressions are the
+rotation's own terms, but placed transposed and mirrored (it builds a world-to-view basis, not the object's rotation). I
+fixed the slot table by fitting the oracle's twelve random quaternions to tolerance, then confirmed it against the store
+order in the listing.
+
+**0x1100c8 is where `SetCam` puts the camera.** `SetCam` (0x111ef0) parses its three numbers with 0x1177ac and stores them
+at `+4*i` in 0x19efe0, 0x19ebe0, 0x19e7e0 with `i = [0x194314]` (incremented per command), then appends a scene entry
+whose start function is 0x1100c8. That function, when the entry begins, sets
+`[0x1a13e8] = [0x1a144c] + 0x138 * [0x19efe0 + 4i]` (so the **camera record is 0x138 bytes** and the pointer the renderer
+reads is 0x1a13e8), copies `[0x19e7e0 + 4i]` into `[0x1a1288]` when its low 31 bits are non-zero, and computes
+`[0x19437c] = int([0x19ebe0 + 4i] * [0x190004] / [0x1a1288])` through 0x11338e. With session 18's clock
+(`time = [0x1a1288] * [0x190c11] * [0x19437c]`) the third number is therefore the scene's duration and the second its rate.
+`re/camref.py` dumps the records and the change log.
+
+**0x1362e0 is not a stream constructor but the buffered reader's initialiser**, and 0x136220 (which sessions 16 and 18
+suspected of being the read path) only sets a byte: it stores 1 to `[source+0x24]`, a "refill me" flag.
+The reader's pointers are `[+8] = 0x136220`, `[+0xc] = 0x13622c`, `[+0x10] = 0x1362a8` (skip by consuming buffered bytes),
+`[+0x14] = 0x14f63c`, `[+0x18] = 0x1362dc`; `[+0x1c]` is the file object the loader passed in EDX (0x115174), `[+0x20]` a
+0x1000-byte buffer, `[+0]` the count and `[+4]` the remaining bytes. The actual read is **0x11cb74** called from 0x13622c
+with `(fd = [obj+0x1c], buf = [obj+0x20], 1, 0x1000)`. So the libpng "NULL read function" is not this path at all: the
+callback libpng complains about is the one the loader registers, and the PNG path builds its stream on the stack
+(0x11d534 -> 0x135c9c + 0x135d00) before attaching the reader (0x1362e0) and starting the marker walk (0x135fc0).

@@ -4,7 +4,7 @@
 
 DOS4GW (Watcom) demo, 320x200 16 bit, music by the USS XM player, 3D scenes driven by `SCRIPT.UNR` (XM order/row timeline). Original files (`Tribes.exe`, `TRIBES.TP7`, NFOs) are untouched. Display at 4:3 (pixels are not square) when it gets a player; the player must have pause and seek.
 
-## Status: not playable; the readable port has its data layer only
+## Status: not playable; the readable port has its data layer and the renderer's animation stage
 
 ### Readable port (`web/js/`, started 2026-12-07)
 Nothing is drawn yet: what exists is the archive and its packing, written from the original's own code and checked against it.
@@ -74,15 +74,33 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   Session 18 got past the archive lookup (the fake entry is used and the loaders run) but the wrapper's stream reaches libpng
   with a **NULL read function** (`Call to NULL read function`, then `Read Error`, then an int 0d at 0x1511e6), so the object
   built at 0x1362e0 is still not the one the decoders are supposed to read.
-- Renderer: **mapped, not ported.** The scene 1 loop (0x119338) is 167 instructions and its structure is known - a scene
-  clock from the EXP header float (`time = 0x1a1288 * 0x190c11 * counter`, ending at `[0x1a1484] + 0x190c15`), then the scene
-  evaluation (0x115496), the particles (0x1167d8), **one call per mesh to the 3D renderer 0x130434(mesh, time)**, the light
-  lists (0x13110c), the 2D/background pass (0x132608) and the palette/dither pair (0x132e04/0x132e82). 0x130434 interpolates
-  both keyframe arrays, builds the world matrix with 0x12f180 and multiplies it with 0x134aa0 before the polygon stage; the
-  camera comes from the script's `SetCam` and is not located yet. Nothing of that is in `web/`, so **there is no
-  golden-checkable frame yet**; `node web/tools/still.mjs out.ppm` still writes only an orthographic wireframe of SCENE1's
-  meshes from the port's own data, which is not a frame of the demo and is checked against nothing. Details: `re/NOTES.md`
-  session 18.
+- Renderer: **the animation stage is ported and checked; the polygon stage is not.** The scene 1 loop (0x119338, 167
+  instructions) runs a scene clock from the EXP header float (`time = 0x1a1288 * 0x190c11 * counter`, ending at
+  `[0x1a1484] + 0x190c15`), then the scene evaluation (0x115496), the particles (0x1167d8), one call per mesh to the 3D
+  renderer 0x130434(mesh, time), the light lists (0x13110c), the 2D/background pass (0x132608) and the palette/dither pair
+  (0x132e04/0x132e82).
+- `web/js/render/anim.js` - the three routines 0x130434 interpolates with, written from the assembly: `keySearch` (0x12f90c:
+  walk a 0x34-byte key array to the pair around a time, return the factor and the index), `slerpQuat` (0x12f180: the
+  shortest-arc quaternion slerp, dot sign flip when it is negative, linear blend when `1 - dot < 1e-5`, weights
+  `sin(t*theta)/sin(theta)` through the Watcom `acos` at 0x140c12) and `quatToBasis` (0x134aa0: the 3x4 basis, whose nine
+  stores put the rotation's terms transposed and mirrored - it is a world-to-view basis, not the object's rotation).
+  Reference: `re/animref.py` calls those three routines under Unicorn on fixed inputs (no demo boot needed) and dumps the
+  results (`~/venv/bin/python -I re/animref.py /tmp/tribes-agent/anim.json`, seconds); `node web/tools/test-anim.mjs`
+  compares against that file. Result 2026-12-07: **slerp 38/38 cases bit-exact in float32** (the 76
+  references with a non-zero `phase` argument are dumped but not claimed - no call site passes one), **keySearch 30/30
+  factors and 30/30 indices**, **quatToBasis 2/12 matrices bit-exact, every value within 1e-6 relative** - the three diagonal
+  slots are one float32 ULP out in 5..9 of the 12 cases because the original squares each component into a float32 stack slot
+  and works from that in x87 extended precision, while the port computes the exact product in double and rounds once.
+- Camera: **located.** `SetCam` (0x111ef0) parses its three numbers and stores them at 0x19efe0 / 0x19ebe0 / 0x19e7e0 + 4*i,
+  i = [0x194314]; the scene-start callback it registers (0x1100c8) then sets **[0x1a13e8] = [0x1a144c] + 0x138 * index** (the
+  camera record, stride 0x138 bytes - the pointer 0x130434 reads), `[0x1a1288]` = the second number when it is non-zero, and
+  `[0x19437c]` = `int(third * [0x190004] / [0x1a1288])`, the frame count the scene clock above multiplies by. `re/camref.py`
+  boots the demo and dumps every camera record it reaches plus a change log (`changes.json`: time, pointer, index, speed,
+  count, header float).
+- **Not ported: the polygon stage** inside 0x130434 (the transform, projection, clipping and rasteriser, plus 0x132608 for
+  the background), so there is still **no golden-checkable frame**; `node web/tools/still.mjs out.ppm` remains an
+  orthographic wireframe of SCENE1's meshes from the port's own data, checked against nothing. Details: `re/NOTES.md`
+  session 19.
 - Not ported yet besides the renderer: the timeline and the player.
 
 ### Offline reference: static recompile (`re/rc/`, not shipped in `web/`)
@@ -97,6 +115,7 @@ What is bit-exact in the recompile today (honest list):
 - Nothing else: no cold start (loader/JPEG/DOS calls unrecompiled), no other scene or snapshot (the self-modifying-code sites are found from the K=20 snapshot plus a static scan of stores into the code image), no audio, no web player, no seek.
 - The match depends on emulating what the *emulator* did, not the ideal maths: sin/cos/atan2 are correctly rounded (`re/rc/js/crmath.mjs`, BigInt) because Unicorn calls glibc, whose results differ from V8's Math.* in the last bit ~1.5 % of the time (the slerp's acos is ill-conditioned, so that tipped the camera/rotation after one frame).
 
-Next steps for the port: the renderer for scene 1 (perspective, clipping, the texture/lighting path), then the timeline and the
-player. The recompile's remaining gaps (colder snapshots, part 2) only matter where they are the oracle for something the port
+Next steps for the port: the renderer's polygon stage for scene 1 (the transform/projection, clipping and the
+rasteriser inside 0x130434, and the 0x132608 background pass), then the timeline and the player; the camera those read is
+now located and dumped (`re/camref.py`). The recompile's remaining gaps (colder snapshots, part 2) only matter where they are the oracle for something the port
 needs, and the texture oracle's stream path is still unfinished (`re/NOTES.md` session 16).

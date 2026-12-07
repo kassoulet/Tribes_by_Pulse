@@ -341,4 +341,42 @@ What each one needed:
 Commands: `node web/tools/test-exp.mjs` (14 entries, exit 0), `node web/tools/test-data.mjs`, `node web/tools/test-tex.mjs`,
 `node web/tools/still.mjs`.  Dumps: `~/venv/bin/python -I re/uexpref2.py /tmp/tribes-agent/uexp2 <14 .EXP names>` (~2 min).
 `re/uexpref2.py` gained `mat` (the inverse per mesh), `objkeys` (rot/pos arrays + the raw 0x34 bytes), and the
-`NORMDBG`/`SETDBG`/`WTRACE`/`WPOS` hooks used above (`WTRACE`, `WPOS`, `SETDBG`, `NORMDBG`).
+`NORMDBG`/`SETDBG`/`WTRACE`/`WPOS` hooks used above.
+
+## Session 18: renderer map, two negative results (tangents, texture oracle)
+
+**Scene 1 loop mapped** (0x119338, 167 instructions, entered by `Init scene1.exp`):
+- **Scene clock.** `time = 0x1a1288 * 0x190c11 * (double)0x19437c` (fld/fmul/fild/fmulp, 0x119360..0x11938b); it is compared
+  against `[0x1a1484] + 0x190c15` (the EXP file's header float, my parser's `f`, plus a double constant) and the loop returns
+  without drawing once `time >= f + c` (0x119391 `fcompp` / `jae`).  So the scene's length comes from the file, not the script.
+  `time` is stored to 0x1a1488 and 0x1a122c for the frame.
+- **Per frame, in this order:** 0x115496(0x1a128c) evaluates the scene (result -> 0x1c2ba8 and [0x1a13e8+4]); counters
+  0x1a12b8/0x1a12b4/0x1a12bc/0x1a12ac/0x1a1460 cleared; the key (light) lists at 0x1a1458 (stride 0xf4) are linked when
+  `[+0x2c] == 0`; each particle at 0x1a1494 goes through 0x1167d8(ptr, time*const); **every mesh** at 0x1a1444 (stride 0x358)
+  goes through **0x130434(mesh, time)**, the 3D mesh renderer; each light list through 0x13110c(light, time) -> 0x130fd0;
+  then 0x132608(scene) (the 2D/background/particle pass, 399 instructions, calls into the 0x14xxxx picture/particle library);
+  finally the palette/dither pair 0x132e04 (patches the dither loop) and 0x132e82, with the fade computed at 0x11952c
+  (`fistp` to an int, mirrored around 0xff, clamped at 0), and 0x1154d7.
+- **0x130434** (277 instructions) is the mesh renderer: it interpolates the two keyframe arrays (0x1300f8 for the header,
+  0x12f90c/0x12fbb8 for the keys), builds the world matrix from a quaternion + position pair with **0x12f180** (called three
+  times: two 8-float pairs and a third with a scale), then 0x134aa0 (matrix multiply), 0x12fa88 (a scalar, skipped when zero)
+  and the same 0x1334dc/0x1339b0/0x13416c matrix helpers the loader uses.  A z-sort/occlusion list lives at 0x1c3c98
+  (`[mesh+0x24c] = [0x1c3c98]`, then `edx = +1` indexes a 12-byte record array).
+- Not ported: everything from 0x130434 down (the transform/raster core and 0x132608), so there is **no golden-checkable
+  frame yet**.  The next slice is 0x12f180 + 0x12f90c + the polygon setup, checked against a dump of the renderer's own
+  vertex output; the camera comes from the script's `SetCam` (0x111ef0) and is not located yet.
+
+**Object position tangents: still unported, and the fit failed.** Tried, against the 525 dumped floats at +0x10..+0x18:
+central difference `(p[i+1]-p[i-1])/2` (390 of 585 interior floats), the time-scaled `*10/(t[i+1]-t[i-1])` (184), plain
+`/dt` (116), forward difference for key 0 (16/69) and backward for the last (19/69), and "zero at the ends" (89/138).  No
+candidate is the rule, so the field stays unported rather than guessed.  The values are written by no instruction the
+mem-write hook sees in the pos array; the only writers it reports there are the copy loop (0x12c958/68/83/94, 0x12c9b2/c3/d8)
+and the sentinel `rep movs` (0x12c9ff/0x12ca35/0x12ca4d).  (The `0x12ee72`/`0x130e00` hits in the first attempt were the rot
+array, one allocation inside the 8 KB watch window - false positives.)
+
+**Texture oracle: one diagnostic further, still not decoding.** `FAKEENTRY=1 UDBG=1 python -I re/texref.py OUT KIDBODY.PNG`
+now gets past the archive: the first pass opens `tribes.tp7` (fd 5429339) and its directory lookup fails as before, the second
+pass hands the loader our fake entry, and libpng then reports **`Call to NULL read function`** followed by `Read Error` before
+unmapping into an int 0d at 0x1511e6.  So the C++ stream object exists but its read method is not installed on this path -
+the next thing to read is the wrapper constructor at 0x1362e0 (the object libpng is given) and where its read pointer is
+supposed to come from, not libjpeg's source manager as the session-16 note guessed. (`WTRACE`, `WPOS`, `SETDBG`, `NORMDBG`).

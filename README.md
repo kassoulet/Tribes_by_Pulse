@@ -47,7 +47,8 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   not in the record loops: its product is 0x134894's exact association, `((aw*bw - ax*bx) - ay*by) - az*bz` and the three
   vector analogues, stored without renormalising (only the file's own keys go through 0x134c70). Those numbers are printed by
   the same test; they are measured, not estimated. **Not ported:** the three fields at +0x10..+0x18 of each 0x34-byte object
-  position key (525 floats), which hold central differences in the dumps but whose store site is not pinned down; the test
+  position key (525 floats). Their store site is not pinned down and no fitted rule reproduces them (central difference
+  matches 390 of the 585 interior floats, the time-scaled variants fewer), so they are left out rather than guessed; the test
   skips them and says so. The scene tracks' values and the light keys' seven floats are not compared either (only their
   counts).
 - `web/js/data/jpeg.js` - baseline JPEG, for the 45 photographic textures (and the four `GRD6*.PNG` entries, which are JPEGs
@@ -69,10 +70,20 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   proven is that the port implements the same documented integer pipeline the linked libjpeg 6a uses. The wrapper's stream
   path is traced now: 0x1358a3 is `lseek` (int 21h ah=0x42, whence in BL, offset in EDX), 0x1358e6 is `tell` (lseek whence 1),
   0x1358fd adds the buffered position at +0x4, and the read still has to be found - no int 21h ah=0x3f for the archive fd is
-  reached, so the stream object handed to libjpeg is not the one the harness opens (details: `re/NOTES.md` session 16).
-- Not ported yet: the renderer, the timeline and the player. `node web/tools/still.mjs out.ppm` writes a wireframe of
-  SCENE1.EXP's meshes from the port's own data (an orthographic top view, for looking at the parse) - it is **not** a frame
-  of the demo and nothing about it is checked against a golden.
+  reached, so the stream object handed to the JPEG loader is not the one the harness opens (details: `re/NOTES.md` session 16).
+  Session 18 got past the archive lookup (the fake entry is used and the loaders run) but the wrapper's stream reaches libpng
+  with a **NULL read function** (`Call to NULL read function`, then `Read Error`, then an int 0d at 0x1511e6), so the object
+  built at 0x1362e0 is still not the one the decoders are supposed to read.
+- Renderer: **mapped, not ported.** The scene 1 loop (0x119338) is 167 instructions and its structure is known - a scene
+  clock from the EXP header float (`time = 0x1a1288 * 0x190c11 * counter`, ending at `[0x1a1484] + 0x190c15`), then the scene
+  evaluation (0x115496), the particles (0x1167d8), **one call per mesh to the 3D renderer 0x130434(mesh, time)**, the light
+  lists (0x13110c), the 2D/background pass (0x132608) and the palette/dither pair (0x132e04/0x132e82). 0x130434 interpolates
+  both keyframe arrays, builds the world matrix with 0x12f180 and multiplies it with 0x134aa0 before the polygon stage; the
+  camera comes from the script's `SetCam` and is not located yet. Nothing of that is in `web/`, so **there is no
+  golden-checkable frame yet**; `node web/tools/still.mjs out.ppm` still writes only an orthographic wireframe of SCENE1's
+  meshes from the port's own data, which is not a frame of the demo and is checked against nothing. Details: `re/NOTES.md`
+  session 18.
+- Not ported yet besides the renderer: the timeline and the player.
 
 ### Offline reference: static recompile (`re/rc/`, not shipped in `web/`)
 A static recompile of the whole x86 code object to JS (same pipeline as acme_303), kept to check the port against the emulator:

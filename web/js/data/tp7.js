@@ -8,9 +8,10 @@
 // The type byte is the loader class: the scene/picture loader (0x114fd7 dispatches on it) knows
 //   '0' stored as-is (the two SCRIPT.UNR timelines, the unpacked EXP scenes),
 //   '2' LZSS packed (lz.js) - the other EXP scenes, the RAW pictures, TRIBES.PIC,
-//   '3' arithmetic coded (the two XM modules, the RGB credits pictures) - not ported yet, so open() refuses it,
+//   '3' arithmetic coded (arith.js) - the two XM modules, the RGB credits pictures,
 // and '1'/'4' exist in the dispatch but not in the archive. Textures ('j' JPEG, 'p' PNG) are loaded by the JPEG library path.
 import { unlz } from './lz.js';
+import { arithDecode } from './arith.js';
 
 export class Tp7 {
   constructor(bytes) {
@@ -34,6 +35,7 @@ export class Tp7 {
     const data = this.bytes.subarray(e.start, e.end);
     if (e.type === '0') return data;
     if (e.type === '2') return unlz(data);
+    if (e.type === '3') return arithDecode(data);
     throw new Error(name + ': entry type ' + e.type + ' is not decoded by this port yet');
   }
 }

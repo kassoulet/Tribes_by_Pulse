@@ -14,12 +14,19 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
 - `web/js/data/lz.js` - the LZSS decoder at 0x11db00 (entries of type '2': the EXP scenes, the RAW pictures, TRIBES.PIC), with
   the bit/length/offset encoding of the original and its two asymmetries (the bit buffer refills eagerly at the 16th bit, so refill
   words interleave with the offset/length bytes; the offset byte is loaded after the second flag bit is shifted).
-- Check: `node web/tools/test-data.mjs`, with references from `python3 re/lzref.py /tmp/tribes-agent/lzref` (`re/lzprobe.py` runs
-  the original's decoder by itself under Unicorn and logs every code). Result 2026-12-07: **95 entries, 23 exact byte for byte
-  (18 packed + 5 stored), 0 differing bytes, 72 not ported yet** (type '3' and the textures), 204 ms. The packed entries are
-  18 102..286 598 bytes each; the per-entry sizes are in `re/NOTES.md` session 12.
-- Not ported yet: the UEXP scene format (parser not located yet), the arithmetic coder at 0x11dc41 (needed for BEGIN.XM, ALEX.XM
-  and the RGB credits pictures), the JPEG/PNG texture path, the renderer, the timeline and the player.
+- `web/js/data/arith.js` - the arithmetic decoder at 0x11dc41 (type '3': both XM modules and the seven RGB/RAW credit pictures).
+  Five adaptive models (literal-run length, literal byte, match/literal flag, match-length high, distance low), kept as the
+  original's flat 16-bit word array addressed by byte offsets so the tree/sift/rescale code is a direct transcription. Two details
+  found by diffing the original's own output: the bit after a match is **1 = literal run, 0 = another match** (the `jb` at
+  0x11dd6f goes to the literal path), and the rescale happens **after** the symbol is decoded with the old tree (the root-frequency
+  test at 0x11df74), not before it.
+- Check: `node web/tools/test-data.mjs`, with references from `python3 re/lzref.py /tmp/tribes-agent/lzref` and
+  `python3 re/acref.py /tmp/tribes-agent/acref` (each runs the original decoder by itself under Unicorn). Result 2026-12-07:
+  **95 entries, 32 exact byte for byte (18 LZSS + 5 stored + 9 arithmetic-coded), 0 differing bytes, 63 not ported yet** (the
+  textures), 1.2 s. The arithmetic entries: BEGIN.XM 1 033 504 bytes and ALEX.XM 899 852 decoded from 555 110 / 638 190, the seven
+  192 000-byte RGB/RAW pictures, all 0 differing bytes; per-entry sizes are in `re/NOTES.md` sessions 12-13.
+- Not ported yet: the UEXP scene format (parser located at 0x12b7a0, port and reference harness in progress - see
+  `re/NOTES.md` session 13), the JPEG/PNG texture path, the renderer, the timeline and the player.
 
 ### Offline reference: static recompile (`re/rc/`, not shipped in `web/`)
 A static recompile of the whole x86 code object to JS (same pipeline as acme_303), kept to check the port against the emulator:
@@ -33,6 +40,6 @@ What is bit-exact in the recompile today (honest list):
 - Nothing else: no cold start (loader/JPEG/DOS calls unrecompiled), no other scene or snapshot (the self-modifying-code sites are found from the K=20 snapshot plus a static scan of stores into the code image), no audio, no web player, no seek.
 - The match depends on emulating what the *emulator* did, not the ideal maths: sin/cos/atan2 are correctly rounded (`re/rc/js/crmath.mjs`, BigInt) because Unicorn calls glibc, whose results differ from V8's Math.* in the last bit ~1.5 % of the time (the slerp's acos is ill-conditioned, so that tipped the camera/rotation after one frame).
 
-Next steps for the port: locate and port the UEXP parser, then the arithmetic coder for the two XM modules, then the textures
-and scene 1 (the opening logo over the animated credit strip); the recompile's remaining gaps (colder snapshots, part 2) only
-matter where they are the oracle for something the port needs.
+Next steps for the port: port the JPEG/PNG texture path, finish the UEXP parser, then scene 1 (the opening logo over the animated
+credit strip); the recompile's remaining gaps (colder snapshots, part 2) only matter where they are the oracle for something the
+port needs.

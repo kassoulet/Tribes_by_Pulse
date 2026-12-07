@@ -150,3 +150,31 @@ original's uninitialised heap; it still returns 0 there, said in lz.js.
 loader (0x114f64) does not test the magic either (it dispatches on the type byte and reads version/count fields straight after the
 decompress). Next session: find the UEXP parser (the structures it fills are in the heap, diffable against a `snap.py` dump),
 then the arithmetic coder 0x11dc41 (needed for BEGIN.XM/ALEX.XM and the RGB credits pictures), then the first scene.
+
+## Session 13: arithmetic-coded entries byte-exact; UEXP parser located, reference harness in progress
+**Arithmetic coder (0x11dc41) ported** as `web/js/data/arith.js` and wired into `Tp7.open()` for type '3'. Reference:
+`re/acref.py` runs the original decoder alone under Unicorn on each type-'3' entry and writes its own output; `SYMLOG=N` also logs
+the decoded (symbol, window) sequence and `DUMPTO` dumps one model state, which is how the two bugs were found:
+1. the raw bit after a match at 0x11dd48 is **1 = literal run** (`jb 0x11dc99`), 0 = another match; the port had it inverted, so
+   BEGIN.XM diverged at output byte 37 (symbol 21 decoded as a match instead of the 18-byte literal run);
+2. the rescale test (`cmp rootfreq, window` at 0x11df74) runs *after* the symbol is decoded with the old tree, before its
+   frequency bump; the port did it before decoding, and the first 5 334 output bytes differed from the first rescale on.
+Model states (all five regions, `freq`/`cum`/`sym`) were compared against the dumps after 2, 3 and 21 symbols: identical once the
+tree walk and the bump/sift were transcribed literally (`sym` is child[0x3fe+2s], the leaf encoding aliases the end of `child`).
+**Result** (`node web/tools/test-data.mjs`): BEGIN.XM 1 033 504 and ALEX.XM 899 852 bytes, the five RGB pictures and the two EXTRA
+RAW pictures (CRDALX.RGB, BEGIN.XM, ALEX.XM, CRDFLN.RGB, CRDCML.RGB, KAG_P1/P2/P3.RAW, ETHNO.RGB) all **0 differing bytes**;
+whole archive now **32/32 decodable entries exact**, 63 textures skipped.
+
+**UEXP parser**: found at 0x12b7a0 (`loaduexp.c`), called from the generic scene start 0x117924 after `Init <name>` writes the
+name to 0x1a03e0. Header: 'UEXP', six u32 counts at +4..+24 (meshes 0x358, objects 0x1c0, scenes 0x138, keyframe lists 0xf4, an
+unhandled sixth count, materials 0xb9), float at +28, then records read sequentially from +32.
+`re/uexpref2.py` is the reference harness: it takes the scene's bytes (stored or LZSS-decoded with the original decoder), fakes
+the file read at 0x114f64 to return them, and calls 0x12b7a0 without booting the demo. Two stack details were needed because the
+Watcom calls pop their argument (`ret 4`): the read/alloc hooks must add 4 to ESP, and the allocator (0x1136cc, size in EAX) is a
+bump arena since the C runtime heap is not initialized here. With that the parser reads the header and materials correctly; it
+currently stops inside the first mesh vertex loop (0x12bf83 writes through a bad pointer, a float value used as the vertex-array
+pointer), so no reference JSON is trustworthy yet and `web/js/data/exp.js` is not written. Record layouts so far (offsets in the
+record): materials name +0x34 (16), three 13-byte texture names +0x44/+0x51/+0x5e, 9 floats +0x70..+0x90, bytes +0x6b/+0x6c/
++0x6d/+0x6e/+0x94; meshes name +0x344, alt name +0x334 (16 each, alt only when byte +0x29 has 0x40), counts +0x10/+0x1c/+0x20,
+key counts +0x200/+0x204, vertex/tri/uv arrays allocated then partly transformed by a matrix built by 0x1339b0 (derived math, not
+raw file data).

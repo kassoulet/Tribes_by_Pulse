@@ -145,11 +145,13 @@ def parse(name):
                        [idx(G(tb + j * 0x3c + o), ub, 8) for o in (0x24, 0x28, 0x2c)] +
                        [idx(G(tb + j * 0x3c), mb, 0xb9)] for j in range(nt)],
                }
-        # mesh keyframe array: allocated (n+3)*0x40, element i at base+i*0x40 (index 0 unused), fields at
-        # +0x00..+0x14 (six floats) and +0x18/+0x1c (two more), from the 0x12c261 loop
-        kb = G(b + 0x210)
-        rec['kf'] = [[f32(kb + (j + 1) * 0x40 + o) for o in (0, 4, 8, 0xc, 0x10, 0x14, 0x18, 0x1c)]
-                     for j in range(nk)] if kb else []
+        # two keyframe arrays: K1 at +0x210, element i at base + 0x34*(i+1): six floats (+0x00..+0x14), +0x28/+0x2c and
+        # an int at +0x30; K2 at +0x214, element i at base + 0x40*(i+1): eight floats (+0x00..+0x14, +0x18, +0x1c)
+        k1b, k2b = G(b + 0x210), G(b + 0x214)
+        rec['k1'] = [[f32(k1b + (j + 1) * 0x34 + o) for o in (0, 4, 8, 0xc, 0x28, 0x2c)]
+                     + [G(k1b + (j + 1) * 0x34 + 0x30)] for j in range(G(b + 0x200))] if k1b else []
+        rec['k2'] = [[f32(k2b + (j + 1) * 0x40 + o) for o in (0, 4, 8, 0xc, 0x10, 0x14, 0x18, 0x1c)]
+                     for j in range(G(b + 0x204))] if k2b else []
         ms.append(rec)
     out['meshes'] = ms
     json.dump(out, open(os.path.join(OUT, name + '.json'), 'w'))

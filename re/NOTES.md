@@ -200,3 +200,17 @@ upper-cased by 0x11d487, nine floats, three bytes in file order +0x94/+0x6c/+0x6
 compares it field by field with the dumps: **14/14 EXP entries exact** on counts, float and every material field except +0x6c,
 which the original leaves at 2 instead of the file's 3 for SCENE8's `KID TORSE` (a loader-computed value, not file data; the
 reason is not identified yet). Next: port the mesh reader from the same disassembly and dump, then objects/scenes/keys.
+
+### Session 13 addendum 2: mesh records ported and checked
+`exp.js` now reads the whole mesh record in file order: name (the loader forces byte 15 to NUL, 0x12bc11), eight u32 (verts,
+uv, tris, two header counts the loader later overwrites, two unused, flags), the optional 16-byte alternate name (which also
+clears the primary name, 0x12bd12), a u16 in a 4-byte slot, fifteen floats, then vertices (3 floats each), UVs (2 floats), one
+triangle per 4 u32 (three vertex indices + material index), UV indices (3 u32 per triangle when the mesh has UVs), three floats,
+and the two keyframe arrays (K2: count + 8 floats per entry; K1: count + 6 floats + one u32 per entry, 28 bytes on disk).
+Two layout traps were found by comparing against the dumps: the header has **eight** u32 (not seven), and the K1 entries are
+28 bytes in the file although the memory stride is 0x34 (the loader writes element i at base+0x34*(i+1)).
+`test-exp.mjs` now also compares the meshes: **14/14 EXP files exact** on mesh names, alternate names, vertex/triangle/UV counts,
+key counts, all fifteen floats, the three post-triangle floats and every triangle's vertex and material indices. Vertices and
+UVs are excluded because the loader transforms them in place from the fifteen floats; keyframe values are excluded because
+0x134c70 rewrites the quaternions after the read (k2[0] happens to match, k2[1] does not) and k1's time field is zeroed for the
+first entry. Both are the next stage, not part of the file parse.

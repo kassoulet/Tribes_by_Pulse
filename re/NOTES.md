@@ -117,3 +117,36 @@ g1020 (2000 golden flips, 17565 ticks) with patch-site snapshots s1150/s1400/s17
 - **Result** (`TR=/tmp/tr-agent`, same commands as `scripts/verify.sh`): `TKF=$TR/g20.tk.json node run.mjs $TR/g20 1001` -> `bit-exact flips 1001 differing 0`; `TKF=$TR/g300.tk.json node run.mjs $TR/g300 500` -> `500 differing 0`; `TKF=$TR/g1020.tk.json node run.mjs $TR/g1020 2000` -> `bit-exact flips 2000 differing 0` (18 min wall with three runs in parallel).
 - Scripts: all of them take the scratch directory from `TR` (default `/tmp/tr`), `scripts/mkall.sh` regenerates every golden/snapshot/tick file plus the union tick file `gU2.tk.json` (GTKF for `gen.sh`). Old tick files must be regenerated with the current `tkpos.py` to get the flip index.
 - Lesson: a "native" that replaces guest code must account for the ticks of *its own* call only; greedy draining is invisible as long as every frame has several ticks, and breaks in the first part where frames are cheaper than a tick.
+
+## Session 12: readable port started - TP7 + LZSS data layer, byte-exact vs the original's own decoder
+The player is now readable JS (the recompile stays an offline reference only). First piece: the archive and its packing, because
+every scene, picture and module comes out of TRIBES.TP7 through it.
+**Files**: `web/js/data/tp7.js` (the entry chain, `open()` = the loader's type dispatch), `web/js/data/lz.js` (LZSS 0x11db00),
+`web/tools/test-data.mjs` (node check), `re/lzprobe.py` (run the original decoder alone under Unicorn and log its codes),
+`re/lzref.py` (decode all packed entries with the original into a reference dir).
+**The LZSS encoding** (0x11db00, called as eax=buffer, ebx=size, edx=dest, entry header of 0x11 bytes skipped): 16-bit bit buffer,
+`lods ax` / `shr bp,1`, LSB first, one flag per item. flag 1 = literal byte. flag 0 = match; the next flag bit is shifted *before*
+the offset byte is loaded (0x11dc12 shifts, 0x11dc19 may refill, 0x11dc20 `lods al`); bit 1 = near match, high byte of the offset
+starts at 0xff and gets bits by `rcl bh,1` (up to 3 more with a mask subtracted at 0x11db64), then the length code at 0x11db66
+(one of four flags = 3..6, else 7/8 from two flags, else 9..16 from three flags or 0x11+byte at 0x11dbd3); bit 0 = far match
+(high byte = (0xf8|3 bits)-1, length 2) or, with another 0, length 2 and `bl == 0xff` = end of stream (0x11dc3b). Copies read the
+output at a signed 16-bit displacement, byte by byte, so overlapping matches repeat (0x11dbf8).
+**Method / what was wrong first**: the first implementation decoded `UEXP` and then derailed. Three details, found by diffing
+`re/lzprobe.py`'s log of the original's own (offset, displacement, length) per code against mine:
+1. the literal flag is 1 (the `jae` at 0x11dc0d jumps to the *match* path when CF == 0, i.e. bit 0 = match);
+2. the bit buffer refills **eagerly**, in the instruction after the 16th bit is shifted, so refill words interleave with the
+   offset/length bytes in stream order; a lazy reader (refill at the next bit) decodes the same first codes and then reads the
+   wrong bytes - this is what broke SCENE3.EXP after byte 1056 (`byte` reads at ESI 49 vs 47);
+3. the offset byte is loaded *after* the second flag bit is shifted (so after its refill), not before.
+Per-code comparison after the fixes: ENDGAF.RAW 2167/2167 codes equal (offset, displacement, length), all 128012 bytes equal.
+**Result** (`node web/tools/test-data.mjs`, refs from `python3 re/lzref.py /tmp/tribes-agent/lzref`): 95 entries found, **23 exact
+(18 type-'2' packed + 5 type-'0' stored), 0 differing bytes, 72 skipped** (type '3' arithmetic coded + 'j'/'p' textures), 204 ms.
+Decompressed sizes measured: DOFTXT1/ENDGRL/TOBE/ENDGAF/ENDJAK/DOFTXT2.RAW 128012 each (320x200x2 + 12 header), TRIBES.PIC 32768,
+SCENE1 52140, SCENE2 84120 (stored), SCENE3 127106, SCENE4 189898, SCENE5 273222 (stored), SCENE6 257190, SCENE7 286598,
+SCENE8 252406, SCENE9 240348, TRAVEL 169828, GIRL 36308, EYETUN 18102, EYEPEOP 102644, CREDS 92534 (stored).
+No match of any of the 18 entries reads before the start of the output (lzprobe counts it: 0), so the port never needs the
+original's uninitialised heap; it still returns 0 there, said in lz.js.
+**Negative result**: the UEXP parser is not located yet - there is no `cmp ...,0x50584555` anywhere in code.dis, and the scene
+loader (0x114f64) does not test the magic either (it dispatches on the type byte and reads version/count fields straight after the
+decompress). Next session: find the UEXP parser (the structures it fills are in the heap, diffable against a `snap.py` dump),
+then the arithmetic coder 0x11dc41 (needed for BEGIN.XM/ALEX.XM and the RGB credits pictures), then the first scene.

@@ -26,15 +26,17 @@ p = 0x18
 while True:
     end = struct.unpack_from('<I', TP7, p - 4)[0]
     t = TP7[p:p + 1].decode(); nm = TP7[p + 1:TP7.index(0, p)].decode(); ds = TP7.index(0, p) + 1
-    ENTRIES[nm.upper()] = (t, TP7[ds:end])
+    ENTRIES[nm.upper()] = (t, TP7[ds:end], ds)          # type, payload, absolute offset in TRIBES.TP7
     if end >= len(TP7) - 1: break
     p = end + 0x18
 
 # ---- the archive entry the loaders ask for: a fake record with the payload already in memory ----
 def make_entry(name):
-    t, d = ENTRIES[name.upper()]
+    t, d, off = ENTRIES[name.upper()]
     E.mu.mem_write(BUF, d)
-    E.mu.mem_write(FAKE, struct.pack('<IIII', len(d), len(d), 0, 0))       # +0x00 len, +0x04 len, +0x08 out ptr, +0x0c id
+    # +0x0c is what 0x115174 hands to 0x11cd91 as the stream position: the entry's real offset in TRIBES.TP7, so the
+    # loader's own file object (opened through the emulated DOS calls) reads the real bytes.
+    E.mu.mem_write(FAKE, struct.pack('<IIII', len(d), len(d), 0, off))     # +0x00 len, +0x04 len, +0x08 out, +0x0c offset
     E.mu.mem_write(FAKE + 0x10, struct.pack('<I', BUF))                    # +0x10 data
     E.mu.mem_write(FAKE + 0x18, t.encode() + b'\0\0\0\0')                  # +0x18 type, +0x19 bits
     return t, d
@@ -42,19 +44,17 @@ def make_entry(name):
 def back(uc, a, s, u):
     esp = E.ireg('ESP'); ret = struct.unpack('<I', bytes(E.mu.mem_read(esp, 4)))[0]
     E.w('ESP', esp + 4); E.w('EIP', ret)
+HOOK_ON = [False]
 def ret_fake(uc, a, s, u):
+    if not HOOK_ON[0]:
+        return                      # let the real code open the archive first (its lookup then fails and it exits)
     back(uc, a, s, u); E.w('EAX', FAKE)
 def ret_nop(uc, a, s, u):
     back(uc, a, s, u)
-FAKE2 = 0x520000
-if os.environ.get('FAKEENTRY'):
-    E.mu.hook_add(UC_HOOK_CODE, ret_fake, begin=0x114ecc, end=0x114ecc)   # archive lookup -> our record
-    E.mu.hook_add(UC_HOOK_CODE, ret_nop, begin=0x11cd91, end=0x11cd91)    # archive read -> payload is at BUF (returned below)
-    E.mu.mem_write(0x1c2570, struct.pack('<I', FAKE2))                     # stand-in archive object
-    def ret_buf(uc, a, s, u):
-        back(uc, a, s, u); E.w('EAX', BUF)
-    E.mu.hook_add(UC_HOOK_CODE, ret_buf, begin=0x1358a3, end=0x1358a3)     # library read -> the entry bytes
 E.mu.mem_write(0x1959d8, struct.pack('<I', 0x00200000))               # __chkstk stack limit
+
+if os.environ.get('FAKEENTRY'):
+    E.mu.hook_add(UC_HOOK_CODE, ret_fake, begin=0x114ecc, end=0x114ecc)   # directory lookup -> our entry record
 
 ARENA = 0x10000000; arena = [ARENA]
 def fake_alloc(uc, a, s, u):
@@ -85,9 +85,13 @@ def fake_brk(uc, a, s, u):
 E.mu.hook_add(UC_HOOK_CODE, fake_brk, begin=0x13f7eb, end=0x13f7eb)
 
 G = lambda a: struct.unpack('<I', bytes(E.mu.mem_read(a, 4)))[0]
+ARCHIVE = [False]
 
 def decode(name):
     t, d = make_entry(name)
+    # the archive's own TP7 path: 0x114ecc opens it on first use with the file name held at 0x1c24a8 (the demo's startup
+    # fills that in; here it is empty unless we write it), then looks the entry up in the file's directory.
+    E.mu.mem_write(0x1c24a8, b'tribes.tp7\0')
     E.mu.mem_write(STK, struct.pack('<I', SENT))
     E.mu.mem_write(0x1c2a68, bytes(4)); E.mu.mem_write(0x1c2a64, bytes(4))
     E.w('ESP', STK)
@@ -97,13 +101,24 @@ def decode(name):
     E.w('EAX', BUF + 0x100000)          # the entry name
     E.w('EDX', 0)                       # 0 = 24-bit output
     E.w('EBX', 0)                       # 0 = let the loader allocate the destination
-    try:
-        E.mu.emu_start(0x114f64, SENT, count=2000000000)
-    except UcError as ex:
-        print('stopped', name, 'at eip', hex(E.ireg('EIP')), 'esp', hex(E.ireg('ESP')),
-              'eax', hex(E.ireg('EAX')), 'ebx', hex(E.ireg('EBX')), 'ecx', hex(E.ireg('ECX')),
-              'edx', hex(E.ireg('EDX')), flush=True)
-        raise
+    def call():
+        E.mu.mem_write(STK, struct.pack('<I', SENT))
+        E.w('ESP', STK)
+        try:
+            E.mu.emu_start(0x114f64, SENT, count=2000000000)
+        except UcError:
+            print('stopped', name, 'at eip', hex(E.ireg('EIP')), 'esp', hex(E.ireg('ESP')), flush=True)
+    if not HOOK_ON[0]:
+        # first pass, real code: opens tribes.tp7 (name from 0x1c24a8), then the directory lookup fails and the demo's
+        # error path exits the process.  The archive object and its open fd stay behind for the second pass.
+        call()
+        print('archive', hex(G(0x1c2570)), 'open', G(0x194724), flush=True)
+        HOOK_ON[0] = True
+        E.mu.mem_write(0x1c24a8, b'tribes.tp7\0')
+    call()
+    if os.environ.get('UDBG'):
+        print('tp7 reads', [(hex(o), n, hex(e)) for (_fd, o, n, e) in E.TP7LOG[:12]], flush=True)
+        print('archive obj', hex(G(0x1c2570)), 'dirhead', hex(G(0x1c24a8)), 'flag', hex(G(0x194724)), flush=True)
     buf = E.ireg('EAX'); w = G(0x1c2a68); h = G(0x1c2a64)
     px = bytes(E.mu.mem_read(buf, w * h * 3)) if buf and w and h else b''
     open(os.path.join(OUT, name + '.rgb'), 'wb').write(struct.pack('<II', w, h) + px)

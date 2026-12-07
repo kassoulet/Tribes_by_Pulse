@@ -245,3 +245,25 @@ the loader running - it needed the C runtime's heap, whose 0x13f723/0x13f7eb gro
 archive object (0x1c2570) and the program's TP7 open reaches `_open` (0x1354a1) with an empty name string, so libjpeg's source
 manager sees an empty file ("Empty input file", then the error exit). Driving that path (or reading the texture cache out of a
 booted demo run) is the remaining step before pixels can be compared to the 1997 binary.
+
+### Session 15: texture harness (still blocked) and the UEXP object records
+Texture oracle: `re/texref.py` now opens the real archive. Two things were missing. First, the TP7 file name lives at
+0x1c24a8 and is filled by the demo's startup; without it `_open` (0x1354a1) was called with an empty string, which is the
+"OPEN " seen earlier. Writing "tribes.tp7" there makes 0x11cac0 open the real 5 429 339-byte file (emucore serves the DOS
+reads from the repo copy). Second, the *directory index* is built by startup code that does not run here, so the demo's own
+lookup (0x11d4ac, index at 0x194728) finds nothing; the harness therefore runs one real pass to leave the archive object and
+its fd in place (that pass exits through the demo's "File not found" path), then serves a fake *entry record* from 0x114ecc
+whose +0x0c field is the entry's real offset in TRIBES.TP7, so 0x115174's seek (0x11cd91 -> 0x1358a3) lands on the real bytes.
+That still yields libjpeg's "Empty input file": the C++ wrapper built at 0x1362e0 gets the archive object, but no read ever
+reaches the DOS layer (emucore's int21/3f log for the tp7 fd stays empty), so the wrapper's source manager is not the C
+runtime file calls this harness can see. Next step is to hook 0x1358a3/0x1358e6 (the seek/tell pair) and the wrapper's read
+method and log a decode, rather than guessing at 0x1362e0's internals.
+UEXP objects: `re/uexpref2.py` now also dumps the raw object (0x1c0), scene (0x138) and keyframe-list (0xf4) records with
+their bases, so the port can be written against real memory. The object records' *file* layout is readable from the loop at
+0x12c5ab: two u32 (stored at +0x9c/+0xa0), one u16 (+0x1ba), a call to 0x1334dc, then twelve floats written as a 4x3
+transform matrix with an implicit fourth column (+0x04..+0x40, the 0x10/0x20/0x30 slots staying zero, +0x40 = 1), three
+floats at +0x84, three at +0x90, and per-object arrays whose pointers appear at +0xa4/+0xa8. Objects are also a linked list
+through their first dword (+0x00 points at the next object, 0 in the last), built at 0x12c5fc. Scene records hold two floats
+at +0x38/+0x3c (camera target), small counts at +0x60..+0x6c and four array pointers at +0x80..+0x8c; keyframe-list records
+hold a name/string area and colour floats at +0x34..+0x40 plus pointers at +0x60. The port of these three records, the
+transforms 0x1334dc/0x1339b0/0x134c70 and the renderer are the next sessions.

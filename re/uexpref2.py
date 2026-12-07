@@ -154,8 +154,22 @@ def parse(name):
                      for j in range(G(b + 0x204))] if k2b else []
         ms.append(rec)
     out['meshes'] = ms
+
+    # objects (0x1c0 bytes each), scenes (0x138) and the keyframe lists (0xf4).  The fill loops are at 0x12c5ab (objects),
+    # 0x12d705 / 0x12db45 / 0x12dc37; dumping the raw records first pins the field offsets down before the port names them.
+    def raw(base, n, stride):
+        return [bytes(E.mu.mem_read(base + i * stride, stride)).hex() for i in range(n)] if base else []
+    ob, oc = G(0x1a1448), G(0x1a1474)
+    sb, sc = G(0x1a144c), G(0x1a1478)
+    kb, kc = G(0x1a1458), G(0x1a147c)
+    out['objects'] = raw(ob, oc, 0x1c0)
+    out['scenes'] = raw(sb, sc, 0x138)
+    out['keys'] = raw(kb, kc, 0xf4)
+    out['objbase'], out['scenebase'], out['keybase'] = ob, sb, kb
+    out['meshesraw'] = raw(G(0x1a1444), G(0x1a1470), 0x358) if os.environ.get('RAWALL') else []
     json.dump(out, open(os.path.join(OUT, name + '.json'), 'w'))
-    print('%-12s counts %s mats %d meshes %d' % (name, out['counts'], len(out['materials']), len(ms)), flush=True)
+    print('%-12s counts %s mats %d meshes %d objects %d scenes %d keys %d' %
+          (name, out['counts'], len(out['materials']), len(ms), oc, sc, kc), flush=True)
 
 OUT = sys.argv[1]; os.makedirs(OUT, exist_ok=True)
 for n in (sys.argv[2:] or ['SCENE1.EXP']):

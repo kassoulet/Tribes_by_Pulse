@@ -55,17 +55,38 @@ E.mu.hook_add(UC_HOOK_CODE, fake_read, begin=0x114f64, end=0x114f64)
 # the parser allocates its arrays through Watcom malloc (0x1136cc), which needs the C runtime's heap; the demo has not
 # booted here, so hand out zeroed memory from a bump arena instead (size comes in EAX, like the original's caller).
 ARENA = 0x10000000; arena = [ARENA]
+# the parser calls __chkstk (0x128f18) through 0x11558b/0x1155bc; its stack-limit global is set by the C startup,
+# which never runs here, and a zero limit makes every probe fail (it then jumps into the GDT at 0x1008).
+E.mu.mem_write(0x1959d8, struct.pack('<I', 0x00200000))
 def fake_alloc(uc, a, s, u):
     esp = E.ireg('ESP')
     ret = struct.unpack('<I', bytes(E.mu.mem_read(esp, 4)))[0]
-    n = struct.unpack('<I', bytes(E.mu.mem_read(esp + 4, 4)))[0]
+    n = E.ireg('EAX')                 # __watcall: size in EAX (the stack word is not the size)
     p = arena[0]
     arena[0] += (n + 0xfff) & ~0xfff
     E.mu.mem_write(p, bytes((n + 0xfff) & ~0xfff))
+    if os.environ.get('UDBG'): print('alloc', hex(n), '->', hex(p), 'ret', hex(ret), flush=True)
     E.w('EAX', p)
     if 0x12b7a0 <= ret < 0x12d600: E.w("ESP", esp + 4)   # parser call sites push one argument
     E.w('EIP', ret)
 E.mu.hook_add(UC_HOOK_CODE, fake_alloc, begin=0x1136cc, end=0x1136cc)
+E.mu.hook_add(UC_HOOK_CODE, fake_alloc, begin=0x1136ac, end=0x1136ac)   # calloc wrapper: same size in EAX, zeroed
+# 0x11558b / 0x1155bc walk the C++ scene list at 0x1c257c and call a virtual method on its head; the list's static
+# constructors never run here (no demo boot), so the call lands on 0x1008. They are list bookkeeping after the scene
+# record has been built, not file parsing, so the harness skips them (their return values are unused).
+def skip_call(uc, a, s, u):
+    esp = E.ireg('ESP')
+    ret = struct.unpack('<I', bytes(E.mu.mem_read(esp, 4)))[0]
+    E.w('EAX', 0)
+    E.w('ESP', esp + 4)
+    E.w('EIP', ret)
+for a in (0x11558b, 0x1155bc): E.mu.hook_add(UC_HOOK_CODE, skip_call, begin=a, end=a)
+
+trail = []
+def trail_hk(uc, a, s, u):
+    trail.append(a)
+    del trail[:-24]
+if os.environ.get('UDBG'): E.mu.hook_add(UC_HOOK_CODE, trail_hk, begin=0x110000, end=0x140000)
 
 G = lambda a: struct.unpack('<I', bytes(E.mu.mem_read(a, 4)))[0]
 def g16(a): return struct.unpack('<H', bytes(E.mu.mem_read(a, 2)))[0]
@@ -82,7 +103,12 @@ def parse(name):
     E.w('ESP', STK)
     for r in ('EAX', 'EBX', 'ECX', 'EDX', 'ESI', 'EDI', 'EBP'):
         E.w(r, 0)
-    E.mu.emu_start(0x12b7a0, SENT, count=2000000000)
+    try:
+        E.mu.emu_start(0x12b7a0, SENT, count=2000000000)
+    except UcError as ex:
+        print('stopped', name, 'at eip', hex(E.ireg('EIP')), 'esp', hex(E.ireg('ESP')), flush=True)
+        if os.environ.get('UDBG'): print('trail', [hex(x) for x in trail], flush=True)
+        raise
     out = {'name': name, 'size': len(d),
            'counts': [G(0x1a1470), G(0x1a1474), G(0x1a1478), G(0x1a147c), G(0x1a1490), G(0x1a1480)],
            'f': f32(0x1a1484),
@@ -100,22 +126,30 @@ def parse(name):
 
     # meshes, 0x358 bytes each (0x12bbc0): counts at +0x10 (verts), +0x1c (tris), +0x20 (uv), +0x200/+0x204 (keys)
     base = G(0x1a1444); n = G(0x1a1470)
-    def arr32(a, i, stride, k):
-        return [f32(G(a) + i * stride + 4 * j) for j in range(k)]
+    def idx(p, base, stride):            # pointer -> element index in one of the record's own arrays
+        return (p - base) // stride if base and base <= p < base + 0x400000 else -1
     ms = []
     for i in range(n):
         b = base + i * 0x358
-        nv, nt, nu = G(b + 0x10), G(b + 0x1c), G(b + 0x20)
+        nv, nt, nu = G(b + 0x10), G(b + 0x1c), G(b + 0x20), 
+        nk = G(b + 0x200)
+        vb, ub, tb, mb = G(b + 8), G(b + 0x24), G(b + 0x18), G(0x1a1450)
         rec = {'name': gs(b + 0x344, 16), 'alt': gs(b + 0x334, 16),
                'n': [nv, nt, nu, G(b + 0x200), G(b + 0x204)],
                'f': [f32(b + o) for o in (0x168, 0x16c, 0x170, 0x178, 0x17c, 0x180, 0x188, 0x18c,
                                           0x190, 0x198, 0x19c, 0x1a0, 0x1e8, 0x1ec, 0x1f0, 0x1f4, 0x1f8, 0x1fc)],
-               'v': [[f32(G(b + 8) + j * 0x60 + 4 * k) for k in range(3)] for j in range(nv)],
-               'uv': [[f32(G(b + 0x24) + j * 8 + 4 * k) for k in range(2)] for j in range(nu)],
-               'tri': [[g16(G(b + 0x18) + j * 0x3c + 2 * k) for k in range(3)] for j in range(nt)],
-               'triuv': [[g16(G(b + 0x18) + j * 0x3c + 2 * k) for k in range(9, 12)] for j in range(nt)],
-               'trii': [G(G(b + 0x18) + j * 0x3c + 0x10) for j in range(nt)],
+               'v': [[f32(vb + j * 0x60 + 4 * k) for k in range(3)] for j in range(nv)],
+               'uv': [[f32(ub + j * 8 + 4 * k) for k in range(2)] for j in range(nu)],
+               # triangle: +0 = material, +0x24/+0x28/+0x2c = uv pointers, +0x30/+0x34/+0x38 = vertex pointers
+               'tri': [[idx(G(tb + j * 0x3c + o), vb, 0x60) for o in (0x30, 0x34, 0x38)] +
+                       [idx(G(tb + j * 0x3c + o), ub, 8) for o in (0x24, 0x28, 0x2c)] +
+                       [idx(G(tb + j * 0x3c), mb, 0xb9)] for j in range(nt)],
                }
+        # mesh keyframe array: allocated (n+3)*0x40, element i at base+i*0x40 (index 0 unused), fields at
+        # +0x00..+0x14 (six floats) and +0x18/+0x1c (two more), from the 0x12c261 loop
+        kb = G(b + 0x210)
+        rec['kf'] = [[f32(kb + (j + 1) * 0x40 + o) for o in (0, 4, 8, 0xc, 0x10, 0x14, 0x18, 0x1c)]
+                     for j in range(nk)] if kb else []
         ms.append(rec)
     out['meshes'] = ms
     json.dump(out, open(os.path.join(OUT, name + '.json'), 'w'))

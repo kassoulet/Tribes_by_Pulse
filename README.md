@@ -25,8 +25,13 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   **95 entries, 32 exact byte for byte (18 LZSS + 5 stored + 9 arithmetic-coded), 0 differing bytes, 63 not ported yet** (the
   textures), 1.2 s. The arithmetic entries: BEGIN.XM 1 033 504 bytes and ALEX.XM 899 852 decoded from 555 110 / 638 190, the seven
   192 000-byte RGB/RAW pictures, all 0 differing bytes; per-entry sizes are in `re/NOTES.md` sessions 12-13.
-- Not ported yet: the UEXP scene format (parser located at 0x12b7a0, port and reference harness in progress - see
-  `re/NOTES.md` session 13), the JPEG/PNG texture path, the renderer, the timeline and the player.
+- `web/js/data/exp.js` - the UEXP scene parser (0x12b7a0): header (six counts + one float) and the material records (name,
+  upper-cased texture name, nine floats, bytes). Not yet ported: the mesh/object/scene/keyframe readers.
+  Reference: `re/uexpref2.py` runs the original parser on a scene file without booting the demo (it fakes the file read and the
+  Watcom allocator) and dumps its structures. Check: `node web/tools/test-exp.mjs` - **14/14 EXP entries exact on the header and
+  every material field**, except the material byte +0x6c, which the original overwrites with a loader value (2 instead of the
+  file's 3) for SCENE8's `KID TORSE` and is left out of the comparison until the texture path explains it.
+- Not ported yet: the remaining UEXP record readers, the JPEG/PNG texture path, the renderer, the timeline and the player.
 
 ### Offline reference: static recompile (`re/rc/`, not shipped in `web/`)
 A static recompile of the whole x86 code object to JS (same pipeline as acme_303), kept to check the port against the emulator:

@@ -178,3 +178,25 @@ record): materials name +0x34 (16), three 13-byte texture names +0x44/+0x51/+0x5
 +0x6d/+0x6e/+0x94; meshes name +0x344, alt name +0x334 (16 each, alt only when byte +0x29 has 0x40), counts +0x10/+0x1c/+0x20,
 key counts +0x200/+0x204, vertex/tri/uv arrays allocated then partly transformed by a matrix built by 0x1339b0 (derived math, not
 raw file data).
+
+### Session 13 addendum: the UEXP reference harness works, materials ported
+`re/uexpref2.py` now completes on all 14 `.EXP` entries (0.65 s for two scenes) after four harness bugs, all in calling
+conventions that the C startup would normally have set up:
+1. the file read (0x114f64) and its callers use `ret 4`; not popping the argument shifted every local by 4 bytes per call
+   (the material cursor became 0 and the parser read the IVT);
+2. the allocator at 0x1136cc takes its size in EAX (`__watcall`), not on the stack; reading the stack word returned 0 and
+   every array shared one block (once that showed up as the vertex array overlapping the record array);
+3. 0x1136ac is the calloc wrapper (same ABI) and had to be hooked too;
+4. after the scene records, 0x11558b/0x1155bc walk the C++ scene list at 0x1c257c and call `*0x60(%edx)` on its head; the list's
+   static constructors never run without a demo boot, so the call landed at 0x1008. The harness skips those two calls (they are
+   list bookkeeping after the record is built, and their return values are unused). Also `__chkstk`'s stack-limit global is
+   initialized to 0x200000.
+The dumps now resolve the mesh triangle's pointers: +0x00 = material, +0x24/+0x28/+0x2c = uv entries, +0x30/+0x34/+0x38 =
+vertex entries; against all 14 scenes, **every triangle's vertex, uv and material index is in range** (0 bad of 41 000+, seen in
+the per-file summary printed by the check below). Mesh keyframes are read at stride 0x40, element i at base+(i+1)*0x40, fields
++0x00..+0x14 and +0x18/+0x1c.
+`web/js/data/exp.js` parses the header and the materials (16-byte name, three 13-byte texture names of which the first is
+upper-cased by 0x11d487, nine floats, three bytes in file order +0x94/+0x6c/+0x6b, +0x99 = 224.0 in memory). `test-exp.mjs`
+compares it field by field with the dumps: **14/14 EXP entries exact** on counts, float and every material field except +0x6c,
+which the original leaves at 2 instead of the file's 3 for SCENE8's `KID TORSE` (a loader-computed value, not file data; the
+reason is not identified yet). Next: port the mesh reader from the same disassembly and dump, then objects/scenes/keys.

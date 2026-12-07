@@ -22,8 +22,8 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   test at 0x11df74), not before it.
 - Check: `node web/tools/test-data.mjs`, with references from `python3 re/lzref.py /tmp/tribes-agent/lzref` and
   `python3 re/acref.py /tmp/tribes-agent/acref` (each runs the original decoder by itself under Unicorn). Result 2026-12-07:
-  **95 entries, 32 exact byte for byte (18 LZSS + 5 stored + 9 arithmetic-coded), 0 differing bytes, 63 not ported yet** (the
-  textures), 1.2 s. The arithmetic entries: BEGIN.XM 1 033 504 bytes and ALEX.XM 899 852 decoded from 555 110 / 638 190, the seven
+  **95 entries, 32 exact byte for byte (18 LZSS + 5 stored + 9 arithmetic-coded), 0 differing bytes, 1.2 s**; the 63 textures
+  are decoded and compared separately (see the texture bullets below). The arithmetic entries: BEGIN.XM 1 033 504 bytes and ALEX.XM 899 852 decoded from 555 110 / 638 190, the seven
   192 000-byte RGB/RAW pictures, all 0 differing bytes; per-entry sizes are in `re/NOTES.md` sessions 12-13.
 - `web/js/data/exp.js` - the UEXP scene parser (0x12b7a0): header (six counts + one float), material records (name,
   upper-cased texture name, nine floats, bytes) and mesh records (name/alternate name, counts, fifteen floats, vertices, UVs,
@@ -35,8 +35,24 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   every material field (except byte +0x6c, which the original overwrites with a loader value, 2 instead of the file's 3, for
   SCENE8's `KID TORSE`), and every mesh's names, counts, fifteen floats, triangle vertex/material indices and post-triangle
   floats. Not compared: mesh vertices/UVs (transformed in place) and keyframe values (normalised by 0x134c70).
-- Not ported yet: the object/scene/keyframe records, the transforms above, the JPEG/PNG texture path, the renderer, the timeline
-  and the player.
+- `web/js/data/jpeg.js` - baseline JPEG, for the 45 photographic textures (and the four `GRD6*.PNG` entries, which are JPEGs
+  with a misleading extension). It reproduces the decoder the executable links (IJG libjpeg 6a; its error strings are in the
+  binary and the loader builds a `jpeg_decompress_struct` with version 61) rather than merely "a" JPEG: the same integer IDCT
+  (`j_idct_islow`), the same fancy chroma upsampling (triangle filter, including its +8/+7 and +1/+2 rounding biases and the
+  `*4 + 7` last-column bias), the same canonical Huffman walk and the same fixed-point YCbCr->RGB tables.
+- `web/js/data/png.js` - the 18 palette textures (`KIDBODY.PNG`, the `GRD*`, the `TPL*`): 8-bit colour type 3, no interlace.
+  Inflate (RFC 1951/1950), the five PNG row filters and palette expansion are implemented here; zlib/libpng are what the
+  original links.
+- Check: `node web/tools/test-tex.mjs` against references from `python3 re/texref_pillow.py /tmp/tribes-agent/texref`
+  (Pillow = libjpeg-turbo's IJG-compatible integer decoder + libpng). Result 2026-12-07: **63/63 textures exact in RGB** - 45 JPEG
+  (25 are 4:4:4, 20 are 4:2:0; 256x256, 320x200 and one 640x480) and 18 PNG (17 of 256x256, one 128x128), 0 differing bytes.
+  Two mismatches were found and fixed this way: the IDCT's second pass wrote its eight results in linear order instead of IJG's
+  0,7,1,6,2,5,3,4, and the 4:2:0 upsampler used libjpeg's `*4 + 8` last-column bias where the source has `*4 + 7`.
+  **Caveat, measured not inferred:** this is exactness against libjpeg-turbo/libpng, the libraries the original links, not against
+  the 1997 binary itself. `re/texref.py` runs the original texture loader under Unicorn but its archive stream comes up empty
+  (the TP7 entry never reaches libjpeg's source manager), so the binary's own decoded pixels have not been compared yet; what is
+  proven is that the port implements the same documented integer pipeline the linked libjpeg 6a uses.
+- Not ported yet: the object/scene/keyframe records, the transforms above, the renderer, the timeline and the player.
 
 ### Offline reference: static recompile (`re/rc/`, not shipped in `web/`)
 A static recompile of the whole x86 code object to JS (same pipeline as acme_303), kept to check the port against the emulator:
@@ -50,6 +66,6 @@ What is bit-exact in the recompile today (honest list):
 - Nothing else: no cold start (loader/JPEG/DOS calls unrecompiled), no other scene or snapshot (the self-modifying-code sites are found from the K=20 snapshot plus a static scan of stores into the code image), no audio, no web player, no seek.
 - The match depends on emulating what the *emulator* did, not the ideal maths: sin/cos/atan2 are correctly rounded (`re/rc/js/crmath.mjs`, BigInt) because Unicorn calls glibc, whose results differ from V8's Math.* in the last bit ~1.5 % of the time (the slerp's acos is ill-conditioned, so that tipped the camera/rotation after one frame).
 
-Next steps for the port: port the JPEG/PNG texture path, finish the UEXP parser, then scene 1 (the opening logo over the animated
-credit strip); the recompile's remaining gaps (colder snapshots, part 2) only matter where they are the oracle for something the
-port needs.
+Next steps for the port: finish the UEXP records (objects/scenes/keyframe lists) and the transforms the loader applies, then
+scene 1 (the opening logo over the animated credit strip). The recompile's remaining gaps (colder snapshots, part 2) only matter
+where they are the oracle for something the port needs.

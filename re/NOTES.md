@@ -214,3 +214,34 @@ key counts, all fifteen floats, the three post-triangle floats and every triangl
 UVs are excluded because the loader transforms them in place from the fifteen floats; keyframe values are excluded because
 0x134c70 rewrites the quaternions after the read (k2[0] happens to match, k2[1] does not) and k1's time field is zeroed for the
 first entry. Both are the next stage, not part of the file parse.
+
+### Session 14: the texture decoders (JPEG and PNG) ported and checked
+The executable links two stock libraries: `strings Tribes.exe` shows IJG libjpeg's error messages ("Not a JPEG file: starts
+with 0x%02x 0x%02x", "Huffman code size table overflow", ...) and libpng + zlib ("Incompatible libpng version", "zlib memory
+error"). The version is visible in the loader: 0x11d628 passes `edx = 0x3d` (61) to the create call at 0x135c9c, and 61 is
+`JPEG_LIB_VERSION` for **libjpeg 6a** (6b is 62). The loader then runs `jpeg_read_header` / `jpeg_start_decompress` and
+writes one output row at a time through 0x136820 (the destination allocated with 3 bytes per pixel) or 0x136728 (2 bytes per
+pixel, only when the caller asks for a 16-bit buffer; scenes load 24-bit). The PNG path (0x11d8d0) builds a C++ png reader,
+tests the IHDR colour type (`[eax+0x19] & 3`) and bit depth (`[edx+0x18]`), and builds a palette table at 0x11d9a4 whose
+effect is the palette expansion the PNG port reproduces (the palette bytes are shifted, and the pixel loop writes three bytes
+per pixel); the exact arithmetic of that table is not needed by the port because the check is on final pixels.
+Formats in the archive: 45 JPEGs, all SOF0 baseline, 3 components, 8-bit - 25 with all sampling factors 1x1 (4:4:4) and 20
+with luma 2x2 (4:2:0); sizes 256x256 (34), 320x200 (10), 640x480 (1). 18 PNGs, all 8-bit colour type 3 (palette), no
+interlace: 17 at 256x256 and one (FLARE1.UNR) at 128x128. Four entries named `GRD6*.PNG` are JPEGs (type byte 'j').
+Port: `web/js/data/jpeg.js` (Huffman walk, dequantise, `j_idct_islow`, fancy h2v1/h2v2 upsampling, jdcolor tables) and
+`web/js/data/png.js` (inflate, the five row filters, palette expansion). Two real bugs showed up only in the comparison:
+1. the IDCT's second pass assigned its eight results in linear order; IJG writes them as 0,7,1,6,2,5,3,4. Every horizontal
+   frequency was therefore interleaved (symmetric images hid it; a single horizontal AC coefficient made it obvious:
+   coef[1] output 145,111,143,113... against the float IDCT's 145,143,138,131...);
+2. the 4:2:0 upsampler's last column used `(thiscolsum * 4 + 8) >> 4`; the source (jdsample.c) is `(thiscolsum * 4 + 7) >> 4`.
+   That was the only difference left: 18 images differed in 1..91 pixels, all of them in column 255 (the last chroma column),
+   by at most 2.
+After both fixes `node web/tools/test-tex.mjs` (references from `re/texref_pillow.py`, Pillow 13 = libjpeg-turbo's
+IJG-compatible integer path + libpng): **63/63 textures exact in RGB, 0 differing bytes**. The four 4:4:4 files with RGB-ish
+content were already exact before the second fix.
+The check is against the libraries the binary links, not against the binary itself: `re/texref.py` (the Unicorn harness) gets
+the loader running - it needed the C runtime's heap, whose 0x13f723/0x13f7eb grow the flat DS through int 21h/4a and a DOS/4G
+`int 21h ah=0xed` call, so the harness emulates them as sbrk over a mapped arena - but the C++ stream is constructed from the
+archive object (0x1c2570) and the program's TP7 open reaches `_open` (0x1354a1) with an empty name string, so libjpeg's source
+manager sees an empty file ("Empty input file", then the error exit). Driving that path (or reading the texture cache out of a
+booted demo run) is the remaining step before pixels can be compared to the 1997 binary.

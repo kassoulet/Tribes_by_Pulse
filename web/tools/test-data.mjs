@@ -31,6 +31,6 @@ for (const [key, e] of tp7.entries) {
   if (d) { bad++; console.log(e.name, 'type ' + e.type, mine.length, 'vs original', ref.length, 'differing bytes', d); }
   else { exact++; console.log(e.name, mine.length, 'bytes exact'); }
 }
-console.log('entries', tp7.entries.size, 'exact', exact, 'differing', bad, 'skipped (textures)', skipped, (Date.now() - t0) + ' ms');
+console.log('entries', tp7.entries.size, 'exact', exact, 'differing', bad, 'skipped (textures, see test-tex.mjs)', skipped, (Date.now() - t0) + ' ms');
 if (tp7.entries.size !== 95) console.log('WARNING: expected 95 entries');
 process.exit(bad || tp7.entries.size !== 95 ? 1 : 0);

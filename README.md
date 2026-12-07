@@ -28,8 +28,9 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
 - `web/js/data/exp.js` - the UEXP scene parser (0x12b7a0): header (six counts + one float), materials, meshes, objects,
   scenes and keyframe (light) lists, read in file order and then put through the loader's own transforms: the 4x4 matrix
   helpers (identity 0x1334dc, copy 0x1339b0), quaternion normalisation (0x134c70), the relative turn keys (each key composed
-  with the one before it, first time zeroed), the vertex transform (0x12bf13: subtract the matrix translation row, dot with
-  the three basis rows), the UV scale (256.0, 0x190f83) and the scene value tracks (2400/(v*180/pi), 0x12ceaa). Record
+  with the one before it, first time zeroed), the mesh matrix's inverse (0x13416c: adjugate over the determinant, the matrix
+  the vertex stage actually reads), the vertex transform (0x12bf13: dot of (x, y, z, 1) with that inverse's columns), the UV
+  scales (256.0 and -256.0, 0x190f83 / 0x190f8b) and the scene value tracks (2400/(v*180/pi), 0x12ceaa). Record
   layouts, all derived from the disassembly and then checked against memory, are in the file header.
   Reference: `re/uexpref2.py` runs the original parser on a scene file without booting the demo (it fakes the file read and the
   Watcom allocator) and dumps its structures; `PTRACE=1`/`BTRACE=1` hook its record stores when a layout needs pinning down.
@@ -37,10 +38,18 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   which the original overwrites with a loader value, 2 instead of the file's 3, for SCENE8's `KID TORSE`), every mesh's names,
   counts, fifteen floats, triangle indices, every object (matrix, two vectors, u16, both key counts), every scene's four track
   counts and every key list's name, colour, energy and key count.
-  **The transform stage is structurally right but not bit-exact:** mesh turn keys match to **3e-7** (17129 of 20840 floats
-  equal, the rest one float32 ulp: the loader works in 80-bit x87, the port in doubles), vertices 32524/94338 equal with
-  max |diff| 5.6e6 on the largest meshes (the 0x13416c renormalisation copy is not reproduced yet), UVs 31247/59616 equal.
-  Those numbers are printed by the same test; they are measured, not estimated.
+  **The transform stage is bit-exact as of 2026-12-07:** the +0x1a8 mesh matrix (0x13416c) **10480/10480 floats**, the
+  vertices **94338/94338**, the UVs **59616/59616**, the composed turn keys **20840/20840**, the objects' rotation keys
+  **2960/2960** and their position keys **1536/1536**, all 0 differing bits (`ref.mat`
+  in the dumps is the inverse caught at 0x12be8f, the call's return, because the loader resets +0x1a8 to the identity right
+  after the vertex loop). Two things were needed: the x87 stages have to be replayed in double-double (plain doubles left 12 of
+  94338 vertices and 3711 of 20840 key floats one ulp out), and the turn keys are composed in a second pass (0x12d85a) that was
+  not in the record loops: its product is 0x134894's exact association, `((aw*bw - ax*bx) - ay*by) - az*bz` and the three
+  vector analogues, stored without renormalising (only the file's own keys go through 0x134c70). Those numbers are printed by
+  the same test; they are measured, not estimated. **Not ported:** the three fields at +0x10..+0x18 of each 0x34-byte object
+  position key (525 floats), which hold central differences in the dumps but whose store site is not pinned down; the test
+  skips them and says so. The scene tracks' values and the light keys' seven floats are not compared either (only their
+  counts).
 - `web/js/data/jpeg.js` - baseline JPEG, for the 45 photographic textures (and the four `GRD6*.PNG` entries, which are JPEGs
   with a misleading extension). It reproduces the decoder the executable links (IJG libjpeg 6a; its error strings are in the
   binary and the loader builds a `jpeg_decompress_struct` with version 61) rather than merely "a" JPEG: the same integer IDCT
@@ -77,6 +86,6 @@ What is bit-exact in the recompile today (honest list):
 - Nothing else: no cold start (loader/JPEG/DOS calls unrecompiled), no other scene or snapshot (the self-modifying-code sites are found from the K=20 snapshot plus a static scan of stores into the code image), no audio, no web player, no seek.
 - The match depends on emulating what the *emulator* did, not the ideal maths: sin/cos/atan2 are correctly rounded (`re/rc/js/crmath.mjs`, BigInt) because Unicorn calls glibc, whose results differ from V8's Math.* in the last bit ~1.5 % of the time (the slerp's acos is ill-conditioned, so that tipped the camera/rotation after one frame).
 
-Next steps for the port: make the transform stage bit-exact (reproduce 0x13416c's orthonormalising copy of the mesh matrix and
-x87 extended-precision rounding), then the renderer for scene 1, the timeline and the player. The recompile's remaining gaps
-(colder snapshots, part 2) only matter where they are the oracle for something the port needs.
+Next steps for the port: the renderer for scene 1 (perspective, clipping, the texture/lighting path), then the timeline and the
+player. The recompile's remaining gaps (colder snapshots, part 2) only matter where they are the oracle for something the port
+needs, and the texture oracle's stream path is still unfinished (`re/NOTES.md` session 16).

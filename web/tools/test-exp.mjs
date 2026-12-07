@@ -4,7 +4,7 @@
 // keyframe arrays are compared numerically because the dumps hold the post-transform memory.
 import fs from 'fs';
 import { Tp7 } from '../js/data/tp7.js';
-import { parseUexp, matrixIdentity, matrixCopy, meshVertex, UV_SCALE } from '../js/data/exp.js';
+import { parseUexp, matrixIdentity, matrixCopy, meshVertex, meshUV, meshMatrix, matrixInverse } from '../js/data/exp.js';
 
 const ROOT = new URL('../../', import.meta.url).pathname;
 const REF = process.env.REF || process.argv[2] || '/tmp/tribes-agent/uexp2';
@@ -16,7 +16,8 @@ const gu16 = (b, o) => new DataView(b.buffer, b.byteOffset + o, 2).getUint16(0, 
 const cstr = (b, o, n) => { let s = ''; for (let i = 0; i < n && b[o + i]; i++) s += String.fromCharCode(b[o + i]); return s; };
 
 let bad = 0, exact = 0, vDiff = 0, vCount = 0, uvDiff = 0, uvCount = 0, k2Bad = 0, k2Count = 0;
-let maxVDiff = 0, maxUvDiff = 0;
+let mBad = 0, mCount = 0, orotDiff = 0, orotCount = 0, oposDiff = 0, oposCount = 0, oposTangent = 0;
+let maxVDiff = 0, maxUvDiff = 0, maxMDiff = 0;
 let k2diffs = [];
 const identity = matrixIdentity();
 const copy = matrixIdentity();
@@ -55,18 +56,25 @@ for (const e of names) {
     }
     if (a.floats.some((v, k) => v !== b.f[k])) diffs.push('mesh ' + i + ' floats');
     if (a.f3.some((v, k) => v !== b.f[15 + k])) diffs.push('mesh ' + i + ' f3');
-    // vertices: the loader stores (v - T) . rows, and the matrix at +0x04 is rows 0-2 (basis) and row 3 (translation)
+    // the inverse matrix at +0x1a8 (0x13416c), caught at the call's return because the loader resets it to the identity
+    // after the vertex loop
+    if (ref.mat && ref.mat[i]) for (let k = 0; k < 16; k++) {
+      const d = Math.abs(a.inv[k] - ref.mat[i][k]);
+      mCount++; if (d > 0) mBad++; if (d > maxMDiff) maxMDiff = d;
+    }
+    // vertices: the dot of (x, y, z, 1) with the inverse's columns
     for (let j = 0; j < a.v.length && j < b.v.length; j++) {
-      const w = meshVertex(a.floats, a.v[j]);
+      const w = meshVertex(a.inv, a.v[j]);
       for (let k = 0; k < 3; k++) {
         const d = Math.abs(w[k] - b.v[j][k]);
         vCount++; if (d > 0) vDiff++; if (d > maxVDiff) maxVDiff = d;
       }
     }
-    // UVs: the loader multiplies them by 256.0 and stores float32
+    // UVs: the loader multiplies them by 256.0 / -256.0 and stores float32
     for (let j = 0; j < a.uv.length && j < b.uv.length; j++) {
+      const w = meshUV(a.uv[j]);
       for (let k = 0; k < 2; k++) {
-        const d = Math.abs(Math.fround(a.uv[j][k] * UV_SCALE) - b.uv[j][k]);
+        const d = Math.abs(w[k] - b.uv[j][k]);
         uvCount++; if (d > 0) uvDiff++; if (d > maxUvDiff) maxUvDiff = d;
       }
     }
@@ -88,6 +96,23 @@ for (const e of names) {
       diffs.push('object ' + i + ' vectors');
     if (a.u16 !== gu16(b, 0x1be)) diffs.push('object ' + i + ' u16');
     if (a.posCount !== gu(b, 0x9c) || a.rotCount !== gu(b, 0xa0)) diffs.push('object ' + i + ' counts');
+    // the object key arrays live outside the record (+0xa8 rotation, +0xa4 position): the rotation keys go through the
+    // same normalise-then-compose pass as the mesh turn keys
+    const ok = ref.objkeys && ref.objkeys[i];
+    if (ok) {
+      if (a.rot.length !== ok.rot.length) diffs.push('object ' + i + ' rot count');
+      if (a.pos.length !== ok.pos.length) diffs.push('object ' + i + ' pos count');
+      for (let j = 0; j < a.rot.length && j < ok.rot.length; j++)
+        for (let k = 0; k < 8; k++) { orotCount++; if (a.rot[j][k] !== ok.rot[j][k]) orotDiff++; }
+      // position keys: the file's six floats land at +0x04..+0x0c and +0x28..+0x30 of the 0x34-byte record; the three
+      // fields at +0x10..+0x18 are a pass the port does not reproduce yet (see re/NOTES.md session 17)
+      for (let j = 0; j < a.pos.length && j < ok.pos.length; j++) {
+        const raw = ok.posraw && ok.posraw[j] ? Uint8Array.from(Buffer.from(ok.posraw[j], 'hex')) : null;
+        for (let k = 0; k < 4; k++) { oposCount++; if (a.pos[j][k] !== ok.pos[j][k]) oposDiff++; }
+        if (raw) for (let k = 0; k < 3; k++) { oposCount++; if (a.pos[j][4 + k] !== gf(raw, 0x28 + 4 * k)) oposDiff++; }
+        for (let k = 0; k < 3; k++) if (ok.pos[j][4 + k] !== 0) oposTangent++;
+      }
+    }
   }
   // scenes: only the four track counts are in the raw dump (the arrays live outside the record)
   if (mine.scenes.length !== ref.scenes.length) diffs.push('scene count');
@@ -115,9 +140,23 @@ for (const e of names) {
 // the two loader matrix helpers, checked on a known record so an accidental edit shows up
 copy[3] = 7; matrixCopy(identity, copy);
 if (identity[3] !== 7) { console.log('matrixCopy broken'); bad++; }
+{ // matrixInverse on a known case: a 90-degree turn about z plus a translation must invert exactly
+  const m = [0, -1, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 5, 7, -2, 1];
+  const d = matrixInverse(m);
+  if (d.join() !== [0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1, 0, 7, -5, 2, 1].join()) {
+    console.log('matrixInverse broken: ' + d.join()); bad++;
+  }
+  if (meshMatrix([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]).join() !== '1,2,3,0,4,5,6,0,7,8,9,0,10,11,12,1') {
+    console.log('meshMatrix broken'); bad++;
+  }
+}
 console.log(names.length + ' EXP entries, exact ' + exact + ', differing ' + bad);
+console.log('inverse matrix floats ' + (mCount - mBad) + '/' + mCount + ' equal, max |diff| ' + maxMDiff.toExponential(2));
 console.log('vertices ' + (vCount - vDiff) + '/' + vCount + ' equal, max |diff| ' + maxVDiff.toExponential(2));
 console.log('uvs ' + (uvCount - uvDiff) + '/' + uvCount + ' equal, max |diff| ' + maxUvDiff.toExponential(2));
 console.log('mesh k2 floats ' + (k2Count - k2Bad) + '/' + k2Count + ' equal');
+console.log('object rotation keys ' + (orotCount - orotDiff) + '/' + orotCount + ' equal, position keys ' +
+  (oposCount - oposDiff) + '/' + oposCount + ' equal');
+if (oposTangent) console.log('  (' + oposTangent + ' tangent floats at +0x10..+0x18 are not ported, not compared)');
 // the record parse is the gate; the transform stage is measured and reported above (it is not exact yet)
 process.exit(bad ? 1 : 0);

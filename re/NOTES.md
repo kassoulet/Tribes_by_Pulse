@@ -299,3 +299,46 @@ one 0x114ecc/0x114f64 opened, and libjpeg still reports an empty file.  Next: ho
 follow it to the actual read call instead of hunting for int 21h.
 **Also this session:** `re/uexpref2.py` gained `PTRACE=1` (record-loop cursors) and `BTRACE=1` (the object record stores),
 `web/tools/still.mjs` writes a wireframe preview of SCENE1.EXP's meshes from the port's data (explicitly not a demo frame).
+
+## Session 17: the UEXP transform stage is bit-exact
+
+Goal was the transform stage the last session left at "structurally right, one ulp off".  It is exact now: `node
+web/tools/test-exp.mjs` prints 14/14 records, **10480/10480** inverse-matrix floats, **94338/94338** vertices,
+**59616/59616** UV floats, **20840/20840** mesh turn-key floats, **2960/2960** object rotation-key floats and
+**1536/1536** object position-key floats, all 0 differing bits.
+
+What each one needed:
+- **0x13416c is a matrix inverse, not an orthonormalising copy.** For output element k = 4i + j it stores cofactor C[j][i]
+  (delete row j, column i) over the determinant: the 3x3 left over is expanded as the six triple products
+  `aei + dhc + gbf - gec - dbi - ahf` in that order, times `1/det` (0x134048 computes the determinant, then fld1/fdivrp and
+  a **float32** store of the reciprocal at `[esp+4]`; the cofactor's sign comes from fmul by the negated copy at `[esp]`).
+  Verified on a 90-degree example and then on every mesh.  Destination is +0x1a8, source +0x168 (0x12be7e/0x12be8a).
+- **The +0x1a8 copy is destroyed right after the vertex loop** (0x12c008 re-initialises it to the identity), so a dump after
+  the parse only shows the identity.  `re/uexpref2.py` now records it at the call's return (hook at 0x12be8f, ebx = mesh
+  base); `test-exp.mjs` compares it as `ref.mat`.
+- **Vertices** (0x12bf13) are the dot of (x, y, z, 1) with the *columns* of that inverse: out_i = y*D[4+i] + x*D[i] +
+  z*D[8+i] + D[12+i], accumulated in that order.  The products of float32 values are exact in a double, so the three
+  additions are done with error-free transformations (twoSum) and rounded once; plain doubles leave 12 of 94338 one ulp out.
+- **UVs:** the second double is not 256.0 but **-256.0** (`0x190f83` = 256.0, `0x190f8b` = -256.0, both fld'd by the loop at
+  0x12c013).  That single sign explains the 31247/59616 of session 16.
+- **Turn keys are composed in a second pass over all meshes** (0x12d85a..0x12d916), not in the record loops: key i becomes
+  q_(i-1) * q_i through 0x134894 and is stored **without** renormalising (only the file's own keys go through 0x134c70, in
+  the copy loop at 0x12c315).  The operand order/association of 0x134894 was recovered by simulating its x87 body symbolically
+  (a stack machine over fld/fmul/faddp/fsubp/fsubrp/fxch): w = ((aw*bw - ax*bx) - ay*by) - az*bz, x = ((aw*bx + ax*bw) +
+  ay*bz) - az*by, y = ((aw*by + bw*ay) + az*bx) - ax*bz, z = ((aw*bz + bw*az) + ax*by) - ay*bx.  Each sum is a ddAdd chain
+  in that order; the normalisation of the file's own keys also needs double-double (ddSqrt/ddRecip) or 3711 of 20840 floats
+  come out one ulp wrong.  `accumulateQuats` no longer normalises after composing.
+- **Object keys:** the same 0x134894 pass runs for objects at 0x12da26, so `accumulateQuats` applies to their rotation keys
+  too, and the first real key's time is zeroed in place for both arrays (0x12c8d3 `[base+0x40]`, 0x12ca61 `[base+0x34]`).
+  A position key is 0x34 bytes: time at +0x00, xyz at +0x04..+0x0c, the file's 5th..7th floats at **+0x28..+0x30** (0x12c9b2,
+  after `add edx,0x34`), and three fields at +0x10..+0x18 that no instruction in the record loops writes.
+- **Not ported, measured:** those three per-position-key fields (+0x10..+0x18, 525 floats) hold central differences in the
+  dumps - key i has (p_(i+1) - p_(i-1))/2 for keys 1..n-2 and a forward difference for key 0 - but the store site was not
+  found (a mem-write watcher over the array saw only the copy loop and the sentinel copies; the values look like they come
+  from the pass that builds the 0x13400-byte interpolation table at 0x12db5f).  They are not needed for static geometry and
+  the test does not compare them.
+
+Commands: `node web/tools/test-exp.mjs` (14 entries, exit 0), `node web/tools/test-data.mjs`, `node web/tools/test-tex.mjs`,
+`node web/tools/still.mjs`.  Dumps: `~/venv/bin/python -I re/uexpref2.py /tmp/tribes-agent/uexp2 <14 .EXP names>` (~2 min).
+`re/uexpref2.py` gained `mat` (the inverse per mesh), `objkeys` (rot/pos arrays + the raw 0x34 bytes), and the
+`NORMDBG`/`SETDBG`/`WTRACE`/`WPOS` hooks used above (`WTRACE`, `WPOS`, `SETDBG`, `NORMDBG`).

@@ -26,7 +26,7 @@ const line = (x0, y0, x1, y1) => {
 let sx = 0, sz = 0, nv = 0;
 const all = [];
 for (const m of sc.meshes) {
-  const v = m.v.map(p => meshVertex(m.floats, p));
+  const v = m.v.map(p => meshVertex(m.inv, p));
   for (const p of v) { sx += p[0]; sz += p[2]; nv++; }
   all.push({ m, v });
 }

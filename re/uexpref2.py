@@ -94,11 +94,74 @@ if os.environ.get('PTRACE'):
     for _a in (0x12c5ab, 0x12c7ad, 0x12c866, 0x12d705, 0x12d6cf, 0x12d738, 0x12d763, 0x12d78e, 0x12d7b9, 0x12d81c, 0x12db45, 0x12dc37):
         E.mu.hook_add(UC_HOOK_CODE, cur_hk, begin=_a, end=_a)
 
+# 0x13416c inverts the mesh matrix at +0x168 into +0x1a8; the loader overwrites +0x1a8 with the identity right after the
+# vertex loop (0x12c008), so the inverse has to be caught at the call's return (0x12be8f, ebx = mesh base).
+matlog = []
+def mat_hk(uc, a, s, u):
+    b = E.ireg('EBX')
+    matlog.append([f32(b + 0x1a8 + 4 * k) for k in range(16)])
+E.mu.hook_add(UC_HOOK_CODE, mat_hk, begin=0x12be8f, end=0x12be8f)
+
+# 0x134c70 (normalise quaternion) callers: log the input so the raw and the composed key values can be told apart.
+normlog = []
+def norm_hk(uc, a, s, u):
+    p = E.ireg('EAX')
+    normlog.append((hex(a), p, [f32(p + 4 * k) for k in range(4)]))
+E.mu.hook_add(UC_HOOK_CODE, norm_hk, begin=0x12c315, end=0x12c315)
+E.mu.hook_add(UC_HOOK_CODE, norm_hk, begin=0x12c861, end=0x12c861)
+
+# WTRACE: who writes a key's quaternion after its normalisation?  (the loader composes the mesh turn keys somewhere the
+# two 0x134c70 call sites do not explain, so watch writes into each key's 0x20 bytes.)
+keyranges = []
+wlog = []
+def watch_range(uc, a, s, u):
+    p = E.ireg('EAX')
+    keyranges.append((p - 4, p + 0x1c))
+def write_hk(uc, access, addr, size, value, ud):
+    for lo, hi in keyranges:
+        if lo <= addr < hi:
+            wlog.append((E.ireg('EIP'), addr, size))
+            break
+if os.environ.get('WTRACE'):
+    E.mu.hook_add(UC_HOOK_CODE, watch_range, begin=0x12c315, end=0x12c315)
+    E.mu.hook_add(UC_HOOK_MEM_WRITE, write_hk)
+
+# WPOS: the object position keys get three extra floats per key (+0x10..+0x18) that the record loops do not write, so watch
+# who fills them in.  The array comes back from Watcom malloc at 0x12c922 with its base in EAX.
+posranges = []
+poslog = []
+probe = []
+def pos_base(uc, a, s, u):
+    posranges.append((E.ireg('EAX'), E.ireg('EAX') + 0x2000))
+    p = E.ireg('EAX')
+    probe.append((hex(p), [f32(p + 0x34 + 4 * k) for k in range(11)]))
+def pos_write(uc, access, addr, size, value, ud):
+    for lo, hi in posranges:
+        if lo <= addr < hi:
+            off = (addr - lo) % 0x34
+            if off in (0x10, 0x14, 0x18, 0x1c, 0x20, 0x24):   # the three fields the copy loop does not touch
+                poslog.append((hex(addr), E.ireg('EIP'), off, value))
+            break
+if os.environ.get('WPOS'):
+    E.mu.hook_add(UC_HOOK_CODE, pos_base, begin=0x12c922, end=0x12c922)
+    E.mu.hook_add(UC_HOOK_MEM_WRITE, pos_write)
+
+# 0x134ce5: stores four floats passed on the stack into a quaternion (ret 0x14); the loader reaches it once per mesh turn
+# key after the first, which is where the relative rotations are composed.
+setlog = []
+def set_hk(uc, a, s, u):
+    esp = E.ireg('ESP')
+    w = [struct.unpack('<I', bytes(E.mu.mem_read(esp + 4 * k, 4)))[0] for k in range(6)]
+    setlog.append((hex(w[0]), hex(a), [struct.unpack('<f', struct.pack('<I', x))[0] for x in w[2:6]],
+                   [hex(x) for x in trail[-24:]]))
+E.mu.hook_add(UC_HOOK_CODE, set_hk, begin=0x134ce5, end=0x134ce5)
+
 trail = []
 def trail_hk(uc, a, s, u):
     trail.append(a)
-    del trail[:-24]
-if os.environ.get('UDBG'): E.mu.hook_add(UC_HOOK_CODE, trail_hk, begin=0x110000, end=0x140000)
+    del trail[:-64 if os.environ.get('SETDBG') else -24]
+if os.environ.get('UDBG') or os.environ.get('SETDBG'):
+    E.mu.hook_add(UC_HOOK_CODE, trail_hk, begin=0x110000, end=0x140000)
 
 G = lambda a: struct.unpack('<I', bytes(E.mu.mem_read(a, 4)))[0]
 def g16(a): return struct.unpack('<H', bytes(E.mu.mem_read(a, 2)))[0]
@@ -150,6 +213,8 @@ def parse(name):
                'n': [nv, nt, nu, G(b + 0x200), G(b + 0x204)],
                'f': [f32(b + o) for o in (0x168, 0x16c, 0x170, 0x178, 0x17c, 0x180, 0x188, 0x18c,
                                           0x190, 0x198, 0x19c, 0x1a0, 0x1e8, 0x1ec, 0x1f0, 0x1f4, 0x1f8, 0x1fc)],
+               # +0x1a8: what 0x13416c leaves of the +0x168 matrix (the vertex transform 0x12bf13 reads it)
+               'd': [f32(b + 0x1a8 + 4 * k) for k in range(16)],
                'v': [[f32(vb + j * 0x60 + 4 * k) for k in range(3)] for j in range(nv)],
                'uv': [[f32(ub + j * 8 + 4 * k) for k in range(2)] for j in range(nu)],
                # triangle: +0 = material, +0x24/+0x28/+0x2c = uv pointers, +0x30/+0x34/+0x38 = vertex pointers
@@ -166,6 +231,34 @@ def parse(name):
                      for j in range(G(b + 0x204))] if k2b else []
         ms.append(rec)
     out['meshes'] = ms
+    out['mat'] = matlog[:]                 # the +0x1a8 inverse per mesh, in load order
+    del matlog[:]
+    if os.environ.get('WPOS'):
+        print('probe', probe[:3], flush=True)
+        print('wfirst', [(a, hex(e), o) for a, e, o, v in poslog[:24]], flush=True)
+        p0 = int(probe[0][0], 16) if probe else 0
+        print('elem1', [f32(p0 + 0x34 + 4 * k) for k in range(13)] if p0 else None, flush=True)
+        c = {}
+        for addr, eip, off, v in poslog: c[eip] = c.get(eip, 0) + 1
+        print('poswrites', c, flush=True)
+        out['poslog'] = [(a, e, o, v) for a, e, o, v in poslog[:400]]
+    del poslog[:]
+    del posranges[:]
+    if os.environ.get('SETDBG'):
+        print('set', setlog[:8], flush=True)
+        out['set'] = setlog[:]
+    del setlog[:]
+    if os.environ.get('WTRACE'):
+        addrs = {}
+        for eip, addr, size in wlog: addrs[hex(eip)] = addrs.get(hex(eip), 0) + 1
+        print('writes', addrs, flush=True)
+        out['wlog'] = [(hex(e), hex(a), s) for e, a, s in wlog[:400]]
+    del wlog[:]
+    del keyranges[:]
+    if os.environ.get('NORMDBG'):
+        out['norm'] = normlog[:]
+        print('norm', [(a, [round(v, 6) for v in q]) for a, p, q in normlog[:12]], flush=True)
+    del normlog[:]
 
     # objects (0x1c0 bytes each), scenes (0x138) and the keyframe lists (0xf4).  The fill loops are at 0x12c5ab (objects),
     # 0x12d705 / 0x12db45 / 0x12dc37; dumping the raw records first pins the field offsets down before the port names them.
@@ -175,6 +268,20 @@ def parse(name):
     sb, sc = G(0x1a144c), G(0x1a1478)
     kb, kc = G(0x1a1458), G(0x1a147c)
     out['objects'] = raw(ob, oc, 0x1c0)
+    # the object key arrays live outside the 0x1c0-byte record: rotation keys at +0xa8 (element i at (i+1)*0x40, eight
+    # floats) and position keys at +0xa4 (element i at (i+1)*0x34, seven floats), counts at +0xa0 / +0x9c
+    def objkeys():
+        res = []
+        for i in range(oc):
+            b = ob + i * 0x1c0
+            rb, pb = G(b + 0xa8), G(b + 0xa4)
+            nr, np_ = G(b + 0xa0), G(b + 0x9c)
+            res.append({'rot': [[f32(rb + (j + 1) * 0x40 + 4 * k) for k in range(8)] for j in range(nr)] if rb else [],
+                        'pos': [[f32(pb + (j + 1) * 0x34 + 4 * k) for k in range(7)] for j in range(np_)] if pb else [],
+                        # the raw 0x34 bytes of each position key: the six file floats do not sit in a contiguous run
+                        'posraw': [bytes(E.mu.mem_read(pb + (j + 1) * 0x34, 0x34)).hex() for j in range(np_)] if pb else []})
+        return res
+    out['objkeys'] = objkeys()
     out['scenes'] = raw(sb, sc, 0x138)
     out['keys'] = raw(kb, kc, 0xf4)
     out['objbase'], out['scenebase'], out['keybase'] = ob, sb, kb

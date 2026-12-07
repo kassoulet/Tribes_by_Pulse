@@ -20,8 +20,9 @@
 // Keyframe (light) record in memory (0xf4 bytes, 0x12d...): 16-byte name at +0x04, colour at +0x38, +0x30/+0x34 two
 //   energies from the file's (80, 320), key count at +0x58 and the key array at +0x60.
 // Mesh matrix: the source 4x4 at +0x168 (identity first, then the file's 12 floats into rows 0-2 / row 3 columns 0-2) is
-//   orthonormalised into +0x1a8 by 0x13416c; vertices are stored as (v - T) . rows (0x12bf13) and UVs scaled by 256.0
-//   (0x12c013, constant 0x190f83).
+//   inverted into +0x1a8 by 0x13416c (adjugate / determinant, see matrixInverse); vertices are stored as the dot of
+//   (x, y, z, 1) with the inverse's columns (0x12bf13) and UVs scaled by 256.0 / -256.0 (0x12c013, doubles at
+//   0x190f83 / 0x190f8b).
 //
 // Material record in memory (0xb9 bytes; see the loop at 0x12b91b):
 //   +0x34 name[16], +0x44/+0x51/+0x5e three 13-byte texture names,
@@ -45,16 +46,41 @@ export function matrixIdentity() {
 // 0x1339b0: copies one 4x4 matrix over another (eax -> edx), 16 floats.
 export function matrixCopy(dst, src) { for (let i = 0; i < 16; i++) dst[i] = src[i]; }
 
+// ---- double-double, for the loader stages the original evaluates in x87 extended precision (see meshVertex) ----
+const SPLIT = 134217729;                                   // 2^27 + 1, Dekker's splitter
+function twoProd(a, b) {
+  const p = a * b, t = SPLIT * a, ah = t - (t - a), al = a - ah,
+        u = SPLIT * b, bh = u - (u - b), bl = b - bh;
+  return [p, ((ah * bh - p) + ah * bl + al * bh) + al * bl];
+}
+const ddAdd = (x, y) => { const [s, e] = twoSum(x[0], y[0]); return twoSum(s, x[1] + y[1] + e); };
+const ddMulD = (x, b) => { const [p, e] = twoProd(x[0], b); return twoSum(p, e + x[1] * b); };
+function ddRecip(x) {                                       // 1/x by one Newton step in double-double
+  const q1 = 1 / x[0];
+  const [ph, pl] = twoProd(q1, x[0]);
+  const r = ddAdd([1, 0], [-ph, -pl]);
+  r[1] -= q1 * x[1];
+  return twoSum(q1, r[0] / x[0]);
+}
+function ddSqrt(x) {
+  const s = Math.sqrt(x[0]);
+  const [ph, pl] = twoProd(s, s);
+  return twoSum(s, ((x[0] - ph) + (x[1] - pl)) / (2 * s));
+}
+
 // 0x134c70: divides a quaternion by its length.  The sum order (y^2+z^2)+w^2+x^2 is the instruction order at
-// 0x134c76..0x134c8d; the result of each division is rounded to float32 because the loader stores it with fstp dword.
+// 0x134c76..0x134c8d; the length is left in extended precision and the components are multiplied by its reciprocal
+// (fld1 / fdivrp / fmul, 0x134c93), then stored float32.  A double length and reciprocal leaves 3711 of the 20840
+// composed key floats one ulp out, which is why the double-double helpers are here.
 export function normalizeQuat(q, at = 0) {
   const x = q[at], y = q[at + 1], z = q[at + 2], w = q[at + 3];
-  const len = Math.sqrt(((y * y + z * z) + w * w) + x * x);
-  const inv = 1 / len;
-  q[at] = Math.fround(x * inv);
-  q[at + 1] = Math.fround(y * inv);
-  q[at + 2] = Math.fround(z * inv);
-  q[at + 3] = Math.fround(w * inv);
+  let s = [y * y, 0];
+  s = ddAdd(s, [z * z, 0]);
+  s = ddAdd(s, [w * w, 0]);
+  s = ddAdd(s, [x * x, 0]);
+  const inv = ddRecip(ddSqrt(s));
+  const c = v => { const r = ddMulD(inv, v); return Math.fround(r[0] + r[1]); };
+  q[at] = c(x); q[at + 1] = c(y); q[at + 2] = c(z); q[at + 3] = c(w);
   return q;
 }
 
@@ -63,16 +89,25 @@ export function normalizeQuat(q, at = 0) {
 export function quatMul(a, ai, b, bi) {
   const aw = a[ai], ax = a[ai + 1], ay = a[ai + 2], az = a[ai + 3];
   const bw = b[bi], bx = b[bi + 1], by = b[bi + 2], bz = b[bi + 3];
-  return [aw * bw - ax * bx - ay * by - az * bz,
-          aw * bx + ax * bw + ay * bz - az * by,
-          aw * by - ax * bz + ay * bw + az * bx,
-          aw * bz + ax * by - ay * bx + az * bw];
+  // The chains are the association the x87 code uses (0x134894, traced instruction by instruction: the products of two
+  // float32 values are exact, and each addition is one extended-precision round).
+  const chain = (p0, p1, p2, p3) => {          // ((p0 op1 p1) op2 p2) op3 p3, signed by the caller
+    let acc = [p0, 0];
+    for (const p of [p1, p2, p3]) acc = ddAdd(acc, [p, 0]);
+    return Math.fround(acc[0] + acc[1]);
+  };
+  return [chain(aw * bw, -ax * bx, -ay * by, -az * bz),
+          chain(aw * bx, ax * bw, ay * bz, -az * by),
+          chain(aw * by, ay * bw, az * bx, -ax * bz),
+          chain(aw * bz, az * bw, ax * by, -ay * bx)];
 }
+
+// The loader's second pass (0x12d85a..0x12d916) walks every mesh's turn keys in order and replaces key i with
+// q_(i-1) * q_i (0x134894), left as the raw product: only the file's own keys are normalised, above.
 export function accumulateQuats(arr) {
   for (let i = 1; i < arr.length; i++) {
     const q = quatMul(arr[i - 1], 1, arr[i], 1);
     arr[i] = [arr[i][0], q[0], q[1], q[2], q[3], arr[i][5], arr[i][6], arr[i][7]];
-    normalizeQuat(arr[i], 1);
   }
   return arr;
 }
@@ -83,19 +118,62 @@ export function accumulateQuats(arr) {
 const END = [0, 0, 0x477ffe00, 0x477fff00];        // float bits: 0.0, 0.0, 65534.0, 65535.0
 export function keyTimeBits(i, n) { return i === 0 || i === 1 ? END[0] : i === n + 1 ? END[2] : i === n + 2 ? END[3] : null; }
 
-// The vertex transform 0x12bf13: the loader subtracts the matrix's translation row and dots the result with the three
-// basis rows.  It reads them from the copy 0x13416c builds at +0x1a8, which is the transpose of the file matrix's 3x3
-// part (the dot product at 0x12bf42..0x12bfdc multiplies vx by [esp+0x00], vy by [esp+0x10], vz by [esp+0x20], i.e. the
-// columns of the copy = the rows of the file matrix).  Vertices are stored float32.
-export function meshVertex(m, v) {
-  const dx = v[0] - m[9], dy = v[1] - m[10], dz = v[2] - m[11];
-  return [Math.fround(dx * m[0] + dy * m[1] + dz * m[2]),
-          Math.fround(dx * m[3] + dy * m[4] + dz * m[5]),
-          Math.fround(dx * m[6] + dy * m[7] + dz * m[8])];
+// 0x13416c: the mesh matrix's inverse.  The body is the classic adjugate / determinant: for output element k = 4i + j the
+// cofactor C[j][i] (delete row j and column i) is expanded as the six triple products aei + dhc + gbf - gec - dbi - ahf of
+// the remaining 3x3, accumulated in that order and multiplied by the reciprocal determinant (0x134048, then fld1/fdivrp and
+// a float32 store of 1/det at [esp+4]; the cofactor's sign comes from fmul by the negated copy at [esp]).  Element order and
+// pairings were read off the code at 0x13418a..0x1345f6 and checked against the original's +0x1a8 (see test-exp.mjs).
+function cofactorSum(m, r, c) {          // the 3x3 left after deleting row r and column c
+  const R = [0, 1, 2, 3].filter(x => x !== r), C = [0, 1, 2, 3].filter(x => x !== c);
+  const g = (a, b) => m[4 * R[a] + C[b]];
+  const a = g(0, 0), b = g(0, 1), c2 = g(0, 2), d = g(1, 0), e = g(1, 1), f = g(1, 2),
+        h = g(2, 0), i2 = g(2, 1), j = g(2, 2);
+  return ((((a * e * j + d * i2 * c2) + h * b * f) - h * e * c2) - d * b * j) - a * i2 * f;
+}
+export function matrixInverse(src) {     // src: 16 floats, row-major, last column 0,0,0,1
+  const m = src.slice();
+  const det = m[0] * (m[5] * m[10] - m[6] * m[9]) - m[1] * (m[4] * m[10] - m[6] * m[8]) +
+              m[2] * (m[4] * m[9] - m[5] * m[8]);
+  const inv = Math.fround(1 / det);
+  const d = new Array(16);
+  for (let k = 0; k < 16; k++) {         // d[4i+j] = C[j][i] / det
+    const j = k & 3, i = k >> 2;
+    const s = (i + j) & 1 ? -1 : 1;
+    d[k] = Math.fround(cofactorSum(m, j, i) * (s * inv));
+  }
+  return d;
 }
 
-// 0x12c013: the UVs are scaled by the double 256.0 at 0x190f83 before they are stored.
+// The 4x4 the loader starts from: the file's 12 floats fill rows 0-2 columns 0-2 and row 3 columns 0-2 (0x12bd..), the last
+// column is the identity's (0, 0, 0, 1).
+export function meshMatrix(f) {
+  return [f[0], f[1], f[2], 0, f[3], f[4], f[5], 0, f[6], f[7], f[8], 0, f[9], f[10], f[11], 1];
+}
+
+// Error-free sum of two doubles, for stages the original computes in x87 extended precision (64-bit mantissa, i.e. more
+// than a double's 53): rounding the exactly-summed value once matches its float32 store.
+function twoSum(a, b) { const s = a + b, bb = s - a; return [s, (a - (s - bb)) + (b - bb)]; }
+
+// The vertex transform 0x12bf13: each output i is the dot of (x, y, z, 1) with column i of the +0x1a8 inverse, accumulated
+// as ((y*D[4+i] + x*D[i]) + z*D[8+i]) + D[12+i] (the code loads y first at 0x12bf3b, then x, then z, then adds the row-3
+// element).  Vertices are stored float32.  The products of float32 values are exact in a double, so only the three
+// additions need error-free transformations: a plain double sum differs from the original in 12 of 94338 values (1 ulp).
+export function meshVertex(D, v) {
+  const out = [];
+  for (let i = 0; i < 3; i++) {
+    let h = v[1] * D[4 + i], l = 0;
+    for (const x of [v[0] * D[i], v[2] * D[8 + i], D[12 + i]]) {
+      const [s, e] = twoSum(h, x);
+      [h, l] = twoSum(s, l + e);
+    }
+    out.push(Math.fround(h + l));
+  }
+  return out;
+}
+
+// 0x12c013: the UVs are scaled by the doubles 256.0 and -256.0 at 0x190f83 / 0x190f8b before they are stored.
 export const UV_SCALE = 256.0;
+export function meshUV(uv) { return [Math.fround(uv[0] * UV_SCALE), Math.fround(uv[1] * -UV_SCALE)]; }
 
 // The scene's value tracks (0x12ceaa): the file's second float becomes 2400 / (v * 180 * (1/pi)).
 export const VALUE_SCALE = 180.0 * 0.3183098861827565;
@@ -167,6 +245,7 @@ export function parseUexp(bytes) {
     }
     rec.n[3] = rec.k1.length;                   // the loader stores the two keyframe counts in +0x200/+0x204
     rec.n[4] = rec.k2.length;
+    rec.inv = matrixInverse(meshMatrix(rec.floats));   // +0x1a8: the mesh matrix's inverse (0x13416c)
     // the two keyframe arrays as the loader leaves them: element i at (i+1)*stride, k2's quaternion (+4..+0x10) normalised
     for (const key of rec.k2) normalizeQuat(key, 1);
     accumulateQuats(rec.k2);
@@ -198,6 +277,12 @@ export function parseUexp(bytes) {
     }
     rec.rotCount = rec.rot.length;             // +0xa0
     rec.posCount = rec.pos.length;             // +0x9c
+    // both key arrays are bracketed by copies of the end keys (0x12c888.. and 0x12c9ef..) and the first real key's time
+    // is zeroed in place ([base+0x40] / [base+0x34]); the same first-time zeroing the mesh keys get
+    if (rec.rot.length) rec.rot[0][0] = 0;
+    if (rec.pos.length) rec.pos[0][0] = 0;
+    // the file's 5th..7th position floats are written at (i+1)*0x34 + 0x28..0x30, i.e. one key ahead of the slot they
+    // belong to (edx is bumped by 0x34 before those three stores, 0x12c9a3); they are all zero in the demo's scenes
     objects.push(rec);
   }
   // scenes: four tracks, the first two with 7 floats per key, the last two with 2

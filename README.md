@@ -249,6 +249,15 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   64000/64000, so the colour pass reads nothing captured.  The 32-byte gap is an allocator header (the 0x87654321 /
   0x12345678 guards), not something the demo computes; it matters only because the over-read above walks through it,
   and it is reproduced as that constant.
+  The **source picture** the pass composites is also loaded here rather than captured (`web/js/render/creditImages.js`):
+  the start-up routine at 0x110e8c loads three TP7 entries - `crdalx.rgb`, `crdcml.rgb`, `crdfln.rgb`, all type '3'
+  (arithmetic coded, `web/js/data/arith.js`) and 192000 bytes each - and keys them by renaming the key: every pixel that
+  is pure green (0,255,0) gets its green byte set to 0xc1 (0x110edf..0x110eef), which is exactly the byte the colour
+  pass's `cmp dl,0xc1` skips.  Check: `node web/tools/test-credit.mjs` decodes and keys the three entries and compares
+  against the emulator's own 192000-byte copy of the picture the pass read - **crdalx.rgb 192000/192000 bytes identical**
+  (the other two are the following frames' pictures: 150783 and 154790 of 192000 bytes), and its **58370 keyed pixels
+  are the pass's 58370 skipped pixels**.  `test-frame.mjs` now takes the picture from the loader and still reports
+  64000/64000, so the frame needs neither table nor source data from the capture.
 - **The two small span variants**, both in `web/js/render/span.js` and both part of the whole-frame check:
   - 0x142876 fills horizontal runs of a single colour; in this frame they are short (1..4 pixels, 121 of them, 203
     pixels).  The block is inlined twice (A at 0x142c5d, B at 0x142d4c): `lea edi,[ebx+edx*2]` gives the run's start, ecx its

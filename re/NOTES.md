@@ -998,3 +998,28 @@ table bug from a pass bug).
 which the demo never computes.  It only matters because the pass's skipped-pixel bug sends the dither index up to 0x7f8
 past the table, i.e. through this gap and into the first 472 bytes of the colour table; those few pixels cannot match
 without it, so it is reproduced as that constant and documented as bookkeeping rather than as ported logic.
+
+## Session 34: the credit picture the colour pass composites, loaded and keyed
+
+**Call chain.**  The pass's source comes from `mov edx,[eax*4+0x19d7c0]` (0x119509) - a pointer array, not a constant.
+The only writer of the first three entries is 0x110e8c, a start-up routine: three `call 0x114f64` with eax pointing at
+the strings at 0x190288/0x190294/0x1902a0 = `crdalx.rgb`, `crdcml.rgb`, `crdfln.rgb`, each stored into
+0x19d7c0/0x19d7c4/0x19d7c8.  0x114f64 dispatches on the TP7 type byte (0x114f78, `[eax+0x18]`): 'j' -> libjpeg
+(0x11d628), 'p' -> PNG (0x11d8d0), '0'..'4' -> the archive decoders.  All three pictures are type '3', so the port's
+existing arithmetic decoder (web/js/data/arith.js) covers them; decoded size 192000 = 320x200x3.
+
+**The keying loop (0x110ed3..0x110f04).**  For five pointers (0x19d7c0..0x19d7d0; only the first three are set here,
+0x19d7cc/0x19d7d0 elsewhere), walking 0x2ee00 bytes three at a time: `cmp [eax],0` / `cmp [eax+1],0xff` / `cmp
+[eax+2],0` and on a match `mov BYTE [eax+1],0xc1`.  So pure green is the hole key and 0xc1 is its renamed form - the
+same byte the colour pass compares against at 0x132eff.
+
+**Numbers.**  `node web/tools/test-credit.mjs /tmp/tribes-agent/fb12.json`: `crdalx.rgb` **192000/192000 bytes
+identical** to the emulator's 192000-byte copy of the pass's source, 58370 pixels keyed - which is exactly the
+**58370 skipped pixels** test-fade counts for this call.  `crdcml.rgb` and `crdfln.rgb` (the next frames' pictures)
+match 150783 and 154790 of 192000, i.e. they are different pictures, as expected.  `test-frame.mjs` now feeds the pass
+the port's own decoded+keyed picture instead of the captured one and still reports **64000/64000 pixels exact**, and
+`test-fade.mjs` still reports 5630/5630 + 58370/58370.
+
+**Not verified.**  Which of the three pictures goes with which step of the credit animation, and what sets 0x19d7cc /
+0x19d7d0 (the two remaining pointers of the keying loop), were not ported - only the picture this frame used is
+checked against the emulator.  The load itself happens once at start-up; nothing here was timed.

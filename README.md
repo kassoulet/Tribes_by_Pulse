@@ -248,6 +248,20 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   Check: `fbwr.py` records one entry per run fill (121) and per call of 0x144346 (11) with its registers, the run's
   start address and, for the affine spans, the patched immediates plus its texture and palette; `test-frame.mjs`
   replays them in capture order and every one of their surviving pixels is exact (see the numbers above).
+- **Timing: `node web/tools/perf-span.mjs`** - the ported span code against the 25 fps budget (40 ms/frame).  It
+  replays the captured frame's own work: the 92750 loop iterations grouped into the 4440 runs of consecutive pixels one
+  span draws (92750 pixels), 121 flat runs, 11 byte-texture spans, the colour pass over 64000 pixels, and the 50
+  edge-walk setups.  Three runs on 2026-12-08, node v22.22.1, 21 trials x 20 frames each after a 200-frame warm-up:
+  hot loops **0.81-0.97 ms** (min) / **1.02-1.13 ms** (median), colour pass 0.23-0.30 / 0.36-0.49 ms, flat runs +
+  byte spans 0.02 ms, edge setups 0.24-0.33 ms; **the loops plus the colour pass are 1.42-1.51 ms of the 40 ms budget,
+  3.6-3.8 %**, about **11-12 ns per painted pixel** over 92964 pixels, leaving ~38.5 ms.  A min-to-median spread of
+  1.05-1.44x on the whole frame says the medians carry node's GC pauses; the mins are the steady-state figures.
+  What this is not: it is node on this machine with a reused `Uint16Array` frame buffer - no browser, no canvas, no
+  block copy to the screen, and none of the frame the port cannot generate yet (the edge walk's scanline coefficients,
+  the fade-table builder, the image loader) or scene 1's transform/clip work besides the edge setup.  The check
+  harness is *not* measured here: `frame.js` builds one state object per pixel, which costs 21-31x the per-span figure
+  (24-34 ms per frame), and that shape is `test-frame.mjs`'s replay, not how a player would call the loops.  The
+  grouped replay is verified to paint the same image as the per-pixel replay (64000/64000 words identical).
 - `web/js/render/normals.js` - the smooth-normal pass (0x13fa30..0x13fdda), which fills a vertex record's
   +0x0c/+0x10/+0x14: a face normal per triangle, `unit((v1-v0) x (v2-v0))`, stored at tri+0x14/+0x18/+0x1c; the three
   vertex dwords zeroed; the face normal of every triangle added to its three vertices (float32 adds, in triangle

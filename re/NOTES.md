@@ -859,3 +859,27 @@ two-term expressions built from the vertex fields, t, the reciprocal and the nar
 six (best 0/50): they are composed from t and the crossing x through a chain of float32-constant multiplies, so they
 need the same stage-probe treatment the first four stages got.  All 300 values are in the capture already, and
 `test-edge.mjs` prints the coefficients as unmodelled rather than silently passing them.
+
+## Session 29: what the ported span code costs per frame
+
+**Tool.**  `web/tools/perf-span.mjs` (new) times one captured frame's ported work path by path, with the frame buffer
+allocated once and 21 trials x 20 frames per path after a 200-frame warm-up.  The loops are driven the way a player would
+call them - one call per run of consecutive pixels - by grouping the capture's per-pixel iteration records
+(92750 iterations into 4440 runs); the grouping is checked by replaying both shapes and comparing the images, which are
+**64000/64000 words identical**, so the faster shape really is the same work.
+
+**Numbers (three runs, 2026-12-08, node v22.22.1, this machine).**  Hot span loops min 0.81-0.97 ms, median 1.02-1.13 ms
+for 92750 pixels (**11-12 ns/pixel**); colour pass 0x132e82 min 0.23-0.30, median 0.36-0.49 ms for 64000 pixels; the
+121 flat runs and 11 byte-texture spans together 0.02 ms; the 50 edge-walk setups 0.24-0.33 ms.  Loops + colour pass:
+**1.42-1.51 ms, 3.6-3.8 % of the 40 ms frame budget at 25 fps**, ~38.5 ms of headroom.
+
+**Why the harness looks slow and the port does not.**  `frame.js`'s `paintFrame` builds a state object per pixel (it is
+built for checking one pixel at a time against the capture), so replaying the frame through it costs 24-34 ms - 21-31x
+the per-span figure.  That number must not be quoted as the player's cost; it is the test harness's shape.  If
+`test-frame.mjs` ever needs to be fast, the fix is to cache the block state per event instead of allocating it.
+
+**What was not measured.**  No browser: no canvas, no `putImageData`, no block copy of the 128000-byte frame.  The parts
+of the frame that are still unported (the edge walk's six scanline coefficients, the fade-table builder, the 24-bit image
+loader) and the rest of scene 1's transform/clip work are not in these numbers, and the other scenes are untouched, so
+"3.8 % of the budget" is the pixel pipeline only - the honest reading is that the ported rasteriser is nowhere near the
+budget, not that a whole frame of the finished player will cost 1.5 ms.

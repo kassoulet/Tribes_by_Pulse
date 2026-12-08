@@ -197,12 +197,21 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   the scan setup; `node web/tools/test-edge.mjs` re-runs the port on the same records: **50 walks, 1/w 150/150,
   u/w and v/w 100/100, both probes' differences 50/50, the sorted esi/edi/ebp order 50/50, the three sorted
   differences 50/50, 1/(y_d-y_a) 50/50, t 50/50, 0 differing** (2026-12-08).
-  **Not ported from the walk**: the per-scanline coefficient block (0x1445fb..0x144695, mirror 0x144860..0x1448f4),
-  which writes six float32 coefficients (0x1962fc, 0x196300, 0x196304, 0x196308, 0x19630c, 0x196310) and the crossing x
-  at 0x1962e8, plus the x tie-break for two vertices at the same height (0x144562..0x1445f5).  Those 300 coefficient
-  values are dumped with every walk, so the check covers them the moment that block is written; today the test prints
-  them as unmodelled instead of claiming them.  A plain ratio fit was tried and does not reproduce them (the code
-  composes them from t and the reciprocal with float32-constant multiplies), which is the honest state.
+  The coefficient block (0x1445fb..0x144695, mirror 0x144860..0x1448f4) is ported too: it writes the crossing x's
+  reciprocal at 0x1962e8 and six float32 coefficients, and they turn out to be ratios of "how far across the triangle
+  the b vertex sits": `X = (x_b-x_a) - (x_d-x_a)*t` and the same for u/w, v/w and 1/w, so the per-pixel coefficients
+  are `XU/X`, `XV/X`, `XW/X` (0x1962fc, 0x196304, 0x19630c) and the per-scanline ones leave the scanline step out of the
+  edge's own slope first (`XD = (u/w_d-u/w_a) - (x_d-x_a)*(XU/X)`, then `XD/(y_d-y_a)` at 0x196300, and 0x196308 /
+  0x196310 likewise).  These are the first numbers in the walk that need `web/js/render/dd.js`: the x87 keeps a 64-bit
+  significand, and computing them in a JS double then narrowing rounds twice - one walk in ten landed an ulp away.  The
+  block is replayed in double-double with a single rounding per store, and the stack's *unnarrowed* per-pixel product
+  is what the later multiply uses (only the store narrows), which was the last 1-ulp discrepancy.
+  Check (same capture): **crossing x 50/50, the six coefficients 50/50 each, all fifteen quantities of the walk exact,
+  0 differing** (2026-12-08).
+  **Still not ported**: the row loop that walks the scanlines and emits the pixel loops' starting states
+  (0x14491a..0x144eec and the second half 0x144eec..0x1451a5, plus the clipping tests at 0x1449e5/0x144a0b) and the x
+  tie-break for two vertices at the same height (0x144562..0x1445f5).  So the block states this frame is painted from
+  are still the captured ones, even though the walk that produces the coefficients above is now computed.
 - `web/js/render/frame.js` + `node web/tools/test-frame.mjs` - the whole frame, pixel by pixel: every writer the
   original executed is painted through the ported code, in capture order, into a 320x200 word buffer, and the result
   is compared with the frame the flip copied out (**all 64000 words, none sampled**). Four kinds of writer: the four hot
@@ -253,7 +262,7 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   span draws (92750 pixels), 121 flat runs, 11 byte-texture spans, the colour pass over 64000 pixels, and the 50
   edge-walk setups.  Three runs on 2026-12-08, node v22.22.1, 21 trials x 20 frames each after a 200-frame warm-up:
   hot loops **0.81-0.97 ms** (min) / **1.02-1.13 ms** (median), colour pass 0.23-0.30 / 0.36-0.49 ms, flat runs +
-  byte spans 0.02 ms, edge setups 0.24-0.33 ms; **the loops plus the colour pass are 1.42-1.51 ms of the 40 ms budget,
+  byte spans 0.02 ms, edge setups 0.24-0.33 ms (0.69 ms once the coefficient block's double-double work is included); **the loops plus the colour pass are 1.42-1.51 ms of the 40 ms budget,
   3.6-3.8 %**, about **11-12 ns per painted pixel** over 92964 pixels, leaving ~38.5 ms.  A min-to-median spread of
   1.05-1.44x on the whole frame says the medians carry node's GC pauses; the mins are the steady-state figures.
   What this is not: it is node on this machine with a reused `Uint16Array` frame buffer - no browser, no canvas, no

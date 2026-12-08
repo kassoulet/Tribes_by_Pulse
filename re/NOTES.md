@@ -883,3 +883,35 @@ of the frame that are still unported (the edge walk's six scanline coefficients,
 loader) and the rest of scene 1's transform/clip work are not in these numbers, and the other scenes are untouched, so
 "3.8 % of the budget" is the pixel pipeline only - the honest reading is that the ported rasteriser is nowhere near the
 budget, not that a whole frame of the finished player will cost 1.5 ms.
+
+## Session 30: the edge walk's coefficient block, and what the row loop still owes
+
+**The block.**  0x1445fb..0x144695 (mirror 0x144860..0x1448f4) is the walk's last x87 block: it writes the crossing x's
+reciprocal to 0x1962e8 and six float32 coefficients to 0x1962fc/0x196300/0x196304/0x196308/0x19630c/0x196310.  Read off
+the stack, they are all "how far across the triangle vertex b is at its own height":
+
+  X  = (x_b - x_a) - (x_d - x_a)*t          (t = (y_b-y_a)/(y_d-y_a), session 28)
+  XU, XV, XW  = the same with u/w, v/w and 1/w
+  per pixel:  XU/X, XV/X, XW/X              0x1962fc, 0x196304, 0x19630c
+  per scan:   XD = (u/w_d-u/w_a) - (x_d-x_a)*(XU/X), then XD/(y_d-y_a)   0x196300, and 0x196308 / 0x196310 likewise
+
+**Two things had to be right.**  (1) Precision: the x87 runs at its default control word (0x037f = 64-bit significand).
+Computed in plain doubles and narrowed, one walk in ten came out one ulp away (5/50 on the crossing x, 15/50 on
+0x1962fc, 33/50 on 0x196300).  `web/js/render/dd.js` (new) carries the chain as unevaluated pairs with one rounding per
+store, after which everything matched except two coefficients.  (2) The stack keeps the *unnarrowed* product: 0x1962fc
+is stored, but the `fmul st(7),st` at 0x144633 multiplies by the extended value still on the stack, not by the stored
+float32.  Using the narrowed copy left 24/50 and 11/50 wrong on exactly the two coefficients that use it.
+
+**Numbers.**  `node web/tools/test-edge.mjs /tmp/tribes-agent/edge12.json`: all fifteen checked quantities of the walk
+now **exact over 50 walks** - 1/w, u/w, v/w, both y differences, the sort's pointers and three differences,
+1/(y_d-y_a), t, the crossing x, the three per-pixel and the three per-scanline coefficients, 0 differing, exit 0.
+`test-span.mjs`, `test-frame.mjs` (64000/64000) and `test-normals.mjs` still pass; the edge setup now costs 0.69 ms per
+frame in `perf-span.mjs` instead of 0.24-0.33 ms (the double-double work), still under 2 % of the budget.
+
+**What is still captured.**  The user's goal was that block starting states stop coming from the capture, and **that is
+not reached**: the row loop (0x14491a..0x144eec, second half 0x144eec..0x1451a5, with the clipping tests at
+0x1449e5/0x144a0b) is what walks the scanlines and produces those states, and it is unported - about 300 further
+instructions in three edge configurations (0x1962dc = 1/2/3 at 0x144a11/0x144b15/...), plus the x tie-break at
+0x144562..0x1445f5.  What the walk *computes* (the fifteen quantities above) is exact, so the row loop starts from
+verified numbers rather than from guesses; `re/edgeref.py` already dumps everything it needs, and the capture's per-pixel
+block records (which is what fbwr.py stores) are the check for it.

@@ -26,6 +26,8 @@
 // from 0x1962fc, 0x196300, 0x196304, 0x196308, 0x19630c and 0x196310, plus the crossing x at 0x1962e8; and the
 // x tie-break the walk runs when two vertices are at the same height (0x144562..0x1445f5, mirror 0x1446f1).
 
+import { ddSub, ddMul, ddDiv, toF32, fromF32 } from './dd.js';
+
 export const PX = 0x20, PY = 0x24, PW = 0x28, PU = 0x2c, PV = 0x30;
 export const PIW = 0x44, PUW = 0x54, PVW = 0x58;
 
@@ -86,6 +88,39 @@ export function edgeParameter(a, b, inv) {
   return f((b.y - a.y) * inv);
 }
 
+/**
+ * Stage 5 (0x144548..0x1448f4): the crossing x and the six per-pixel coefficients the rasteriser steps across a
+ * scanline, all of them ratios of "how far across the triangle at vertex b's height":
+ *   X  = (x_b - x_a) - (x_d - x_a) * t        the horizontal distance from the a->d edge to vertex b
+ *   XU = (u/w_b - u/w_a) - (u/w_d - u/w_a) * t     and the same for u/w, v/w and 1/w
+ * so the coefficients are XU/X, XV/X and XW/X -- the per-pixel change along a scanline -- and the two per-scanline
+ * changes XD/dy and VD/dy, where XD = (u/w_d - u/w_a) - (x_d - x_a)*(XU/X) is what is left of the edge's own slope
+ * after the scanline step is taken out.  The original computes the same quantities on the x87 stack, so every product
+ * below is an exact double and every store is where the float32 narrowing happens.
+ */
+export function scanCoefficients(va, vd, vb, t, invX, invDy) {
+  const d = (q2, q1) => ddSub(fromF32(q2), fromF32(q1));       // q2 - q1, exactly (both are float32)
+  const dxd = d(vd.x, va.x);
+  const across = (qb, qd, qa) => ddSub(d(qb, qa), ddMul(d(qd, qa), fromF32(t)));
+  const X = across(vb.x, vd.x, va.x);                          // the a->d edge to vertex b, horizontally
+  const XU = across(vb.uw, vd.uw, va.uw);
+  const XV = across(vb.vw, vd.vw, va.vw);
+  const XW = across(vb.iw, vd.iw, va.iw);
+  const iX = toF32(ddDiv([1, 0], X));                          // 0x1962e8, narrowed like the original's store
+  const perPixel = (x) => ddMul(x, fromF32(iX));               // the stored 1/X is what multiplies here
+  const duPx = perPixel(XU), dvPx = perPixel(XV), dwPx = perPixel(XW);
+  // the coefficients are stored narrowed, but the x87 stack keeps the *unnarrowed* product for the next multiply below
+  const rest = (qd, qa, per) => ddSub(d(qd, qa), ddMul(dxd, per));
+  const perScan = (x) => toF32(ddMul(x, fromF32(invDy)));
+  return {
+    X: toF32(X), iX,
+    duPerPixel: toF32(duPx), dvPerPixel: toF32(dvPx), dwPerPixel: toF32(dwPx),   // 0x1962fc, 0x196304, 0x19630c
+    duPerScan: perScan(rest(vd.uw, va.uw, duPx)),              // 0x196300
+    dvPerScan: perScan(rest(vd.vw, va.vw, dvPx)),              // 0x196308
+    dwPerScan: perScan(rest(vd.iw, va.iw, dwPx)),              // 0x196310
+  };
+}
+
 /** All of the above in the original's order, for one triangle. */
 export function edgeSetup(a, d, b) {
   const va = { ...a, ...divide(a) }, vd = { ...d, ...divide(d) }, vb = { ...b, ...divide(b) };
@@ -93,5 +128,6 @@ export function edgeSetup(a, d, b) {
   const sorted = sortByY(va, vd, vb, diffs);
   const rec = edgeReciprocal(va, vd);
   const t = edgeParameter(va, vb, rec.inv);
-  return { va, vd, vb, diffs, sorted, dy: rec.dy, inv: rec.inv, t };
+  const coef = scanCoefficients(va, vd, vb, t, 0, rec.inv);
+  return { va, vd, vb, diffs, sorted, dy: rec.dy, inv: rec.inv, t, coef };
 }

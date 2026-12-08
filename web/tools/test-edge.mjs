@@ -5,7 +5,7 @@
 //   at 'scan'    1/(y_d - y_a) and t = (y_b-y_a)/(y_d-y_a) are in the workspace
 // usage: node web/tools/test-edge.mjs CAPTURE.json
 import fs from 'fs';
-import { vertex, divide, edgeDiffs, sortByY, edgeReciprocal, edgeParameter, PIW, PUW, PVW } from '../js/render/edge.js';
+import { vertex, divide, edgeDiffs, sortByY, edgeReciprocal, edgeParameter, scanCoefficients, PIW, PUW, PVW } from '../js/render/edge.js';
 
 const cap = JSON.parse(fs.readFileSync(process.argv[2] || '/tmp/tribes-agent/edge12.json'));
 const by = {};
@@ -17,8 +17,8 @@ const wsBits = (rec, addr) => wsdv(rec).getUint32(addr - 0x1962c0, true);
 function bits(v) { const b = new DataView(new ArrayBuffer(4)); b.setFloat32(0, v, true); return b.getUint32(0, true); }
 
 let n = 0;
-const bad = { iw: 0, uw: 0, vw: 0, ad: 0, ab: 0, sortPtr: 0, sortDiff: 0, inv: 0, t: 0 };
-const COEF = [0x1962fc, 0x196300, 0x196304, 0x196308, 0x19630c, 0x196310];
+const bad = { iw: 0, uw: 0, vw: 0, ad: 0, ab: 0, sortPtr: 0, sortDiff: 0, inv: 0, t: 0,
+              crossX: 0, duPerPixel: 0, dvPerPixel: 0, dwPerPixel: 0, duPerScan: 0, dvPerScan: 0, dwPerScan: 0 };
 
 for (let i = 0; i < by.entry.length; i++) {
   n++;
@@ -52,7 +52,18 @@ for (let i = 0; i < by.entry.length; i++) {
   // stage 4
   const rec = edgeReciprocal(V.EAX, V.EDX);
   if (wsBits(sc, 0x1962e4) !== bits(rec.inv)) bad.inv++;
-  if (wsBits(sc, 0x1962f8) !== bits(edgeParameter(V.EAX, V.EBX, rec.inv))) bad.t++;
+  const t = edgeParameter(V.EAX, V.EBX, rec.inv);
+  if (wsBits(sc, 0x1962f8) !== bits(t)) bad.t++;
+
+  // stage 5: the crossing x and the six per-pixel / per-scanline coefficients
+  const c = scanCoefficients(V.EAX, V.EDX, V.EBX, t, 0, rec.inv);
+  if (wsBits(sc, 0x1962e8) !== bits(c.iX)) bad.crossX++;
+  if (wsBits(sc, 0x1962fc) !== bits(c.duPerPixel)) bad.duPerPixel++;
+  if (wsBits(sc, 0x196304) !== bits(c.dvPerPixel)) bad.dvPerPixel++;
+  if (wsBits(sc, 0x19630c) !== bits(c.dwPerPixel)) bad.dwPerPixel++;
+  if (wsBits(sc, 0x196300) !== bits(c.duPerScan)) bad.duPerScan++;
+  if (wsBits(sc, 0x196308) !== bits(c.dvPerScan)) bad.dvPerScan++;
+  if (wsBits(sc, 0x196310) !== bits(c.dwPerScan)) bad.dwPerScan++;
 }
 
 const ok = (x) => (x === 0 ? 'exact' : `${x}/${n} differ`);
@@ -66,8 +77,13 @@ console.log(`  sort: esi/edi/ebp order    ${ok(bad.sortPtr)}`);
 console.log(`  sort: the three diffs      ${ok(bad.sortDiff)}`);
 console.log(`  1/(y_d - y_a) (0x1962e4)   ${ok(bad.inv)}`);
 console.log(`  t = (y_b-y_a)/dy (0x1962f8) ${ok(bad.t)}`);
-console.log(`  coefficients 0x1962fc..0x196310: NOT MODELLED -- ${COEF.length * n} values were captured`);
-console.log(`  (six per walk at 'scan'), so this file checks them as soon as the block 0x1445fb/0x144860 is ported.`);
+console.log(`  crossing x -> 1/X (0x1962e8) ${ok(bad.crossX)}`);
+console.log(`  u/w per pixel (0x1962fc)    ${ok(bad.duPerPixel)}`);
+console.log(`  v/w per pixel (0x196304)    ${ok(bad.dvPerPixel)}`);
+console.log(`  1/w per pixel (0x19630c)    ${ok(bad.dwPerPixel)}`);
+console.log(`  u/w per scan (0x196300)     ${ok(bad.duPerScan)}`);
+console.log(`  v/w per scan (0x196308)     ${ok(bad.dvPerScan)}`);
+console.log(`  1/w per scan (0x196310)     ${ok(bad.dwPerScan)}`);
 const all = Object.values(bad).reduce((a, b) => a + b, 0);
 console.log(all === 0 ? 'ALL EXACT' : `${all} mismatches`);
 process.exit(all === 0 ? 0 : 1);

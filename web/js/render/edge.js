@@ -125,11 +125,15 @@ export function edgeParameter(a, b, inv) {
  * after the scanline step is taken out.  The original computes the same quantities on the x87 stack, so every product
  * below is an exact double and every store is where the float32 narrowing happens.
  */
-export function scanCoefficients(va, vd, vb, t, invX, invDy) {
+// The six coefficients, computed exactly as the shared tail does (0x1445fb..0x14468f and its copy for the other entry
+// point, 0x144860..0x1448f4).  `acrossKey` is the screen axis the "how far across the triangle is b" ratio is taken on:
+// 'x' when the edges are walked down the screen (the y is the parameter, so x is the across axis), 'y' for the
+// degenerate-height path where the parameter is dx.  Returns the six values grouped by what they are.
+function coefficientValues(va, vd, vb, t, inv, acrossKey) {
   const d = (q2, q1) => ddSub(fromF32(q2), fromF32(q1));       // q2 - q1, exactly (both are float32)
-  const dxd = d(vd.x, va.x);
+  const dAcross = d(vd[acrossKey], va[acrossKey]);             // the across axis' own a->d difference
   const across = (qb, qd, qa) => ddSub(d(qb, qa), ddMul(d(qd, qa), fromF32(t)));
-  const X = across(vb.x, vd.x, va.x);                          // the a->d edge to vertex b, horizontally
+  const X = across(vb[acrossKey], vd[acrossKey], va[acrossKey]);
   const XU = across(vb.uw, vd.uw, va.uw);
   const XV = across(vb.vw, vd.vw, va.vw);
   const XW = across(vb.iw, vd.iw, va.iw);
@@ -137,14 +141,36 @@ export function scanCoefficients(va, vd, vb, t, invX, invDy) {
   const perPixel = (x) => ddMul(x, fromF32(iX));               // the stored 1/X is what multiplies here
   const duPx = perPixel(XU), dvPx = perPixel(XV), dwPx = perPixel(XW);
   // the coefficients are stored narrowed, but the x87 stack keeps the *unnarrowed* product for the next multiply below
-  const rest = (qd, qa, per) => ddSub(d(qd, qa), ddMul(dxd, per));
-  const perScan = (x) => toF32(ddMul(x, fromF32(invDy)));
+  const rest = (qd, qa, per) => ddSub(d(qd, qa), ddMul(dAcross, per));
+  const perScan = (x) => toF32(ddMul(x, fromF32(inv)));
   return {
     X: toF32(X), iX,
-    duPerPixel: toF32(duPx), dvPerPixel: toF32(dvPx), dwPerPixel: toF32(dwPx),   // 0x1962fc, 0x196304, 0x19630c
-    duPerScan: perScan(rest(vd.uw, va.uw, duPx)),              // 0x196300
-    dvPerScan: perScan(rest(vd.vw, va.vw, dvPx)),              // 0x196308
-    dwPerScan: perScan(rest(vd.iw, va.iw, dwPx)),              // 0x196310
+    px: [toF32(duPx), toF32(dvPx), toF32(dwPx)],               // 0x1962fc, 0x196304, 0x19630c on the normal path
+    sc: [perScan(rest(vd.uw, va.uw, duPx)),                    // 0x196300, 0x196308, 0x196310 on the normal path
+         perScan(rest(vd.vw, va.vw, dvPx)),
+         perScan(rest(vd.iw, va.iw, dwPx))],
+  };
+}
+
+/// 0x1445fb..0x14468f: the parameter runs down the screen, so the across axis is x.
+export function scanCoefficients(va, vd, vb, t, invX, invDy) {
+  const v = coefficientValues(va, vd, vb, t, invDy, 'x');
+  return {
+    X: v.X, iX: v.iX,
+    duPerPixel: v.px[0], dvPerPixel: v.px[1], dwPerPixel: v.px[2],
+    duPerScan: v.sc[0], dvPerScan: v.sc[1], dwPerScan: v.sc[2],
+  };
+}
+
+/// 0x144860..0x1448f4: the degenerate-height path.  The arithmetic is the same instruction sequence (the listing is a
+/// byte-for-byte copy of the normal tail) but the parameter is dx and the across axis is y, and the six stores are
+/// permuted: what the normal path writes as a per-pixel step lands in the per-scan slot and vice versa.
+export function scanCoefficientsB(va, vd, vb, t, invDx) {
+  const v = coefficientValues(va, vd, vb, t, invDx, 'y');
+  return {
+    X: v.X, iX: v.iX,
+    duPerPixel: v.sc[0], dvPerPixel: v.sc[1], dwPerPixel: v.sc[2],
+    duPerScan: v.px[0], dvPerScan: v.px[1], dwPerScan: v.px[2],
   };
 }
 
@@ -153,8 +179,22 @@ export function edgeSetup(a, d, b) {
   const va = { ...a, ...divide(a) }, vd = { ...d, ...divide(d) }, vb = { ...b, ...divide(b) };
   const diffs = edgeDiffs(va, vd, vb);
   const sorted = sortByY(va, vd, vb, diffs);
+  const dy = f(vd.y - va.y);
+  // 0x14443f: a triangle whose a->d edge is horizontal (|dy| < 0x3cb851ec = 0.0225) leaves the walk at 0x144445 for
+  // the second entry point 0x14469a, which parameterises by dx instead and walks the same sort/tie-break/tail.
+  if ((f32Bits(dy) & 0x7fffffff) < 0x3cb851ec) {
+    const dx = f(vd.x - va.x);
+    // 0x1446a2..0x1446aa: a zero dx has nothing to interpolate along - the original jumps to the walk's return.
+    if ((f32Bits(dx) & 0x7fffffff) === 0) {
+      return { va, vd, vb, diffs, sorted, dy: dx, inv: Infinity, t: NaN, coef: null, path: 'B', noDraw: true };
+    }
+    const inv = f(1 / dx);
+    const t = f((vb.x - va.x) * inv);                       // 0x14478d: t from the x's
+    const coef = scanCoefficientsB(va, vd, vb, t, inv);
+    return { va, vd, vb, diffs, sorted, dy: dx, inv, t, coef, path: 'B' };
+  }
   const rec = edgeReciprocal(va, vd);
   const t = edgeParameter(va, vb, rec.inv);
   const coef = scanCoefficients(va, vd, vb, t, 0, rec.inv);
-  return { va, vd, vb, diffs, sorted, dy: rec.dy, inv: rec.inv, t, coef };
+  return { va, vd, vb, diffs, sorted, dy: rec.dy, inv: rec.inv, t, coef, path: 'A' };
 }

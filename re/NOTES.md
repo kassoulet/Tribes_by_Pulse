@@ -1185,3 +1185,29 @@ routine (flag test at 0x142385, walks the object's child list ORing [child+0x3c]
 driver 0x14437e is **installed as a function pointer** - `mov ecx,0x14437e` at 0x132169, 0x132187, 0x1321d3, 0x1321e9 -
 so the builder that feeds the edge walk is the region 0x131f00..0x132600 itself (transform, vertex records, material
 selection, then the enqueue). That region is what to port next; nothing of it has been ported yet.
+
+## Session 38 (2026-12-08): the degenerate-height entry point 0x14469a
+
+**What it is.** A triangle whose a->d edge is horizontal leaves the walk at 0x14443f..0x144445 for a second entry point
+at 0x14469a.  Three differences from the normal path, no others:
+- the parameter is **dx** = x_d - x_a instead of dy (0x14469c stores it, 0x1446a2 tests it for zero and returns at
+  0x1451af if it is, 0x1446b0 reciprocates it into 0x1962e4);
+- t = (x_b - x_a) * inv (0x14477f/0x14478d) instead of (y_b - y_a) * inv, and the crossing quantity 0x1962e8 is taken
+  from the **y** differences (0x144785..0x1447ad) instead of the x ones;
+- the six coefficient stores are **permuted**: 0x144860..0x1448f4 is the normal tail 0x1445fb..0x14468f byte for byte,
+  with 0x196300/0x196308/0x196310 receiving what the normal path stores at 0x1962fc/0x196304/0x19630c and vice versa.
+The sort (0x1446bc..0x144767) and the x tie-break (0x1447c7..0x144854) are the same code as the normal path's, so
+`sortByY` is reused unchanged; only the coefficient block needed a second form.
+
+**Port.** `edge.js`: the six-value core is factored (`coefficientValues`, parameterised by the across axis) with
+`scanCoefficients` (across = x) and `scanCoefficientsB` (across = y, stores permuted) as the two behaviours;
+`edgeSetup` branches on |dy| at 0x14443f, returns `path: 'B'`, and `drawTriangle` returns without drawing when the
+entry point finds dx = 0. The numbers were checked by hand first against the captured workspace for t18 of the vt 30
+frame: 1/255.5188 = 0.0039136 at 0x1962e4, t = 1.0 at 0x1962f8, 1/X = -0.140689 at 0x1962e8, 1.58719 at 0x196300 and
+-0.0044974 at 0x1962fc - all six match, including the permutation.
+
+**Results.** `test-rows.mjs rows30`: **ALL EXACT** (57/57 rows, all seven quantities). `test-triangles.mjs rows30`:
+**1280000/1280000 pixels identical, 5858 changed by the original, 0 differing** (was 736 differing + 174 extra).
+Regressions clean: `test-rows rows15` ALL EXACT, `test-edge edge12` 50/50 ALL EXACT. Whole frames: `fb12`
+64000/64000 and `fb13` 64000/64000 unchanged; **`fb14` 953 -> 175 differ** (137 byte-texture span, 38 colour pass -
+no triangle pixels at all now); `fb15` unchanged at 5068 (all byte-texture spans, still the replayed family).

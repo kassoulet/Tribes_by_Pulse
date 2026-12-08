@@ -297,6 +297,7 @@ export function paintRows(out, rows, coef, table) {
 /** walkRows() + paintRows() for one triangle, the way the caller at 0x14437e hands it over. */
 export function drawTriangle(out, a, d, b, rowTable, table) {
   const setup = edgeSetup(a, d, b);
+  if (!setup.coef) return { setup, rows: [], painted: 0 };   // 0x1451af: nothing to interpolate along
   const rows = walkRows(setup, rowTable);
   return { setup, rows, painted: paintRows(out, rows, setup.coef, table) };
 }

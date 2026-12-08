@@ -214,9 +214,12 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   negated but overwritten with **-x of the vertex being moved** (0x144582 -> 0x1962f4, 0x1445cf -> 0x1962ec). That slot
   is therefore not a y gap any more, and the row loop divides an x difference by it - the original's huge mid->bottom
   slopes are that division, not a bug of ours. And a triangle whose *height* is degenerate (|y_d - y_a| <= 0.0225,
-  tested at 0x14443f) leaves the walk at 0x144445 for a second entry point at 0x14469a that uses dx = x_d - x_a as the
-  parameter instead (1/255.52 = 0.0039136 for the vt 30 sliver) - **that path is not ported**; it is what still costs
-  the vt 30 frame 7 rows of u/w and v/w.
+  tested at 0x14443f) leaves the walk at 0x144445 for a second entry point at 0x14469a (`scanCoefficientsB`): the
+  parameter becomes dx = x_d - x_a (1/255.52 = 0.0039136 for the vt 30 sliver), t comes from b.x - a.x, the three
+  "how far across is b" ratios are taken on **y** instead of x, and the six stores are **permuted** - 0x144860..0x1448f4
+  is the normal tail byte for byte, with 0x196300/0x196308/0x196310 taking what 0x1962fc/0x196304/0x19630c gets on the
+  other path, and vice versa.  The sort and the x tie-break are the same code there (0x1447c7), so `sortByY` is reused
+  unchanged; only a zero dx (0x1446aa) makes the original return without drawing.
 - `web/js/render/rowLoop.js` + `node web/tools/test-rows.mjs` + `node web/tools/test-triangles.mjs` - the **row loop**
   (0x14491a..0x1451a5), the part of the walk that turns one triangle into scanlines. For every row it finds the two
   edge columns and the span's width, moves the perspective attributes to the span's start, and hands the row to the
@@ -256,11 +259,11 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   **The x tie-break is ported and checked**: `sortByY` applies 0x144562..0x1445f5 after the sorting network and returns
   both states - `before` (what the 'sorted' probe sees) and the stored values after it. `test-edge.mjs` compares the
   pre-break order and diffs with the 'sorted' probe and the post-break ones with the 'scan' probe: **50/50 walks, all
-  fifteen quantities exact**. On the vt 30 frame (`/tmp/tribes-agent/rows30.json`) this turned 57 captured rows into
-  57 walked rows with the scanline counter, span width, left column and row address all exact (`test-rows.mjs`); what
-  remains there is 7 rows of u/w and v/w on one sliver whose vertices are all on two scanlines, i.e. the un-ported
-  0x14469a entry point above. `test-triangles.mjs` on that frame is 736 pixels different and 174 written that the
-  original left alone (see the frame bullet for what those 174 are).
+  fifteen quantities exact**. On the vt 30 frame (`/tmp/tribes-agent/rows30.json`) the tie-break plus the
+  degenerate-height entry point above make it **ALL EXACT**: 57/57 captured rows with the scanline counter, span
+  width, left column, row address, u/w and v/w all exact (`test-rows.mjs`), and `test-triangles.mjs` paints that
+  frame's 20 triangles from their vertices alone: **1280000/1280000 pixels identical, 5858 changed by the original,
+  0 differing** (before: 736 differing and 174 written that the original left alone).
 - `web/js/render/frame.js` + `node web/tools/test-frame.mjs` - the whole frame, pixel by pixel: every writer the
   original executed is painted through the ported code, in capture order, into a 320x200 word buffer, and the result
   is compared with the frame the flip copied out (**all 64000 words, none sampled**). Four kinds of writer: the four hot
@@ -277,10 +280,9 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   clipped, so they paint no pixels and produce no loop iterations.
   **Three frames** are captured, one per credit step (`re/creditref.py` says where the steps are): `fb12` (vt 22.0,
   level 250, picture 0) and `fb13` (vt 25.6, level 172, picture 1) are **64000/64000 exact**; `fb14` (vt 30.0,
-  level 150, picture 2) is **63047/64000 - 953 pixels differ** (962 before the x tie-break was ported), of which 177
-  also differ with the triangles replayed from the capture (`NO_TRIANGLES=1`), i.e. they belong to this later frame's
-  replayed writers, and the rest sit inside the 18 triangles painted from their vertices - now in the one sliver that
-  takes the un-ported 0x14469a path.  `fb14` is also a much busier frame (1176 flat
+  level 150, picture 2) is **63825/64000 - 175 pixels differ** (962 before the x tie-break, 953 before the
+  degenerate-height path): **137 in byte-texture spans and 38 in the colour pass**, none of them inside a triangle -
+  all 18 triangles painted from their vertices are exact.  `fb14` is also a much busier frame (1176 flat
   runs, 246 byte-texture spans against 121 and 11), which is why the triangle rows are emitted as one event per
   scanline: a whole triangle at its first pixel's position would paint over runs that came later in the original.
   What this does **not** yet mean: the three other writer families still start from captured states - the second

@@ -138,7 +138,7 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   | field | meaning | written by | read by |
   |---|---|---|---|
   | +0x00, +0x04, +0x08 | world x, y, z | **once per instance** by the object->world transform 0x12bf83/0x12bfb4/0x12bfe1 (3x4 matrix on the caller's stack, `add eax,0x60` per vertex; scene 1 at vt 14.92).  No store of it happens in a draw frame | the projector, 9 times per vertex (0x15a8ac/0x15a8b4/0x15a8bd, then 0x15a8c6/0x15a8d8/0x15a8e1 and 0x15a8ea/0x15a8f6/0x15a907) |
-  | +0x0c, +0x10, +0x14 | **smooth vertex normal** (unit length) | zeroed by 0x13fbc5/0x13fbd0/0x13fbdf, accumulated face by face at 0x13fc41..0x13fcd0 from `[tri+0x14/+0x18/+0x1c]`, normalised at 0x13fd30..0x13fd98; once per instance | **only those two loops** - the projection, the clip and every span body read other offsets, so an unlit mapper never consumes it |
+  | +0x0c, +0x10, +0x14 | **smooth vertex normal** (unit length) | **the face normals first**: 0x13fa6a computes `unit((v1-v0) x (v2-v0))` in x87 and stores it at tri+0x14/+0x18/+0x1c (0x13fb63/0x13fb6e/0x13fb76, 1e-6 divisor when the length is 0); then 0x13fbc5/0x13fbd0/0x13fbdf zero the three dwords, 0x13fc41..0x13fcd0 adds the face normal of every triangle to its three vertices (three float32 adds each), and 0x13fd30..0x13fd98 normalises; once per instance | **only those loops** - the projection, the clip and every span body read other offsets, so an unlit mapper never consumes it |
   | +0x18, +0x1c, +0x28 | view-space x, y, w | 0x15a92b / 0x15a928 / 0x15a92e (projection), or interpolated by the clip 0x15a735 / 0x15a738 / 0x15a789 | the projection itself, the clip, the span bodies |
   | +0x20, +0x24 | screen x, y (320x200) | 0x15a9ee / 0x15a9f1, or 0x14c842 / 0x14c845 plus the clamps 0x14c850 / 0x14c861 / 0x14c87b / 0x14c891 | the span bodies (scanline walk, `fld [v+0x24]`) |
   | +0x2c, +0x30 | the triangle's uv pair, copied in by the drawer | 0x132134 / 0x132140 (0x1322c8 / 0x1322d4 for material 4) | the span setup (u/w, v/w) |
@@ -146,6 +146,17 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   | +0x40 | pass stamp | 0x15a8a9 | the projector's skip test |
   | +0x44, +0x54, +0x58 | 1/w, u/w, v/w | the span prologue, 0x14439c / 0x1443a4 / 0x1443aa and the 0x1443b6 / 0x1443be / 0x1443c4 copies | the span walk |
   | +0x5c | 1/w | 0x15a9d4, or 0x14c837 | the depth key and the span setup |
+
+  **Who builds the matrix 0x12bf83 consumes** (traced per record, 32 meshes of scene 1, `re/xfmref.py`): it is the mesh
+  record's own 4x4, not a per-frame object matrix.  The loader writes the mesh's twelve file floats at 0x12bd82..0x12be4b
+  into +0x168 (rows 0-2 = the rotation, row 3 = the translation, last column (0,0,0,1)) - that is the file's
+  **world->object** matrix - calls 0x13416c at 0x12be8a to invert it into +0x1a8 (object->world: the sampled scene-1
+  mesh `KID LEG U L` goes from rows (-0.248605, 0.966504, -0.0637637 / -0.956644, ...) to their transpose with
+  translation (-142.192, -644.264, 87.0651)), and 0x1339b0 copies those 16 floats to `esp` at 0x12bf07 (`edi=4` rows).
+  So the "3x4 matrix on the stack" is [mesh+0x1a8] verbatim (32/32 meshes equal), and +0x00..+0x08 are **world**
+  coordinates, which is what the projection's view matrix expects.  The object records' own matrices at +0x04..+0x40 are
+  built by the same twelve-float rule at 0x12c5ab but do not feed this stage; the per-frame per-object inverses are
+  0x13081b / 0x130bb4, a different life (they write +0x268/+0x2a8 of the renderer's own record).
 
   Two record families share this layout: a **mesh/instance record** carries object-space coordinates, so it goes through
   the 0x15a894 transform (and, earlier in the frame, through 0x14c7fc as well); a **clip-generated record** (allocated at
@@ -169,12 +180,37 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   bits 16..31 because the setup stores them as the double `x + 1.5*2^36` (1.5*2^40 in the restart blocks). 0x145eb7
   adds patched immediates; 0x145276 folds the texel it just read into the low half of the step register, so the low 16
   bits of the accumulator carry the texel (dead bits, but the carry into bit 16 is real and is reproduced).
-  Check: `re/fbwr.py` captures one frame's framebuffer through the row table at 0x1c4cf0 (all 64000 pixels of the frame
-  are painted by span bodies; loops A and B are 94 % of them) and `node web/tools/test-span.mjs` replays all 88593 loop
-  iterations: **pixel 88593/88593, address 88593/88593, accumulator 84655/84655, 0 differing values** (2026-12-08).
+  Check: `re/fbwr.py` captures one frame's framebuffer through the row table at 0x1c4cf0 and `node web/tools/test-span.mjs`
+  replays every loop iteration: **pixel 92750/92750, address 92750/92750, accumulator 88310/88310, 0 differing values**
+  (2026-12-08; 0x145308's blocks were missing from the earlier capture, 88593 -> 92750 iterations).
+- `web/js/render/frame.js` + `node web/tools/test-frame.mjs` - the whole frame, pixel by pixel: every iteration the
+  original executed is painted through the ported loops, in order, into a 320x200 word buffer, and the result is
+  compared with the frame the flip copied out (all 64000 words, none sampled). The frame has more writers than these
+  four loops, so the test judges **per pixel ownership**: the capture logs every 16-bit store with its EIP, and the port
+  must reproduce exactly the pixels whose last writer is one of the four loops. Result 2026-12-08 on the frame at
+  vt 20.005: **58208/58208 of those pixels exact, 0 differing**; the other 5792 words are last written by writers that are
+  not ported - **0x132f36 5630** (the palette/colour pass 0x132e82, whose displacements are patched per frame),
+  0x142c84/0x142c69/0x142d58/0x142d73 (the small span variants 0x142876/0x1438da) 88, byte stores 67, 0x144365 7.
+  So the rasteriser is now checkable against a whole frame, but **the frame is not yet 100 % exact**: 5792 pixels are
+  owned by passes still to port.
   **Not ported yet: the rest of the span bodies** - the edge walk that produces each block's starting state
-  (0x14437e..0x144910, 0x145386..0x1458c0), the two small variants 0x142876/0x1438da and the 0x132f36 writer - so no
-  whole frame is checkable against a golden yet.
+  (0x14437e..0x144910, 0x145386..0x1458c0), so the block starting states in the frame test still come from the
+  capture; the two small variants 0x142876/0x1438da; and the palette pass 0x132e82.
+- `web/js/render/normals.js` - the smooth-normal pass (0x13fa30..0x13fdda), which fills a vertex record's
+  +0x0c/+0x10/+0x14: a face normal per triangle, `unit((v1-v0) x (v2-v0))`, stored at tri+0x14/+0x18/+0x1c; the three
+  vertex dwords zeroed; the face normal of every triangle added to its three vertices (float32 adds, in triangle
+  order); and the result normalised (length in double, reciprocal multiply, 1e-6 when the length is 0).  The face
+  normal formula is measured, not read off the listing: plain double arithmetic reproduces **767/767** triangles of
+  scene 1 to the bit, and a double-double emulation of the x87 extended path is one *worse* (766/767), so the two
+  roundings cancel where it matters.  Check: the same run that traces the matrix chain dumps the vertex records before
+  and after the pass (`re/xfmref.py`) and `node web/tools/test-normals.mjs` compares, per mesh of SCENE1.EXP:
+  **object->world matrix 512/512 floats, vertex +0x00/+0x04/+0x08 1740/1740, normals 1740/1740, 0 differing** (2026-12-08).
+- **The object->world matrix, per mesh** - `re/xfmref.py` also answers where the 3x4 the vertex loop consumes comes
+  from: the loader stores the mesh's twelve file floats at +0x168 (world->object), inverts them into +0x1a8 at
+  0x12be8a (0x13416c) and copies that 4x4 to the stack at 0x12bf07; all 32 meshes of scene 1 match the port's
+  `matrixInverse(meshMatrix(floats))` bit for bit (512/512 floats), so +0x00..+0x08 really are world coordinates.
+  The object records' matrices (0x12c5ab) do not feed this stage; the per-frame per-object inverses are
+  0x13081b/0x130bb4.
 - **Not ported: the polygon and span stages** - the triangle-record builder 0x1423xx, the clip/lerp pair (0x15a6f0 turns two
   records into a new one by interpolating +0x18/+0x1c/+0x28 and, under flag 0x20, +0x2c/+0x30; 0x14c7fc then projects such a
   record - already in view space - with the same formula plus the viewport clamp, forcing the flags to 0) and the span

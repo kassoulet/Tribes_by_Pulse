@@ -41,7 +41,7 @@ def wr(uc, access, a, s, v, u):
     if state[0] != 1:
         return
     if s == 2:
-        writes.append([active[0], a - fb['lo'], v & 0xffff, 2])
+        writes.append([active[0], a - fb['lo'], v & 0xffff, 2, uc.reg_read(UC_X86_REG_EIP)])
         if blocks and blocks[-1]['px'] is None:
             blocks[-1]['px'] = [a - fb['lo'], v & 0xffff]
     else:
@@ -103,8 +103,21 @@ for a in SPAN_ENTRIES:
     E.mu.hook_add(UC_HOOK_CODE, ent, begin=a, end=a)
 for a in LOOPS:
     E.mu.hook_add(UC_HOOK_CODE, lo, begin=a, end=a)
-    if a != 0x145308:
-        E.mu.hook_add(UC_HOOK_CODE, blk, begin=a, end=a)
+    E.mu.hook_add(UC_HOOK_CODE, blk, begin=a, end=a)
+
+# the palette/dither pass 0x132e82 writes pixels through patched displacements too: record the code bytes that are
+# patched per frame (the store's absolute base and the source index's base) so the pass can be identified.
+DITH = []
+
+def dith(uc, a, s, u):
+    if state[0] != 1:
+        return
+    if len(DITH) < 4:
+        DITH.append({'eip': a, 'ebp': E.ireg('EBP'), 'cx': E.ireg('ECX') & 0xffff,
+                     'store': raw(0x132f36, 8).hex(), 'src': raw(0x132eae, 8).hex(),
+                     'src2': raw(0x132ecd, 8).hex(), 'row': u32(0x132f3a), 'edi': u32(0x132eed)})
+
+E.mu.hook_add(UC_HOOK_CODE, dith, begin=0x132f36, end=0x132f36)
 for a in PROBES:
     E.mu.hook_add(UC_HOOK_CODE, pr, begin=a, end=a)
 
@@ -123,7 +136,7 @@ finally:
             tabs['%x' % t] = base64.b64encode(z.compress(raw(t, 0x20000), 6)).decode()
         except Exception:
             pass
-    json.dump({'tables': tabs, 'vt': cur[0], 'flips': flips[0], 'spans': spans, 'writes': writes, 'fb': fb, 'frame': frame,
+    json.dump({'tables': tabs, 'dith': DITH, 'vt': cur[0], 'flips': flips[0], 'spans': spans, 'writes': writes, 'fb': fb, 'frame': frame,
                'loops': loops, 'blocks': blocks, 'probe': {k: {str(s): v for s, v in m.items()} for k, m in probe.items()},
                'wperi': {('%x' % k): v for k, v in sorted(peri.items(), key=lambda kv: -kv[1])[:16]},
                'k': {n: u32(k) for k, n in ((0x1962d4, 'K2d4'), (0x1962d8, 'K2d8'), (0x1962e0, 'stride'),

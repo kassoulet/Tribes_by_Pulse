@@ -691,3 +691,54 @@ Negative result: `re/vreads.py` (read hooks on the exact fields) ran vt 19.9..20
 including +0x24, which the span walk certainly loads - that window was outside any drawing (no flip at 0x180880, 0 flips),
 so it proves nothing either way.  The read evidence above is from the disassembly, and `re/projref.py`'s 158/158 exact
 projection test is what backs the +0x00..+0x08 reads.
+
+## Session 25: the object->world matrix traced per mesh, the normal stage ported, a whole frame checked
+**Question 1: who builds the 3x4 the vertex loop 0x12bf13 consumes.** Not an object matrix: it is the *mesh* record's
+own 4x4, and the chain is three instructions apart.
+- 0x12bd37 `lea eax,[mesh+0x168]`, `call 0x1334dc` (identity), then the record's twelve file floats are stored
+  float32 at +0x168/+0x16c/+0x170, +0x178/+0x17c/+0x180, +0x188/+0x18c/+0x190 and the translation row at
+  +0x198/+0x19c/+0x1a0 (0x12bd82..0x12be4b); the fourth column stays the identity's (0,0,0,1).  Three more floats go
+  to +0x1e8/+0x1ec/+0x1f0 (0x12be55/0x12be70/0x12be7b).  So the file's twelve floats are the **world->object** matrix.
+- 0x12be8a `call 0x13416c` inverts it into +0x1a8 (adjugate/determinant; the rotation comes out transposed, the
+  translation becomes -R^T t).  Measured on scene 1's `KID LEG U L`: rows (-0.248605, 0.966504, -0.0637637 /
+  -0.956644, -0.234689, 0.172490 / 0.151747, 0.103881, 0.982945), translation (-664.893, -22.8168, 16.4819) become
+  the transpose with translation (-142.192, -644.264, 87.0651) - i.e. **object->world**.
+- 0x12bef8 `lea eax,[mesh+0x1a8]`, 0x12bf07 `mov edx,esp; mov edi,4; call 0x1339b0` copies those 16 floats to the
+  caller's stack; 0x12bf13 then does `x*M[o] + y*M[4+o] + z*M[8+o] + M[12+o]` per vertex.  `re/xfmref.py` hooks all
+  three sites: **32/32 meshes** have stack == +0x1a8 exactly, and the port's
+  `matrixInverse(meshMatrix(floats))` matches all 512 floats.  That settles the naming: +0x00..+0x08 are world
+  coordinates (the README already said so; sessions 23-24 had the builder unattributed).
+- Negative result: the object records' matrices (read at 0x12c5ab into +0x04..+0x40) do not enter this stage.  The
+  per-frame per-object inverses are 0x13081b / 0x130bb4 (they write +0x268/+0x2a8 of the renderer's record), a
+  different life from the +0x00 writes at load time.
+
+**Question 2: the normal stage.** The pass is 0x13fa30..0x13fdda over all meshes ([0x1a1444], count [0x1a1470]):
+0x13fa6a computes a face normal per triangle and stores it at tri+0x14/+0x18/+0x1c; 0x13fbc5 zeroes every vertex's
++0x0c/+0x10/+0x14; 0x13fc41 adds the face normal of every triangle to its three vertices (three float32 adds each);
+0x13fd30 normalises (sqrt, reciprocal multiply, and the double 0x3eb0c6f7a0b5ed8d = 1e-6 when the length is zero).
+The face-normal formula was pinned by numbers, not by reading the x87 stack dance (my hand trace of the fsubp/fmulp
+chain got the operand order wrong twice): **plain double `unit((v1-v0) x (v2-v0))` reproduces 767/767 triangles of
+scene 1 to the bit**, while modelling the x87 extended-precision path in double-double gets 766/767 - the two
+roundings cancel where it matters, so the simpler model is the correct one here.  Accumulate+normalise matches
+**580/580** vertices.  Port: `web/js/render/normals.js`; check: `web/tools/test-normals.mjs` against
+`re/xfmref.py`'s dump (matrix 512/512, positions 1740/1740, normals 1740/1740, 0 differing).
+
+**Question 3: a whole frame.** Two findings, one of them a bug in the old capture:
+1. `fbwr.py` deliberately skipped blocks for 0x145308 (an exclusion written when the four loops were first hooked);
+   that loop does run on its own spans - 4157 pixels of the frame - so 88593 was not the whole story.  With it
+   captured, `test-span.mjs` replays **92750** iterations, all exact (pixel 92750/92750, address 92750/92750,
+   accumulator 88310/88310).
+2. `test-frame.mjs` paints every iteration in order into a 320x200 word buffer and compares all 64000 words with the
+   flip source.  The frame has more writers than the four loops, so `fbwr.py` now logs the EIP of every 16-bit store
+   and the test judges per pixel ownership: **58208 pixels are last written by the ported loops and all 58208 are
+   exact, 0 differing**.  The other 5792: 0x132f36 5630 (the palette/colour pass 0x132e82, displacements patched per
+   frame), 88 in the small variants 0x142876/0x1438da (0x142c84/0x142c69/0x142d58/0x142d73), 67 byte stores,
+   0x144365 7.  A first run looked like 58 mismatches: they were pixels whose last write is a *byte* store, which the
+   capture cannot attribute (no EIP on size-1 writes); excluding them by ownership fixed the accounting, the pixels
+   were never the port's.  So: the rasteriser is now checkable against a whole frame, but the frame is not 100 %
+   exact - 5792 pixels belong to passes not yet ported.
+Commands (scratch was wiped by a reboot; regenerate first):
+`~/venv/bin/python -I re/xfmref.py 16.5 /tmp/tribes-agent/xfm.json 14.5` (~90 s),
+`~/venv/bin/python -I re/fbwr.py 21 /tmp/tribes-agent/fb7.json 20` (~4.5 min),
+`node web/tools/test-normals.mjs`, `node web/tools/test-span.mjs /tmp/tribes-agent/fb7.json`,
+`node web/tools/test-frame.mjs /tmp/tribes-agent/fb7.json`.

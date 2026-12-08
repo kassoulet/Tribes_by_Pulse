@@ -208,8 +208,15 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   is what the later multiply uses (only the store narrows), which was the last 1-ulp discrepancy.
   Check (same capture): **crossing x 50/50, the six coefficients 50/50 each, all fifteen quantities of the walk exact,
   0 differing** (2026-12-08).
-  The row loop that consumes these coefficients is the next bullet; the x tie-break for two vertices at the same
-  height (0x144562..0x1445f5) is still missing there.
+  The row loop that consumes these coefficients is the next bullet. Two vertices on the same scanline take the x
+  tie-break (0x144562..0x1445f5) between this block and the walk: when a y gap is degenerate (|d| <= 0x3cb851ec =
+  0.0225) the two vertices are ordered by x instead, compared as raw unsigned dwords, and the degenerate slot is *not*
+  negated but overwritten with **-x of the vertex being moved** (0x144582 -> 0x1962f4, 0x1445cf -> 0x1962ec). That slot
+  is therefore not a y gap any more, and the row loop divides an x difference by it - the original's huge mid->bottom
+  slopes are that division, not a bug of ours. And a triangle whose *height* is degenerate (|y_d - y_a| <= 0.0225,
+  tested at 0x14443f) leaves the walk at 0x144445 for a second entry point at 0x14469a that uses dx = x_d - x_a as the
+  parameter instead (1/255.52 = 0.0039136 for the vt 30 sliver) - **that path is not ported**; it is what still costs
+  the vt 30 frame 7 rows of u/w and v/w.
 - `web/js/render/rowLoop.js` + `node web/tools/test-rows.mjs` + `node web/tools/test-triangles.mjs` - the **row loop**
   (0x14491a..0x1451a5), the part of the walk that turns one triangle into scanlines. For every row it finds the two
   edge columns and the span's width, moves the perspective attributes to the span's start, and hands the row to the
@@ -246,8 +253,14 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   pixels changed by the original, 0 differing**. Two wrong models were caught this way, not by reading the listing:
   a span is not two blocks (the driver loops 16 pixels at a time and re-encodes, 703 pixels of 2048000 differed), and
   the tail block re-derives its accumulator rather than continuing the last one's (1 pixel differed).
-  **Not ported**: the x tie-break for two vertices at the same height (0x144562..0x1445f5). None of the 544 rows
-  needed it; a triangle whose top and mid vertices share a scanline would take a path this module does not have.
+  **The x tie-break is ported and checked**: `sortByY` applies 0x144562..0x1445f5 after the sorting network and returns
+  both states - `before` (what the 'sorted' probe sees) and the stored values after it. `test-edge.mjs` compares the
+  pre-break order and diffs with the 'sorted' probe and the post-break ones with the 'scan' probe: **50/50 walks, all
+  fifteen quantities exact**. On the vt 30 frame (`/tmp/tribes-agent/rows30.json`) this turned 57 captured rows into
+  57 walked rows with the scanline counter, span width, left column and row address all exact (`test-rows.mjs`); what
+  remains there is 7 rows of u/w and v/w on one sliver whose vertices are all on two scanlines, i.e. the un-ported
+  0x14469a entry point above. `test-triangles.mjs` on that frame is 736 pixels different and 174 written that the
+  original left alone (see the frame bullet for what those 174 are).
 - `web/js/render/frame.js` + `node web/tools/test-frame.mjs` - the whole frame, pixel by pixel: every writer the
   original executed is painted through the ported code, in capture order, into a 320x200 word buffer, and the result
   is compared with the frame the flip copied out (**all 64000 words, none sampled**). Four kinds of writer: the four hot
@@ -264,10 +277,10 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   clipped, so they paint no pixels and produce no loop iterations.
   **Three frames** are captured, one per credit step (`re/creditref.py` says where the steps are): `fb12` (vt 22.0,
   level 250, picture 0) and `fb13` (vt 25.6, level 172, picture 1) are **64000/64000 exact**; `fb14` (vt 30.0,
-  level 150, picture 2) is **63038/64000 - 962 pixels differ**, of which 177 also differ with the triangles replayed
-  from the capture (`NO_TRIANGLES=1`), i.e. they belong to this later frame's replayed writers, and the rest sit inside
-  the 18 triangles painted from their vertices: something in the row loop that the 22 s frame never exercised. It is
-  not explained yet, and it is the one measured failure in this list.  `fb14` is also a much busier frame (1176 flat
+  level 150, picture 2) is **63047/64000 - 953 pixels differ** (962 before the x tie-break was ported), of which 177
+  also differ with the triangles replayed from the capture (`NO_TRIANGLES=1`), i.e. they belong to this later frame's
+  replayed writers, and the rest sit inside the 18 triangles painted from their vertices - now in the one sliver that
+  takes the un-ported 0x14469a path.  `fb14` is also a much busier frame (1176 flat
   runs, 246 byte-texture spans against 121 and 11), which is why the triangle rows are emitted as one event per
   scanline: a whole triangle at its first pixel's position would paint over runs that came later in the original.
   What this does **not** yet mean: the three other writer families still start from captured states - the second
@@ -277,6 +290,20 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   credit pictures a given frame uses is not ported, so `test-frame.mjs` always feeds it `crdalx.rgb`.
   The capture logs 4-byte stores with their EIP as well, so every write in this frame is attributed; the earlier "byte
   stores 67" bucket was the run fill's 42 dword stores, and it is empty.
+  A **fourth frame, after the credit ends** (`fb15`, vt 44.5 -> 46.0, 23257742 bytes of capture), is **58932/64000
+  pixels exact; 5068 differ, all of them byte-texture spans** (family 0x145386/0x1438da). That is the replayed family,
+  so those pixels do not go through any ported code - the ported rasterisers match, and the loss sits in how those
+  spans are replayed (or in what the capture gives them). Not diagnosed yet.
+- `web/js/render/creditFade.js` + `node web/tools/test-fadecurve.mjs` - the **fade level the credit sequence ramps
+  between steps** (0x11952c..0x119588): `fild [0x194380]` (the demo's own frame counter `r`), `fsub f32 [0x1c2bc0]`
+  (the value the step started at, `t0`), `fmul dbl [0x190c25]` (exactly **2.0**), `frndint` with the control word
+  forced to truncate, `fistp`, then a two-sided clamp: a level above 255 folds back as `510 - level` and anything still
+  below 0 becomes 0. So the level is a triangle wave of period 510 counter ticks. The counter is not the flip count
+  (it advances by 6 or 7 per frame, which is where the ramp's 12/12/14 steps come from).
+  Check: `node web/tools/test-fadecurve.mjs /tmp/tribes-agent/cr46.json` - `re/creditref.py` recorded every one of the
+  263 calls the emulator made to 0x11952c across three credit steps: **263/263 exact** (2026-12-08). `test-frame.mjs`
+  still feeds the pass the level the capture recorded; wiring it to this function needs the counter dumped with each
+  frame.
 - `web/js/render/colour.js` + `node web/tools/test-fade.mjs` - the colour pass 0x132e82 (one caller, 0x119588, with
   ebx = 0xfa00 pixels and edx = the video page). Per pixel, left to right: a 24-bit source image says what goes there,
   and its middle byte 0xc1 is a transparency key - those pixels keep the rasteriser's colour, which is why this pass

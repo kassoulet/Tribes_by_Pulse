@@ -45,9 +45,15 @@ for (let i = 0; i < by.entry.length; i++) {
 
   // stage 3
   const s = sortByY(V.EAX, V.EDX, V.EBX, diffs);
+  // the 'sorted' probe fires after the sorting network but *before* the x tie-break (0x144562), so compare `before`
+  const b = s.before;
   if (so.verts.ESI.p !== ptr.EAX && so.verts.ESI.p !== ptr.EDX && so.verts.ESI.p !== ptr.EBX) bad.sortPtr++;
-  if (so.verts.ESI.p !== s.top.at || so.verts.EDI.p !== s.mid.at || so.verts.EBP.p !== s.bottom.at) bad.sortPtr++;
-  if (wsBits(so, 0x1962ec) !== bits(s.dTopMid) || wsBits(so, 0x1962f0) !== bits(s.dTopBot) || wsBits(so, 0x1962f4) !== bits(s.dMidBot)) bad.sortDiff++;
+  if (so.verts.ESI.p !== b.top.at || so.verts.EDI.p !== b.mid.at || so.verts.EBP.p !== b.bottom.at) bad.sortPtr++;
+  if (wsBits(so, 0x1962ec) !== bits(b.dTopMid) || wsBits(so, 0x1962f0) !== bits(b.dTopBot) || wsBits(so, 0x1962f4) !== bits(b.dMidBot)) bad.sortDiff++;
+  // and the 'scan' probe (after 0x1445f5) carries the state the tie-break leaves behind, including the -x stores
+  if (wsBits(sc, 0x1962ec) !== bits(s.dTopMid)) bad.tieDiff++;
+  if (wsBits(sc, 0x1962f0) !== bits(s.dTopBot)) bad.tieDiff++;
+  if (wsBits(sc, 0x1962f4) !== bits(s.dMidBot)) bad.tieDiff++;
 
   // stage 4
   const rec = edgeReciprocal(V.EAX, V.EDX);

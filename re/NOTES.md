@@ -1138,3 +1138,50 @@ keep their place); that is more faithful but it is *not* what fixes the 962 - it
 **Not verified.**  Steps above 2 (the array has five slots; 0x19d7cc/0x19d7d0 are never filled by the loader here and
 the 44 s run never selected them); the fade level curve between the steps (only that the level is passed through); and
 whether the animation ever returns to an earlier step.
+
+## Session 37 (2026-12-08): vt 30's two slivers, the x tie-break, the fade curve, a post-credit frame
+
+**Why the vt 30 frame failed.** `re/rowref.py 30.0 /tmp/tribes-agent/rows30.json 27.7` captured it: 20 triangles,
+57 rows. Two triangles have **two vertices on the same scanline** (t18: y 192.392 / 199.5 / 199.5; t19: 198.927 /
+199.5 / 199.5), and each failed differently: t18 got all-NaN coefficients from the port, t19 lost its single row (the
+capture emits it with `edx = -9`). Both come from paths the 22 s frame never exercises.
+
+**The x tie-break (0x144562..0x1445f5), now ported.** After the sorting network, if a y gap is degenerate
+(|d| <= 0x3cb851ec = 0.0225) the two vertices it separates are ordered by x as **raw unsigned dwords** (a negative x
+counts as the larger), and the bookkeeping is odd: the two untouched differences swap, and the degenerate slot is
+*not* negated - it is overwritten with **-x of the vertex being moved** (0x144576..0x14458a writes -x(edi) over
+0x1962f4; 0x1445bc..0x1445d7 writes -x(esi) over 0x1962ec). That slot is not a y gap downstream: the walk divides an x
+difference by it, and the original's -5863751.5 "slope" on t19 is exactly (x_bot - x_mid)/1.09e-5. Modelling that
+faithfully (stored values, not recomputed gaps) is what made the row walk exact; `sortByY` now returns both the
+pre-break state (`before`) and the stored post-break one.
+Checks: `test-edge.mjs` on `/tmp/tribes-agent/edge12.json` - the pre-break order/diffs against the 'sorted' probe and
+the post-break diffs against the 'scan' probe: **50/50 walks, ALL EXACT** (before this, the 50/50 held only because
+the probe is taken before the tie-break). `test-rows.mjs rows30`: **57/57 rows, scanline counter, span width, left
+column and row address exact**; `rows15` still ALL EXACT.
+
+**What is still wrong there: the degenerate-height entry point at 0x14469a.** The walk tests |dy| = |y_d - y_a|
+against 0.0225 at 0x14443f and, if it is degenerate, jumps from 0x144445 to 0x14469a, which takes the *next* difference
+off the x87 stack (dx = x_d - x_a: 1/255.52 = 0.0039136 for t18's sliver), reciprocates that, sorts again and rejoins
+the coefficient tail. Not ported, so t18's 7 rows still carry u/w and v/w (`test-rows` reports 7 rows x 2 values).
+`test-triangles.mjs rows30`: **736 pixels differ, 174 written that the original left alone** (were 745 + 174); `fb14`
+went from 962 to **953** differing pixels, the 9 being the rows this tie-break fixed.
+
+**The credit fade level, ported.** 0x11952c..0x119588: `fild [0x194380]`, `fsub f32 [0x1c2bc0]`, `fmul dbl
+[0x190c25]`, `call 0x11338e` (frndint, CW forced to truncate), `fistp`, then `>255 -> 510 - level`, `< 0 -> 0`. The
+multiplier is exactly **2.0** and the counter is the demo's own, not the flip count (it steps 6/7 per frame, hence the
+12/12/14 jitter in the ramp). `re/creditref.py 46 /tmp/tribes-agent/cr46.json 16.0` recorded 263 calls over three
+steps (r, t0, level): `web/js/render/creditFade.js` + `test-fadecurve.mjs` -> **263/263 exact**. (An earlier dump's
+"K ~ 12.75 per frame" was the same law read in frames, not ticks.)
+
+**A frame after the credit ends.** `re/fbwr.py 46.0 /tmp/tribes-agent/fb15.json 44.5` (vt 44.5 -> 46.0).
+`test-frame.mjs`: **58932/64000 pixels exact; 5068 differ, every one of them attributed to the byte-texture span
+family**, which the port still replays from captured state rather than deriving (families 0x145386/0x1438da). So the
+loss is in the replay of those spans, not in the ported rasterisers - not diagnosed yet.
+
+**The triangle builder, mapped but not ported.** 0x142370 is not the vertex builder: it is the **job/object enqueue**
+routine (flag test at 0x142385, walks the object's child list ORing [child+0x3c], allocates two 0x14-byte records via
+0x11a2f0, `rep movs` copies the 0x30-byte object and a 0xc-dword vertex block, and the child bit 0x10 picks the
+0x1424d6 branch). It is called from nine sites, 0x131fda..0x132554, always as `mov eax,edi / call 0x142370`. The span
+driver 0x14437e is **installed as a function pointer** - `mov ecx,0x14437e` at 0x132169, 0x132187, 0x1321d3, 0x1321e9 -
+so the builder that feeds the edge walk is the region 0x131f00..0x132600 itself (transform, vertex records, material
+selection, then the enqueue). That region is what to port next; nothing of it has been ported yet.

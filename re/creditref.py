@@ -34,8 +34,12 @@ def hook(uc, addr, s, u):
         if ptr and ptr not in PICS:
             PICS.append(ptr)
     elif addr == 0x119588:
+        # the level's arguments: the demo's own frame/tick counter [0x194380], the counter it was at when the step
+        # changed (0x1c2bc0, stored as a float32), and the rate constant the multiply uses (0x190c25, a double)
+        t0 = struct.unpack('<f', raw(0x1c2bc0, 4))[0]
         calls.append({'vt': round(cur[0], 4), 'flips': flips[0], 'level': E.ireg('EAX'),
-                      'page': E.ireg('EDX'), 'pixels': E.ireg('EBX'), 'step': u32(0x1959bc)})
+                      'page': E.ireg('EDX'), 'pixels': E.ireg('EBX'), 'step': u32(0x1959bc),
+                      'r': u32(0x194380), 't0': t0})
     elif addr == 0x110f0e:
         boot.append({'vt': round(cur[0], 4), 'count': u32(0x194308)})
 
@@ -55,10 +59,12 @@ def cb(vt, tk):
 try:
     T.go(max(secs, from_vt + 2.0), log=1.0, cb=cb)
 finally:
+    k = struct.unpack('<d', raw(0x190c25, 8))[0]
     json.dump({'steps': steps, 'calls': calls, 'boot': boot, 'vt': cur[0], 'flips': flips[0],
-               'pics': PICS}, open(out, 'w'))
+               'pics': PICS, 'k': k}, open(out, 'w'))
     for i, p in enumerate(PICS):
         open('%s.pic%d' % (out, i), 'wb').write(raw(p, 192000) if 0x10000 < p < 0x38000000 else b'')
+    print('rate constant 0x190c25 = %.17g' % struct.unpack('<d', raw(0x190c25, 8))[0], flush=True)
     print('vt %.2f flips %d: %d step changes, %d pass calls, %d pictures, boot counts %s' % (
         cur[0], flips[0], len(steps), len(calls), len(PICS), [b['count'] for b in boot]), flush=True)
     for s in steps:

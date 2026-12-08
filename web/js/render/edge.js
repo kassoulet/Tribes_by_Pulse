@@ -32,6 +32,9 @@ export const PX = 0x20, PY = 0x24, PW = 0x28, PU = 0x2c, PV = 0x30;
 export const PIW = 0x44, PUW = 0x54, PVW = 0x58;
 
 const f = Math.fround;
+const bitsBuf = new DataView(new ArrayBuffer(4));
+const f32Bits = (v) => { bitsBuf.setFloat32(0, v, true); return bitsBuf.getUint32(0, true); };
+const f32FromBits = (b) => { bitsBuf.setUint32(0, b >>> 0, true); return bitsBuf.getFloat32(0, true); };
 const signBit = (v) => { const b = new DataView(new ArrayBuffer(4)); b.setFloat32(0, v, true); return b.getUint32(0, true) >>> 31; };
 const negate = (v) => { const b = new DataView(new ArrayBuffer(4)); b.setFloat32(0, v, true); b.setUint32(0, b.getUint32(0, true) ^ 0x80000000, true); return b.getFloat32(0, true); };
 
@@ -74,7 +77,31 @@ export function sortByY(a, d, b, diffs) {
   if (!signBit(ec)) { swap(0, 1); ec = negate(ec); const t = f0; f0 = f4; f4 = t; }
   if (!signBit(f0)) { swap(0, 2); f0 = negate(f0); const t = ec; ec = negate(f4); f4 = negate(t); }
   if (!signBit(f4)) { swap(1, 2); f4 = negate(f4); const t = ec; ec = f0; f0 = t; }
-  return { top: v[0], mid: v[1], bottom: v[2], dTopMid: ec, dTopBot: f0, dMidBot: f4 };
+  const before = { top: v[0], mid: v[1], bottom: v[2], dTopMid: ec, dTopBot: f0, dMidBot: f4 };
+  // 0x144562..0x1445f5: the tie-break for two vertices on the same scanline.  When a y gap is degenerate (|d| <=
+  // 0x3cb851ec = 0.0225) the two vertices it separates are ordered by *x* instead - larger first, compared as raw
+  // unsigned dwords, so a negative x (sign bit set) counts as the larger one.  The bookkeeping is odd: the two
+  // untouched differences swap, and the degenerate slot does not get negated, it gets **-x of the vertex that is being
+  // moved** (0x144582 writes -x(edi) over 0x1962f4, 0x1445cf writes -x(esi) over 0x1962ec).  Downstream that slot is
+  // not a y gap any more: the row loop divides the x difference by it, which is where the original's huge mid->bottom
+  // slopes come from (vt 30: (63.98 - 1.09e-5) / 1.09e-5 = -5.9e6).  Returning the stored values keeps that faithful.
+  const tiny = (v) => (f32Bits(v) & 0x7fffffff) < 0x3cb851ec;
+  const rawX = (v) => f32Bits(v.x) >>> 0;
+  const minusX = (v) => f32FromBits(f32Bits(v.x) ^ 0x80000000);
+  let tied = false;
+  if (tiny(f4) && !(rawX(v[1]) > rawX(v[2]))) {          // 0x144562: mid against bottom
+    f4 = minusX(v[1]);
+    swap(1, 2);
+    const t = ec; ec = f0; f0 = t;
+    tied = true;
+  }
+  if (tiny(ec) && !(rawX(v[0]) > rawX(v[1]))) {          // 0x1445a8: top against mid
+    ec = minusX(v[0]);
+    swap(0, 1);
+    const t = f0; f0 = f4; f4 = t;
+    tied = true;
+  }
+  return { top: v[0], mid: v[1], bottom: v[2], dTopMid: ec, dTopBot: f0, dMidBot: f4, before, tied };
 }
 
 /** Stage 4a (0x14440d..0x144502): 1/(y_d - y_a), computed before the sort from the caller's own a and d. */

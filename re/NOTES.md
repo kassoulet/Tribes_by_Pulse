@@ -506,3 +506,68 @@ the coordinates are produced (or rounded) by the drawer that 0x131b00 then clips
 `addr & 0x3f` bucket cannot tell a 0x60-byte vertex record from a 16-float matrix (the matrix writers above show up at the
 same offsets), so the next step is the same hook with the record base subtracted for one known record address (from
 `frametrace.py`'s `tridump`), not another offset histogram.
+
+### Session 21: the vertex stage - projection pinned down, ported, bit-exact
+
+**The session-20 lead was a misread.** `re/vrec.py SECS OUT.json [FROM_VT]` re-ran that write hook keeping the **real**
+address (not `addr & 0x3f`), with a register/backtrace snapshot per writing EIP and the triangle records the drawer gets:
+
+- **0x132134 / 0x132140 write +0x2c and +0x30 of the vertex record from `[[tri+0x24+4i]]` / `[[tri+0x28+4i]]`** (339 writes
+  each in the traced frame, 3 per triangle; 0x1322c8/0x1322d4 are the same two instructions in the material-4 drawer). They
+  are the triangle's **uv pair**, not screen coordinates - the earlier note had it backwards.
+- The view-space triple is written by **0x15a735/0x15a738/0x15a789**, i.e. inside 0x15a6f0, the **clip's new-vertex builder**:
+  it interpolates +0x18, +0x1c, +0x28 and (under flag 0x20) +0x2c/+0x30 between two records. Clip output is projected
+  separately by 0x14c7fc (same formula, viewport clamp, flags forced to 0).
+- The projection is **0x15a8a9..0x15a9f1**, the per-vertex body of the polygon projector whose loop head is 0x15a894; its
+  three inputs are the records at `[poly+0x30..0x38]`, and it stamps the pass id `[0x1a13ec]` into +0x40 so a record is done
+  once per **object pass** (the id moves on by 4: 0x100, 0x104, ...), not once per frame. The view matrix is the 3x4 at
+  **0x1c61b0**, column-major by output (M[o], M[4+o], M[8+o], translation M[12+o] - the shape `meshVertex` in exp.js uses).
+
+**The maths, read off 0x15a8ac..0x15aa8a and confirmed numerically:**
+
+| field | value | where |
+|---|---|---|
+| +0x18 | x*M0 + y*M4 + z*M8 + M12 | 0x15a8ac..0x15a8d0, 0x15a92b |
+| +0x1c | x*M1 + y*M5 + z*M9 + M13 | 0x15a92b region, 0x15a928 |
+| +0x28 | x*M2 + y*M6 + z*M10 + M14 | 0x15a92e (w) |
+| +0x5c | 1/w (stored float32) | 0x15a985 / 0x15a9d4 |
+| +0x20 | 160 + (x_view*238.5324)/w | 0x15a9ee |
+| +0x24 | 100 + (y_view*198.777)/w | 0x15a9f1 |
+| +0x3c | 1 right, 2 left, 4 bottom, 8 top, 0x10 behind | 0x15a9a7..0x15a9d9, 0x15aa45..0x15aa8a |
+
+The constants are the scene's own, set before drawing: **0x1a13f4 = 238.5324402**, **0x1a13f8 = 198.7770386** (both copies of
+the camera record's +0x38/+0x3c, seen in `re/frametrace.py`'s camera dump), **0x1a13fc = 100.0**, **0x1a1400 = 160.0**,
+**0x1a1404 = 0.5** (near plane), **0x196c6c = 1.0** (the divisor that makes +0x5c a reciprocal) and **0x196c70 = 1.5*2^44**
+(the behind branch's monotone-key bias). So the buffer is **320x200** - the notes' "640x480 space" was the 2x display of the
+goldens. Behind the eye (`w < 0.5`) the code jumps to 0x15a9f9: it only evaluates the four plane tests (with the bias trick:
+float -> low dword of a double -> signed compare) and starts the flag word at 0x10; +0x20/+0x24/+0x5c keep their old values.
+
+**Oracle and port.** `re/projref.py SECS OUT.json [FROM_VT] [NCASES] [PERTURB]` boots the demo, hooks 0x15a898 and closes a
+case on its second +0x40 (a record visited again after the stamp moved on would otherwise be paired with the wrong input). It
+dumps 416 cases in ~43 s (`~/venv/bin/python -I re/projref.py 23 /tmp/tribes-agent/proj.json 20.0 400 16`).
+`web/js/render/project.js` holds `projectVertex` (0x15a894..0x15a9f1 plus the behind branch) and `vertexStage` (the
+three-vertex loop with the flag AND at 0x15aa90). Check: `node web/tools/test-proj.mjs /tmp/tribes-agent/proj.json`:
+
+```
+ok   +0x18 view x 158/158 exact        ok   +0x3c flags  158/158 exact
+ok   +0x1c view y 158/158 exact        ok   +0x40 stamp  158/158 exact
+ok   +0x28 w      158/158 exact        ok   +0x20 screen x 153/153 exact
+ok   +0x24 screen y 153/153 exact      ok   +0x5c 1/w     153/153 exact
+158 vertices (258 cases dropped as belonging to a later pass), 5 behind the eye (5 forced through
+that branch on purpose), 0 differing value(s)
+ALL EXACT
+```
+
+Two things the oracle corrected: (1) the **behind branch sets flag bit 0x10** (`mov ebp,0x10` at 0x15aa45) - the first port
+omitted it and five cases failed; (2) the perturbation first patched one input axis, which does not give w = 0.25 because the
+camera matrix mixes the axes; solving M*(x,y,z)+T = (200w/fx, -120w/fy, w) does, and the original then reports flags 0x19
+(right|top|behind) in all five forced cases. Arithmetic note: the three dot products are plain double sums here - the products
+of float32 values are exact and the four terms add exactly in double for every captured case, so the x87 extended-precision
+sum rounds the same way (all 158 match bit for bit; there is no double-double code because nothing needed it).
+
+**Honest gaps.** No golden frame is checkable yet (the polygon and span stages are not ported), so this stage is verified
+against the original's own stores, not against pixels. The w-sum `vertexStage` returns for the depth key is a plain double
+sum; the original accumulates it in x87 extended precision and that is **not** checked. The perturbation is synthetic input.
+
+Commands: `~/venv/bin/python -I re/vrec.py 22 /tmp/tribes-agent/vrec.json 20.0` (77 s), `re/projref.py` as above,
+`node web/tools/test-proj.mjs`.

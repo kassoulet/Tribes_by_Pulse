@@ -493,3 +493,16 @@ Regenerate: `~/venv/bin/python -I re/matref.py /tmp/tribes-agent/mat.json` (~5 s
 
 **Not done:** the vertex-stage port itself (the projection that produces +0x18..+0x30) and the span rasteriser; the trace
 localises both (the span loops take 51 % of the frame's instructions) but neither is ported, so still no frame to diff.
+
+### Session 20 addendum: a first writer trace of the vertex records
+
+`re/vertrace.py SECS OUT.json [FROM_VT]` hooks every 4/2/1-byte memory write in the heap range 0x4000000..0x4200000 for one
+frame (the range the vertex records were found in) and groups them by writing EIP and by `addr & 0x3f`. Result for the same
+frame: the span loops write the frame buffer 2 bytes at a time (0x145282 51520 writes, 0x145ec8 36672), the matrix functions
+write their 4-byte elements (0x133ba4 2560, 0x1339d7 1616, 0x1334dc/0x134b7c/... a few), and the interesting ones are
+**0x132134 / 0x132140 with 48 writes each at +0x2c and +0x30** - screen x and y inside 0x132118, the material-3/4 drawer, i.e.
+the coordinates are produced (or rounded) by the drawer that 0x131b00 then clips, not by a standalone projection pass;
+0x1322d4 (inside 0x1322ac) writes +0x18 31 times and +0x28 83 times. **Caveat, so this is a lead and not a conclusion:** the
+`addr & 0x3f` bucket cannot tell a 0x60-byte vertex record from a 16-float matrix (the matrix writers above show up at the
+same offsets), so the next step is the same hook with the record base subtracted for one known record address (from
+`frametrace.py`'s `tridump`), not another offset histogram.

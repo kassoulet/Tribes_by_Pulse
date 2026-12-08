@@ -4,7 +4,7 @@
 
 DOS4GW (Watcom) demo, 320x200 16 bit, music by the USS XM player, 3D scenes driven by `SCRIPT.UNR` (XM order/row timeline). Original files (`Tribes.exe`, `TRIBES.TP7`, NFOs) are untouched. Display at 4:3 (pixels are not square) when it gets a player; the player must have pause and seek.
 
-## Status: not playable; the readable port has its data layer and the renderer's animation, matrix and vertex stages
+## Status: not playable; the readable port has its data layer, the renderer up to the pixel writers, and the whole 0x14437e triangle-to-pixels path
 
 ### Readable port (`web/js/`, started 2026-12-07)
 Nothing is drawn yet: what exists is the archive and its packing, written from the original's own code and checked against it.
@@ -208,20 +208,65 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   is what the later multiply uses (only the store narrows), which was the last 1-ulp discrepancy.
   Check (same capture): **crossing x 50/50, the six coefficients 50/50 each, all fifteen quantities of the walk exact,
   0 differing** (2026-12-08).
-  **Still not ported**: the row loop that walks the scanlines and emits the pixel loops' starting states
-  (0x14491a..0x144eec and the second half 0x144eec..0x1451a5, plus the clipping tests at 0x1449e5/0x144a0b) and the x
-  tie-break for two vertices at the same height (0x144562..0x1445f5).  So the block states this frame is painted from
-  are still the captured ones, even though the walk that produces the coefficients above is now computed.
+  The row loop that consumes these coefficients is the next bullet; the x tie-break for two vertices at the same
+  height (0x144562..0x1445f5) is still missing there.
+- `web/js/render/rowLoop.js` + `node web/tools/test-rows.mjs` + `node web/tools/test-triangles.mjs` - the **row loop**
+  (0x14491a..0x1451a5), the part of the walk that turns one triangle into scanlines. For every row it finds the two
+  edge columns and the span's width, moves the perspective attributes to the span's start, and hands the row to the
+  pixel loops. What it reproduces, all of it load-bearing:
+  - **scanlines and columns.** A y (or an edge's x) becomes a row (or a column) by adding 1.5*2^36 and keeping the
+    *low* dword of the double -- that dword is the 16.16 fixed value -- then `(lo + 0xfff0) >> 16`. The 0xfff0 is the
+    original's "one scanline down, round up", so a vertex at y = 116.0 lands on row 116, not 115.
+  - **which edge is which.** Which of the two edges is walked first, i.e. whether the attributes ride on 0x196384 as
+    the top->mid edge (configuration 1) or as the general top->bottom edge (configuration 2). The test compares two
+    *sign-stripped float32 bit patterns* (a y gap under 0.0225 counts as degenerate) and otherwise takes the side the
+    mid vertex's crossing x falls on. 0x1962dc is only ever set to 1 or 2 anywhere in the program; there is no third
+    path.
+  - **attributes.** u/w, v/w and 1/w are planar in screen space, so a scanline step is (per-pixel step)*(dx/dy) +
+    (per-scan step) -- and only the edge the attributes ride on is scaled that way.
+  - **the corner correction.** A span is painted from the integer column the edge rounds to, not from the exact x, so
+    the attributes are moved by (column - x) * per-pixel step before the row is emitted (0x144d03, 0x144fb4).
+  - **the second half.** Below the mid vertex one edge is replaced by mid->bottom and the other carries on; which is
+    which is the same configuration test, re-run at 0x144ef8 with the roles swapped.
+  - **blocks.** A span is painted in 16-pixel blocks, each with its own exact step: (U16 - U) encoded against
+    1.5*2^40, which the loops' `shl` turns into the per-pixel step (there is no divide by 16 in the code, the encoding
+    is the divide). Every block *re-derives* its accumulator from the coordinate at its start -- 0x1451b7 reloads
+    `[0x19633c]`/`[0x196344]`, and the last block does the same at 0x1452a3 -- so blocks do not hand a running walker
+    to one another: the pixels inside a block are a continuous walk and that is all. A span is therefore only as
+    exact as its last full block and its tail.
+  Check 1 (rows): `re/rowref.py` dumps, for every triangle of one frame, the three vertex records and the registers +
+  x87 stack + workspace at 0x144e39/0x144e91 (first half) and 0x1450ea/0x145142 (second half), plus the drawing page
+  at the entry and at both exits. `node web/tools/test-rows.mjs` re-walks the same 32 triangles: **544/544 rows, the
+  scanline counter, the span width, the left column, the row address and u/w and v/w at the span start exact, 0
+  differing** (2026-12-08). One subtlety the dump settled: for a span of at most 16 pixels the original leaves
+  u16/w16 and v16/w16 on the stack (the two ends of its only block), and the test compares that instead of u/w.
+  Check 2 (pixels): `node web/tools/test-triangles.mjs` paints each of those 32 triangles from its vertices alone
+  (edge setup, row walk, pixel loops, the material's texel table) into the page the emulator dumped at the walk's
+  entry and compares all 64000 words with the page it dumped at the exit: **2048000/2048000 words identical, 54820
+  pixels changed by the original, 0 differing**. Two wrong models were caught this way, not by reading the listing:
+  a span is not two blocks (the driver loops 16 pixels at a time and re-encodes, 703 pixels of 2048000 differed), and
+  the tail block re-derives its accumulator rather than continuing the last one's (1 pixel differed).
+  **Not ported**: the x tie-break for two vertices at the same height (0x144562..0x1445f5). None of the 544 rows
+  needed it; a triangle whose top and mid vertices share a scanline would take a path this module does not have.
 - `web/js/render/frame.js` + `node web/tools/test-frame.mjs` - the whole frame, pixel by pixel: every writer the
   original executed is painted through the ported code, in capture order, into a 320x200 word buffer, and the result
   is compared with the frame the flip copied out (**all 64000 words, none sampled**). Four kinds of writer: the four hot
   loops (one pixel each), the flat run fill of 0x142876, the byte-texture span of 0x1438da (next bullet) and the colour
-  pass 0x132e82, which converts the page in place and is the frame's last writer. Result 2026-12-08 on the frame at
-  vt 20.005: **64000/64000 pixels exact, 0 differing** - 92964 pixels painted by the rasteriser (92750 loop iterations
-  + 121 flat runs of 1..4 pixels + 11 affine spans of 1 pixel) and then 5630 of them re-quantised by the colour pass.
-  What this does **not** yet mean: the starting state of every writer still comes from the capture - the edge walk that
-  produces each block's and run's state, the code that builds the fade tables, and the 24-bit source image the pass
-  reads. So this is a whole-frame check of the ported pixel code, not a frame the port can generate on its own.
+  pass 0x132e82, which converts the page in place and is the frame's last writer. Result 2026-12-08 on the captured
+  frame (`fb12.json`, vt 22.006): **64000/64000 pixels exact, 0 differing** - 92964 pixels painted by the rasteriser
+  (92750 loop iterations + 121 flat runs of 1..4 pixels + 11 affine spans of 1 pixel) and then 5630 of them
+  re-quantised by the colour pass.
+  Since the row loop is ported, the perspective family no longer replays its pixels: the **41 spans that reach the
+  pixel loops through 0x14437e** are handed to `edge.js` + `rowLoop.js` as three vertex records and the material's
+  texel table, and paint **55699 of the frame's 92750 loop iterations (60 %)** from the vertices alone - no captured
+  per-pixel or per-block state is involved. (`NO_TRIANGLES=1` replays their captured blocks instead and paints the
+  same image, which is how the claim is checked.) The other nine of the 50 spans that enter 0x14437e are entirely
+  clipped, so they paint no pixels and produce no loop iterations.
+  What this does **not** yet mean: the three other writer families still start from captured states - the second
+  perspective rasteriser 0x145386 (96 spans), the flat run fill of 0x142876 (89) and the byte-texture span of
+  0x1438da (63) - and so does everything above them (the triangle-record builder, the clip/lerp, the camera). The
+  colour pass reads no captured data (its tables and its picture are built by the port), but which of the three
+  credit pictures a given frame uses is not ported, so `test-frame.mjs` always feeds it `crdalx.rgb`.
   The capture logs 4-byte stores with their EIP as well, so every write in this frame is attributed; the earlier "byte
   stores 67" bucket was the run fill's 42 dword stores, and it is empty.
 - `web/js/render/colour.js` + `node web/tools/test-fade.mjs` - the colour pass 0x132e82 (one caller, 0x119588, with
@@ -310,12 +355,12 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
 - **Not ported: everything that feeds the pixel writers** - the triangle-record builder 0x1423xx, the clip/lerp pair
   (0x15a6f0 turns two records into a new one by interpolating +0x18/+0x1c/+0x28 and, under flag 0x20, +0x2c/+0x30;
   0x14c7fc then projects such a record - already in view space - with the same formula plus the viewport clamp, forcing
-  the flags to 0), the rest of the span edge walk (its setup half is ported, see `web/js/render/edge.js`; the six
-  scanline coefficients are still missing), the fade-table builder and the loader for the pass's 24-bit image. Their
-  path is mapped and their inputs are dumped (`re/frametrace.py` writes 10 triangles, 30 vertex records and the camera
-  record), so the frame above is reproducible **from captured states**, not generated: `node web/tools/still.mjs out.ppm`
-  remains an orthographic wireframe of SCENE1's meshes from the port's own data, checked against nothing. Details:
-  `re/NOTES.md` sessions 20-21 and 26-27.
+  the flags to 0), the *second* perspective rasteriser 0x145386 (its own row walk at 0x145a76; it paints 96 of this
+  frame's 298 spans against the 50 that enter the ported walk 0x14437e), and the code that picks which of the three
+  credit pictures the colour pass reads. Their path is mapped and their inputs are dumped (`re/frametrace.py` writes 10
+  triangles, 30 vertex records and the camera record), so the frame above is reproducible **from captured states**,
+  not generated: `node web/tools/still.mjs out.ppm` remains an orthographic wireframe of SCENE1's meshes from the
+  port's own data, checked against nothing. Details: `re/NOTES.md` sessions 20-21 and 26-27, 35.
 - Not ported yet besides the renderer: the timeline and the player.
 
 ### Offline reference: static recompile (`re/rc/`, not shipped in `web/`)
@@ -330,9 +375,9 @@ What is bit-exact in the recompile today (honest list):
 - Nothing else: no cold start (loader/JPEG/DOS calls unrecompiled), no other scene or snapshot (the self-modifying-code sites are found from the K=20 snapshot plus a static scan of stores into the code image), no audio, no web player, no seek.
 - The match depends on emulating what the *emulator* did, not the ideal maths: sin/cos/atan2 are correctly rounded (`re/rc/js/crmath.mjs`, BigInt) because Unicorn calls glibc, whose results differ from V8's Math.* in the last bit ~1.5 % of the time (the slerp's acos is ill-conditioned, so that tipped the camera/rotation after one frame).
 
-Next steps for the port: the polygon setup (the triangle record builder 0x1423xx, the clip 0x145386/0x1425ee and the
-new-vertex lerp 0x15a6f0), then the span rasteriser 0x144378/0x145380/0x1451b7/0x145eb7 and the 0x132608 background pass,
-then the timeline and the player. The camera those read is located and dumped (`re/camref.py`); the matrix helpers they
+Next steps for the port: the second perspective rasteriser 0x145386, then the polygon setup (the triangle record
+builder 0x1423xx, the clip 0x1425ee and the new-vertex lerp 0x15a6f0) and the 0x132608 background pass, then the
+timeline and the player. The camera those read is located and dumped (`re/camref.py`); the matrix helpers they
 compose with are ported and exact (`web/js/render/matrix.js`), and so is the projection they call (`web/js/render/project.js`). The recompile's remaining gaps (colder snapshots, part 2) only
 matter where they are the oracle for something the port needs, and the texture oracle's stream path is still unfinished
 (`re/NOTES.md` session 16).

@@ -1023,3 +1023,66 @@ the port's own decoded+keyed picture instead of the captured one and still repor
 **Not verified.**  Which of the three pictures goes with which step of the credit animation, and what sets 0x19d7cc /
 0x19d7d0 (the two remaining pointers of the keying loop), were not ported - only the picture this frame used is
 checked against the emulator.  The load itself happens once at start-up; nothing here was timed.
+
+## Session 35: the row loop 0x14491a..0x1451a5, and a frame painted from triangles
+
+**What was ported.**  `web/js/render/rowLoop.js`: the scanline walk that turns one triangle into rows (`walkRows`), the
+block driver that turns a row into pixels (`paintRow`), and `drawTriangle` gluing it to `edge.js`.  Probing rather than
+reading: session 30's lesson held again — the x87 stack juggling in that range is not worth hand-tracing, so
+`re/rowref.py` (new) dumps, per triangle, the three vertex records and the registers + x87 stack top 8 + workspace
+0x1962c0..0x1963d0 at 0x144e39/0x144e91 (first half) and 0x1450ea/0x145142 (second half), plus the drawing page at
+the entry and at both exits, and the model was fitted to those dumps and then verified field by field.
+
+**Conventions, confirmed against the dumps** (they were derived in session 30 and are unchanged): 0x19633c/0x196344
+hold a sprite coordinate as `BIAS_16 + value` with BIAS_16 = 1.5*2^36, so the low dword of the double *is* the 16.16
+fixed form; a row/column is `(lo + 0xfff0) >> 16`; a block step is `(U16 - U)` stored against BIAS_24 = 1.5*2^40, which
+`shl 16` turns into a per-pixel step of exactly (U16-U)/16; the walker is esi:cl (u) and ebp:ch (v) with the fraction in
+bits 16..31.  Attributes always ride on the edge in slot 0x196384 — top->mid for configuration 1, the general
+top->bottom edge for configuration 2 — and 0x1962dc is only ever set to 1 or 2 anywhere in the program (session 32's
+"three configurations" was wrong; cfg 3 does not exist).
+
+**Three bugs the probes found, in the order they were found:**
+1. `columnOf` read the biased double's low dword twice (double bias) — the column came out one pixel off for every row.
+2. The configuration test compared *double* bit patterns because the values had not been narrowed; every triangle fell
+   through to configuration 1.  The original compares `mov`ed float32 magnitudes as unsigned integers, so the test now
+   does `(f32bits(v) & 0x7fffffff) < 0x3cb851ec` (0.0225).
+3. The edge deltas have to be `Math.fround`-narrowed: the original stores them as float32 and the row loop adds
+   float32s, so a double-precision `xA` drifts by one column on long edges.
+
+**The block driver, measured not read.**  The first model painted a span as two blocks: 16 pixels with the exact
+perspective step, then everything left with the step between pixels 16 and 32.  703 of 2048000 pixels differed, all of
+them single pixels in the middle or near the end of long spans.  The driver actually paints **16 pixels at a time** and
+loops while more than 16 remain (0x14529d `jl 0x1451b7`), and the last (partial) block is the 0x1452a3 path.  What made
+the pixels come out right was a second detail: **every block re-derives its accumulator** from the coordinate at its
+start — 0x1451b7 reloads `[0x19633c]`/`[0x196344]` just after storing them, and 0x1452a3..0x1452bb does exactly the
+same for the tail before 0x1452db overwrites them with the step — so blocks do not hand a running walker to each other.
+With that, 1 pixel of 2048000 still differed — the second pixel of the 4-pixel tail of a 52-pixel span (row 186 of
+triangle 29) — and having the tail re-derive its accumulator removed it: **2048000/2048000**.
+
+**Checks.**
+- `node web/tools/test-rows.mjs /tmp/tribes-agent/rows15.json`: 32 triangles, **544/544 rows**, scanline counter, span
+  width, left column, row address, u/w and v/w at the span start — **all exact, 0 differing**.  Address semantics: a
+  long span's `edi` has already been moved to the left end (0x144e7c `lea edi,[edi+edx*2]`), a short one still points
+  at the right end (0x144e39), so the test compares `addr + 2*left` and `addr + 2*right` respectively.
+- `node web/tools/test-triangles.mjs /tmp/tribes-agent/rows15.json`: paints each triangle from its vertices (edge
+  setup + row walk + pixel loops + the material's own 256x256 texel table, read from `u32(material)` at 0x14437f) into
+  the page dumped at the entry, and compares all 64000 words with the page dumped at the exit: **2048000/2048000 words
+  identical, 54820 pixels changed by the original**.  Reads 0.06 s of JSON + one 77 MB buffer file.
+- `node web/tools/test-frame.mjs /tmp/tribes-agent/fb12.json`: the frame is now **partly generated**: the 41 spans of
+  the 0x14437e family are handed to `edge.js`/`rowLoop.js` as three vertex records plus their texel table and paint
+  55699 of the frame's 92750 loop iterations (60 %), the other three writer families (0x145386: 96 spans, 0x142876: 89,
+  0x1438da: 63) still replay captured states.  Result **64000/64000 pixels exact**, and `NO_TRIANGLES=1` (replay the
+  old way) paints the same image.  The 9 remaining spans that enter 0x14437e are fully clipped and produce no loop
+  iterations at all.
+- Overtaken capture files: `fb9`/`fb10`/`fb11` report 59420/64000 with every differing pixel in the colour pass, both
+  before and after this work (`NO_TRIANGLES=1` reproduces the old numbers exactly).  They are earlier versions of the
+  same frame; `fb12.json` is the current one and the one the README quotes.
+
+**Timing.**  Throwaway script (not committed) driving all 50 spans that enter 0x14437e through `drawTriangle` into one
+Uint16Array, node v22.22.1, 200-frame warm-up + 7 trials x 40 frames: **0.99-1.11 ms per frame** (min 0.99, median
+1.02) — about 2.5 % of the 40 ms budget, on top of the span loops' 0.81-1.05 ms from session 34's harness.  Not a
+browser figure, and the other three families are not painted this way yet.
+
+**Not verified.**  The x tie-break for two vertices on the same scanline (0x144562..0x1445f5) is not ported and no row
+of the checked frame needed it.  Only one frame's 32 triangles were checked against the emulator, and the whole-frame
+check still starts its other three writers from captured states.  Audio, the player and the timeline are untouched.

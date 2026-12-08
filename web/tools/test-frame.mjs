@@ -1,12 +1,13 @@
 // Whole-frame check: replay every writer the original executed, in order, and compare the resulting 320x200 image with
 // the frame the flip copied out - all 64000 pixels, none sampled.
 //
-// The writers are the four hot span loops, the flat run fill of 0x142876 and the byte-texture span of 0x1438da, in the
-// order the capture saw them (each carries the number of framebuffer writes made when it started), and then the colour
-// pass 0x132e82, which is the frame's last writer.  Where each writer's *starting* state comes from is still the
-// capture (the edge walk and the fade tables are not ported), so a pass here does not yet mean a frame the port can
-// generate on its own - it means every pixel in the image was produced by ported code.
-//   node web/tools/test-frame.mjs [/tmp/tribes-agent/fb11.json]
+// The perspective family (entry 0x14437e) is painted the way the port now does it: each of those spans is handed to
+// edge.js + rowLoop.js as three vertex records and the material's texel table, so its pixels come from the triangle,
+// not from the capture (NO_TRIANGLES=1 replays its captured blocks instead, for comparison).  The other three writers
+// are still replayed from the capture's starting states: the flat run fill of 0x142876, the byte-texture span of
+// 0x1438da and the second perspective walk 0x145386.  Ordered by the number of framebuffer writes each writer had made
+// when it started, then the colour pass 0x132e82, which is the frame's last writer.
+//   node web/tools/test-frame.mjs [/tmp/tribes-agent/fb12.json]
 import fs from 'fs';
 import { inflateSync } from 'zlib';
 import { paintFrame, mergeEvents } from '../js/render/frame.js';
@@ -49,8 +50,22 @@ const frameHex = Buffer.from(d.frame.hex, 'hex');
 const want = new Uint16Array(64000);
 for (let i = 0; i < 64000; i++) want[i] = frameHex[2 * i] | (frameHex[2 * i + 1] << 8);
 
+// the perspective family, painted from the vertices; their block events (one per pixel) are replaced by one triangle
+const TRI_ENTRY = 0x14437e;
+const firstWrite = new Map();
+for (const b of d.blocks) if (!firstWrite.has(b.sid) || b.at < firstWrite.get(b.sid)) firstWrite.set(b.sid, b.at);
+const triSid = new Set();
+const triangles = [];
+if (!process.env.NO_TRIANGLES) {
+  d.spans.forEach((s, i) => {
+    if (s.entry !== TRI_ENTRY || !s.verts || firstWrite.get(i) === undefined) return;
+    triangles.push({ at: firstWrite.get(i), verts: s.verts, table: spanTable[i] });
+    triSid.add(i);
+  });
+}
+
 // the rasteriser's writers, in the order the original ran them
-const events = mergeEvents(d.blocks, d.runs || []);
+const events = mergeEvents(d.blocks.filter((b) => !triSid.has(b.sid)), d.runs || [], triangles);
 const out = new Uint16Array(64000);
 const painted = paintFrame(out, events, { tableForBlock: (b) => spanTable[b.sid], tex, pal, base: d.fb.lo });
 
@@ -93,7 +108,8 @@ for (let i = 0; i < 64000; i++) {
 
 const byKind = {};
 for (const ev of events) byKind[ev.kind] = (byKind[ev.kind] || 0) + 1;
-console.log(`${d.blocks.length} block iterations over ${d.spans.length} spans, ` +
+console.log(`${triangles.length} of ${d.spans.length} spans painted from their vertices, ` +
+            `${d.blocks.length - d.blocks.filter((b) => triSid.has(b.sid)).length} block iterations replayed, ` +
             `${Object.entries(byKind).map(([k, v]) => `${v} ${k}`).join(' + ')}, ` +
             `colour pass fade ${call ? call.regs.EAX : '-'} -> ${painted} pixels painted, then converted`);
 console.log(`${64000 - diff}/64000 pixels exact` + (diff ? `, ${diff} differ` : '') + (unowned ? `, ${unowned} never written` : ''));

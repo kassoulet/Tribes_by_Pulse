@@ -7,7 +7,11 @@
 // check of the pixel writing; what it does not check is where each block's starting state comes from - that is the
 // edge walk (0x14437e..0x144a10 and friends), still unported, so the block and run states here come from the capture.
 //
-// Three kinds of writer paint pixels, and they interleave, so `paintFrame` takes one ordered event list:
+// Four kinds of writer paint pixels, and they interleave, so `paintFrame` takes one ordered event list:
+//   triangle one span of the perspective family (entry 0x14437e): its three vertex records and its material's texel
+//            table, painted by edge.js + rowLoop.js -- the walk 0x14437e..0x1451a5, which is now ported, so this writer
+//            needs nothing from the capture but the vertices themselves.  It paints all of the triangle's rows at
+//            once, so it is placed where its first pixel was written.
 //   block   one execution of one of the four hot loops (0x145276 / 0x145364 / 0x145eb7), i.e. one pixel:
 //             pixel   = table[u_byte | v_byte << 8]                    (span.js texel)
 //             address = edi + edx * 2  bytes into the drawing buffer   (span.js spanAddress)
@@ -18,6 +22,14 @@
 // started, so sorting by it replays the original's order exactly.
 
 import { texel, spanAddress, fillRun, drawAffineByteSpan } from './span.js';
+import { vertex } from './edge.js';
+import { drawTriangle, ROW_STRIDE } from './rowLoop.js';
+
+const hexBytes = (s) => {
+  const b = new Uint8Array(s.length >> 1);
+  for (let i = 0; i < b.length; i++) b[i] = parseInt(s.slice(2 * i, 2 * i + 2), 16);
+  return b;
+};
 
 const hexByte = (s, i) => parseInt(s.slice(2 * i, 2 * i + 2), 16);
 
@@ -62,11 +74,15 @@ export function affineState(r) {
   };
 }
 
-/** One ordered writer list out of the capture's blocks and runs. */
-export function mergeEvents(blocks, runs) {
+/**
+ * One ordered writer list out of the capture's blocks, runs and the spans that are painted as triangles.  A triangle
+ * replaces all of its span's block events (they were one pixel each) and takes the place of the first of them.
+ */
+export function mergeEvents(blocks, runs, triangles = []) {
   const ev = [];
   for (const b of blocks) ev.push({ at: b.at, kind: 'block', b });
   for (const r of runs) ev.push({ at: r.at, kind: r.kind, r });
+  for (const t of triangles) ev.push({ at: t.at, kind: 'triangle', t });
   ev.sort((x, y) => x.at - y.at);
   return ev;
 }
@@ -81,7 +97,10 @@ export function mergeEvents(blocks, runs) {
 export function paintFrame(out, events, ctx) {
   let painted = 0;
   for (const ev of events) {
-    if (ev.kind === 'block') {
+    if (ev.kind === 'triangle') {
+      const V = (k) => vertex(hexBytes(ev.t.verts[k].hex));
+      painted += drawTriangle(out, V(0), V(1), V(2), ctx.rowAddr || ((row) => row * ROW_STRIDE), ev.t.table).painted;
+    } else if (ev.kind === 'block') {
       const b = ev.b;
       const px = texel(ctx.tableForBlock(b), blockState(b));
       const a = spanAddress(b.edi, b.edx | 0, 0) - ctx.base;   // bytes from the buffer start

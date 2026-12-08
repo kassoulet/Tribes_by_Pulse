@@ -260,11 +260,14 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
 - **Timing: `node web/tools/perf-span.mjs`** - the ported span code against the 25 fps budget (40 ms/frame).  It
   replays the captured frame's own work: the 92750 loop iterations grouped into the 4440 runs of consecutive pixels one
   span draws (92750 pixels), 121 flat runs, 11 byte-texture spans, the colour pass over 64000 pixels, and the 50
-  edge-walk setups.  Three runs on 2026-12-08, node v22.22.1, 21 trials x 20 frames each after a 200-frame warm-up:
-  hot loops **0.81-0.97 ms** (min) / **1.02-1.13 ms** (median), colour pass 0.23-0.30 / 0.36-0.49 ms, flat runs +
-  byte spans 0.02 ms, edge setups 0.24-0.33 ms (0.69 ms once the coefficient block's double-double work is included); **the loops plus the colour pass are 1.42-1.51 ms of the 40 ms budget,
-  3.6-3.8 %**, about **11-12 ns per painted pixel** over 92964 pixels, leaving ~38.5 ms.  A min-to-median spread of
-  1.05-1.44x on the whole frame says the medians carry node's GC pauses; the mins are the steady-state figures.
+    edge-walk setups.  Six runs on 2026-12-08 (three before the coefficient block was ported, three after), node
+  v22.22.1, 21 trials x 20 frames each after a 200-frame warm-up: hot loops **0.81-1.05 ms** (min) / **1.02-1.37 ms**
+  (median), colour pass 0.23-0.30 / 0.36-0.51 ms, flat runs + byte spans 0.02-0.06 ms, edge setups 0.24-0.48 / 0.24-0.97
+  ms (the median rose once the coefficient block's double-double work was in); **the loops plus the colour pass are
+  1.42-1.86 ms of the 40 ms budget, 3.6-4.6 %**, about **11-15 ns per painted pixel** over 92964 pixels, leaving
+  38.1-38.6 ms.  Adding the edge walk makes a whole triangle-to-pixels frame about **2.6 ms, 6-7 %**.  A min-to-median
+  spread of 1.05-1.44x on the whole frame says the medians carry node's GC pauses and the machine's load; the mins are
+  the steady-state figures.
   What this is not: it is node on this machine with a reused `Uint16Array` frame buffer - no browser, no canvas, no
   block copy to the screen, and none of the frame the port cannot generate yet (the edge walk's scanline coefficients,
   the fade-table builder, the image loader) or scene 1's transform/clip work besides the edge setup.  The check

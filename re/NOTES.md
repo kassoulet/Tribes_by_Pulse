@@ -915,3 +915,20 @@ instructions in three edge configurations (0x1962dc = 1/2/3 at 0x144a11/0x144b15
 0x144562..0x1445f5.  What the walk *computes* (the fifteen quantities above) is exact, so the row loop starts from
 verified numbers rather than from guesses; `re/edgeref.py` already dumps everything it needs, and the capture's per-pixel
 block records (which is what fbwr.py stores) are the check for it.
+
+## Session 31: re-measured, now that the edge walk is in the timing
+
+`node web/tools/perf-span.mjs /tmp/tribes-agent/fb12.json 21 20`, three runs, after the coefficient port (session 30):
+
+  hot loops, per span        0.89-1.05 ms min  1.27-1.37 ms median  (92750 pixels)
+  colour pass 0x132e82       0.29-0.30     0.47-0.51              (64000 pixels)
+  flat runs + byte spans     0.02-0.06     0.02-0.06
+  edge setup, one frame      0.36-0.48     0.76-0.97              (50 walks, double-double)
+  loops + colour pass        1.79-1.86 ms  = 4.5-4.6 % of 40 ms, 13.7-14.8 ns/pixel, 38.1-38.2 ms left
+  whole triangle-to-pixels   ~2.6 ms       = ~6.5 % of the budget
+
+The loop and colour-pass figures are 0.1-0.25 ms above session 29's three runs on the same capture; the edge setup's
+median doubled because the coefficient block is now computed (double-double) rather than skipped.  Both are within the
+run-to-run spread of this machine (min-to-median 1.05-1.44x), so the honest statement is a range: **1.4-1.9 ms for the
+pixel paths, 2.6 ms with the edge walk, i.e. 3.6-6.5 % of the 40 ms budget**.  The grouped replay still paints
+64000/64000 words identical to the per-pixel one, so the timing still covers the same work the frame check validates.

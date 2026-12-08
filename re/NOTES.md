@@ -615,3 +615,36 @@ oracle caught was a signed-32-bit coercion of `(step & 0xffff0000) | texel` in J
 (0x14437e..0x144910 and 0x145386..0x1458c0, with the sort network, the per-edge slopes and the 16-pixel restart), the two
 small variants 0x142876/0x1438da, and the 0x132f36 writer. So no whole frame is checkable yet: the painter is exact, the
 edge walk is the next piece, and the frame oracle above is what it will be checked against (frame crc 0xe2856ea2).
+
+### Session 23: the vertex record fields, traced per record
+
+**`re/vfields.py SECS OUT.json [FROM_VT]`** (VFIELDS=1 keeps only offsets below +0x18) discovers the vertex records at
+0x131b00 and records every write that lands inside one: (record, offset, size, old value, new value, EIP), plus each
+record's contents at the end of the frame. One frame, vt 20.04: 382 records handed to the span bodies, 362827 field
+writes, 47 distinct writer EIPs.
+
+**The attribution trap.** `[tri+0x30/34/38]` sometimes point 0x20 or 0x40 *into* a 0x60-byte record (the gap histogram of
+the discovered bases has 46 pairs 0x20 apart and 50 pairs 0x40 apart), so a write to a neighbour's +0x44 is seen as +0x04
+of the record that contains it. Checking every write against its instruction's own displacement (`re/rc/code.dis`) leaves
+111 of 2232 apparent +0x00..+0x14 writes; the per-record histories are the reliable form.
+
+**What the fields are**, measured:
+
+| field | verdict | evidence |
+|---|---|---|
+| +0x00, +0x04, +0x08 | object-space x, y, z | read by the projector 9x per vertex (0x15a8ac/b4/bd, 0x15a8c6/d8/e1, 0x15a8ea/f6/907); already verified bit-exact by re/projref.py |
+| +0x0c, +0x10, +0x14 | **never read** | no `fld/fmul/fadd/fsub/fcomp [+reg+0xc/0x10/0x14]` anywhere in 0x1300000..0x1400000, and neither projection touches them; a mesh record holds (-0.0, -0.0004, 1.0) - a normal is the likely meaning, but nothing consumes it |
+| +0x18, +0x1c, +0x28 | view x, y, w | 0x15a92b/928/92e; the clip interpolates the same three at 0x15a735/738/789 |
+| +0x20, +0x24 | screen x, y | 0x15a9ee/f1 or 0x14c842/845 + clamps; read by the span walk (`fld [edi+0x24]`) |
+| +0x28 | w | 0x15a92e; the clip's 0x15a789; read by the projector's divide |
+| +0x5c | 1/w | 0x15a9d4 / 0x14c837 |
+| +0x3c, +0x40 | flags, stamp | 0x15a9d9/0x14c894, 0x15a8a9 |
+
+**Two record families.** A *mesh* record (e.g. 0x411e818) carries object space and is projected by 0x15a894 - and also by
+0x14c7fc earlier in the same frame (both histories are visible per record: 0x14c842/845 write +0x20/+0x24 first, then
+0x15a92b/928/92e and 0x15a9ee/9f1 overwrite them). A *clip* record (0x4006890) is allocated at [0x1c2bd4] in 0x60-byte
+steps by 0x15a6f0, receives only interpolated view-space values, is projected by 0x14c7fc, and keeps 0xEEEEEEEE in its
++0x00..+0x14 forever - so those six dwords are *inputs that only the mesh path ever needs*, not part of what the clip
+produces.
+
+Nothing was added to `web/` for this: it is a measurement of the record contract the ported stages already implement.

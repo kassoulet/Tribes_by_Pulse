@@ -132,6 +132,28 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   **This corrects the session-20 notes:** +0x20/+0x24 are the projected screen coordinates, and +0x2c/+0x30 are not screen
   coordinates at all - the material drawer copies them out of the triangle's uv pair (0x132134/0x132140, from
   `[[tri+0x24+4i]]`), three pairs per triangle.
+  The whole record, with the writers and readers measured per record by `re/vfields.py` (2026-12-08, one frame,
+  362 827 field writes on the 382 records the draw stage hands to the span bodies):
+
+  | field | meaning | written by | read by |
+  |---|---|---|---|
+  | +0x00, +0x04, +0x08 | object-space x, y, z | before the frame (object/scene setup); the draw stage never writes them | the projector, 9 times per vertex (0x15a8ac/0x15a8b4/0x15a8bd, then 0x15a8c6/0x15a8d8/0x15a8e1 and 0x15a8ea/0x15a8f6/0x15a907) |
+  | +0x0c, +0x10, +0x14 | **not used by the renderer** - no instruction in 0x1300000..0x1400000 reads them as a float, and neither projection does; a mesh record carries (-0.0, -0.0004, 1.0) there, most likely a normal, but nothing consumes it | before the frame | nothing in the draw path |
+  | +0x18, +0x1c, +0x28 | view-space x, y, w | 0x15a92b / 0x15a928 / 0x15a92e (projection), or interpolated by the clip 0x15a735 / 0x15a738 / 0x15a789 | the projection itself, the clip, the span bodies |
+  | +0x20, +0x24 | screen x, y (320x200) | 0x15a9ee / 0x15a9f1, or 0x14c842 / 0x14c845 plus the clamps 0x14c850 / 0x14c861 / 0x14c87b / 0x14c891 | the span bodies (scanline walk, `fld [v+0x24]`) |
+  | +0x2c, +0x30 | the triangle's uv pair, copied in by the drawer | 0x132134 / 0x132140 (0x1322c8 / 0x1322d4 for material 4) | the span setup (u/w, v/w) |
+  | +0x3c | frustum flags | 0x15a9d9 (or 0x15aa8a behind the eye), 0x14c894 (forced 0) | the polygon tail (`and edi,[eax+0x3c]`) |
+  | +0x40 | pass stamp | 0x15a8a9 | the projector's skip test |
+  | +0x44, +0x54, +0x58 | 1/w, u/w, v/w | the span prologue, 0x14439c / 0x1443a4 / 0x1443aa and the 0x1443b6 / 0x1443be / 0x1443c4 copies | the span walk |
+  | +0x5c | 1/w | 0x15a9d4, or 0x14c837 | the depth key and the span setup |
+
+  Two record families share this layout: a **mesh/instance record** carries object-space coordinates, so it goes through
+  the 0x15a894 transform (and, earlier in the frame, through 0x14c7fc as well); a **clip-generated record** (allocated at
+  [0x1c2bd4], 0x60 bytes per clip) only ever receives view-space values interpolated by 0x15a6f0 and is projected by
+  0x14c7fc, so its +0x00..+0x14 keep the allocator's 0xEEEEEEEE fill for good.  Writer counts per field include a few
+  aliased hits: [tri+0x30/34/38] can point 0x20 or 0x40 *into* a 0x60-byte record, and then a write to that neighbour's
+  +0x44 lands at +0x04 of the record the trace names.  Filtering by the instruction's own displacement leaves 111 of the
+  2232 apparent +0x00..+0x14 writes, which is why the table above is stated per record and not per offset.
   Check: `re/projref.py` boots the demo, hooks the per-vertex loop head 0x15a898 and dumps, per vertex, the record before
   the transform, the 3x4 view matrix, the scene constants (0x1a13f4..0x1a1404) and the eight stores; `node web/tools/test-proj.mjs`
   compares the port against it. Result 2026-12-08: **158/158 vertices, 0 differing values** - +0x18 158/158, +0x1c

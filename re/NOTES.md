@@ -781,6 +781,41 @@ Pitfall worth keeping: `x0` is stored as the raw dword (0xffffffff), so the port
 4294967295..0 instead of -1..0 hung the first run of the test for 2 minutes.
 Commands: `~/venv/bin/python -I re/fbwr.py 21 /tmp/tribes-agent/fb8.json 20` (~5 min),
 `node web/tools/test-frame.mjs /tmp/tribes-agent/fb8.json` (1.3 s).
-**Still open.** The palette pass 0x132e82 (`dith` probe in the capture dumps the patched bytes at 0x132f36 and the two
-base displacements, not analysed yet) and the edge walk, which is what keeps the block/run starting states coming from
-the capture.
+**Still open.** The edge walk, which is what keeps the block/run starting states coming from the capture (and the
+fade table builder + 24-bit image loader for the colour pass).  *Session 27 ports that pass: the numbers above stood,
+and the frame is now 64000/64000.*
+
+## Session 27: the colour pass 0x132e82, and a frame with every pixel exact
+**What it is.** One caller (0x119588) with ebx = 0xfa00 pixels, edx = the video page and eax = a fade level the caller
+clamps to 0..255 and mirrors (`510 - level`), so it ramps up and back.  The pass walks the page left to right and, per
+pixel, reads a **24-bit source image** (3 bytes per pixel at 0x042b9fe0) whose middle byte 0xc1 means "leave this pixel
+alone" - 58370 of 64000 in this frame, which is exactly the set the rasteriser had painted - and otherwise rebuilds the
+pixel from two 64 KiB tables at 0x04069c10 and 0x04079c30, both addressed `level << 8 + index`:
+  red   = (T1[R] + T2[dither]) & 0xf8,  green = (T1[G] + T2[green<<2]) >> 2,  blue = (T1[B] + T2[lo<<3]) >> 3.
+The whole body is patched per call (six displacements at 0x144348-style sites: 0x132eb1/0x132eb7/0x132ec0/0x132ec9 for
+the source, 0x132ed0/0x132ede for the two tables, 0x132eed/0x132f3a for the page), so the static listing's 0x33d13 /
+0x22fdc are stale; the capture reads the patched body instead.
+**How it was pinned.** `re/fbwr.py`'s `dith` probe now fires at the *entry* 0x132e82, dumps the body (0x132e82..0x132f8a),
+the arguments, the 24-bit source, the two tables as one contiguous buffer and the page before the call, and only inside
+the captured frame (one call, #21, at write 92922 - i.e. after every span).  A first model that read the tables and the
+pixel's own bytes per pixel was wrong on **5 of 5630** stores, all one red LSB, all on span edges.  `re/iterdump.py`
+(dumps the loop's registers at chosen pixel indices) showed why: `ebx = 0x6c8` where the model had `0xc8`.  On a
+**skipped** pixel the `shr ebx,3` at 0x132f04 never runs - it is on the store path, after the `je 0x132f5b` - so the
+next pixel's dither index keeps this pixel's green field in bits 8..10: `(pixel & 0x7e0) | (high_next & 0xf8)`, up to
+0x7f8.  With `level = 250` the row is 64000, so such a lookup reads at 64000+0x7f8 = 66040, i.e. **504 bytes past the
+table's 64 KiB**: through the 32-byte gap at 0x04079c10 and into the first 472 bytes of the colour table at 0x04079c30.
+That is why the capture dumps the two tables as one buffer.  A second detail: the first pixel's index is its high byte
+**unmasked** (0x132eae has no `and bl,0xf8` yet), every later one is masked.
+**Numbers.** `node web/tools/test-fade.mjs /tmp/tribes-agent/fb12.json`: **5630/5630 stored pixels exact** (address and
+value), 58370/58370 skipped pixels unchanged, and the 0xc1 test owning exactly the 5630 the original stored.  Then the
+whole frame, `node web/tools/test-frame.mjs`: **64000/64000 pixels exact, 0 differing** - the first frame of the port
+that is pixel-exact end to end (92964 pixels painted by the rasteriser, then 5630 re-quantised by the pass).
+`test-span.mjs` (92750/92750, 88310/88310) and `test-normals.mjs` (1740/1740) still pass on the same capture.
+**What this does not mean.** The writers' *starting* state is still captured: the edge walk (0x14437e..0x144a10,
+0x145386..0x1458c0), the code that builds the fade tables, and the loader for the 24-bit source image are not ported, so
+the port cannot generate this frame by itself yet - it reproduces it when fed the states the original had.
+Commands: `~/venv/bin/python -I re/fbwr.py 21 /tmp/tribes-agent/fb12.json 20` (~5 min; the dump includes the page,
+source image and both tables), `re/iterdump.py 21 /tmp/tribes-agent/iter.json 20 31460,40351` (~1.5 min),
+`node web/tools/test-fade.mjs /tmp/tribes-agent/fb12.json`, `node web/tools/test-frame.mjs /tmp/tribes-agent/fb12.json`.
+Pitfall: five captures were spent on this pass because the probe's displacement offsets were one byte off (a `mov r32,[base+disp]` operand starts after `8a 1c 6d`, at `+3`, not `+4`); checking the decoded value against the
+known addresses (`0x040a99f8 = framebuffer + 0x1f400`) catches that immediately.

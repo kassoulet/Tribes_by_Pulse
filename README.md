@@ -185,19 +185,32 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   (2026-12-08; 0x145308's blocks were missing from the earlier capture, 88593 -> 92750 iterations).
 - `web/js/render/frame.js` + `node web/tools/test-frame.mjs` - the whole frame, pixel by pixel: every writer the
   original executed is painted through the ported code, in capture order, into a 320x200 word buffer, and the result
-  is compared with the frame the flip copied out (all 64000 words, none sampled). Three kinds of writer: the four hot
-  loops (one pixel each), the flat run fill of 0x142876 and the byte-texture span of 0x1438da (next bullet). The frame
-  has one more writer that is not ported, so the test judges **per pixel ownership**: the capture logs every store with
-  its EIP, and the port must reproduce exactly the pixels whose last writer is a ported store. Result 2026-12-08 on the
-  frame at vt 20.005: **58370/58370 of those pixels exact, 0 differing** - 92964 pixels painted by the port (92750 loop
-  iterations + 121 flat runs of 1..4 pixels + 11 affine spans of 1 pixel), 58370 of them still on top at the end. The
-  last **5630** words are owned by the palette/colour pass 0x132e82 (store 0x132f36), whose displacements are patched
-  per frame. So **the frame is not yet 100 % exact**: 5630 pixels belong to the pass still to port.
-  The capture logs 4-byte stores with their EIP as well now, so every write in this frame is attributed; the earlier
-  "byte stores 67" bucket was the run fill's 42 dword stores, and it is empty.
-  **Not ported yet: the rest of the span bodies** - the edge walk that produces each block's starting state
-  (0x14437e..0x144a10, 0x145386..0x1458c0), so the block and run starting states in the frame test still come from the
-  capture; and the palette pass 0x132e82.
+  is compared with the frame the flip copied out (**all 64000 words, none sampled**). Four kinds of writer: the four hot
+  loops (one pixel each), the flat run fill of 0x142876, the byte-texture span of 0x1438da (next bullet) and the colour
+  pass 0x132e82, which converts the page in place and is the frame's last writer. Result 2026-12-08 on the frame at
+  vt 20.005: **64000/64000 pixels exact, 0 differing** - 92964 pixels painted by the rasteriser (92750 loop iterations
+  + 121 flat runs of 1..4 pixels + 11 affine spans of 1 pixel) and then 5630 of them re-quantised by the colour pass.
+  What this does **not** yet mean: the starting state of every writer still comes from the capture - the edge walk that
+  produces each block's and run's state, the code that builds the fade tables, and the 24-bit source image the pass
+  reads. So this is a whole-frame check of the ported pixel code, not a frame the port can generate on its own.
+  The capture logs 4-byte stores with their EIP as well, so every write in this frame is attributed; the earlier "byte
+  stores 67" bucket was the run fill's 42 dword stores, and it is empty.
+- `web/js/render/colour.js` + `node web/tools/test-fade.mjs` - the colour pass 0x132e82 (one caller, 0x119588, with
+  ebx = 0xfa00 pixels and edx = the video page). Per pixel, left to right: a 24-bit source image says what goes there,
+  and its middle byte 0xc1 is a transparency key - those pixels keep the rasteriser's colour, which is why this pass
+  only owns the 5630 pixels the 3D scene left alone. Elsewhere the pixel is rebuilt from two 64 KiB tables addressed
+  as `level << 8 + index` (one 256-byte row per fade level): one holds the source channel's colour, the other an
+  ordered-dither term taken from the pixel's own components, packed as RGB565
+  (`red = (T1[R]+T2[d]) & 0xf8`, `green = (T1[G]+T2[g<<2]) >> 2`, `blue = (T1[B]+T2[lo<<3]) >> 3`).
+  Two details only a handful of pixels show: on a *skipped* pixel the `shr ebx,3` at 0x132f04 never runs (it is on the
+  store path), so the next pixel's dither index keeps the green field in bits 8..10 - up to 0x7f8 - and the lookup
+  reads past the table's 64 KiB, through the 32-byte gap at 0x04079c10 into the start of the colour table; and the
+  first pixel's index is its high byte unmasked.  The first run of the model was wrong on exactly 5 pixels (all on
+  span edges, i.e. right after a skipped pixel), which is how that missing shift was found: `re/iterdump.py` dumps the
+  loop's registers at chosen pixels and showed `ebx = 0x6c8` where the model had `0xc8`.
+  Check: `node web/tools/test-fade.mjs` replays the call from the captured state (page before the pass, source image,
+  both tables, fade level 250) and compares every store: **5630/5630 stored pixels exact, 58370/58370 skipped pixels
+  unchanged, the transparency test owning exactly the same set** (2026-12-08).
 - **The two small span variants**, both in `web/js/render/span.js` and both part of the whole-frame check:
   - 0x142876 fills horizontal runs of a single colour; in this frame they are short (1..4 pixels, 121 of them, 203
     pixels).  The block is inlined twice (A at 0x142c5d, B at 0x142d4c): `lea edi,[ebx+edx*2]` gives the run's start, ecx its
@@ -230,14 +243,14 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   `matrixInverse(meshMatrix(floats))` bit for bit (512/512 floats), so +0x00..+0x08 really are world coordinates.
   The object records' matrices (0x12c5ab) do not feed this stage; the per-frame per-object inverses are
   0x13081b/0x130bb4.
-- **Not ported: the polygon and span stages** - the triangle-record builder 0x1423xx, the clip/lerp pair (0x15a6f0 turns two
-  records into a new one by interpolating +0x18/+0x1c/+0x28 and, under flag 0x20, +0x2c/+0x30; 0x14c7fc then projects such a
-  record - already in view space - with the same formula plus the viewport clamp, forcing the flags to 0) and the span
-  rasteriser. Their path is mapped and their inputs are dumped (`re/frametrace.py` writes 10 triangles, 30 vertex records and
-  the camera record), so there is still **no golden-checkable frame** (the span pixel loops above are exact, but the edge walk that feeds them
-  is not); `node web/tools/still.mjs out.ppm` remains an
-  orthographic wireframe of SCENE1's meshes from the port's own data, checked against nothing. Details: `re/NOTES.md`
-  sessions 20-21.
+- **Not ported: everything that feeds the pixel writers** - the triangle-record builder 0x1423xx, the clip/lerp pair
+  (0x15a6f0 turns two records into a new one by interpolating +0x18/+0x1c/+0x28 and, under flag 0x20, +0x2c/+0x30;
+  0x14c7fc then projects such a record - already in view space - with the same formula plus the viewport clamp, forcing
+  the flags to 0), the span edge walk, the fade-table builder and the loader for the pass's 24-bit image. Their path is
+  mapped and their inputs are dumped (`re/frametrace.py` writes 10 triangles, 30 vertex records and the camera record),
+  so the frame above is reproducible **from captured states**, not generated: `node web/tools/still.mjs out.ppm`
+  remains an orthographic wireframe of SCENE1's meshes from the port's own data, checked against nothing. Details:
+  `re/NOTES.md` sessions 20-21 and 26-27.
 - Not ported yet besides the renderer: the timeline and the player.
 
 ### Offline reference: static recompile (`re/rc/`, not shipped in `web/`)

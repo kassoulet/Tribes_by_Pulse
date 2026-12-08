@@ -140,19 +140,38 @@ for a in LOOPS:
     E.mu.hook_add(UC_HOOK_CODE, lo, begin=a, end=a)
     E.mu.hook_add(UC_HOOK_CODE, blk, begin=a, end=a)
 
-# the palette/dither pass 0x132e82 writes pixels through patched displacements too: record the code bytes that are
-# patched per frame (the store's absolute base and the source index's base) so the pass can be identified.
+# The colour pass 0x132e82 (one caller, 0x119588, with ebx = 0xfa00 pixels and edx = the video page) member-loads its
+# tables and stores through displacements patched into its own code, so at each call its whole body (0x132e82..0x132f8a)
+# is dumped along with the arguments and the memory window around the framebuffer that it reads.  Dumping the window at
+# the call also saves the framebuffer *before* the pass, which is what it converts.
 DITH = []
+NCALL = [0]
 
 def dith(uc, a, s, u):
+    NCALL[0] += 1
     if state[0] != 1:
         return
-    if len(DITH) < 4:
-        DITH.append({'eip': a, 'ebp': E.ireg('EBP'), 'cx': E.ireg('ECX') & 0xffff,
-                     'store': raw(0x132f36, 8).hex(), 'src': raw(0x132eae, 8).hex(),
-                     'src2': raw(0x132ecd, 8).hex(), 'row': u32(0x132f3a), 'edi': u32(0x132eed)})
+    if len(DITH) >= 3:
+        return
+    import base64
+    def dump(a, n):
+        try:
+            return base64.b64encode(zlib.compress(raw(a, n), 6)).decode()
+        except Exception:
+            return ''
+    # the arrays the pass indexes: its three source bytes (a 24-bit image, 3 bytes per pixel for 0xfa00 pixels), the
+    # two 64 KiB fade tables (dumped as one contiguous buffer, because after a skipped pixel the dither index keeps
+    # the green field in bits 8..10 - the shift at 0x132f04 is on the store path only - so a lookup can read up to
+    # ~500 bytes past a table, through the 32-byte gap and into the start of the next), and the framebuffer as it is
+    # before the pass (the pass reads it in place).
+    src = u32(0x132eb7); t1 = u32(0x132ed0); t2 = u32(0x132ede)
+    DITH.append({'at': len(writes), 'n': NCALL[0], 'regs': {r: E.ireg(r) for r in ('EAX', 'EBX', 'ECX', 'EDX', 'ESI', 'EDI', 'EBP')},
+                 'code': raw(0x132e82, 0x109).hex(),
+                 'src': dump(src, 3 * 0xfa00), 'srcA': src,
+                 'tab': dump(t2, t1 - t2 + 0x10000), 'tabA': t2, 't1Off': t1 - t2,
+                 'fb': dump(fb['lo'], fb['hi'] - fb['lo']), 'fbA': fb['lo']})
 
-E.mu.hook_add(UC_HOOK_CODE, dith, begin=0x132f36, end=0x132f36)
+E.mu.hook_add(UC_HOOK_CODE, dith, begin=0x132e82, end=0x132e82)
 for a in (0x142c5d, 0x142d4c):
     E.mu.hook_add(UC_HOOK_CODE, flat, begin=a, end=a)
 for a in (0x14414f, 0x1442e7):
@@ -186,7 +205,7 @@ finally:
             pals['%x' % p] = base64.b64encode(z.compress(raw(p, 0x400), 6)).decode()
         except Exception:
             pass
-    json.dump({'tables': tabs, 'dith': DITH, 'vt': cur[0], 'flips': flips[0], 'spans': spans, 'writes': writes, 'fb': fb, 'frame': frame,
+    json.dump({'tables': tabs, 'dith': DITH, 'dithCalls': NCALL[0], 'vt': cur[0], 'flips': flips[0], 'spans': spans, 'writes': writes, 'fb': fb, 'frame': frame,
                'runs': RUNS, 'tex': texs, 'pal': pals,
                'loops': loops, 'blocks': blocks, 'probe': {k: {str(s): v for s, v in m.items()} for k, m in probe.items()},
                'wperi': {('%x' % k): v for k, v in sorted(peri.items(), key=lambda kv: -kv[1])[:16]},

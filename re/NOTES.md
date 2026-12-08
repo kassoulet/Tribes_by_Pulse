@@ -1247,3 +1247,27 @@ Check: `node web/tools/test-builder.mjs /tmp/tribes-agent/builder22b.json` -> **
 **Not done.** The entry points' object walk and their choice of rasteriser (the part that turns a scene into the 284
 calls) are read but not ported; the prep's two 2D branches from 0x131d2c are not ported; the scale branch is untested
 because no polygon in the captured window had bit 3 of [context+0x6b] set (0 of 284).
+
+## Session 40 (2026-12-08): the 5068 post-credit pixels - affine span step offsets
+
+**Symptom.** `fb15` (vt 44.5, after the credit) differed on 5068 of 64000 pixels, every one of them attributed to the
+byte-texture span store (EIP 0x144365, the patched loop 0x144346).  `fb12`/`fb13` were exact and `fb14` differed on 175.
+
+**What the frame is.** In `fb15` *all* 80461 block events are the byte-texture immediate loop 0x145eb7 (no
+0x145276/0x145308/0x145364 at all), plus 1727 affine spans 0x144346 (lengths 1..51, most of them 1-8) and 2097 flat
+runs.  The 5068 differing pixels were all owned by those affine spans.
+
+**Cause.** `frame.js`'s `affineState` read the four patched step immediates at offsets 0/8/9/13 of the captured `step`
+string, but the capture (re/fbwr.py:96) stores them in code order, 10 bytes: `du` at 0x14434e (4), `duc` at 0x144354
+(1), `dv` at 0x144357 (4), `dvc` at 0x14435d (1) - offsets 0/4/5/9.  So `duc`, `dv` and `dvc` were wrong (dv came out
+0 and dvc out of range), which only matters once a span is longer than one pixel: a one-pixel span emits a pixel and
+never applies a step.  That is why 11 (fb12), 14 (fb13) and 246 (fb14) affine spans, mostly one pixel, never caught
+it, and why the post-credit frame's 1727 spans with runs up to 51 pixels did.
+
+**Fix and result.** Offsets corrected to 0/4/5/9.  `test-frame.mjs` on all four captures: **fb12, fb13, fb14 and fb15
+all 64000/64000, ALL EXACT**.  fb14's last 175 pixels went with it (137 of them were these spans, 38 the colour pass
+reading what they had painted).  `test-span.mjs` still ALL EXACT (84655/84655 accumulator iterations).
+
+**Limitation.** The affine spans are still *replayed* from captured start states (accumulators, texture and palette
+bases, x0); what is verified now is that their loop arithmetic reproduces every pixel the original wrote.  The
+0x1438da/0x145386 variants that produce those states are still unported, as is the block that chooses them.

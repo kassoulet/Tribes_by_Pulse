@@ -55,15 +55,18 @@ export function blockState(b) {
 }
 
 /** The same accumulator for a byte-texture run: u = esi:cl, v = ebx:ch, steps from the four patched immediates
- *  0x14434e / 0x144354 / 0x144357 / 0x14435d, starting x from `x0`. */
+ *  0x14434e / 0x144354 / 0x144357 / 0x14435d, starting x from `x0`.
+ *  The captured `step` bytes are those four immediates in code order, 10 bytes long: du (0x14434e, 4),
+ *  duc (0x144354, 1), dv (0x144357, 4), dvc (0x14435d, 1) - i.e. offsets 0, 4, 5, 9.  Reading them one byte
+ *  further along (0/8/9/13) only showed up once a span was longer than one pixel, because a one-pixel span never
+ *  uses a step: that is why the post-credit frame differed on 5068 pixels and the earlier frames did not. */
 export function affineState(r) {
   return {
     u: r.u >>> 0, uc: r.ecx & 0xff,
     v: r.ebx >>> 0, vc: (r.ecx >>> 8) & 0xff,
-    du: hexU32(r.step, 0), duc: hexByte(r.step, 8),
-    dv: hexU32(r.step, 9), dvc: hexByte(r.step, 13),
+    du: hexU32(r.step, 0), duc: hexByte(r.step, 4),
+    dv: hexU32(r.step, 5), dvc: hexByte(r.step, 9),
     x0: r.x0 | 0,                     // edx as a dword: negative, counting up to 0
-
   };
 }
 

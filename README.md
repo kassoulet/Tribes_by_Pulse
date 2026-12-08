@@ -278,11 +278,11 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   per-pixel or per-block state is involved. (`NO_TRIANGLES=1` replays their captured blocks instead and paints the
   same image, which is how the claim is checked.) The other nine of the 50 spans that enter 0x14437e are entirely
   clipped, so they paint no pixels and produce no loop iterations.
-  **Three frames** are captured, one per credit step (`re/creditref.py` says where the steps are): `fb12` (vt 22.0,
-  level 250, picture 0) and `fb13` (vt 25.6, level 172, picture 1) are **64000/64000 exact**; `fb14` (vt 30.0,
-  level 150, picture 2) is **63825/64000 - 175 pixels differ** (962 before the x tie-break, 953 before the
-  degenerate-height path): **137 in byte-texture spans and 38 in the colour pass**, none of them inside a triangle -
-  all 18 triangles painted from their vertices are exact.  `fb14` is also a much busier frame (1176 flat
+  **Four frames** are captured and all four are now **64000/64000 exact**: `fb12` (vt 22.0, level 250, picture 0),
+  `fb13` (vt 25.6, level 172, picture 1), `fb14` (vt 30.0, level 150, picture 2) and `fb15` (vt 44.5, after the
+  credit).  `fb14` went 962 -> 953 (x tie-break) -> 175 (degenerate-height path) -> **0**, and `fb15` 5068 -> **0**,
+  both by the same fix: the byte-texture span's per-span step immediates were read at the wrong offsets (see the
+  affine-span bullet).  `fb14` is also a much busier frame (1176 flat
   runs, 246 byte-texture spans against 121 and 11), which is why the triangle rows are emitted as one event per
   scanline: a whole triangle at its first pixel's position would paint over runs that came later in the original.
   What this does **not** yet mean: the three other writer families still start from captured states - the second
@@ -292,10 +292,14 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   credit pictures a given frame uses is not ported, so `test-frame.mjs` always feeds it `crdalx.rgb`.
   The capture logs 4-byte stores with their EIP as well, so every write in this frame is attributed; the earlier "byte
   stores 67" bucket was the run fill's 42 dword stores, and it is empty.
-  A **fourth frame, after the credit ends** (`fb15`, vt 44.5 -> 46.0, 23257742 bytes of capture), is **58932/64000
-  pixels exact; 5068 differ, all of them byte-texture spans** (family 0x145386/0x1438da). That is the replayed family,
-  so those pixels do not go through any ported code - the ported rasterisers match, and the loss sits in how those
-  spans are replayed (or in what the capture gives them). Not diagnosed yet.
+  The **post-credit frame** (`fb15`, vt 44.5 -> 46.0, 23257742 bytes of capture) is where that span family dominates:
+  all 80461 of its block events are the byte-texture immediate loop 0x145eb7, on top of 1727 affine spans of up to 51
+  pixels and 2097 flat runs.  Its 5068 differing pixels were the affine spans' **step immediates read one byte out**:
+  the capture records the four patched immediates in code order, 10 bytes (`du` at 0x14434e, `duc` at 0x144354, `dv`
+  at 0x144357, `dvc` at 0x14435d), i.e. offsets 0/4/5/9, while the port read 0/8/9/13.  A one-pixel span never uses a
+  step, which is why the three earlier frames (11, 14 and 246 affine spans) never showed it; the post-credit frame's
+  runs are up to 51 pixels long.  With the offsets fixed the frame is **64000/64000**, and `fb14`'s last 175 pixels go
+  with it (137 of them were those spans, 38 the colour pass reading what they had painted).
 - `web/js/render/builder.js` + `node web/tools/test-builder.mjs` - the **polygon dispatch**, in progress.  The region
   0x131f00..0x132600 holds eleven entry points, one per kind of object; each picks a rasteriser, walks the object's
   polygon list and calls the shared prep at 0x131b00 with the three vertex records of one triangle (eax = a triangle
@@ -391,8 +395,11 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
     `pal[tex[cl | ch << 8]] & 0xffff` out of a 256x256 byte map and 256 dword palette entries. The texture base, both
     40-bit steps and the palette base are patched into that loop per span (0x143d4d..0x143dd3 write 0x144348/0x14434e/
     0x144354/0x144357/0x14435d/0x144361), which is why the listing's 0xbc614e and 0xf423f are placeholders and the
-    capture reads the patched bytes instead. edx is a dword count running up to 0, i.e. the run walks right to left:
-    11 spans of 1 pixel in this frame, 7 still on top. `drawAffineByteSpan`.
+    capture reads the patched bytes instead. Those four immediates are 10 bytes in code order - `du` (0x14434e, 4),
+    `duc` (0x144354, 1), `dv` (0x144357, 4), `dvc` (0x14435d, 1), offsets 0/4/5/9 in the captured string - and reading
+    them one byte out is invisible on a one-pixel span: 11 of those in this frame, which is what hid it until the
+    post-credit frame's runs of up to 51 pixels. edx is a dword count running up to 0, i.e. the run walks right to
+    left. `drawAffineByteSpan`.
   Check: `fbwr.py` records one entry per run fill (121) and per call of 0x144346 (11) with its registers, the run's
   start address and, for the affine spans, the patched immediates plus its texture and palette; `test-frame.mjs`
   replays them in capture order and every one of their surviving pixels is exact (see the numbers above).

@@ -9,7 +9,8 @@ from unicorn import *
 from unicorn.x86_const import *
 
 secs = float(sys.argv[1]); out = sys.argv[2]
-LO, HI = 0x04069c10, 0x04089c30
+import sys as _s
+LO, HI = int(_s.argv[3], 16), int(_s.argv[4], 16)
 cnt = collections.Counter(); samples = collections.defaultdict(list); total = [0]
 sent = [0]; cur = [0.0]
 

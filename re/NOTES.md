@@ -932,3 +932,40 @@ median doubled because the coefficient block is now computed (double-double) rat
 run-to-run spread of this machine (min-to-median 1.05-1.44x), so the honest statement is a range: **1.4-1.9 ms for the
 pixel paths, 2.6 ms with the edge walk, i.e. 3.6-6.5 % of the 40 ms budget**.  The grouped replay still paints
 64000/64000 words identical to the per-pixel one, so the timing still covers the same work the frame check validates.
+
+## Session 32: the row loop's structure (mapped, not yet ported)
+
+**Where it starts.**  After the coefficient block the walk reaches 0x14491a, which builds the first row's edge
+interpolants and the fixed-point conversions, then jumps into the row loop proper at 0x144c24.  The loop runs to 0x144ee7
+and is a plain per-scanline loop: it increments the row counter 0x196314 (`inc esi` at 0x144ed2), advances the row base
+pointer 0x1963a8 by 0x1962e0 (640 = the row stride) at 0x144ed9, and jumps back to 0x144ca9.  It ends when the row
+counter reaches the mid vertex's row (`cmp edx,[0x19631c]; jae 0x144eec` at 0x144cbd), where 0x144eec..0x1451a5 does the
+same for the second half with the *other* edge's interpolants (0x196394/0x196398..0x1963a4 instead of
+0x196380..0x196390).
+
+**How a row becomes pixels.**  Per row the loop computes the left edge's x and the three perspective attributes as
+`top_vertex_value + (row - top.y) * per_scan_step` (0x144c4d..0x144c8d, five `fadd [esi+0x54]`-style terms), converts
+each to fixed point by the usual bias trick (`fadd [0x1962d8]` = 1.5*2^36, store the QWORD at 0x19633c/0x196344), and
+then lifts the *bits* of that double straight into the pixel loop's accumulators:
+
+    mov esi,[0x19633c]; shl esi,16      ; u: integer part in the high half, fraction in the low 16
+    mov cl,[0x19633e]                   ; the fractional byte the texture walk steps from
+    mov ebp,[0x196344]; shl ebp,16      ; v, same shape
+    mov ch,[0x196346]
+
+and calls the hot loop 0x145364 (0x144e39) - one call per *row*, which is why the capture's per-pixel block records all
+share the row's edi.  The clipped case (`cmp edx,0xfffffff0; jl 0x144e5e`) shifts the row start by `lea edi,[edi+edx*2]`
+and calls 0x1451b7 instead, the variant that starts inside a 16-pixel block; that is the branch the 0x1963b0..0x1963b8
+constants feed.
+
+**The three edge configurations.**  0x144a11 / 0x144b15 / (0x144c24 with 0x1962dc = 1, 2, 3) set which edge is the left
+one for the current row, from the sign tests on the sorted differences and on `[0x19637c]` vs the clipping x
+(0x1449e5/0x144a0b).  Each configuration is its own ~30-instruction x87 block computing its per-scan steps into
+0x196380/0x196384/0x196388/0x19638c/0x196390.
+
+**Why it is not ported yet.**  It is ~300 instructions in three configurations plus two halves plus clipping, and the
+approach that worked for the earlier stages (probe each stage, then match) needs the row loop's own probe points: the
+per-row left x and attributes, the deltas 0x196380..0x196394, and the emission at 0x144e39.  Guessing the formulas and
+fitting afterwards was tried once in session 30 and cost more than probing, so the next step is to extend
+`re/edgeref.py` with those points rather than to write the port blind.  Until then the frame is still painted from
+captured block states; all fifteen quantities the walk computes *before* the row loop are exact (session 30).

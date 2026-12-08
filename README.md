@@ -4,7 +4,7 @@
 
 DOS4GW (Watcom) demo, 320x200 16 bit, music by the USS XM player, 3D scenes driven by `SCRIPT.UNR` (XM order/row timeline). Original files (`Tribes.exe`, `TRIBES.TP7`, NFOs) are untouched. Display at 4:3 (pixels are not square) when it gets a player; the player must have pause and seek.
 
-## Status: not playable; the readable port has its data layer and the renderer's animation stage
+## Status: not playable; the readable port has its data layer and the renderer's animation and matrix stages
 
 ### Readable port (`web/js/`, started 2026-12-07)
 Nothing is drawn yet: what exists is the archive and its packing, written from the original's own code and checked against it.
@@ -74,11 +74,23 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   Session 18 got past the archive lookup (the fake entry is used and the loaders run) but the wrapper's stream reaches libpng
   with a **NULL read function** (`Call to NULL read function`, then `Read Error`, then an int 0d at 0x1511e6), so the object
   built at 0x1362e0 is still not the one the decoders are supposed to read.
-- Renderer: **the animation stage is ported and checked; the polygon stage is not.** The scene 1 loop (0x119338, 167
-  instructions) runs a scene clock from the EXP header float (`time = 0x1a1288 * 0x190c11 * counter`, ending at
+- Renderer: **the animation and matrix stages are ported and checked; the vertex and polygon stages are not.** The scene 1 loop
+  (0x119338, 167 instructions) runs a scene clock from the EXP header float (`time = 0x1a1288 * 0x190c11 * counter`, ending at
   `[0x1a1484] + 0x190c15`), then the scene evaluation (0x115496), the particles (0x1167d8), one call per mesh to the 3D
   renderer 0x130434(mesh, time), the light lists (0x13110c), the 2D/background pass (0x132608) and the palette/dither pair
   (0x132e04/0x132e82).
+- **What a frame actually runs, measured** (`re/frameprof.py SECS OUT.json [FROM_VT]`, which boots the demo and histograms the
+  executed EIPs and call targets of one flip-to-flip frame): the frame at vt 20.005 is **1 864 145 instructions**, and 51 % of
+  them are two span loops (0x1451b7 37.6 %, 0x145eb7 13.8 %), then the matrix multiply 0x133b2c 8.1 %, the span clip 0x145380
+  8.0 %, the flip memcpy 5.2 %, span init 0x144378 4.6 %, span setup 0x15a824 4.5 %. Per frame it draws **298 triangles**
+  (0x131b00), inserts 276 spans in the depth queue (0x12e07c), updates 53 meshes (0x130434), multiplies 207 matrices
+  (0x133b2c) and slerps 117 times (0x12f180). `re/frametrace.py SECS OUT.json [FROM_VT]` gives the path from the traced
+  stacks: frame loop -> light 0x13110c -> **0x130fd0** -> the depth-bucket walk 0x132ae7 (bucket list 0x1c3cf0, 0x400
+  entries) -> dispatch on the material's `+0x6c` byte (1 -> 0x131f80/0x132038, 2 -> 0x132490/0x132408, 3/4 -> 0x132118/
+  0x1322ac, 0x12 -> 0x132518, 0x23/0x24 -> 0x13236c) -> **0x131b00** (clip, then the span function) -> span library
+  (0x144378 / 0x142870 / 0x145380) -> the two loops above. So the per-mesh 0x130434 only builds matrices (world +0x268, its
+  inverse +0x2a8, basis +0x2e8, eye position +0x318); it emits no geometry. Numbers and the vertex-record dump: `re/NOTES.md`
+  session 20.
 - `web/js/render/anim.js` - the three routines 0x130434 interpolates with, written from the assembly: `keySearch` (0x12f90c:
   walk a 0x34-byte key array to the pair around a time, return the factor and the index), `slerpQuat` (0x12f180: the
   shortest-arc quaternion slerp, dot sign flip when it is negative, linear blend when `1 - dot < 1e-5`, weights
@@ -97,10 +109,20 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   `[0x19437c]` = `int(third * [0x190004] / [0x1a1288])`, the frame count the scene clock above multiplies by. `re/camref.py`
   boots the demo and dumps every camera record it reaches plus a change log (`changes.json`: time, pointer, index, speed,
   count, header float).
-- **Not ported: the polygon stage** inside 0x130434 (the transform, projection, clipping and rasteriser, plus 0x132608 for
-  the background), so there is still **no golden-checkable frame**; `node web/tools/still.mjs out.ppm` remains an
-  orthographic wireframe of SCENE1's meshes from the port's own data, checked against nothing. Details: `re/NOTES.md`
-  session 19.
+- `web/js/render/matrix.js` - the renderer's matrix helpers, ported from their own routines and checked against
+  `re/matref.py` (a unit-call oracle: these are pure maths, so it calls each function under Unicorn on random inputs without
+  booting the demo, ~5 s): 0x1334dc identity, 0x1339b0 copy, 0x133258/0x133298 zero, 0x13354c embed a 3x3 into a 4x4,
+  0x133cd8 and 0x133ee4 rotations from a (sin, cos) pair, 0x133e50 a rotation from an angle (a whole 4x4, not a 3x3 - the
+  oracle corrected my first reading), and the two products 0x133b2c (`out = B*A`, 4x4) and 0x1339f4 (3x3). Both products
+  accumulate in **float32** (`fadd [ebx]` / `fstp [ebx]` after every product), which is why a double accumulator would not be
+  the same function. Layouts: a 3x3 is **9** floats, a 4x4 is 16, both row-major. Check: `node web/tools/test-mat.mjs` -
+  **every case bit-exact, 0 differing bits** (zero 9/9 and 16/16, identity and copy 16/16, embed 16/16 x4, rotX and rotZ 9/9
+  x6 each, the angle rotation 16/16 x6, the 4x4 product 16/16 on all 24 aliasing cases, the 3x3 product 9/9 x4).
+- **Not ported: the vertex and polygon stages** - the projection that fills the vertex records (+0x18..+0x30; +0x2c/+0x30 are
+  the screen x/y in the library's 640x480 space, +0x5c is exactly 1/[+0x28]) and the span rasteriser. Their path is mapped and
+  their inputs are dumped (`re/frametrace.py` writes 10 triangles, 30 vertex records and the camera record), so there is still
+  **no golden-checkable frame**; `node web/tools/still.mjs out.ppm` remains an orthographic wireframe of SCENE1's meshes from
+  the port's own data, checked against nothing. Details: `re/NOTES.md` session 20.
 - Not ported yet besides the renderer: the timeline and the player.
 
 ### Offline reference: static recompile (`re/rc/`, not shipped in `web/`)
@@ -115,7 +137,9 @@ What is bit-exact in the recompile today (honest list):
 - Nothing else: no cold start (loader/JPEG/DOS calls unrecompiled), no other scene or snapshot (the self-modifying-code sites are found from the K=20 snapshot plus a static scan of stores into the code image), no audio, no web player, no seek.
 - The match depends on emulating what the *emulator* did, not the ideal maths: sin/cos/atan2 are correctly rounded (`re/rc/js/crmath.mjs`, BigInt) because Unicorn calls glibc, whose results differ from V8's Math.* in the last bit ~1.5 % of the time (the slerp's acos is ill-conditioned, so that tipped the camera/rotation after one frame).
 
-Next steps for the port: the renderer's polygon stage for scene 1 (the transform/projection, clipping and the
-rasteriser inside 0x130434, and the 0x132608 background pass), then the timeline and the player; the camera those read is
-now located and dumped (`re/camref.py`). The recompile's remaining gaps (colder snapshots, part 2) only matter where they are the oracle for something the port
-needs, and the texture oracle's stream path is still unfinished (`re/NOTES.md` session 16).
+Next steps for the port: the vertex stage (the projection that fills the vertex records at +0x18..+0x30 - its inputs are
+dumped by `re/frametrace.py`), then the span rasteriser 0x144378/0x145380/0x1451b7/0x145eb7 and the 0x132608 background
+pass, then the timeline and the player. The camera those read is located and dumped (`re/camref.py`); the matrix helpers they
+compose with are ported and exact (`web/js/render/matrix.js`). The recompile's remaining gaps (colder snapshots, part 2) only
+matter where they are the oracle for something the port needs, and the texture oracle's stream path is still unfinished
+(`re/NOTES.md` session 16).

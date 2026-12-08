@@ -423,3 +423,73 @@ The reader's pointers are `[+8] = 0x136220`, `[+0xc] = 0x13622c`, `[+0x10] = 0x1
 with `(fd = [obj+0x1c], buf = [obj+0x20], 1, 0x1000)`. So the libpng "NULL read function" is not this path at all: the
 callback libpng complains about is the one the loader registers, and the PNG path builds its stream on the stack
 (0x11d534 -> 0x135c9c + 0x135d00) before attaching the reader (0x1362e0) and starting the marker walk (0x135fc0).
+
+## Session 20: what one scene-1 frame actually runs; the matrix helpers ported and checked
+
+Two new harnesses answer the question sessions 18-19 left open (where the polygons are drawn) with measurements instead of
+more reading.
+
+**`re/frameprof.py SECS OUT.json [FROM_VT]`** boots the demo like `camref.py`, then histograms every executed EIP (16-byte
+buckets) and every `e8` call target of **one complete frame** (from one flip at 0x180880 to the next). Frame at vt 20.005
+(scene 1): **1 864 145 instructions**, 1869 buckets. Per-frame cost of the top functions (% of the frame's instructions, so the
+rasteriser and the matrix work, not a wall-clock claim):
+
+| address | what | share |
+|---|---|---|
+| 0x1451b7 | span loop A (self-modifying immediates) | 37.6 % |
+| 0x145eb7 | span loop B | 13.8 % |
+| 0x133b2c | matrix multiply (see below) | 8.1 % |
+| 0x145380 | span clip/prep | 8.0 % |
+| 0x180880 | PTC flip memcpy | 5.2 % |
+| 0x144378 | span init | 4.6 % |
+| 0x15a824 | span setup (palette/shading table) | 4.5 % |
+| 0x142370 | 2D/polygon begin | 1.6 % |
+| 0x1339b0 | matrix copy | 1.4 % |
+| 0x131b00 | triangle entry (clip + dispatch to the span fn) | 1.4 % |
+| 0x132608 | 2D/background pass | 1.0 % |
+
+Calls per frame: **0x131b00 298** (triangles drawn), 0x12e07c 276 (queue inserts), 0x142370 276, 0x132118 123, 0x131f80 88,
+0x1322ac 65, 0x130434 53 (mesh updates), 0x133b2c 207, 0x1339b0 173, 0x12f180 117 (slerp), 0x134aa0 39, 0x13416c 39,
+0x130fd0/0x13110c 2 (lights), 0x1312d4 1 (camera), 0x132608 1, 0x132e04/0x132e82 1 each.
+
+**`re/frametrace.py SECS OUT.json [FROM_VT]`** records, per probe, how often it runs and the return-address chain on the stack,
+and at 0x131b00 dumps the triangle record, the three vertex records and the camera record. The draw path, from the traced
+stacks (all measured at vt 20.0):
+
+- frame loop **0x119338** -> 0x13110c(light) -> **0x130fd0** -> 0x131009 -> **0x132ae7** (the depth-bucket walk: bucket list at
+  0x1c3cf0, 0x400 entries, node `{0: record, 4: bucket, 8: next}`) -> material dispatch on **`[material+0x6c]`**:
+  1 -> 0x131f80 (0x132038 when `[mat] != 0`), 2 -> 0x132490 (0x132408), 3/4 -> 0x132118 (0x1322ac when `[mat+0x10] != 0`),
+  0x12 -> 0x132518, 0x23/0x24 -> 0x13236c -> **0x131b00** (298/frame) -> span library **0x144378 / 0x142870 / 0x145380** ->
+  the two hot span loops 0x1451b7 / 0x145eb7.
+- 0x15ad14 is the queue insert (calls 0x12e07c) and sits in the span library's own scanline loop (0x15a82d..0x15ad40, a
+  `pusha`/`popa` routine that shades from the table at 0x195a0c, stamps `[0x1a13ec]` as a frame id and queues the span); it is
+  not a polygon submit, which is what "0x12e07c 276/frame" first looked like.
+- So the mesh update 0x130434 only builds matrices (+0x268 world, +0x2a8 its inverse, +0x2e8 basis, +0x318..+0x324 eye
+  position); it does not emit geometry. The vertex records the *draw* stage reads are filled before the bucket walk.
+
+**Vertex records (dumped, 0x60 bytes each).** At 0x131b00 the three records are at `[tri+0x30]`, `[tri+0x34]`, `[tri+0x38]`;
+the triangle record's fields seen so far: `+0x00` material pointer, `+0x04` flags (0x20 here), `+0x10` vertex count (4 or 5),
+`+0x30/+0x34/+0x38` the vertex records, `+0x3c..` uv pointers. In a vertex record `+0x2c` is x and `+0x30` is y in the 640x480
+space the 2D library works in (0x131b00 clips on it; 0x131dd0 compares it with the float 0x43000000 = 128.0), `+0x18/+0x1c/+0x20`
+hold the view-space triple (e.g. 2974.56, -1519.49, 319.5), `+0x24` a scalar (31.8896), `+0x28` another (4434.55) and `+0x5c`
+is **exactly 1/[+0x28]** (0.000225502 = 1/4434.55). The identity of +0x18..+0x28 is not established yet, so no projection
+formula is claimed; the dump exists so the future projection port has a target (`/tmp/tribes-agent/ftrace.json`, and
+`tridump` holds the raw hex of 10 triangles / 30 vertex records / the camera record).
+
+**Matrix helpers ported** (`web/js/render/matrix.js`, from `re/matref.py`). Layouts, both row-major: a 3x3 is **9** floats
+(0x133258 zeroes exactly nine dwords, 0x13354c reads nine), a 4x4 is 16. 0x1334dc identity, 0x1339b0 copy, 0x133298 zero 16,
+0x13354c embed 3x3 -> 4x4 (the source's tail, if any, is never read), 0x133cd8 X from (sin,cos) with rows (1,0,0),(0,c,-s),(0,s,c),
+0x133ee4 Z from (sin,cos) with rows **(c,s,0),(-s,c,0)** (the sine's positive copy at +0x04, negated at +0x0c - the oracle caught
+my first reading having it the other way), **0x133e50 builds a whole 4x4**, not a 3x3 (sixteen stores at +0x00..+0x3c:
+identity with rows (c,-s,0,0),(s,c,0,0) from `fsin`/`fcos` of one angle), 0x133b2c `out = B*A` for 4x4 and 0x1339f4
+`out = B*A` for two 3x3s, both with **float32 accumulation** (`fadd [ebx]` / `fstp [ebx]`: every product is added to a value
+already rounded to float32) and k = 0..3 in that order; the aliasing cases the callers use (`out == A`, `out == B`) go through a
+temporary and give the same result.
+Check: `node web/tools/test-mat.mjs /tmp/tribes-agent/mat.json` - `ALL EXACT`: zero3 9/9, zero4 16/16, identity 16/16,
+copy 16/16, embed 16/16 (x4), rotX 9/9 (x6), rotZ 9/9 (x6), rot(angle) 16/16 (x6), mul4 16/16 on all 8 case triples
+(24 comparisons), mul3 9/9 (x4), 0 differing bits. The angle rotations pass 6/6 with plain `Math.sin`/`Math.cos`, i.e. for these
+inputs V8 and the emulator's glibc agree; that is not a proof for all angles (session 6 is why `re/rc/js/crmath.mjs` exists).
+Regenerate: `~/venv/bin/python -I re/matref.py /tmp/tribes-agent/mat.json` (~5 s, no demo boot).
+
+**Not done:** the vertex-stage port itself (the projection that produces +0x18..+0x30) and the span rasteriser; the trace
+localises both (the span loops take 51 % of the frame's instructions) but neither is ported, so still no frame to diff.

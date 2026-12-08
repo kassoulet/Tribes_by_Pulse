@@ -183,6 +183,26 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   Check: `re/fbwr.py` captures one frame's framebuffer through the row table at 0x1c4cf0 and `node web/tools/test-span.mjs`
   replays every loop iteration: **pixel 92750/92750, address 92750/92750, accumulator 88310/88310, 0 differing values**
   (2026-12-08; 0x145308's blocks were missing from the earlier capture, 88593 -> 92750 iterations).
+- `web/js/render/edge.js` + `node web/tools/test-edge.mjs` - the **setup half of the span edge walk** (0x14437e, the
+  routine every span entry leads into). It reads three vertex records (in eax/edx/ebx: +0x20 x, +0x24 y, +0x28 w,
+  +0x2c u, +0x30 v) and does four things, in this order: **divide** (1/w into +0x44, `u/w` into +0x54, `v/w` into
+  +0x58, each stored narrowed to float32 while the multiply still uses the double); **edges** (the three pairwise
+  screen-y differences at 0x1962ec/0x1962f0/0x1962f4); **sort** the vertices into (top, mid, bottom) by y; **edge**
+  parameters: `1/(y_d - y_a)` at 0x1962e4 and `t = (y_b-y_a)/(y_d-y_a)` at 0x1962f8.  The sort is a three-element
+  sorting network that never compares two y values - it tests the sign *bit* of a difference it already has, so a
+  negative zero counts as ordered, and each swap negates the differences it can no longer trust (this is why `cmp`/`js`
+  on the stored dword is reproduced with bit tests and not with `< 0`).
+  Check: `re/edgeref.py` boots the demo and, for every walk of the frame at vt 21, dumps the three vertex records at
+  entry and after the divide, and the workspace 0x1962c0..0x1963d0 after the y differences, after the sort and at
+  the scan setup; `node web/tools/test-edge.mjs` re-runs the port on the same records: **50 walks, 1/w 150/150,
+  u/w and v/w 100/100, both probes' differences 50/50, the sorted esi/edi/ebp order 50/50, the three sorted
+  differences 50/50, 1/(y_d-y_a) 50/50, t 50/50, 0 differing** (2026-12-08).
+  **Not ported from the walk**: the per-scanline coefficient block (0x1445fb..0x144695, mirror 0x144860..0x1448f4),
+  which writes six float32 coefficients (0x1962fc, 0x196300, 0x196304, 0x196308, 0x19630c, 0x196310) and the crossing x
+  at 0x1962e8, plus the x tie-break for two vertices at the same height (0x144562..0x1445f5).  Those 300 coefficient
+  values are dumped with every walk, so the check covers them the moment that block is written; today the test prints
+  them as unmodelled instead of claiming them.  A plain ratio fit was tried and does not reproduce them (the code
+  composes them from t and the reciprocal with float32-constant multiplies), which is the honest state.
 - `web/js/render/frame.js` + `node web/tools/test-frame.mjs` - the whole frame, pixel by pixel: every writer the
   original executed is painted through the ported code, in capture order, into a 320x200 word buffer, and the result
   is compared with the frame the flip copied out (**all 64000 words, none sampled**). Four kinds of writer: the four hot
@@ -246,9 +266,10 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
 - **Not ported: everything that feeds the pixel writers** - the triangle-record builder 0x1423xx, the clip/lerp pair
   (0x15a6f0 turns two records into a new one by interpolating +0x18/+0x1c/+0x28 and, under flag 0x20, +0x2c/+0x30;
   0x14c7fc then projects such a record - already in view space - with the same formula plus the viewport clamp, forcing
-  the flags to 0), the span edge walk, the fade-table builder and the loader for the pass's 24-bit image. Their path is
-  mapped and their inputs are dumped (`re/frametrace.py` writes 10 triangles, 30 vertex records and the camera record),
-  so the frame above is reproducible **from captured states**, not generated: `node web/tools/still.mjs out.ppm`
+  the flags to 0), the rest of the span edge walk (its setup half is ported, see `web/js/render/edge.js`; the six
+  scanline coefficients are still missing), the fade-table builder and the loader for the pass's 24-bit image. Their
+  path is mapped and their inputs are dumped (`re/frametrace.py` writes 10 triangles, 30 vertex records and the camera
+  record), so the frame above is reproducible **from captured states**, not generated: `node web/tools/still.mjs out.ppm`
   remains an orthographic wireframe of SCENE1's meshes from the port's own data, checked against nothing. Details:
   `re/NOTES.md` sessions 20-21 and 26-27.
 - Not ported yet besides the renderer: the timeline and the player.

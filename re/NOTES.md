@@ -819,3 +819,43 @@ source image and both tables), `re/iterdump.py 21 /tmp/tribes-agent/iter.json 20
 `node web/tools/test-fade.mjs /tmp/tribes-agent/fb12.json`, `node web/tools/test-frame.mjs /tmp/tribes-agent/fb12.json`.
 Pitfall: five captures were spent on this pass because the probe's displacement offsets were one byte off (a `mov r32,[base+disp]` operand starts after `8a 1c 6d`, at `+3`, not `+4`); checking the decoded value against the
 known addresses (`0x040a99f8 = framebuffer + 0x1f400`) catches that immediately.
+
+## Session 28: the span edge walk's setup half, checked walk by walk
+
+**What the walk is.** 0x14437e is where every span entry leads (0x142876, 0x1438da and 0x145386 each end in a `jmp`
+there), so it is the one place a triangle becomes scanlines.  It takes three vertex records in eax/edx/ebx -- +0x20 x,
++0x24 **y** (the scanline coordinate; the `+0x24` field is the one the sort and the interpolants use, `+0x20` is the
+other axis), +0x28 w, +0x2c u, +0x30 v -- and writes back +0x44 = 1/w, +0x54 = u/w, +0x58 = v/w.
+
+**Why a stage probe instead of reading the stack.**  The routine is ~430 instructions of `fxch st(n)` / `fsubp st(i),st`
+juggling; sessions 25-26 showed how expensive a mis-read is.  `re/edgeref.py` (new) therefore boots the demo and, for
+every walk of the frame at vt 21, snapshots the three vertex records and the workspace 0x1962c0..0x1963d0 at the end of
+each stage: entry (0x14437e), after the divide (0x1443e1), after the y differences (0x144407, one instruction *before*
+the third store -- the dump shows the previous walk's value there, which is itself how the probe point was confirmed),
+after the sort (0x144502), and at the scan setup (0x1448fa).  Reading the x87 stack directly was tried first
+(`UC_X86_REG_FP0`..`FP7` after every instruction): this Unicorn build reads those registers back as zero, so the
+stage probes are the only route; the tracer was deleted rather than shipped broken.
+
+**Stages, as the numbers settled them.**  (1) `fld w; fdivr 1.0; fst +0x44` keeps the *double* 1/w on the stack, so
+`u/w` and `v/w` multiply by the double and only the stores narrow -- modelling them with the narrowed copy was wrong on
+53 of 150 fields.  (2) The differences are stored as (a,d), (a,b), (d,b), i.e. `0x1962ec = y_a - y_d`,
+`0x1962f0 = y_a - y_b`, `0x1962f4 = y_d - y_b`.  (3) The sort is a three-element sorting network over
+esi/edi/ebp that **never compares two y values**: it tests the sign bit of a difference it already has, so `-0` counts as
+ordered (`js` after `cmp ecx,0`), and each swap negates the differences it can no longer trust while permuting the
+other two.  Written with `>= 0` it matched the differences but not the pointers (50/50 wrong); with bit tests it matched
+both.  (4) `1/dyd` is computed *before* the sort from the caller's own a and d (`y_d - y_a`, not the sorted pair) and
+stored narrowed at 0x1962e4; the edge parameter is `t = (y_b - y_a) * (narrowed 1/dyd)` at 0x1962f8 -- multiplying by
+the narrowed reciprocal, not dividing, is what makes it exact (the plain ratio was 10/50 off).
+
+**Numbers.**  `~/venv/bin/python -I re/edgeref.py 21 /tmp/tribes-agent/edge12.json 19` (~4 min, 250 snapshots, 50
+walks); `node web/tools/test-edge.mjs /tmp/tribes-agent/edge12.json`: **50 walks -- 1/w 150/150, u/w 50/50, v/w 50/50,
+the two dumped probes' differences 50/50 each, sorted esi/edi/ebp 50/50, the three sorted differences 50/50,
+1/(y_d-y_a) 50/50, t 50/50, 0 differing**, exit 0.
+
+**Not ported, and measured as such.**  The per-scanline coefficient block (0x1445fb..0x144695 with its mirror
+0x144860..0x1448f4) writes six float32 coefficients (0x1962fc, 0x196300, 0x196304, 0x196308, 0x19630c, 0x196310) and the
+crossing x (0x1962e8); the x tie-break for a flat edge is 0x144562..0x1445f5.  A library search over single- and
+two-term expressions built from the vertex fields, t, the reciprocal and the narrowed reciprocals matched none of the
+six (best 0/50): they are composed from t and the crossing x through a chain of float32-constant multiplies, so they
+need the same stage-probe treatment the first four stages got.  All 300 values are in the capture already, and
+`test-edge.mjs` prints the coefficients as unmodelled rather than silently passing them.

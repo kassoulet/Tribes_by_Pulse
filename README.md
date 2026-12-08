@@ -137,8 +137,8 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
 
   | field | meaning | written by | read by |
   |---|---|---|---|
-  | +0x00, +0x04, +0x08 | object-space x, y, z | before the frame (object/scene setup); the draw stage never writes them | the projector, 9 times per vertex (0x15a8ac/0x15a8b4/0x15a8bd, then 0x15a8c6/0x15a8d8/0x15a8e1 and 0x15a8ea/0x15a8f6/0x15a907) |
-  | +0x0c, +0x10, +0x14 | **not used by the renderer** - no instruction in 0x1300000..0x1400000 reads them as a float, and neither projection does; a mesh record carries (-0.0, -0.0004, 1.0) there, most likely a normal, but nothing consumes it | before the frame | nothing in the draw path |
+  | +0x00, +0x04, +0x08 | world x, y, z | **once per instance** by the object->world transform 0x12bf83/0x12bfb4/0x12bfe1 (3x4 matrix on the caller's stack, `add eax,0x60` per vertex; scene 1 at vt 14.92).  No store of it happens in a draw frame | the projector, 9 times per vertex (0x15a8ac/0x15a8b4/0x15a8bd, then 0x15a8c6/0x15a8d8/0x15a8e1 and 0x15a8ea/0x15a8f6/0x15a907) |
+  | +0x0c, +0x10, +0x14 | **smooth vertex normal** (unit length) | zeroed by 0x13fbc5/0x13fbd0/0x13fbdf, accumulated face by face at 0x13fc41..0x13fcd0 from `[tri+0x14/+0x18/+0x1c]`, normalised at 0x13fd30..0x13fd98; once per instance | **only those two loops** - the projection, the clip and every span body read other offsets, so an unlit mapper never consumes it |
   | +0x18, +0x1c, +0x28 | view-space x, y, w | 0x15a92b / 0x15a928 / 0x15a92e (projection), or interpolated by the clip 0x15a735 / 0x15a738 / 0x15a789 | the projection itself, the clip, the span bodies |
   | +0x20, +0x24 | screen x, y (320x200) | 0x15a9ee / 0x15a9f1, or 0x14c842 / 0x14c845 plus the clamps 0x14c850 / 0x14c861 / 0x14c87b / 0x14c891 | the span bodies (scanline walk, `fld [v+0x24]`) |
   | +0x2c, +0x30 | the triangle's uv pair, copied in by the drawer | 0x132134 / 0x132140 (0x1322c8 / 0x1322d4 for material 4) | the span setup (u/w, v/w) |
@@ -150,10 +150,11 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   Two record families share this layout: a **mesh/instance record** carries object-space coordinates, so it goes through
   the 0x15a894 transform (and, earlier in the frame, through 0x14c7fc as well); a **clip-generated record** (allocated at
   [0x1c2bd4], 0x60 bytes per clip) only ever receives view-space values interpolated by 0x15a6f0 and is projected by
-  0x14c7fc, so its +0x00..+0x14 keep the allocator's 0xEEEEEEEE fill for good.  Writer counts per field include a few
-  aliased hits: [tri+0x30/34/38] can point 0x20 or 0x40 *into* a 0x60-byte record, and then a write to that neighbour's
-  +0x44 lands at +0x04 of the record the trace names.  Filtering by the instruction's own displacement leaves 111 of the
-  2232 apparent +0x00..+0x14 writes, which is why the table above is stated per record and not per offset.
+  0x14c7fc, so its +0x00..+0x14 keep the allocator's 0xEEEEEEEE fill for good - proof that a clipped vertex never needs
+  world space or a normal.  Two kinds of hit in the writer lists are not vertex writes at all: [tri+0x30/34/38] can point
+  0x20 or 0x40 *into* a 0x60-byte record (then a neighbour's +0x44 is seen at +0x04), and the triangle queue's
+  `rep movs` at 0x142411/0x142420 copies whole blocks across the same arenas.  Filtering by the instruction's own
+  displacement leaves 111 of the 2232 apparent +0x00..+0x14 writes, which is why the table is stated per record.
   Check: `re/projref.py` boots the demo, hooks the per-vertex loop head 0x15a898 and dumps, per vertex, the record before
   the transform, the 3x4 view matrix, the scene constants (0x1a13f4..0x1a1404) and the eight stores; `node web/tools/test-proj.mjs`
   compares the port against it. Result 2026-12-08: **158/158 vertices, 0 differing values** - +0x18 158/158, +0x1c

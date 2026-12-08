@@ -648,3 +648,46 @@ steps by 0x15a6f0, receives only interpolated view-space values, is projected by
 produces.
 
 Nothing was added to `web/` for this: it is a measurement of the record contract the ported stages already implement.
+
+### Session 24: the object-space writer, and what +0x0c..+0x14 really are
+
+Session 23 said that nothing reads +0x0c..+0x14.  **That was wrong**: the grep behind it only matched plain `[reg+disp]`
+forms and missed the rest, and 0x13fd35 (`fld DWORD PTR [edx+0xc]`) is a real read.  Session 24 starts the trace at the
+beginning of the demo instead of at a drawn frame, so it also answers where +0x00..+0x14 come from at all.
+
+Tools: `re/vpoll.py` (no write hook: poll the watched records once per tick and diff - 20 s of demo in 73 s wall) gives
+*when*; `re/vorigin.py` (0x18-byte write hooks per record, armed only inside a vt window) gives *who*.  Both take the
+record list from the frametrace capture (`fb.json`: the records that still hold real floats at draw time), because a
+record only becomes visible to the draw-stage trace once a span uses it.
+
+**+0x00, +0x04, +0x08 - world position, written once per instance, never per frame.**  0x12bf83 / 0x12bfb4 / 0x12bfe1
+store `x*M[o] + y*M[4+o] + z*M[8+o] + M[12+o]` for o = 0,1,2 over `[edx+0x10]` vertices with `add eax,0x60` per step, the
+3x4 matrix living on the caller's stack at `[esp+0x00..0x38]` (the `fadd [esp+0x30/0x34/0x38]` is its translation row).
+That is the object->world affine transform, applied when the instance is created: for scene 1 it runs at vt 14.92, and
+0x12bf83 is **not** among the 47 writers of the vt 20.04 frame.  The per-frame stage only reads those three floats.
+
+**+0x0c, +0x10, +0x14 - the smooth vertex normal.**  One routine, three loops:
+  * 0x13fbc5 / 0x13fbd0 / 0x13fbdf zero the three floats for every vertex of every object (`[0x1a1444]+esi` = object,
+    `[obj+0x10]` = vertex count, stride 0x60);
+  * 0x13fc41..0x13fcd0 walks the object's triangles (`[obj+0x18]`, `[obj+0x1c]` of them, stride 0x3c) and for each of the
+    three indices at `[tri+0x30/0x34/0x38]` does `[v+0xc]+=[tri+0x14]`, `[v+0x10]+=[tri+0x18]`, `[v+0x14]+=[tri+0x1c]` -
+    the face normal summed into its three corners;
+  * 0x13fd30..0x13fd98 normalises: `len = fsqrt(x^2+y^2+z^2)` (stored as a double), and when `len >= 1.0` all three are
+    divided by it.
+Measured on a real record (0x420bcf0): nine faces take the accumulator to (0.001265, -0.006691, 4.999993), the normaliser
+leaves (0.0002895, -0.010844, 1.0).  The **only** readers of those three floats in the program are those two loops; the
+projection (0x15a894..0x15aa97), the clip (0x15a6f0..0x15a87f) and every span body read other offsets, because the pixel
+mapper is unlit.  That is why a clipped record can be drawn with the allocator's 0xEEEEEEEE still in those dwords: world
+space and normals are only ever needed by the mesh path.
+
+**+0x24 and +0x28 keep their writers**: +0x24 from 0x15a9f1 (0x15a894 path) or 0x14c845 (0x14c7fc path) with the clamps
+0x14c861 (0) / 0x14c891 ([0x1a13dc]); +0x28 from 0x15a92e, 0x15a789 (clip) and 0x15a702 (first clip output).  The 0x1424xx
+"writers" of both are **not scalar stores**: 0x142411 and 0x142420 are `rep movs DWORD` block copies into the triangle
+queue at [0x1c61a4] (12 dwords at 0x142420) and 0x142528 is `mov [esi],ebx`, pushing a vertex pointer onto a list.  A
+vertex record and the triangle arena overlap, so a block copy landing 0x20 or 0x40 into a record reads as a write to its
++0x04/+0x24/+0x44/+0x58.  Per-record writer counts mean "this record, or a neighbour whose copy covers these bytes".
+
+Negative result: `re/vreads.py` (read hooks on the exact fields) ran vt 19.9..20.4 and saw zero reads of anything,
+including +0x24, which the span walk certainly loads - that window was outside any drawing (no flip at 0x180880, 0 flips),
+so it proves nothing either way.  The read evidence above is from the disassembly, and `re/projref.py`'s 158/158 exact
+projection test is what backs the +0x00..+0x08 reads.

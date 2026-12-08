@@ -3,7 +3,13 @@
 // Every vertex record (0x60 bytes) is transformed and projected at most once per frame.  The record carries the frame id
 // at +0x40, so the pass skips a vertex that some earlier polygon has already stamped.  The fields this module owns:
 //
-//   +0x00, +0x04, +0x08   object space x, y, z (input, written by the mesh/instance stage)
+//   +0x00, +0x04, +0x08   world x, y, z: the input of this stage.  They are written once per instance by the
+//                         object->world transform (0x12bf83 / 0x12bfb4 / 0x12bfe1 - a 3x4 matrix on the caller's stack,
+//                         one 0x60-byte vertex per step), never inside a draw frame, so this module only reads them.
+//
+// The record's +0x0c / +0x10 / +0x14 hold a smooth vertex normal (zeroed, accumulated from the face normals and
+// normalised at 0x13fbc5..0x13fd98, also once per instance).  Nothing in the pixel path reads it - the mapper is unlit -
+// which is why a clipped record can be drawn with the allocator fill still in those three dwords.
 //   +0x18, +0x1c, +0x28   view space x, y and the homogeneous depth w      (0x15a8ac..0x15a92e)
 //   +0x20, +0x24          screen x, y in the 320x200 drawing buffer        (0x15a9ee / 0x15a9f1)
 //   +0x5c                 1 / w                                            (0x15a9d4)

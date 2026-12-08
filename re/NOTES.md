@@ -1211,3 +1211,39 @@ frame: 1/255.5188 = 0.0039136 at 0x1962e4, t = 1.0 at 0x1962f8, 1/X = -0.140689 
 Regressions clean: `test-rows rows15` ALL EXACT, `test-edge edge12` 50/50 ALL EXACT. Whole frames: `fb12`
 64000/64000 and `fb13` 64000/64000 unchanged; **`fb14` 953 -> 175 differ** (137 byte-texture span, 38 colour pass -
 no triangle pixels at all now); `fb15` unchanged at 5068 (all byte-texture spans, still the replayed family).
+
+## Session 39 (2026-12-08): the polygon dispatch 0x131f00..0x132600, first slice
+
+**Shape of the region.** Eleven entry points (every `ret` in the range), each one object kind. They share one prep at
+0x131b00, called as `eax = triangle struct` (its +0x30/+0x34/+0x38 hold the three vertex pointers), `ebx = flags`,
+`ecx = rasteriser`, `edx = context`. Rasterisers installed, by entry point: 0x131f80 -> 0x142876 (flat, once for a
+single polygon and once per fan triangle, 0x131fe6/0x132012); 0x132038 -> 0x142e32 / 0x1414de / 0x1438da;
+0x132118 -> 0x14437e / 0x145386; 0x13220e -> 0x145eea; 0x1322ac -> 0x142e32 / 0x1438da; 0x13236c -> 0x1494e2;
+0x132408 -> 0x149fa6; 0x132518 -> 0x14b6e6 (the 0x13220e entry point makes its calls at 0x132258/0x132284).  Two
+functions in the range install no rasteriser through 0x131b00 (0x132490..0x132514, 0x1325b4..0x1325d6).  The flat entry also shows the object
+model it shares: `[obj+8]` is a float clamped at 255.0 (0x191100), `frndint`ed and used as an index into
+`[world+0x14]`, a word table whose entry goes to 0x196100 (the material); `[obj+4]` carries flags (0x20 is set after);
+`[obj+0xc]` is a polygon list whose `+0x10` is the vertex count and `+0x30` the vertex-pointer array; the loop runs
+`count - 2` triangles.
+
+**Probe.** `re/builderref.py` (new) dumps, for a window of frames: every 0x131b00 call (rasteriser, context
+scale/flags, the triangle's three vertex pointers and their screen fields) and every rasteriser entry (the same three
+records as the rasteriser really receives), plus the fan split (0x142ddc's arguments, the vertex-pointer array and the
+three pointers it leaves behind at 0x142e2b).  A two-flip window at vt 21.85: 284 polygons, 50 fan calls, rasteriser
+census 0x145386 98 / 0x142876 93 / 0x1438da 61 / 0x14437e 32.
+
+**Ported (measured).** `web/js/render/builder.js`: `fanTriangle` (0x142ddc) and `prepAttributes` (0x131b00's front).
+What the prep does, in order: wrap each of the six u/v **copies** into [0,255) by subtracting 255.0 when the value is
+>= 255.0 (0x1910ec/0x1910f0, `fcomp`/`jb` so NaN is not wrapped); then only if all three wrapped v's are equal, compare
+the u's and subtract 1.0 (0x1910f4) from the *other* vertex's v for each equal u pair (0x131c20..0x131c71); and if bit 3
+of [context+0x6b] is set, scale u by [context+0xb1] and v by [context+0xb5] for the call only (0x131c7e..0x131cd7), the
+records being restored afterwards from the wrapped copies (0x131cea..).  The record u/v themselves are *not* wrapped.
+Two misreadings were caught by the test and are worth remembering: the wrap reaches only the copies (the rasteriser
+sees the raw u, e.g. 415.8777771, not 160.8777771), and the all-v-equal block does not nudge all three v's - it only
+runs the u comparisons.
+Check: `node web/tools/test-builder.mjs /tmp/tribes-agent/builder22b.json` -> **u 284/284, v 284/284, fan split
+50/50, ALL EXACT**.
+
+**Not done.** The entry points' object walk and their choice of rasteriser (the part that turns a scene into the 284
+calls) are read but not ported; the prep's two 2D branches from 0x131d2c are not ported; the scale branch is untested
+because no polygon in the captured window had bit 3 of [context+0x6b] set (0 of 284).

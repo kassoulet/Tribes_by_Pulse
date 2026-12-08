@@ -296,6 +296,28 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   pixels exact; 5068 differ, all of them byte-texture spans** (family 0x145386/0x1438da). That is the replayed family,
   so those pixels do not go through any ported code - the ported rasterisers match, and the loss sits in how those
   spans are replayed (or in what the capture gives them). Not diagnosed yet.
+- `web/js/render/builder.js` + `node web/tools/test-builder.mjs` - the **polygon dispatch**, in progress.  The region
+  0x131f00..0x132600 holds eleven entry points, one per kind of object; each picks a rasteriser, walks the object's
+  polygon list and calls the shared prep at 0x131b00 with the three vertex records of one triangle (eax = a triangle
+  struct whose +0x30/+0x34/+0x38 are the three vertex pointers, ebx = flags, ecx = the rasteriser, edx = the
+  context).  The rasterisers it installs, by entry point: 0x131f80 -> 0x142876 (the flat fill, once for a single
+  polygon and once per fan triangle); 0x132038 -> 0x142e32 / 0x1414de / 0x1438da; 0x132118 -> 0x14437e / 0x145386;
+  0x13220e -> 0x145eea; 0x1322ac -> 0x142e32 / 0x1438da; 0x13236c -> 0x1494e2; 0x132408 -> 0x149fa6; 0x132518 ->
+  0x14b6e6 (the entry point for 0x13220e makes its calls at 0x132258/0x132284).  Two functions in the range install no
+  rasteriser through 0x131b00 at all (0x132490..0x132514 and 0x1325b4..0x1325d6).  A frame's census (two flips at 25 fps, `re/builderref.py`): 284 polygons -
+  0x145386 98, 0x142876 93, 0x1438da 61, 0x14437e 32.
+  Ported so far, and measured: the fan split (0x142ddc) and 0x131b00's texture-coordinate front end.  The fan is a
+  zigzag anchored on the last vertex: triangle i is (p[i/2], p[i/2+1], p[count-1-i/2]) for even i and
+  (p[i/2+1], p[count-2-i/2], p[count-1-i/2]) for odd.  The front end wraps each of the six u/v **copies** into
+  [0,255) by subtracting 255.0 (0x1910ec/0x1910f0) when they are at or above it; then, only if all three wrapped v's
+  are equal, it compares the u's and nudges the *other* vertex's v down by 1.0 (0x1910f4) for each equal pair; and if
+  bit 3 of [context+0x6b] is set it scales u by [context+0xb1] and v by [context+0xb5] for the duration of the
+  rasteriser call, putting all six back afterwards from the wrapped copies.  The records themselves are not wrapped.
+  Check: `node web/tools/test-builder.mjs` against `re/builderref.py`'s dump of a frame - **u 284/284 and v 284/284
+  exact as the rasterisers saw them, the fan split 50/50 exact** (2026-12-08).  The scale branch did not fire in that
+  window (0 of 284), so it is ported from the listing but **not exercised** by a capture yet.  **Not ported**: the
+  eleven entry points' object walk and the choice of rasteriser, i.e. the part that turns the scene into that list of
+  284 calls; the prep's 2D branches at 0x131d2c are not ported either.
 - `web/js/render/creditFade.js` + `node web/tools/test-fadecurve.mjs` - the **fade level the credit sequence ramps
   between steps** (0x11952c..0x119588): `fild [0x194380]` (the demo's own frame counter `r`), `fsub f32 [0x1c2bc0]`
   (the value the step started at, `t0`), `fmul dbl [0x190c25]` (exactly **2.0**), `frndint` with the control word

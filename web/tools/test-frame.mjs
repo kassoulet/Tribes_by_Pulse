@@ -11,10 +11,12 @@
 import fs from 'fs';
 import { inflateSync } from 'zlib';
 import { paintFrame, mergeEvents } from '../js/render/frame.js';
+import { vertex, edgeSetup } from '../js/render/edge.js';
+import { walkRows, ROW_STRIDE } from '../js/render/rowLoop.js';
 import { fadePage } from '../js/render/colour.js';
 import { buildFadeBuffer } from '../js/render/fadeTables.js';
 import { Tp7 } from '../js/data/tp7.js';
-import { loadCreditImages } from '../js/render/creditImages.js';
+import { loadCreditImages, creditPictureFor } from '../js/render/creditImages.js';
 
 const REF = process.argv[2] || '/tmp/tribes-agent/fb11.json';
 const d = JSON.parse(fs.readFileSync(REF, 'utf8'));
@@ -50,32 +52,48 @@ const frameHex = Buffer.from(d.frame.hex, 'hex');
 const want = new Uint16Array(64000);
 for (let i = 0; i < 64000; i++) want[i] = frameHex[2 * i] | (frameHex[2 * i + 1] << 8);
 
-// the perspective family, painted from the vertices; their block events (one per pixel) are replaced by one triangle
+// the perspective family, painted from the vertices: its block events (one per pixel) are replaced by one event per
+// scanline, each placed where that row's first pixel was written
 const TRI_ENTRY = 0x14437e;
-const firstWrite = new Map();
-for (const b of d.blocks) if (!firstWrite.has(b.sid) || b.at < firstWrite.get(b.sid)) firstWrite.set(b.sid, b.at);
+const hexBytes = (s) => { const b = new Uint8Array(s.length >> 1); for (let i = 0; i < b.length; i++) b[i] = parseInt(s.slice(2 * i, 2 * i + 2), 16); return b; };
 const triSid = new Set();
-const triangles = [];
+const rowEvents = [];
 if (!process.env.NO_TRIANGLES) {
   d.spans.forEach((s, i) => {
-    if (s.entry !== TRI_ENTRY || !s.verts || firstWrite.get(i) === undefined) return;
-    triangles.push({ at: firstWrite.get(i), verts: s.verts, table: spanTable[i] });
+    if (s.entry !== TRI_ENTRY || !s.verts) return;
+    const blocks = d.blocks.filter((b) => b.sid === i);
+    if (!blocks.length) return;
+    const V = (k) => vertex(hexBytes(s.verts[k].hex));
+    const setup = edgeSetup(V(0), V(1), V(2));
+    const rowAt = new Map();
+    for (const b of blocks) {
+      const row = (((b.edi - d.fb.lo) + 2 * (b.edx | 0)) / ROW_STRIDE) | 0;
+      const prev = rowAt.get(row);
+      if (prev === undefined || b.at < prev) rowAt.set(row, b.at);
+    }
+    for (const row of walkRows(setup, (r) => r * ROW_STRIDE)) {
+      const at = rowAt.get(row.row);
+      if (at === undefined) continue;
+      rowEvents.push({ at, row, coef: setup.coef, table: spanTable[i] });
+    }
     triSid.add(i);
   });
 }
 
 // the rasteriser's writers, in the order the original ran them
-const events = mergeEvents(d.blocks.filter((b) => !triSid.has(b.sid)), d.runs || [], triangles);
+const events = mergeEvents(d.blocks.filter((b) => !triSid.has(b.sid)), d.runs || [], rowEvents);
 const out = new Uint16Array(64000);
 const painted = paintFrame(out, events, { tableForBlock: (b) => spanTable[b.sid], tex, pal, base: d.fb.lo });
 
 // then the colour pass, which converts the page in place from the 24-bit source with its two fade tables
 const call = d.dith && d.dith[0];
 let _credit = null;
-function creditSource() {   // crdalx.rgb, the picture this frame composites (creditImages.js)
+function creditSource() {   // the picture this frame composites: the one the capture's step names (creditImages.js)
   if (_credit) return _credit;
   const tp7 = new Tp7(new Uint8Array(fs.readFileSync(new URL('../../TRIBES.TP7', import.meta.url).pathname)));
-  _credit = loadCreditImages(tp7)[0].bytes;
+  const img = creditPictureFor(loadCreditImages(tp7), call.step || 0);
+  _credit = img.bytes;
+  console.error(`credit step ${call.step}: ${img.name}`);
   return _credit;
 }
 if (call) {
@@ -108,7 +126,7 @@ for (let i = 0; i < 64000; i++) {
 
 const byKind = {};
 for (const ev of events) byKind[ev.kind] = (byKind[ev.kind] || 0) + 1;
-console.log(`${triangles.length} of ${d.spans.length} spans painted from their vertices, ` +
+console.log(`${triSid.size} of ${d.spans.length} spans painted from their vertices (${rowEvents.length} rows), ` +
             `${d.blocks.length - d.blocks.filter((b) => triSid.has(b.sid)).length} block iterations replayed, ` +
             `${Object.entries(byKind).map(([k, v]) => `${v} ${k}`).join(' + ')}, ` +
             `colour pass fade ${call ? call.regs.EAX : '-'} -> ${painted} pixels painted, then converted`);

@@ -166,6 +166,9 @@ def dith(uc, a, s, u):
     # before the pass (the pass reads it in place).
     src = u32(0x132eb7); t1 = u32(0x132ed0); t2 = u32(0x132ede)
     DITH.append({'at': len(writes), 'n': NCALL[0], 'regs': {r: E.ireg(r) for r in ('EAX', 'EBX', 'ECX', 'EDX', 'ESI', 'EDI', 'EBP')},
+                 # which credit picture this call composites: [0x1959bc] is the step 0x1194fb stored, and the picture
+                 # the select at 0x119509 took out of 0x19d7c0 is [0x19d7c0 + 4*step]
+                 'step': u32(0x1959bc), 'pic': u32(0x19d7c0 + 4 * min(u32(0x1959bc), 4)),
                  'code': raw(0x132e82, 0x109).hex(),
                  'src': dump(src, 3 * 0xfa00), 'srcA': src,
                  'tab': dump(t2, t1 - t2 + 0x10000), 'tabA': t2, 't1Off': t1 - t2,

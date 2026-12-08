@@ -262,6 +262,14 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   per-pixel or per-block state is involved. (`NO_TRIANGLES=1` replays their captured blocks instead and paints the
   same image, which is how the claim is checked.) The other nine of the 50 spans that enter 0x14437e are entirely
   clipped, so they paint no pixels and produce no loop iterations.
+  **Three frames** are captured, one per credit step (`re/creditref.py` says where the steps are): `fb12` (vt 22.0,
+  level 250, picture 0) and `fb13` (vt 25.6, level 172, picture 1) are **64000/64000 exact**; `fb14` (vt 30.0,
+  level 150, picture 2) is **63038/64000 - 962 pixels differ**, of which 177 also differ with the triangles replayed
+  from the capture (`NO_TRIANGLES=1`), i.e. they belong to this later frame's replayed writers, and the rest sit inside
+  the 18 triangles painted from their vertices: something in the row loop that the 22 s frame never exercised. It is
+  not explained yet, and it is the one measured failure in this list.  `fb14` is also a much busier frame (1176 flat
+  runs, 246 byte-texture spans against 121 and 11), which is why the triangle rows are emitted as one event per
+  scanline: a whole triangle at its first pixel's position would paint over runs that came later in the original.
   What this does **not** yet mean: the three other writer families still start from captured states - the second
   perspective rasteriser 0x145386 (96 spans), the flat run fill of 0x142876 (89) and the byte-texture span of
   0x1438da (63) - and so does everything above them (the triangle-record builder, the clip/lerp, the camera). The
@@ -276,15 +284,24 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   as `level << 8 + index` (one 256-byte row per fade level): one holds the source channel's colour, the other an
   ordered-dither term taken from the pixel's own components, packed as RGB565
   (`red = (T1[R]+T2[d]) & 0xf8`, `green = (T1[G]+T2[g<<2]) >> 2`, `blue = (T1[B]+T2[lo<<3]) >> 3`).
-  Two details only a handful of pixels show: on a *skipped* pixel the `shr ebx,3` at 0x132f04 never runs (it is on the
-  store path), so the next pixel's dither index keeps the green field in bits 8..10 - up to 0x7f8 - and the lookup
-  reads past the table's 64 KiB, through the 32-byte gap at 0x04079c10 into the start of the colour table; and the
-  first pixel's index is its high byte unmasked.  The first run of the model was wrong on exactly 5 pixels (all on
-  span edges, i.e. right after a skipped pixel), which is how that missing shift was found: `re/iterdump.py` dumps the
-  loop's registers at chosen pixels and showed `ebx = 0x6c8` where the model had `0xc8`.
+  The red channel's dither index is the only one that is not simply a field of the pixel: it is carried in `bl` from one
+  iteration to the next.  The setup loads it from `[page+1]` - the **first** pixel's high byte, unmasked - and then
+  - a **store** iteration ends with `mov bl,[page+2i+3]` / `and bl,0xf8` (0x132f21/0x132f33), so a stored pixel's
+    index is its own high byte masked (`shr ebx,3` at 0x132f04 having emptied the rest);
+  - a **skipped** iteration ends with the same two instructions (0x132f5e/0x132f72) but without that `shr`, so the
+    index keeps part of the skipped pixel's green field: `mov bl` overwrites the whole low byte, so only bits 8..10
+    survive - `(pixel & 0x700) | (high_next & 0xf8)`.
+  That last mask is the subtle one.  `re/dithref.py` (new) dumps the loop's registers at every pixel of one call, and
+  the rule above reproduces the emulator's `ebx` at **64000/64000** pixels of the level-172 frame; the `0x7e0` variant
+  (bits 5..7 included) matches 26128 and plain "own high byte" 15154.  The earlier version of this file used `0x7e0`
+  and passed, because the frame it was checked on had level 250: the dither row is then 6, so `T2[i] = (i*6) >> 8`
+  is 0..5 for every index and the wrong index was invisible.  At level 172 it cost 253 pixels - which is what a second
+  and third captured frame were needed to find.  Every index stays inside the dither table, so the pass never reads
+  past it (the 32-byte gap below is where the tables sit, not something the pass walks through).
   Check: `node web/tools/test-fade.mjs` replays the call from the captured state (page before the pass, source image,
-  fade level 250) and compares every store: **5630/5630 stored pixels exact, 58370/58370 skipped pixels unchanged, the
-  transparency test owning exactly the same set** (2026-12-08).
+  fade level) and compares every store: **5630/5630 stored pixels exact, 58370/58370 skipped pixels unchanged, the
+  transparency test owning exactly the same set** on the level-250 frame, and **ALL EXACT** on the level-172 and
+  level-150 frames as well (2026-12-08).
   The two tables are **built rather than captured** (`web/js/render/fadeTables.js`): each is 256 rows of 256 bytes, one
   row per fade level, and the rows are two ramps - `colour[L][v] = (v*L) >> 8` and `dither[L][i] = (i*(256-L)) >> 8`.
   A write hook over the pair (new `re/tabprobe.py`) shows the emulator fills them once before the first frame and never
@@ -298,11 +315,19 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   the start-up routine at 0x110e8c loads three TP7 entries - `crdalx.rgb`, `crdcml.rgb`, `crdfln.rgb`, all type '3'
   (arithmetic coded, `web/js/data/arith.js`) and 192000 bytes each - and keys them by renaming the key: every pixel that
   is pure green (0,255,0) gets its green byte set to 0xc1 (0x110edf..0x110eef), which is exactly the byte the colour
-  pass's `cmp dl,0xc1` skips.  Check: `node web/tools/test-credit.mjs` decodes and keys the three entries and compares
-  against the emulator's own 192000-byte copy of the picture the pass read - **crdalx.rgb 192000/192000 bytes identical**
-  (the other two are the following frames' pictures: 150783 and 154790 of 192000 bytes), and its **58370 keyed pixels
-  are the pass's 58370 skipped pixels**.  `test-frame.mjs` now takes the picture from the loader and still reports
-  64000/64000, so the frame needs neither table nor source data from the capture.
+  pass's `cmp dl,0xc1` skips.
+  **Which picture a frame composites is a step counter**: the credit sequence increments [0x194308] and
+  0x1194d9..0x119509 uses `step = [0x194308] - 1` as an index into the pointer array at 0x19d7c0 (`edx = [eax*4 + 0x19d7c0]`,
+  then 0x132e04 patches the pass with it; the pass is only re-patched when the step changes, 0x1194ed).  So the loader's
+  order *is* the sequence: step 0 -> `crdalx.rgb`, 1 -> `crdcml.rgb`, 2 -> `crdfln.rgb`.  `re/creditref.py` (new) hooks
+  the select and the pass over 44 s of the demo and saw exactly three steps: 0 from vt 18.77, 1 from vt 22.53,
+  2 from vt 26.99.  Check: `node web/tools/test-credit.mjs` decodes and keys the three entries and compares each
+  against the emulator's own 192000-byte copy of the source the pass read, in the frames captured for each step:
+  **step 0 `crdalx` 192000/192000, step 1 `crdcml` 192000/192000, step 2 `crdfln` 192000/192000**, each against
+  150783 / 143879 / 154790 for the two pictures it is not; the level-250 frame's **58370 keyed pixels are the pass's
+  58370 skipped pixels**.  `test-frame.mjs` takes the picture from the step the capture recorded, so a frame needs
+  neither table nor source data from the capture.  A fourth step would read [0x19d7cc], which the 44 s observed never
+  reached and the loader never fills, so steps above 2 are not verified.
 - **The two small span variants**, both in `web/js/render/span.js` and both part of the whole-frame check:
   - 0x142876 fills horizontal runs of a single colour; in this frame they are short (1..4 pixels, 121 of them, 203
     pixels).  The block is inlined twice (A at 0x142c5d, B at 0x142d4c): `lea edi,[ebx+edx*2]` gives the run's start, ecx its

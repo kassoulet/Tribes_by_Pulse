@@ -1086,3 +1086,55 @@ browser figure, and the other three families are not painted this way yet.
 **Not verified.**  The x tie-break for two vertices on the same scanline (0x144562..0x1445f5) is not ported and no row
 of the checked frame needed it.  Only one frame's 32 triangles were checked against the emulator, and the whole-frame
 check still starts its other three writers from captured states.  Audio, the player and the timeline are untouched.
+
+## Session 36: which credit step shows which picture, and the dither index the level-250 frame hid
+
+**The selection, from the code.**  `0x1194d9..0x119509`: `eax = [0x194308] - 1`; if it went negative, or [0x19430c]
+is set, the credit is skipped; if it equals [0x1959bc] (the step the previous frame used) the pass is not re-patched
+either (0x1194ed).  Otherwise `edx = [eax*4 + 0x19d7c0]` - the pointer array the start-up loader filled at 0x110ea4 /
+0x110eb7 / 0x110ecc - and 0x132e04 patches the pass with it, before 0x119588 calls 0x132e82 with the fade level.  So
+the step index *is* the loader's order: 0 -> `crdalx.rgb`, 1 -> `crdcml.rgb`, 2 -> `crdfln.rgb`.
+
+**Measured, not read.**  `re/creditref.py` (new) hooks the select (0x119509) and the pass (0x119588) and follows the
+demo for 44 s: **three step changes**, 0 at vt 18.77 (picture 0x042b9fe0), 1 at vt 22.53 (0x042e8e00), 2 at vt 26.99
+(0x04317c20), plus 263 pass calls whose levels ramp 0, 12, 26, 40, 52, 66...  The three 192000-byte buffers behind
+those pointers, dumped from the emulator, are `crdalx`, `crdcml` and `crdfln` decoded+keyed, in that order and no other
+(192000/192000 vs 150783/143879 and 154790/143879 for the wrong ones).  `web/tools/test-credit.mjs` now checks the
+mapping per capture and reports **ALL EXACT (3 captures, 3 pictures)**; `test-frame.mjs` picks the picture from the
+step the capture recorded instead of always taking the first.
+
+**Two more frames, and what they found.**  Capturing a frame per step (`re/fbwr.py` now records `step` and `pic` with
+the colour-pass call) gave `fb13` (vt 25.6, level 172, picture 1) and `fb14` (vt 30.0, level 150, picture 2).
+`fb13` came out 63747/64000 - 253 pixels wrong, every one of them right after a skipped pixel in the colour pass,
+and all in the red channel.  `fb12` at level 250 had never shown this because the dither row there is 6: `T2[i] =
+(i*6)>>8` is 0..5 for every index, so a wrong index is invisible.  So the pass's dither index had never actually been
+tested.
+
+**The index, from the registers.**  `re/dithref.py` (new) dumps the pass's registers at every pixel of one level-172
+call; `re/dithref.py` + a per-instruction trace of the loop (0x132ecd..0x132f89) settled it:
+
+- setup: `bl = [page+1]` - pixel 0's high byte, **unmasked** (0x132eae/0x132eb1);
+- store path: `mov bl,[page+2i+3]` / `and bl,0xf8` with `shr ebx,3` before it (0x132f04/0x132f21/0x132f33) -> the next
+  pixel's index is its own high byte masked;
+- skip path: same two instructions (0x132f5e/0x132f72) **without** the `shr`.  `mov bl` overwrites the whole low byte,
+  so only bits 8..10 of the skipped pixel's green field survive: `(pixel & 0x700) | (high_next & 0xf8)`.
+
+Scores against the emulator's own ebx over one frame: that rule **64000/64000**, `0x7e0` instead of `0x700` 26128,
+"own high byte" 15154.  The earlier model used `0x7e0` *and* the next pixel's high byte, which is what cost the 253
+pixels.  Every index stays inside the dither table, so the "reads past the table's gap" story in the old comments was
+an artefact of that model; `colour.js` now says so.
+
+**Results.**  `node web/tools/test-frame.mjs` on all three captures: `fb12` **64000/64000**, `fb13` **64000/64000**,
+`fb14` **63038/64000 (962 differ)**.  `test-fade.mjs` is ALL EXACT on all three (5630/5630 stored, 58370/58370 skipped
+on the first two).
+
+**Not fixed, and not excused.**  `fb14`'s remaining 962: 177 of them also differ with `NO_TRIANGLES=1`, i.e. they are in
+this later frame's *replayed* writers (it is a much busier frame: 1176 flat runs and 246 byte-texture spans against
+121/11), and the other 785 are inside the 18 triangles painted from vertices - a row-loop case the 22 s frame does not
+exercise.  I did not chase it: it needs a `rowref.py`-style dump of that frame, which is the next session's job.
+`test-frame.mjs` now emits one event per scanline instead of one per triangle (so runs drawn between a triangle's rows
+keep their place); that is more faithful but it is *not* what fixes the 962 - it left the number unchanged.
+
+**Not verified.**  Steps above 2 (the array has five slots; 0x19d7cc/0x19d7d0 are never filled by the loader here and
+the 44 s run never selected them); the fade level curve between the steps (only that the level is passed through); and
+whether the animation ever returns to an earlier step.

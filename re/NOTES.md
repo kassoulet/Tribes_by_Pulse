@@ -571,3 +571,47 @@ sum; the original accumulates it in x87 extended precision and that is **not** c
 
 Commands: `~/venv/bin/python -I re/vrec.py 22 /tmp/tribes-agent/vrec.json 20.0` (77 s), `re/projref.py` as above,
 `node web/tools/test-proj.mjs`.
+
+### Session 22: the span rasteriser's pixel loops ported and exact; the frame oracle
+
+**`re/fbwr.py SECS OUT.json [FROM_VT]`** captures one scene-1 frame at the framebuffer. The drawing buffer is not the
+PTC window at 0x30000000 (that is only the flip's *destination*): it is reached through the row-address table at
+**0x1c4cf0**, `row y = [0x1c4cf0 + 4y]`; in the captured frame it is 0x408a5f8..0x40a9960 with a **stride of 640 bytes**
+(320x200 16-bit). The script reads that table at the first flip after FROM_VT, hooks writes into [row0, row199+640), and
+records per write the EIP, the byte offset and the value; at each of the six span entries (`0x142876 0x142e32 0x1438da
+0x14437e 0x145386 0x145eea`) the three vertex records, the material pointer and the table pointer `[[ecx]]`; per hot loop
+iteration (`0x145276 0x145308 0x145364 0x145eb7`) the registers, the pixel written and the immediates patched into
+0x145eb7; the frame the flip copies out (crc32 0xe2856ea2 for the frame at vt 20.04) and the texel tables. ~50 s.
+
+**What a frame is made of** (298 spans, 110 flips, vt 23.0): all **64000 pixels** are painted by span bodies - 50 calls
+of 0x14437e, 96 of 0x145386, 89 of 0x142876, 63 of 0x1438da, nothing else touches the buffer. Per writing instruction:
+0x145282 (loop A) 51008, 0x145ec8 (loop B) 37051, 0x132f36 5630, 0x145314 (A's restart block) 4157, 0x145370 (block
+0x145364) 534, and a few dozen bytes from 0x142cxx/0x144365. So the frame is spans, and loops A and B are 94 % of the
+pixels: **there is no separate background fill** in this frame.
+
+**The pixel loops, measured.** Every loop iteration carries two 40-bit texture coordinates split between a GPR (low 32
+bits) and an 8-bit half of ecx: `u = (esi:cl)`, `v = (ebp:ch)` in loop A, `v = (ebx:ch)` in loop B. The GPR's bits 16..31
+are the fraction because the setup stores the coordinate as the double `(x + 1.5*2^36)` ([0x1962d8]; the restart blocks
+use 1.5*2^40, [0x1963bc]), so the low dword is the 16.16 value plus 2^31; `mov esi,[acc]; shl esi,16` moves the fraction
+up and `mov cl,[acc+2]` takes the integer byte. The pixel is `table[cl | ch << 8]` - a 256x256 16-bit texel table, u as
+the column - which is why one material owns 128 KB at 0x80080 stride (11 distinct tables in the frame, dumped).
+
+The two loops differ only in where the step comes from:
+- 0x145eb7: `add esi,imm32 / adc cl,imm8`, `add ebx,imm32 / adc ch,imm8` - the steps are **patched into the code** per
+  span (0xbc614e = 12345678 is the unpatched filler marker; the values in the captured frame are e.g. 0xf93a0000/0x00 and
+  0x12400000/0x00).
+- 0x145276: `mov ax,[ecx*2+table]` overwrites the low half of the *step* register, so the step added is
+  `(step & 0xffff0000) | texel` - the texel's 16 bits are folded into accumulator bits 0..15 every pixel and the carry
+  out of bit 31 goes into `adc cl,bl`. Bits 0..15 are dead (the fraction is in 16..31), so it only ever shows as an
+  occasional carry; it is reproduced anyway, because it is what ran.
+
+**`web/js/render/span.js`** ports both loop shapes with named variables (`drawBlockTexelFold`, `drawBlockImmediate`,
+`texel`, `fixed`/`fixedByte`, `spanAddress`). Check: **`node web/tools/test-span.mjs /tmp/tribes-agent/fb.json`** -
+every captured iteration (88593) reproduced: `pixel = table[cl|ch<<8]` 88593/88593, `address = edi + edx*2` 88593/88593,
+`accumulator after one iteration` 84655/84655 (u, cl, v, ch all four), **0 differing values, ALL EXACT**. The one bug the
+oracle caught was a signed-32-bit coercion of `(step & 0xffff0000) | texel` in JS (`>>> 0`).
+
+**Not ported yet, and measured so:** the span *bodies* that walk the edges and produce each block's starting state
+(0x14437e..0x144910 and 0x145386..0x1458c0, with the sort network, the per-edge slopes and the 16-pixel restart), the two
+small variants 0x142876/0x1438da, and the 0x132f36 writer. So no whole frame is checkable yet: the painter is exact, the
+edge walk is the next piece, and the frame oracle above is what it will be checked against (frame crc 0xe2856ea2).

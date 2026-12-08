@@ -1,0 +1,138 @@
+# One scene-1 frame, captured at the framebuffer.  The drawing buffer is reached through the row-address table at
+# 0x1c4cf0 (row y of the span is [0x1c4cf0 + 4y]) - 320x200 16-bit, so the table is read first, then every write into
+# [tbl[0], tbl[199] + 640) is logged with the EIP that made it and the span entry it belongs to.  At each of the six
+# span library entries the three vertex records, the material pointer and the span constants are dumped; the frame the
+# flip copies out is saved too, with its crc32.  Plus the first iterations of the two inner loops with their registers.
+# usage: fbwr.py SECONDS OUT.json [FROM_VT]
+import sys, os, json, struct, zlib
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import tick as T, emucore as E
+from unicorn import *
+from unicorn.x86_const import *
+
+secs = float(sys.argv[1]); out = sys.argv[2]
+from_vt = float(sys.argv[3]) if len(sys.argv) > 3 else 18.0
+u32 = lambda a: struct.unpack('<I', bytes(E.mu.mem_read(a, 4)))[0]
+raw = lambda a, n: bytes(E.mu.mem_read(a, n))
+SPAN_ENTRIES = (0x142876, 0x142e32, 0x1438da, 0x14437e, 0x145386, 0x145eea)
+LOOPS = (0x145276, 0x145308, 0x145364, 0x145eb7)
+cur = [0.0]; flips = [0]; state = [0]; sent = [0]
+spans = []; writes = []; peri = {}; loops = {('%x' % a): [] for a in LOOPS}
+blocks = []
+tables = {}
+
+
+def blk(uc, a, s, u):
+    if state[0] != 1:
+        return
+    blocks.append({'sid': active[0], 'loop': a,
+                   'imm': raw(0x145ec1, 4).hex() + raw(0x145ec7, 1).hex() + raw(0x145ece, 4).hex() + raw(0x145ed4, 1).hex(), 'esi': E.ireg('ESI'), 'ebp': E.ireg('EBP'), 'ecx': E.ireg('ECX'),
+                   'eax': E.ireg('EAX'), 'ebx': E.ireg('EBX'), 'edi': E.ireg('EDI'),
+                   'edx': E.ireg('EDX'), 'px': None})
+active = [-1]; fb = {}; frame = {}
+
+def vrec(p):
+    if not (0x10000 < p < 0x38000000):
+        return None
+    b = raw(p, 0x60)
+    return {'p': p, 'hex': b.hex()}
+
+def wr(uc, access, a, s, v, u):
+    if state[0] != 1:
+        return
+    if s == 2:
+        writes.append([active[0], a - fb['lo'], v & 0xffff, 2])
+        if blocks and blocks[-1]['px'] is None:
+            blocks[-1]['px'] = [a - fb['lo'], v & 0xffff]
+    else:
+        for i in range(s):
+            writes.append([active[0], a - fb['lo'] + i, (v >> (8 * i)) & 0xff, 1])
+    e = uc.reg_read(UC_X86_REG_EIP)
+    peri[e] = peri.get(e, 0) + 1
+
+def ent(uc, a, s, u):
+    if state[0] != 1:
+        return
+    active[0] = len(spans)
+    t = u32(E.ireg('ECX')) if E.ireg('ECX') < 0x38000000 else 0
+    if 0x10000 < t < 0x38000000:
+        tables[t] = 1
+    spans.append({'entry': a, 'tab': t, 'eax': E.ireg('EAX'), 'edx': E.ireg('EDX'), 'ebx': E.ireg('EBX'), 'ecx': E.ireg('ECX'),
+                  'verts': [vrec(E.ireg(r)) for r in ('EAX', 'EDX', 'EBX')],
+                  'mat': raw(E.ireg('ECX'), 0x40).hex() if E.ireg('ECX') < 0x38000000 else ''})
+
+PROBES = {0x1448fa: 'A scan', 0x144eec: 'A end', 0x144a11: 'A span1', 0x144b15: 'A span2', 0x1455e0: 'B scan'}
+probe = {n: {} for n in PROBES.values()}
+
+def pr(uc, a, s, u):
+    if state[0] != 1:
+        return
+    k = PROBES[a]
+    if active[0] not in probe[k]:
+        probe[k][active[0]] = raw(0x1962c0, 0x110).hex()
+
+def lo(uc, a, s, u):
+    if state[0] != 1:
+        return
+    k = ('%x' % a)
+    if len(loops[k]) < 24:
+        loops[k].append({'eax': E.ireg('EAX'), 'ebx': E.ireg('EBX'), 'ecx': E.ireg('ECX'), 'esi': E.ireg('ESI'),
+                         'ebp': E.ireg('EBP'), 'edx': E.ireg('EDX'), 'edi': E.ireg('EDI'),
+                         'ax': struct.unpack('<H', raw(a + 4, 2))[0]})
+
+def flip(uc, a, s, u):
+    flips[0] += 1
+    if state[0] == 0 and cur[0] >= from_vt:
+        tbl = [u32(0x1c4cf0 + 4 * y) for y in range(0x200)]
+        good = [t for t in tbl if 0x100000 <= t < 0x38000000]
+        fb['lo'] = min(good); fb['hi'] = max(good) + 0x400
+        fb['tbl'] = tbl[:0x200]
+        print('frame starts: buffer 0x%x..0x%x, row0 0x%x, stride %d' % (fb['lo'], fb['hi'], tbl[0], tbl[1] - tbl[0]), flush=True)
+        E.mu.hook_add(UC_HOOK_MEM_WRITE, wr, begin=fb['lo'], end=fb['hi'])
+        state[0] = 1
+    elif state[0] == 1:
+        src = E.ireg('ESI'); n = E.ireg('ECX')
+        b = raw(src, 128000)
+        frame['src'] = src; frame['crc'] = zlib.crc32(b) & 0xffffffff
+        frame['hex'] = b.hex(); frame['n'] = n
+        state[0] = 2
+        E.mu.emu_stop()
+
+E.mu.hook_add(UC_HOOK_CODE, flip, begin=0x180880, end=0x180880)
+for a in SPAN_ENTRIES:
+    E.mu.hook_add(UC_HOOK_CODE, ent, begin=a, end=a)
+for a in LOOPS:
+    E.mu.hook_add(UC_HOOK_CODE, lo, begin=a, end=a)
+    if a != 0x145308:
+        E.mu.hook_add(UC_HOOK_CODE, blk, begin=a, end=a)
+for a in PROBES:
+    E.mu.hook_add(UC_HOOK_CODE, pr, begin=a, end=a)
+
+def cb(vt, tk):
+    cur[0] = vt
+    if vt > 1.5 and not sent[0]:
+        sent[0] = 1; E.keyq.extend([0x5000] * 10 + [0x1c0d])
+
+try:
+    T.go(max(secs, from_vt + 2.0), log=1.0, cb=cb)
+finally:
+    import base64, zlib as z
+    tabs = {}
+    for t in list(tables):
+        try:
+            tabs['%x' % t] = base64.b64encode(z.compress(raw(t, 0x20000), 6)).decode()
+        except Exception:
+            pass
+    json.dump({'tables': tabs, 'vt': cur[0], 'flips': flips[0], 'spans': spans, 'writes': writes, 'fb': fb, 'frame': frame,
+               'loops': loops, 'blocks': blocks, 'probe': {k: {str(s): v for s, v in m.items()} for k, m in probe.items()},
+               'wperi': {('%x' % k): v for k, v in sorted(peri.items(), key=lambda kv: -kv[1])[:16]},
+               'k': {n: u32(k) for k, n in ((0x1962d4, 'K2d4'), (0x1962d8, 'K2d8'), (0x1962e0, 'stride'),
+                                            (0x1962ec, 'dyA'), (0x1962f0, 'dyB'), (0x1962f4, 'dyC'))}},
+              open(out, 'w'))
+    rows = {}
+    for w in writes:
+        rows[w[0]] = rows.get(w[0], 0) + 1
+    print('done vt %.2f flips %d: %d spans, %d byte writes in %d spans-sets, frame crc %08x'
+          % (cur[0], flips[0], len(spans), len(writes), len(rows), frame.get('crc', 0)), flush=True)
+    for k, v in sorted(peri.items(), key=lambda kv: -kv[1])[:12]:
+        print('  write from %08x: %6d' % (k, v), flush=True)

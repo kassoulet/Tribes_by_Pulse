@@ -140,11 +140,24 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   oracle forces five: it solves the view matrix for an input that lands at w = 0.25 just outside the right and top planes,
   and the original then reports flags 0x19 (right|top|behind) - matched in all five. 258 of the 416 dumped cases were
   dropped as belonging to a later pass (a record revisited after the stamp moved on); the test says so.
+- `web/js/render/span.js` - the span rasteriser's **pixel loops** (0x145276, 0x145308, 0x145364 and 0x145eb7), which are
+  51 % of a scene-1 frame's instructions. Each pixel is one lookup in a 256x256 table of 16-bit texels indexed by `u | v
+  << 8`; the two texture coordinates are 40-bit values split between a register and half of ecx, with the fraction in
+  bits 16..31 because the setup stores them as the double `x + 1.5*2^36` (1.5*2^40 in the restart blocks). 0x145eb7
+  adds patched immediates; 0x145276 folds the texel it just read into the low half of the step register, so the low 16
+  bits of the accumulator carry the texel (dead bits, but the carry into bit 16 is real and is reproduced).
+  Check: `re/fbwr.py` captures one frame's framebuffer through the row table at 0x1c4cf0 (all 64000 pixels of the frame
+  are painted by span bodies; loops A and B are 94 % of them) and `node web/tools/test-span.mjs` replays all 88593 loop
+  iterations: **pixel 88593/88593, address 88593/88593, accumulator 84655/84655, 0 differing values** (2026-12-08).
+  **Not ported yet: the rest of the span bodies** - the edge walk that produces each block's starting state
+  (0x14437e..0x144910, 0x145386..0x1458c0), the two small variants 0x142876/0x1438da and the 0x132f36 writer - so no
+  whole frame is checkable against a golden yet.
 - **Not ported: the polygon and span stages** - the triangle-record builder 0x1423xx, the clip/lerp pair (0x15a6f0 turns two
   records into a new one by interpolating +0x18/+0x1c/+0x28 and, under flag 0x20, +0x2c/+0x30; 0x14c7fc then projects such a
   record - already in view space - with the same formula plus the viewport clamp, forcing the flags to 0) and the span
   rasteriser. Their path is mapped and their inputs are dumped (`re/frametrace.py` writes 10 triangles, 30 vertex records and
-  the camera record), so there is still **no golden-checkable frame**; `node web/tools/still.mjs out.ppm` remains an
+  the camera record), so there is still **no golden-checkable frame** (the span pixel loops above are exact, but the edge walk that feeds them
+  is not); `node web/tools/still.mjs out.ppm` remains an
   orthographic wireframe of SCENE1's meshes from the port's own data, checked against nothing. Details: `re/NOTES.md`
   sessions 20-21.
 - Not ported yet besides the renderer: the timeline and the player.

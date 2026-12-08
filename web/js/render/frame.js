@@ -1,19 +1,28 @@
-// tribesfi -- paint a whole 320x200 frame with the span pixel loops in span.js, one inner-loop iteration at a time.
+// tribesfi -- paint a whole 320x200 frame with the span pixel loops in span.js, one writer at a time.
 //
 // This is the composition step the per-iteration check (web/tools/test-span.mjs) does not cover: the span bodies write
 // the same framebuffer from many spans, so the *final* image depends on the order of the writes (later spans cover
 // earlier ones) and on every block address landing where the original put it.  Feeding the sequence the original
 // actually executed and comparing all 64000 pixels against the frame the flip copied out is therefore a whole-frame
-// check of the pixel loops; what it does not check is where each block's starting state comes from - that is the edge
-// walk (0x14437e..0x144a10 and friends), still unported, so the block states here come from the capture.
+// check of the pixel writing; what it does not check is where each block's starting state comes from - that is the
+// edge walk (0x14437e..0x144a10 and friends), still unported, so the block and run states here come from the capture.
 //
-// Every block is one execution of one of the four hot loops (0x145276 / 0x145364 / 0x145eb7), i.e. one pixel:
-//   pixel   = table[u_byte | v_byte << 8]                      (span.js texel)
-//   address = edi + edx * 2  bytes into the drawing buffer      (span.js spanAddress)
+// Three kinds of writer paint pixels, and they interleave, so `paintFrame` takes one ordered event list:
+//   block   one execution of one of the four hot loops (0x145276 / 0x145364 / 0x145eb7), i.e. one pixel:
+//             pixel   = table[u_byte | v_byte << 8]                    (span.js texel)
+//             address = edi + edx * 2  bytes into the drawing buffer   (span.js spanAddress)
+//   flat    one horizontal run of one colour, the span variant 0x142876's scanline fill  (span.js fillRun)
+//   affine8 the byte-texture span loop 0x144346 that the variant 0x1438da patches per span (span.js drawAffineByteSpan)
+//
+// `at` on each capture event is the number of framebuffer writes the original had already made when that writer
+// started, so sorting by it replays the original's order exactly.
 
-import { texel, spanAddress } from './span.js';
+import { texel, spanAddress, fillRun, drawAffineByteSpan } from './span.js';
 
 const hexByte = (s, i) => parseInt(s.slice(2 * i, 2 * i + 2), 16);
+
+const hexU32 = (s, i) =>
+  (hexByte(s, i) | (hexByte(s, i + 1) << 8) | (hexByte(s, i + 2) << 16) | (hexByte(s, i + 3) << 24)) >>> 0;
 
 /** The 40-bit accumulators and their steps, as the block's registers carry them (loops A and B differ in which
  *  register holds v, and the immediate loop keeps its steps in the patched code rather than in a register pair). */
@@ -26,9 +35,9 @@ export function blockState(b) {
   };
   if (immediate) {
     // 0x145ec1..0x145ed4: add esi,imm32 / adc cl,imm8 / add ebx,imm32 / adc ch,imm8
-    acc.du = (hexByte(b.imm, 0) | (hexByte(b.imm, 1) << 8) | (hexByte(b.imm, 2) << 16) | (hexByte(b.imm, 3) << 24)) >>> 0;
+    acc.du = hexU32(b.imm, 0);
     acc.duc = hexByte(b.imm, 4);
-    acc.dv = (hexByte(b.imm, 5) | (hexByte(b.imm, 6) << 8) | (hexByte(b.imm, 7) << 16) | (hexByte(b.imm, 8) << 24)) >>> 0;
+    acc.dv = hexU32(b.imm, 5);
     acc.dvc = hexByte(b.imm, 9);
   } else {
     // add esi,eax / adc cl,bl  and  add ebp,ebx / adc ch,bh - the low half of eax is the texel, folded in by the loop
@@ -40,21 +49,55 @@ export function blockState(b) {
   return acc;
 }
 
+/** The same accumulator for a byte-texture run: u = esi:cl, v = ebx:ch, steps from the four patched immediates
+ *  0x14434e / 0x144354 / 0x144357 / 0x14435d, starting x from `x0`. */
+export function affineState(r) {
+  return {
+    u: r.u >>> 0, uc: r.ecx & 0xff,
+    v: r.ebx >>> 0, vc: (r.ecx >>> 8) & 0xff,
+    du: hexU32(r.step, 0), duc: hexByte(r.step, 8),
+    dv: hexU32(r.step, 9), dvc: hexByte(r.step, 13),
+    x0: r.x0 | 0,                     // edx as a dword: negative, counting up to 0
+
+  };
+}
+
+/** One ordered writer list out of the capture's blocks and runs. */
+export function mergeEvents(blocks, runs) {
+  const ev = [];
+  for (const b of blocks) ev.push({ at: b.at, kind: 'block', b });
+  for (const r of runs) ev.push({ at: r.at, kind: r.kind, r });
+  ev.sort((x, y) => x.at - y.at);
+  return ev;
+}
+
 /**
- * Paint `out` (a Uint16Array of the 320x200 drawing buffer, or a view of a larger one) from a sequence of blocks.
- * `spanOf(i)` gives the table for block i (the span it belongs to owns one 256x256 texel table); `base` is the
- * framebuffer address the buffer starts at, so the original's absolute addresses can be mapped onto `out`.
+ * Paint `out` (a Uint16Array of the 320x200 drawing buffer, or a view of a larger one) from an event list.
+ * `ctx.tableForBlock(b)` gives the texel table of the block's span; `ctx.tex` / `ctx.pal` map a run's captured
+ * address (as a hex string) to its Uint8Array / Uint32Array; `ctx.base` is the framebuffer address the buffer starts
+ * at, so the original's absolute addresses can be mapped onto `out`.
  * Returns the number of pixels painted.
  */
-export function paintFrame(out, blocks, tableForBlock, base) {
+export function paintFrame(out, events, ctx) {
   let painted = 0;
-  for (let i = 0; i < blocks.length; i++) {
-    const b = blocks[i];
-    const table = tableForBlock(b);
-    const px = texel(table, blockState(b));
-    const a = spanAddress(b.edi, b.edx | 0, 0) - base;   // bytes from the buffer start
-    out[a >> 1] = px;
-    painted++;
+  for (const ev of events) {
+    if (ev.kind === 'block') {
+      const b = ev.b;
+      const px = texel(ctx.tableForBlock(b), blockState(b));
+      const a = spanAddress(b.edi, b.edx | 0, 0) - ctx.base;   // bytes from the buffer start
+      out[a >> 1] = px;
+      painted++;
+    } else if (ev.kind === 'flat') {
+      const r = ev.r;
+      fillRun(out, { px: (r.dst - ctx.base) >> 1, align2: (r.dst & 2) !== 0 }, r.count, r.colour);
+      painted += r.count;
+    } else if (ev.kind === 'affine8') {
+      const r = ev.r;
+      painted += drawAffineByteSpan(out, { px: (r.edi - ctx.base) >> 1 },
+                                    affineState(r), ctx.tex[r.tex.toString(16)], ctx.pal[r.pal.toString(16)]);
+    } else {
+      throw new Error(`unknown writer kind ${ev.kind}`);
+    }
   }
   return painted;
 }

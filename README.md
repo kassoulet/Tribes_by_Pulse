@@ -183,19 +183,38 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   Check: `re/fbwr.py` captures one frame's framebuffer through the row table at 0x1c4cf0 and `node web/tools/test-span.mjs`
   replays every loop iteration: **pixel 92750/92750, address 92750/92750, accumulator 88310/88310, 0 differing values**
   (2026-12-08; 0x145308's blocks were missing from the earlier capture, 88593 -> 92750 iterations).
-- `web/js/render/frame.js` + `node web/tools/test-frame.mjs` - the whole frame, pixel by pixel: every iteration the
-  original executed is painted through the ported loops, in order, into a 320x200 word buffer, and the result is
-  compared with the frame the flip copied out (all 64000 words, none sampled). The frame has more writers than these
-  four loops, so the test judges **per pixel ownership**: the capture logs every 16-bit store with its EIP, and the port
-  must reproduce exactly the pixels whose last writer is one of the four loops. Result 2026-12-08 on the frame at
-  vt 20.005: **58208/58208 of those pixels exact, 0 differing**; the other 5792 words are last written by writers that are
-  not ported - **0x132f36 5630** (the palette/colour pass 0x132e82, whose displacements are patched per frame),
-  0x142c84/0x142c69/0x142d58/0x142d73 (the small span variants 0x142876/0x1438da) 88, byte stores 67, 0x144365 7.
-  So the rasteriser is now checkable against a whole frame, but **the frame is not yet 100 % exact**: 5792 pixels are
-  owned by passes still to port.
+- `web/js/render/frame.js` + `node web/tools/test-frame.mjs` - the whole frame, pixel by pixel: every writer the
+  original executed is painted through the ported code, in capture order, into a 320x200 word buffer, and the result
+  is compared with the frame the flip copied out (all 64000 words, none sampled). Three kinds of writer: the four hot
+  loops (one pixel each), the flat run fill of 0x142876 and the byte-texture span of 0x1438da (next bullet). The frame
+  has one more writer that is not ported, so the test judges **per pixel ownership**: the capture logs every store with
+  its EIP, and the port must reproduce exactly the pixels whose last writer is a ported store. Result 2026-12-08 on the
+  frame at vt 20.005: **58370/58370 of those pixels exact, 0 differing** - 92964 pixels painted by the port (92750 loop
+  iterations + 121 flat runs of 1..4 pixels + 11 affine spans of 1 pixel), 58370 of them still on top at the end. The
+  last **5630** words are owned by the palette/colour pass 0x132e82 (store 0x132f36), whose displacements are patched
+  per frame. So **the frame is not yet 100 % exact**: 5630 pixels belong to the pass still to port.
+  The capture logs 4-byte stores with their EIP as well now, so every write in this frame is attributed; the earlier
+  "byte stores 67" bucket was the run fill's 42 dword stores, and it is empty.
   **Not ported yet: the rest of the span bodies** - the edge walk that produces each block's starting state
-  (0x14437e..0x144910, 0x145386..0x1458c0), so the block starting states in the frame test still come from the
-  capture; the two small variants 0x142876/0x1438da; and the palette pass 0x132e82.
+  (0x14437e..0x144a10, 0x145386..0x1458c0), so the block and run starting states in the frame test still come from the
+  capture; and the palette pass 0x132e82.
+- **The two small span variants**, both in `web/js/render/span.js` and both part of the whole-frame check:
+  - 0x142876 fills horizontal runs of a single colour; in this frame they are short (1..4 pixels, 121 of them, 203
+    pixels).  The block is inlined twice (A at 0x142c5d, B at 0x142d4c): `lea edi,[ebx+edx*2]` gives the run's start, ecx its
+    length (1..1000; `jbe`/`jg` around 0x142c53 reject the rest), ax the colour. It stores one word when the address
+    is not dword aligned, then `mov [edi],eax` dwords with the colour duplicated into both halves, then one last word
+    if the count was odd - `fillRun` keeps that shape. 121 runs in this frame of 1..4 pixels; 203 pixels painted, 155
+    still the frame's last writer (the rest are covered by later spans).
+  - 0x1438da's *backwards* textured span calls 0x144346, which is the same 40-bit walk as 0x145eb7 but with a byte
+    texel and a palette: `al = [ecx+texBase]`, `ebp = [eax*4+palBase]`, `[edi+edx*2] = bp`, so the pixel is
+    `pal[tex[cl | ch << 8]] & 0xffff` out of a 256x256 byte map and 256 dword palette entries. The texture base, both
+    40-bit steps and the palette base are patched into that loop per span (0x143d4d..0x143dd3 write 0x144348/0x14434e/
+    0x144354/0x144357/0x14435d/0x144361), which is why the listing's 0xbc614e and 0xf423f are placeholders and the
+    capture reads the patched bytes instead. edx is a dword count running up to 0, i.e. the run walks right to left:
+    11 spans of 1 pixel in this frame, 7 still on top. `drawAffineByteSpan`.
+  Check: `fbwr.py` records one entry per run fill (121) and per call of 0x144346 (11) with its registers, the run's
+  start address and, for the affine spans, the patched immediates plus its texture and palette; `test-frame.mjs`
+  replays them in capture order and every one of their surviving pixels is exact (see the numbers above).
 - `web/js/render/normals.js` - the smooth-normal pass (0x13fa30..0x13fdda), which fills a vertex record's
   +0x0c/+0x10/+0x14: a face normal per triangle, `unit((v1-v0) x (v2-v0))`, stored at tri+0x14/+0x18/+0x1c; the three
   vertex dwords zeroed; the face normal of every triangle added to its three vertices (float32 adds, in triangle

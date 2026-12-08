@@ -742,3 +742,45 @@ Commands (scratch was wiped by a reboot; regenerate first):
 `~/venv/bin/python -I re/fbwr.py 21 /tmp/tribes-agent/fb7.json 20` (~4.5 min),
 `node web/tools/test-normals.mjs`, `node web/tools/test-span.mjs /tmp/tribes-agent/fb7.json`,
 `node web/tools/test-frame.mjs /tmp/tribes-agent/fb7.json`.
+
+## Session 26: the two small span variants ported, the frame 5630 pixels short of exact
+**What they are.** Neither is a 16-pixel block loop; both are the tail end of a span.
+- **0x142876** is a *flat* filler: a horizontal run of one colour, inlined twice (A 0x142c5d, B 0x142d4c).
+  `lea edi,[ebx+edx*2]` (row base + 2*x from `ds:0x19613c`/`0x196164`), ecx = length from the interpolated x extent
+  (`sub ecx,edx` at 0x142c51, accepted 1..1000 by `jbe 0x142c87` / `jg 0x142c87`), ax = the colour `ds:0x196100`
+  duplicated into eax at 0x142bff/0x142c07.  The store sequence is Watcom's inline memset: `test 2,edi` -> one word
+  (0x142c69) to reach a dword boundary, `shr ecx,1` -> `mov [edi],eax` dwords (0x142c79), `sbb esi,esi` keeping the
+  odd bit -> a last word (0x142c84).  121 runs in the scene-1 frame, 1..4 pixels each, 203 pixels, 155 of them still
+  the frame's last writer.  Port: `fillRun` in `web/js/render/span.js`.
+- **0x1438da** is a textured span, but a different texturing: the loop at **0x144346** (called from 0x14414f and
+  0x1442e7) reads a *byte* texel and maps it through a 256-entry palette of dwords -
+  `al=[ecx+texBase]`, `ebp=[eax*4+palBase]`, `mov [edi+edx*2],bp` - instead of the 64 KiB table of 16-bit texels the
+  four hot loops use.  The accumulator is the same 40-bit form (esi:cl = u, ebx:ch = v, built at 0x1442c0..0x1442e5
+  by `shl esi,16` / `shr ecx,16` / `mov ch,al`), and the index really is `cl | ch << 8`: ecx's upper half is zero.  Its
+  immediates are patched per span at 0x143d4d..0x143dd3 (texture base -> 0x144348, du -> 0x14434e, duc -> 0x144354,
+  dv -> 0x144357, dvc -> 0x14435d, palette base -> 0x144361), so the static listing's 0xbc614e / 0xf423f are
+  placeholders - the capture has to read the patched code, not the file.  edx is the x counter and it counts *up to
+  0* (`inc edx; jne`), so the textured case is the reversed span (`sub edx,ebx; jae 0x1442ee` sends the normal order
+  the other way): x0 = 0xffffffff here, one pixel per call, 11 calls, 7 pixels still on top.  Port:
+  `drawAffineByteSpan`.
+**Capture changes (`re/fbwr.py`).** Run records: `flat` at 0x142c5d/0x142d4c (dst = ebx+2*edx, ecx, ax), `affine8` at
+0x14414f/0x1442e7 (edi, edx, esi, ebx, ecx, the four patched immediates, texture and palette addresses - the loop
+head itself runs once per pixel, so the call sites are the once-per-span hook).  Every record and block carries `at`
+= the number of framebuffer writes made so far, which is how the test replays the interleaving.  4-byte stores now
+keep their EIP too (they were being split into 4 byte stores without one, the old "byte stores 67" bucket): the
+frame has 98510 16-bit + 42 32-bit stores and **no** unattributed writes.  Textures (64 KiB) and palettes (1 KiB)
+are dumped compressed.
+**Numbers (frame at vt 20.005, `node web/tools/test-frame.mjs /tmp/tribes-agent/fb8.json`).** 92964 pixels painted
+by the port (92750 iterations + 203 flat + 11 affine); ownership: 0x145ec8 31530, 0x145282 25112, 0x145314 1461,
+0x145370 105, flat stores 155 (0x142c79 37, 0x142d68 30, 0x142d73 25, 0x142c84 23, 0x142d58 21, 0x142c69 19),
+0x144365 7 -> **58370 pixels owned by the port, all 58370 exact, 0 differing**; the remaining **5630** are last written
+by **0x132f36**, the palette/colour pass 0x132e82.  So the frame is now wrong in exactly one place, and that place is
+not the span paths.  `test-span.mjs` still passes on the new capture (92750/92750, 88310/88310) and
+`test-normals.mjs` is untouched (1740/1740).
+Pitfall worth keeping: `x0` is stored as the raw dword (0xffffffff), so the port has to `| 0` it - a JS loop over
+4294967295..0 instead of -1..0 hung the first run of the test for 2 minutes.
+Commands: `~/venv/bin/python -I re/fbwr.py 21 /tmp/tribes-agent/fb8.json 20` (~5 min),
+`node web/tools/test-frame.mjs /tmp/tribes-agent/fb8.json` (1.3 s).
+**Still open.** The palette pass 0x132e82 (`dith` probe in the capture dumps the patched bytes at 0x132f36 and the two
+base displacements, not analysed yet) and the edge walk, which is what keeps the block/run starting states coming from
+the capture.

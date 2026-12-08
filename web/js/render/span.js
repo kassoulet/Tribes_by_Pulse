@@ -72,6 +72,57 @@ export function drawBlockTexelFold(out, inst, acc, table, count = 16) {
   return { u, uc, v, vc, du, duc, dv, dvc };
 }
 
+/**
+ * 0x142c5d / 0x142d4c, one horizontal run of a single colour: the scanline fill of the flat span variant 0x142876.
+ *
+ * `inst.px` is the run's first pixel (index into `out`, i.e. `(edi - buffer start) / 2`) and `inst.align2` is bit 1 of
+ * its absolute byte address.  The original fills one word first when the address is not dword aligned (`test ebx,edi`
+ * with ebx = 2), then dword stores of the colour twice over (`mov [edi],eax`, eax = ax duplicated), then one last word
+ * if the count was odd.  The pixels are the same contiguous run either way; the alignment is kept because it is what
+ * made these stores 4 bytes wide in the capture.
+ */
+export function fillRun(out, inst, count, colour) {
+  let px = inst.px;
+  if (inst.align2) {                        // 0x142c65 test ebx,edi / 0x142c69 mov [edi],ax
+    out[px++] = colour;
+    if (--count === 0) return;
+  }
+  let words = count >> 1;                   // 0x142c71 shr ecx,1
+  const tail = count & 1;                   // 0x142c75 sbb esi,esi
+  while (words-- > 0) {                     // 0x142c79 mov [edi],eax / 0x142c7d dec ecx
+    out[px++] = colour;
+    out[px++] = colour;
+  }
+  if (tail) out[px] = colour;               // 0x142c84 mov [edi],ax
+}
+
+/**
+ * 0x144346..0x14436d, the byte-texture span loop that the 0x1438da variant patches per span.  It is the same 40-bit
+ * texture walk as drawBlockImmediate (esi:cl = u, ebx:ch = v, steps patched into the code), but the texel is a byte
+ * read from a 256x256 map and mapped through a 256-entry palette of dwords:
+ *   al  = [ecx + texBase]      texel = texture[cl | ch << 8]
+ *   ebp = [eax*4 + palBase]    pixel = palette[texel] & 0xffff
+ * edx starts negative (`st.x0`) and counts up to 0, so the run covers pixels `inst.px + x0` .. `inst.px - 1` - the
+ * backwards case of the polygon filler, which is why the span is drawn right to left.
+ */
+export function drawAffineByteSpan(out, inst, st, tex, pal) {
+  let { u, uc, v, vc } = st;
+  const { du, duc, dv, dvc } = st;
+  let n = 0;
+  for (let x = st.x0; x !== 0; x++) {
+    const px = pal[tex[(uc & 0xff) | ((vc & 0xff) << 8)]] & 0xffff;   // 0x144346 mov al / 0x14435e mov ebp
+    out[inst.px + x] = px;                                          // 0x144365 mov [edi+edx*2],bp
+    const su = u + du;                       // 0x14434c add esi,imm32
+    u = su >>> 0;
+    uc = (uc + duc + (su > 0xffffffff ? 1 : 0)) & 0xff;             // 0x144352 adc cl,imm8
+    const sv = v + dv;                       // 0x144355 add ebx,imm32
+    v = sv >>> 0;
+    vc = (vc + dvc + (sv > 0xffffffff ? 1 : 0)) & 0xff;             // 0x14435b adc ch,imm8
+    n++;
+  }
+  return n;
+}
+
 /** 0x145eb7, one 16-pixel block: both steps are immediates patched into the loop. */
 export function drawBlockImmediate(out, inst, acc, table, count = 16) {
   let { u, uc, v, vc } = acc;

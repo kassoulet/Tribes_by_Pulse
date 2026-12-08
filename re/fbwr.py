@@ -1,8 +1,11 @@
 # One scene-1 frame, captured at the framebuffer.  The drawing buffer is reached through the row-address table at
 # 0x1c4cf0 (row y of the span is [0x1c4cf0 + 4y]) - 320x200 16-bit, so the table is read first, then every write into
-# [tbl[0], tbl[199] + 640) is logged with the EIP that made it and the span entry it belongs to.  At each of the six
+# [tbl[0], tbl[199] + 640) is logged with the EIP that made it and the span entry it belongs to (2-byte and 4-byte
+# stores keep their EIP; 1- and 8-byte stores are split into bytes).  At each of the six
 # span library entries the three vertex records, the material pointer and the span constants are dumped; the frame the
-# flip copies out is saved too, with its crc32.  Plus the first iterations of the two inner loops with their registers.
+# flip copies out is saved too, with its crc32.  Plus the first iterations of the two inner loops with their registers,
+# and one record per horizontal run fill (0x142c5d / 0x142d4c) and per call of the byte-texture span loop (0x144346),
+# with the immediates patched into that loop and its texture and palette.
 # usage: fbwr.py SECONDS OUT.json [FROM_VT]
 import sys, os, json, struct, zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -25,7 +28,7 @@ tables = {}
 def blk(uc, a, s, u):
     if state[0] != 1:
         return
-    blocks.append({'sid': active[0], 'loop': a,
+    blocks.append({'sid': active[0], 'loop': a, 'at': len(writes),
                    'imm': raw(0x145ec1, 4).hex() + raw(0x145ec7, 1).hex() + raw(0x145ece, 4).hex() + raw(0x145ed4, 1).hex(), 'esi': E.ireg('ESI'), 'ebp': E.ireg('EBP'), 'ecx': E.ireg('ECX'),
                    'eax': E.ireg('EAX'), 'ebx': E.ireg('EBX'), 'edi': E.ireg('EDI'),
                    'edx': E.ireg('EDX'), 'px': None})
@@ -44,6 +47,8 @@ def wr(uc, access, a, s, v, u):
         writes.append([active[0], a - fb['lo'], v & 0xffff, 2, uc.reg_read(UC_X86_REG_EIP)])
         if blocks and blocks[-1]['px'] is None:
             blocks[-1]['px'] = [a - fb['lo'], v & 0xffff]
+    elif s == 4:
+        writes.append([active[0], a - fb['lo'], v & 0xffffffff, 4, uc.reg_read(UC_X86_REG_EIP)])
     else:
         for i in range(s):
             writes.append([active[0], a - fb['lo'] + i, (v >> (8 * i)) & 0xff, 1])
@@ -60,6 +65,36 @@ def ent(uc, a, s, u):
     spans.append({'entry': a, 'tab': t, 'eax': E.ireg('EAX'), 'edx': E.ireg('EDX'), 'ebx': E.ireg('EBX'), 'ecx': E.ireg('ECX'),
                   'verts': [vrec(E.ireg(r)) for r in ('EAX', 'EDX', 'EBX')],
                   'mat': raw(E.ireg('ECX'), 0x40).hex() if E.ireg('ECX') < 0x38000000 else ''})
+
+# The two small span variants: 0x142876 fills a horizontal run of one colour (its block A at 0x142c5d, block B at
+# 0x142d4c - `lea edi,[ebx+edx*2]`, so the run starts at ebx + 2*edx, ecx pixels long, colour ax); 0x1438da calls the
+# byte-texture span loop 0x144346 at 0x14414f / 0x1442e7 with the accumulator in esi:cl, ebx:ch, edx = x (negative,
+# counts up to 0), and the loop's texture base, two 40-bit steps and palette base patched into its code by
+# 0x143d4d..0x143dd3.  One record per run, at the point it starts writing.
+RUNS = []
+TEXS = {}; PALS = {}
+
+def flat(uc, a, s, u):
+    if state[0] != 1:
+        return
+    RUNS.append({'at': len(writes), 'kind': 'flat', 'eip': a, 'sid': active[0],
+                 'dst': (E.ireg('EBX') + 2 * (E.ireg('EDX') | 0)) & 0xffffffff,
+                 'count': E.ireg('ECX'), 'colour': E.ireg('EAX') & 0xffff})
+
+def aff(uc, a, s, u):
+    if state[0] != 1:
+        return
+    tex = u32(0x144348); pal = u32(0x144361)
+    if 0x10000 < tex < 0x38000000:
+        TEXS[tex] = 1
+    if 0x10000 < pal < 0x38000000:
+        PALS[pal] = 1
+    RUNS.append({'at': len(writes), 'kind': 'affine8', 'eip': a, 'sid': active[0],
+                 'edi': E.ireg('EDI'), 'x0': E.ireg('EDX'),      # raw dword: 0xffffffff = -1, one pixel
+                 'u': E.ireg('ESI'), 'ebx': E.ireg('EBX'), 'ecx': E.ireg('ECX'),
+                 'tex': tex, 'pal': pal,
+                 'step': raw(0x14434e, 4).hex() + raw(0x144354, 1).hex() +
+                         raw(0x144357, 4).hex() + raw(0x14435d, 1).hex()})
 
 PROBES = {0x1448fa: 'A scan', 0x144eec: 'A end', 0x144a11: 'A span1', 0x144b15: 'A span2', 0x1455e0: 'B scan'}
 probe = {n: {} for n in PROBES.values()}
@@ -118,6 +153,10 @@ def dith(uc, a, s, u):
                      'src2': raw(0x132ecd, 8).hex(), 'row': u32(0x132f3a), 'edi': u32(0x132eed)})
 
 E.mu.hook_add(UC_HOOK_CODE, dith, begin=0x132f36, end=0x132f36)
+for a in (0x142c5d, 0x142d4c):
+    E.mu.hook_add(UC_HOOK_CODE, flat, begin=a, end=a)
+for a in (0x14414f, 0x1442e7):
+    E.mu.hook_add(UC_HOOK_CODE, aff, begin=a, end=a)
 for a in PROBES:
     E.mu.hook_add(UC_HOOK_CODE, pr, begin=a, end=a)
 
@@ -136,7 +175,19 @@ finally:
             tabs['%x' % t] = base64.b64encode(z.compress(raw(t, 0x20000), 6)).decode()
         except Exception:
             pass
+    texs = {}; pals = {}
+    for t in list(TEXS):
+        try:
+            texs['%x' % t] = base64.b64encode(z.compress(raw(t, 0x10000), 6)).decode()
+        except Exception:
+            pass
+    for p in list(PALS):
+        try:
+            pals['%x' % p] = base64.b64encode(z.compress(raw(p, 0x400), 6)).decode()
+        except Exception:
+            pass
     json.dump({'tables': tabs, 'dith': DITH, 'vt': cur[0], 'flips': flips[0], 'spans': spans, 'writes': writes, 'fb': fb, 'frame': frame,
+               'runs': RUNS, 'tex': texs, 'pal': pals,
                'loops': loops, 'blocks': blocks, 'probe': {k: {str(s): v for s, v in m.items()} for k, m in probe.items()},
                'wperi': {('%x' % k): v for k, v in sorted(peri.items(), key=lambda kv: -kv[1])[:16]},
                'k': {n: u32(k) for k, n in ((0x1962d4, 'K2d4'), (0x1962d8, 'K2d8'), (0x1962e0, 'stride'),

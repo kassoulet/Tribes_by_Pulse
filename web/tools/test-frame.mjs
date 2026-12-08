@@ -11,6 +11,7 @@ import fs from 'fs';
 import { inflateSync } from 'zlib';
 import { paintFrame, mergeEvents } from '../js/render/frame.js';
 import { fadePage } from '../js/render/colour.js';
+import { buildFadeBuffer } from '../js/render/fadeTables.js';
 
 const REF = process.argv[2] || '/tmp/tribes-agent/fb11.json';
 const d = JSON.parse(fs.readFileSync(REF, 'utf8'));
@@ -53,7 +54,11 @@ const painted = paintFrame(out, events, { tableForBlock: (b) => spanTable[b.sid]
 
 // then the colour pass, which converts the page in place from the 24-bit source with its two fade tables
 const call = d.dith && d.dith[0];
-if (call) fadePage(out, unz(call.src), unz(call.tab), call.t1Off, call.regs.EAX);
+if (call) {
+  const tab = buildFadeBuffer();     // the fade tables are built from their two ramps here (fadeTables.js),
+  if (process.env.TABLES_FROM_CAPTURE) tab.set(unz(call.tab));   // not read from the capture
+  fadePage(out, unz(call.src), tab, call.t1Off, call.regs.EAX);
+}
 
 // last writer of every pixel, for reporting
 const owner = new Int32Array(64000).fill(-1);

@@ -5,6 +5,7 @@
 import fs from 'fs';
 import { inflateSync } from 'zlib';
 import { fadePage, TRANSPARENT } from '../js/render/colour.js';
+import { buildFadeBuffer } from '../js/render/fadeTables.js';
 
 const REF = process.argv[2] || '/tmp/tribes-agent/fb11.json';
 const d = JSON.parse(fs.readFileSync(REF, 'utf8'));
@@ -28,7 +29,9 @@ if (FB !== call.fbA + 0xfa00 * 2 || SRC0 !== call.srcA || T2 !== call.tabA) {
 }
 
 if (!call.tab) { console.log('FAIL this capture predates the table dump'); process.exit(1); }
-const tab = unz(call.tab);                        // both tables contiguous: dither first, colour at t1Off
+const tab = buildFadeBuffer();                     // built here (fadeTables.js), not read from the capture:
+                                                   // dither, the 32-byte gap, colour at 0x10020
+if (process.env.TABLES_FROM_CAPTURE) tab.set(unz(call.tab));   // to tell a table bug from a pass bug
 
 const before = page.slice();
 fadePage(page, src, tab, call.t1Off, call.regs.EAX);

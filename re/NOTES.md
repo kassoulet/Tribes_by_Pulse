@@ -969,3 +969,32 @@ per-row left x and attributes, the deltas 0x196380..0x196394, and the emission a
 fitting afterwards was tried once in session 30 and cost more than probing, so the next step is to extend
 `re/edgeref.py` with those points rather than to write the port blind.  Until then the frame is still painted from
 captured block states; all fifteen quantities the walk computes *before* the row loop are exact (session 30).
+
+## Session 33: the fade tables are two ramps, built instead of captured
+
+**Finding them.**  Neither table address appears as a displacement in the listing - the colour pass's operands are
+*patched* per call, so the search had to go through memory: `re/tabprobe.py` (new) hooks every write into
+0x04069c10..0x04089c30 from boot and prints the writing EIPs.  Result: 163868 writes, all before vt 6, none after - the
+tables are filled once and never touched again, so they are static for the whole demo (the level selects a *row*, it
+does not rebuild anything).  The only bulk writers are 0x1101d3 (65536 byte writes = the dither table) and 0x1101de
+(65536 bytes of zero = the start of the colour row 0).
+
+**The formula, from the dump not the code.**  Splitting the emulator's own 0x20020-byte dump at the colour table
+(t1Off = 0x10020) and testing the simplest hypothesis over every level and every index:
+
+    colour[L][v] = (v * L) >> 8          dither[L][i] = (i * (256 - L)) >> 8
+
+**0 mismatches of 131072 bytes.**  Row 255 of the colour table is (v*255)>>8, row 0 all zero, row 128 is v>>1; the
+dither table is the complement, row 0 the identity ramp and row 255 all zero.  `web/js/render/fadeTables.js` builds
+both in the emulator's own layout (dither, gap, colour at 0x10020).
+
+**Numbers.**  `node web/tools/test-tables.mjs /tmp/tribes-agent/fb12.json`: dither 65536/65536, gap 32/32, colour
+65536/65536, **131104/131104 bytes identical, exit 0**.  `test-fade.mjs` and `test-frame.mjs` now build the tables
+instead of inflating the captured pair and still report **5630/5630** stored pixels and **64000/64000** frame pixels,
+so the colour pass no longer reads table data from the capture (the `TABLES_FROM_CAPTURE=1` switch is there to tell a
+table bug from a pass bug).
+
+**The 32-byte gap.**  Its content is an allocator header (0x87654321 and 0x12345678 guards, a size word, two pointers),
+which the demo never computes.  It only matters because the pass's skipped-pixel bug sends the dither index up to 0x7f8
+past the table, i.e. through this gap and into the first 472 bytes of the colour table; those few pixels cannot match
+without it, so it is reproduced as that constant and documented as bookkeeping rather than as ported logic.

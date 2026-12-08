@@ -238,8 +238,17 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   span edges, i.e. right after a skipped pixel), which is how that missing shift was found: `re/iterdump.py` dumps the
   loop's registers at chosen pixels and showed `ebx = 0x6c8` where the model had `0xc8`.
   Check: `node web/tools/test-fade.mjs` replays the call from the captured state (page before the pass, source image,
-  both tables, fade level 250) and compares every store: **5630/5630 stored pixels exact, 58370/58370 skipped pixels
-  unchanged, the transparency test owning exactly the same set** (2026-12-08).
+  fade level 250) and compares every store: **5630/5630 stored pixels exact, 58370/58370 skipped pixels unchanged, the
+  transparency test owning exactly the same set** (2026-12-08).
+  The two tables are **built rather than captured** (`web/js/render/fadeTables.js`): each is 256 rows of 256 bytes, one
+  row per fade level, and the rows are two ramps - `colour[L][v] = (v*L) >> 8` and `dither[L][i] = (i*(256-L)) >> 8`.
+  A write hook over the pair (new `re/tabprobe.py`) shows the emulator fills them once before the first frame and never
+  again, so they are static, not per-frame.  Check: `node web/tools/test-tables.mjs` compares the built layout with the
+  emulator's own dump - **131104/131104 bytes identical, 0 mismatches** (dither 65536, the 32-byte gap 32, colour
+  65536) - and `test-fade.mjs`/`test-frame.mjs` now feed the pass the built tables and still report 5630/5630 and
+  64000/64000, so the colour pass reads nothing captured.  The 32-byte gap is an allocator header (the 0x87654321 /
+  0x12345678 guards), not something the demo computes; it matters only because the over-read above walks through it,
+  and it is reproduced as that constant.
 - **The two small span variants**, both in `web/js/render/span.js` and both part of the whole-frame check:
   - 0x142876 fills horizontal runs of a single colour; in this frame they are short (1..4 pixels, 121 of them, 203
     pixels).  The block is inlined twice (A at 0x142c5d, B at 0x142d4c): `lea edi,[ebx+edx*2]` gives the run's start, ecx its

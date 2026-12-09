@@ -18,6 +18,11 @@ from unicorn.x86_const import *
 
 secs = float(sys.argv[1]); out = sys.argv[2]
 from_vt = float(sys.argv[3]) if len(sys.argv) > 3 else 44.45
+# optional: force the level+affine entry 0x132038.  The walk reaches it only for a kind-1 material whose context dword
+# [ctx] is non-zero (0x132b29), and the production never has one: 0 calls in 252 s.  The dword is only a boolean in that
+# switch, so writing 1 there sends the same list to 0x132038; the entry's own inputs are untouched, so the dump is a
+# real (if forced) call of the path.
+force = len(sys.argv) > 4 and sys.argv[4] not in ('0', 'no')
 
 ENTRIES = {0x131f80: 'flat', 0x132038: 'levelaffine', 0x132118: 'perspective',
            0x13220e: 'byteimm', 0x1322ac: 'affine', 0x13236c: 'r1494e2', 0x132408: 'r149fa6',
@@ -40,6 +45,19 @@ def tri_of(p):
 
 cur = [0.0]; state = [0]; flips = [0]; sent = [0]
 calls = []
+
+forced = [0]
+
+
+def branch(uc, addr, s, u):
+    """0x132b29: `cmp DWORD PTR [ebx],0x0` for a kind-1 object - the one test before the 0x132038 call."""
+    if not force:
+        return
+    ctx = E.ireg('EBX') & 0xffffffff
+    if E.u32(ctx) == 0:
+        E.mu.mem_write(ctx, struct.pack('<I', 1))
+        forced[0] += 1
+
 
 def on_entry(uc, addr, s, u):
     if state[0] != 1:
@@ -118,6 +136,7 @@ def flip(uc, a, s, u):
 E.mu.hook_add(UC_HOOK_CODE, flip, begin=0x180880, end=0x180880)
 for a in ENTRIES:
     E.mu.hook_add(UC_HOOK_CODE, on_entry, begin=a, end=a)
+E.mu.hook_add(UC_HOOK_CODE, branch, begin=0x132b29, end=0x132b29)
 E.mu.hook_add(UC_HOOK_CODE, on_prep, begin=0x131b00, end=0x131b00)
 E.mu.hook_add(UC_HOOK_CODE, on_sprite, begin=0x14ac82, end=0x14ac82)
 

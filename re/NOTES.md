@@ -2003,3 +2003,56 @@ no longer loads.
 
 Still open: the kind tails above (they rewrite +0x2c/+0x30, +0x8 and +0x44 for kinds 4/1/2) and a moving-pose capture for
 the Hermite weights.
+
+## Session 55 (2026-12-09) - the shade tails, the forced moving track and the forced level+affine entry
+
+**A 252 s sweep of the whole production settles what the demo never does.**  `re/sweep2.py 252 OUT` (~21 min of
+emulation, every drawing entry + the object loop + 0x130fd0 hooked) reports: 1,570,161 calls to 0x131f80, 1,026,264 to
+0x132118, 40,357 to 0x1322ac, 2,512 to 0x1325b4, **0 to 0x132038 / 0x13236c / 0x132408 / 0x132490 / 0x132518 /
+0x13220e**; object material kinds only 1 (3,189,935 objects), 3 (3,612,224) and 3-with-`[ctx+0x10]` (98,182); and of
+4,313 animation calls at 0x130fd0, **none has a key pair whose pose (fields 1..12) differs** - every position track in
+the demo is a static pose.  (A first version compared the raw records and counted two "moving" pairs at vt 17.135; they
+differ only in the time field, which is the 65534 sentinel.)
+
+**0x15a824's tails: three records, not four.**  The loop that visits `[obj+0x38]`, `[obj+0x34]`, `[obj+0x30]` also
+loads `[obj+0x2c]` on its last pass, but the load at 0x15ab48 runs before `dec ecx` and `jns` with ecx already 0, so it
+is discarded - a first kind-4 capture showed exactly that (the `[obj+0x2c]` record's +0x48 never stamped).  The three
+tails are in `web/js/render/objshade.js` together with the plane test 0x15a83a that decides whether the object runs at
+all: `[ctx+0x6b] & 1 == 0` and a non-negative `((record[+0x30] - camera) . normal)` sends it home at 0x15ad19 before any
+tail, depth or insert.
+
+Measured with `re/tailsref.py` (per object: the records, normals, lights, matrix, constants, and the fields after):
+
+| capture | kind | objects | early exits | exact |
+|---|---|---|---|---|
+| scene 1, vt 18.0 | 1 | 174 | 91 | **174/174** |
+| scene 1, vt 18.0 | 3 (no tail) | 226 | 118 | **226/226** |
+| same window, kind byte forced to 4 | 4 | 120 | 60 | **120/120** |
+| same window, kind byte forced to 2 | 2 | 120 | 60 | **120/120** |
+
+Kind 1 needed the plane test to fit at all (the first attempt gave 83/174 because the early-exit objects keep their +0x8);
+kind 4's stores put the *first* matrix output at +0x30 and the second at +0x2c (the x87 stack holds them the other way up
+when 0x15ab3f/0x15ab42 pop), and its scale/bias are [0x196c78] = 127.0 and [0x196c7c] = 128.0.  Kind 2's term is
+`dot * (0.5*f) * (3 - d2*f*f)` with `f` the table approximation of 1/sqrt(d2) built at 0x15ac3e..0x15ac73 from
+[0x195a0c]'s 128 bytes (dumped: 6a 67 64 62 ...), then `* [ctx+0x9d]` and an unsigned clamp by `[ctx+0xa5]` - exact on all
+120 forced objects, so the table and the bit tricks are right.
+
+**The moving track is forced, and the four-term assignment is now measured.**  Since no production track moves,
+`re/objref.py SECS OUT FROM_VT 40` overwrites the two key records at the 0x130fd0 entry (positions, both tangents, and the
+next key's time to 2*time so the factor is 1/2) and dumps the pair *after* the patch.  First attempts read the wrong pair:
+with patched times, 0x12f90c's keySearch can settle on the next key, so the probe now dumps the pair keySearch chose
+(0x131009, index in 0x1c3c98).  Result on the 40 forced calls: **40/40 positions and 40/40 coefficient sets bit-exact in
+float32** - a t = 1/2 case with weights 0.5, 0.5, 0.125, -0.125 and the four key fields each matching their term.
+Calls after the first patch are marked `contaminated` (tracks are shared) and left out of the plain statistics; the plain
+capture from Session 53 still gives 156/156 positions and 124/156 coefficient sets exact.
+
+**The level+affine entry 0x132038 is forced the same way.**  The walk calls it only for a kind-1 material whose `[ctx]`
+is non-zero (0x132b29), and the production has none, so `re/dispref.py SECS OUT FROM_VT force` writes 1 into that dword
+just before the test.  The frame at vt 23.01 then makes 262 entry calls (87 of them 0x132038, 110 perspective, 63
+affine, 2 insert) and `node web/tools/test-dispatch.mjs` reports **0 differing over 280 draw calls** and the entry choice
+exact, so the path is checked on real lists.  The other four unused entries (0x13236c, 0x132408, 0x132490, 0x132518)
+stay unexercised; 0x13220e is dead code.
+
+Commands: `re/sweep2.py 252 OUT` (whole production, ~21 min), `re/tailsref.py 19 OUT 18.0 400` and
+`... 18.0 120 4` / `... 18.0 120 2`, `re/objref.py 21 OUT 17.0 40`, `re/dispref.py 22.5 OUT 21.0 1`, then
+`node web/tools/test-shade.mjs OUT`, `node web/tools/test-animpos.mjs OUT`, `node web/tools/test-dispatch.mjs OUT`.

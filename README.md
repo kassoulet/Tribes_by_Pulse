@@ -127,17 +127,22 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   `trackPosition` (0x130fd0) is the position track the object phase 0x13110c runs before its model matrix: key i's
   position at +0x4 and out tangent at +0x1c, key i+1's in tangent at +0x10 and position at +0x4, and four coefficients
   from the factor - with the constants [0x19109c] = 2, [0x1910a0] = 3, [0x1910a4] = -2 the first three are the Hermite
-  basis, while the fourth is `t^2 - t^3` (0x131097 `fsubrp`), i.e. the in tangent is subtracted, not added.  Every store
-  is float32.  `re/objref.py` now hooks 0x130fd0 itself; its argument is at **[esp+4]** (the earlier probe read
-  [esp+0x18] and printed denormals, because a code hook fires before the pushes).  **156 calls over vt 17.13..20.1, the
-  stored position 156/156 bit-exact in float32** - but every captured track is a static pose (key i and i+1 are equal
-  in all 13 fields), so the position alone would hold for any weights; the coefficients are the real check, captured at
-  0x13109f: **124/156 calls exact in float32, the other 32 one ULP out (max 1.14e-13) and always in h0**, because the
-  original's factor is a 64-bit x87 quotient while the port's is a double.  The tangent fields are zero in every captured
-  key, so that ULP changes no stored position.  The object phase 0x13110c itself, with the right time, now runs on
-  **56 of the 60 captured calls** (the other 4 have `[obj+0x6c] == time` and take the early return at 0x13111d): each
-  copies the position to +0xa0..+0xa8 and the animation stamps +0x6c, **56/56 copies equal to the captured +0xa0**, and
-  both records are kind -1, so the model-matrix branch (0x131157..0x131224) is skipped and the position is unchanged.
+  basis, while the fourth is `t^3 - t^2` (the `fsubrp` order at 0x131097; a first port with the other sign changed
+  every non-zero h3), so the in tangent is added as in the textbook form.  Every store is float32.  `re/objref.py` hooks
+  0x130fd0 itself, its argument at **[esp+4]** (the earlier probe read [esp+0x18] and printed denormals, because a code
+  hook fires before the pushes), the key pair keySearch settled on (0x131009, index in 0x1c3c98), the coefficients at
+  0x13109f and the stored position: **156 calls over vt 17.13..20.1, positions 156/156 bit-exact in float32,
+  coefficients 124/156 exact with the other 32 one ULP out (max 1.14e-13), always h0** - the factor is a 64-bit x87
+  quotient, the port's a double.  Those 156 tracks are every one a static pose, so they cannot test the weighting; a
+  252 s sweep (`re/sweep2.py 252 OUT`) finds **0 of 4313 animation calls whose key pair has a differing pose**, i.e. the
+  production never moves an object with this track.  The check therefore forces it: `re/objref.py 21 OUT 17.0 40`
+  overwrites both key records before the routine reads them (positions, both tangents, and the next key's time so the
+  factor lands at 1/2) and dumps the patched pair - **40/40 positions and 40/40 coefficient sets bit-exact in float32**,
+  which is what pins down which key field each coefficient multiplies.  The object phase 0x13110c itself, with the right
+  time, now runs on **56 of the 60 captured calls** (the other 4 have `[obj+0x6c] == time` and take the early return at
+  0x13111d): each copies the position to +0xa0..+0xa8 and the animation stamps +0x6c, **56/56 copies equal to the
+  captured +0xa0**, and both records are kind -1, so the model-matrix branch (0x131157..0x131224) is skipped and the
+  position is unchanged.
 - Camera: **located.** `SetCam` (0x111ef0) parses its three numbers and stores them at 0x19efe0 / 0x19ebe0 / 0x19e7e0 + 4*i,
   i = [0x194314]; the scene-start callback it registers (0x1100c8) then sets **[0x1a13e8] = [0x1a144c] + 0x138 * index** (the
   camera record, stride 0x138 bytes - the pointer 0x130434 reads), `[0x1a1288]` = the second number when it is non-zero, and
@@ -297,6 +302,21 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   sum is read from the listing; the w values, the 200.0 scale and the insert test are exercised.  That insert test is
   0x15aa9c: the three flag words ANDed (0x15aa90) and any object with a non-zero result never reaches the depth store, so
   it is never inserted - all 400 dumped objects pass it.
+- `web/js/render/objshade.js` + `node web/tools/test-shade.mjs` - **0x15a824's plane test and its per-material tails**,
+  the half of the object routine that is neither the vertex stage nor the depth.  Before the vertex loop an object whose
+  `[ctx+0x6b]` bit 0 is clear takes a plane test on its +0x30 record against the camera at 0x1c61f0..+8; a non-negative
+  `((v - camera) . normal)` sends it home at 0x15ad19, so that object gets no tail, no depth and is never inserted.
+  Otherwise `[ctx+0x6c] & 0xf` picks: 4 -> 0x15aad4 (the three records' normals through the view matrix's first two
+  outputs, times [0x196c78] = 127 plus [0x196c7c] = 128, into +0x2c / +0x30), 1 -> 0x15ab54 (the object's light sum into
+  +0x8 over the chain at 0x1a1460), 2 -> 0x15abca (a point-light term at +0x44 built with a 7-bit reciprocal-square-root
+  table at 0x195a0c), 3 and anything else -> no tail.  `re/tailsref.py` dumps the objects, records, normals, lights,
+  matrix, constants and each visit's result.  Scene 1, 400 objects from vt 18.0: **kind 1 174/174 exact** (91 of them
+  plane-test early exits) and **kind 3 226/226 untouched**, matching the original.  A 252 s sweep finds only kinds 1 and
+  3 - **3.19M kind-1, 3.71M kind-3 objects and no other value** - so the 4 and 2 tails are checked with the kind byte
+  forced (`re/tailsref.py 19 OUT 18.0 120 4`, and `... 2`): **kind 4 120/120 and kind 2 120/120 exact** (60 early exits
+  each), on the scene's own records, normals and lights.  The loop also loads `[obj+0x2c]` on its last pass, but that
+  load runs before `dec ecx` / `jns` with ecx already 0, so the value is discarded: there are three records, not four.
+  Not ported here: the model-matrix block 0x131157..0x131224 that the object phase runs for a non-negative kind.
 - `web/js/render/driver.js` + `node web/tools/test-driver.mjs` - the frame driver **0x119338**, which is where the
   walk's "no call site" ends: 0x1194c0 loads [0x1a13e8] into eax, zeroes edx and calls 0x132608 (0x1194c7). It is not
   the scene loop that fills the chain - it advances the demo's clock, chains the 0xf4 light records onto [0x1a1460]
@@ -519,12 +539,19 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   | vt 25.59 credits | 255 | 272 | perspective 105, flat 90, affine 58, insert 2 | **0** |
   | vt 62.00 scene 3/4 | 518 | 571 | perspective 427, flat 58, affine 32, insert 1 | **0** |
   | vt 92.01 scene 5 | 382 | 415 | perspective 253, flat 128, insert 1 | **0** |
+  | vt 23.01 scene 1, `[ctx]` forced | 262 | 280 | perspective 110, **level+affine 87** (forced), affine 63, insert 2 | **0** |
 
   Rasteriser, call order and all three records of every call agree, on the fields the pipeline owns.  Five frames over
   0-92 s exercise only four of the eleven functions (flat, perspective, affine, the insert):
   **0x13220e has no call site anywhere in the code object** (dead in this build), and 0x132038, 0x13236c, 0x132408,
-  0x132490 and 0x132518 are reachable from the walk's kind switch but never taken in these frames - so they are ported
-  from the listing and stay unexercised.
+  0x132490 and 0x132518 are reachable from the walk's kind switch but never taken in these frames.  A sweep of the whole
+  252 s production (`re/sweep2.py 252 OUT`) finds the same: 1,570,161 flat, 1,026,264 perspective, 40,357 affine and
+  2,512 insert calls, and **0 for 0x132038, 0x13236c, 0x132408, 0x132490, 0x132518 and 0x13220e**.  The level+affine
+  entry 0x132038 is guarded by `[ctx] != 0` for a kind-1 material (0x132b29) and no material in the production has one,
+  so it was exercised by forcing that single dword (`re/dispref.py 22.5 OUT 21.0 1` writes 1 there right before the
+  test): the frame then makes **262 entry calls including 87 to 0x132038**, and `node web/tools/test-dispatch.mjs` gives
+  **0 differing over 280 draw calls**, so that path is checked against real lists, not only the listing.  The other four
+  entries stay unexercised, and 0x13220e stays dead code.
   A new record's unset +0x44 (1/w) is pool residue, so it is compared only when the list asks for it (flag 0x40) -
   the clipper's check carries the same caveat.
 - `web/js/render/clip.js` + `node web/tools/test-clip.mjs` - the **polygon clipper 0x142370**, the new-vertex

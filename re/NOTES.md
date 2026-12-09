@@ -1637,3 +1637,28 @@ the captured write counts.
 
 Commands: `~/venv/bin/python -I re/flatref.py 46.0 /tmp/flat15.json 44.45` and `24.0 ... 21.85` (~150 s each);
 `node web/tools/test-flat.mjs /tmp/flat15.json /tmp/flat21.json`; `node web/tools/test-frame.mjs /tmp/fb15.json`.
+
+## Session 47b (2026-12-09) - where the object arrays come from (investigation, not ported)
+
+**The globals the walk reads are counts, not pointers.** 0x1a1470 / 0x1a1474 / 0x1a147c / 0x1a1480 hold the number of
+objects of each kind; the arrays are allocated by the scene setup 0x12b7a0..0x12b8f5 and their addresses kept in
+0x1a1444 / 0x1a1448 / 0x1a144c / 0x1a1458 / 0x1a1450:
+
+| count | record size | array | derivation in the listing |
+|---|---|---|---|
+| [0x1a1470] | 0x358 | 0x1a1444 | `imul eax,ebx,0x358` (0x12b82f) |
+| [0x1a1474] | 0x1c0 | 0x1a1448 | `(8d - d) << 6` (0x12b85d..) |
+| [0x1a1478] | 0x138 | 0x1a144c | `(5d<<3 - d)<<3` (0x12b883..) |
+| [0x1a147c] | 0xf4 | 0x1a1458 | `((d*16-d)<<2 + d)<<2 = 0xf4 d` (0x12b8ae..) |
+| [0x1a1480] | 0xb9 | 0x1a1450 | `imul eax,ecx,0xb9` (0x12b8d7) |
+
+Each allocation is `call 0x1136cc` with edx = 0x190f78 (the arena descriptor) and a tag in ebx (0x4c..0x50); the counts
+are read as consecutive dwords from the struct 0x114f64 returns (`[esp+0x10c]`, +8, then one dword per count at
+0x12b7cc..0x12b828), and one float from that struct goes to 0x1a1484 (`fstp dword`, 0x12b847). The fill loop starts at
+0x12b900 (`test edi,edi; jle 0x12bb83` with edi = [0x1a1480]).
+
+So "the walk's lists from the scene data" needs three things the port does not have yet: what 0x114f64 returns (the
+scene's parsed struct, presumably built from the EXP chunk the port already reads), the allocator 0x1136cc's contract,
+and the record fill loop 0x12b900..0x12bb83. Not attempted here; the next pass should start by dumping the struct and
+one scene's arrays from the emulator (a probe at 0x12b7ba and 0x12b900 with the arrays' contents) and diffing a ported
+fill against them, the same shape as re/dispref.py + test-dispatch.mjs.

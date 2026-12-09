@@ -286,11 +286,17 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   `objectDepth` answers the question the earlier notes left open: the depth is **not** a captured key but the sum of the
   object's three sub-records' view-space z (`+0x28`) added last-first onto [0x196c74], plus the bias [0x196c8c] (which
   the caller sets to `[ecx] + [0x1a1498]` at 0x14c59d..0x14c5aa), times [0x1a149c] (200.0), stored as a float32 at
-  0x196c88.  Check: `re/depthref.py` dumps those inputs and the stored float32 at 0x15acfb and the key at the call site
-  0x15ad12; `node web/tools/test-depth.mjs CAPTURE` gives **400/400 depths bit-exact in float32 and 400/400 keys exact**
-  at vt 17.135.  The base and the bias are 0 in every one of those 400 (the camera is at the origin and [0x1a1498] is 0
-  there), so their place in the sum is read from the listing and only the three z values and the 200.0 scale are
-  exercised.
+  0x196c88.  That `+0x28` is not a mystery either: it is the same function's vertex stage (0x15a8ac..0x15a928, stored at
+  0x15a92e), i.e. `projectVertex`'s `V.w` in `web/js/render/project.js` over the record's world xyz and the matrix
+  0x1c61b0.  Check: `re/depthref.py` dumps the three sub-records' world xyz and their own +0x28 / +0x3c, the matrix, the
+  base/bias/scale and the stored float32 at 0x15acfb and the key at the call site 0x15ad12; `node
+  web/tools/test-depth.mjs CAPTURE` rebuilds the w values through `projectVertex` and then sums them: **1200/1200
+  sub-record +0x28 bit-exact and 1200/1200 flag words reproduced, 400/400 depths bit-exact in float32 and 400/400 keys
+  exact** at vt 17.135 - so the depth runs from the scene geometry the port has, not from captured numbers.  The base and
+  the bias are 0 in every one of those 400 (the camera is at the origin and [0x1a1498] is 0 there), so their place in the
+  sum is read from the listing; the w values, the 200.0 scale and the insert test are exercised.  That insert test is
+  0x15aa9c: the three flag words ANDed (0x15aa90) and any object with a non-zero result never reaches the depth store, so
+  it is never inserted - all 400 dumped objects pass it.
 - `web/js/render/driver.js` + `node web/tools/test-driver.mjs` - the frame driver **0x119338**, which is where the
   walk's "no call site" ends: 0x1194c0 loads [0x1a13e8] into eax, zeroes edx and calls 0x132608 (0x1194c7). It is not
   the scene loop that fills the chain - it advances the demo's clock, chains the 0xf4 light records onto [0x1a1460]

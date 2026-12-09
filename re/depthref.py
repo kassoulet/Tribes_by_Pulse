@@ -56,12 +56,16 @@ def depth(addr):
     for k in range(3):
         try:
             r = u32(esi + 0x30 + 4 * k)
-            recs.append({'rec': r, 'z': f32(r + 0x28)})
+            # the record's world xyz is the vertex stage's input, so the port can rebuild +0x28 from it; the stamp and
+            # the flags are the original's own, so the check can also agree with its skip and insert decisions.
+            recs.append({'rec': r, 'z': f32(r + 0x28), 'xyz': [f32(r), f32(r + 4), f32(r + 8)],
+                         'stamp': u32(r + 0x40), 'flags': u32(r + 0x3c)})
         except Exception:
-            recs.append({'rec': 0, 'z': None})
+            recs.append({'rec': 0, 'z': None, 'xyz': None, 'stamp': None, 'flags': None})
     d = {'vt': round(cur[0], 4), 'obj': esi, 'recs': recs, 'base': f32(0x196c74),
          'bias': f32(0x196c8c), 'scale': f32(0x1a149c), 'depth': f32(0x196c88),
-         'raw': u32(0x196c88), 'key': None, 'payload': None}
+         'raw': u32(0x196c88), 'key': None, 'payload': None,
+         'stamp': u32(0x1a13ec), 'mat': raw(0x1c61b0, 0x40).hex()}
     rows.append(d)
     pending[0] = d
 

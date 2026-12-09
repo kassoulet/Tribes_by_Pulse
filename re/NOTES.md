@@ -1974,3 +1974,32 @@ exercised.  What is still not ported is the transform that produces each +0x28 (
 Commands (all regenerate in /tmp/tribes-agent): `~/venv/bin/python -I re/objref.py 21 OUT` (~4 min, hooks every store
 into 0x1c2c30 plus five code hooks), `~/venv/bin/python -I re/depthref.py 18.5 OUT` (~40 s),
 `re/fillref.py 25 OUT` (~2 min), `node web/tools/test-{animpos,depth}.mjs OUT`.
+
+## Session 54 (2026-12-09) - the depth runs from scene geometry: +0x28 is the vertex stage's own w
+
+**The "not ported" note was wrong: the transform that produces each sub-record's +0x28 is in the same function as the
+depth.**  0x15a824 is both stages.  Its loop at 0x15a894 (ecx = 2, 1, 0) takes eax = [esi+ecx*4+0x30], skips the record if
+its stamp +0x40 already equals [0x1a13ec] (0x15a8a3), and otherwise runs the vertex stage 0x15a8ac..0x15a92e - the
+`projectVertex` already ported in `web/js/render/project.js` - storing the matrix 0x1c61b0's three outputs at +0x18
+(0x15a92b), +0x1c (0x15a928) and **+0x28 (0x15a92e)**, then the frustum flags at +0x3c.  On the skip path (0x15aa8d,
+`fadd [eax+0x28]`) the same field is added anyway, so the depth accumulator really is the sum of the three records' w,
+stamped or not.
+
+**The other half of the function is the insert test.**  0x15aa90 `and edi,[eax+0x3c]` follows every `fadd`, and
+0x15aa9c `test edi,edi / jne 0x15ad2c` drops the x87 accumulator (`fstp st(0)`) and advances esi by 0x3c without
+reaching 0x15ace9: an object with any vertex outside the frustum gets no depth and is **never inserted**.  After the loop
+the [ebx+0x6c] kind nibble picks the per-kind tail (4 -> 0x15aad4, 1 -> 0x15ab54, 2 -> 0x15abca, anything else straight to
+0x15ace9); those tails write +0x2c/+0x30, +0x8 and +0x44 and are not ported.
+
+**Measured.**  `re/depthref.py` now also dumps each sub-record's world xyz (+0x00..+0x08), its own +0x3c, +0x40 and the
+view matrix 0x1c61b0.  On 400 objects at vt 17.135 (1200 sub-records), `node web/tools/test-depth.mjs` rebuilds every
++0x28 with `projectVertex` and then sums with `objectDepth`: **1200/1200 w bit-exact, 1200/1200 +0x3c reproduced,
+400/400 depths bit-exact in float32, 400/400 keys exact, 400/400 objects with a zero AND** - worst |depth difference| 0.
+The base and the bias are still 0 in all 400, so only their placement is read from the listing.
+
+Commands: `~/venv/bin/python -I re/depthref.py 18.5 /tmp/tribes-agent/depth4.json` (~40 s, now needs the matrix), then
+`node web/tools/test-depth.mjs /tmp/tribes-agent/depth4.json`.  The dump format changed, so an older capture (no `mat`)
+no longer loads.
+
+Still open: the kind tails above (they rewrite +0x2c/+0x30, +0x8 and +0x44 for kinds 4/1/2) and a moving-pose capture for
+the Hermite weights.

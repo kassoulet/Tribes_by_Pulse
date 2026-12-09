@@ -18,7 +18,14 @@
 //
 // The depth itself (`objectDepth`) is the accumulator 0x15a824 keeps over the object's three sub-records: their +0x28
 // (view-space z, computed by that same routine) added last-first onto [0x196c74], plus [0x196c8c], times [0x1a149c].
-// Not ported here: the transform that produces each sub-record's +0x28 (0x15a8ac..0x15a928, the matrix at 0x1c61b0).
+// The transform that produces each +0x28 is the vertex stage itself - 0x15a8ac..0x15a928 in the same function, stored at
+// 0x15a92e - so that field is `project.js` `projectVertex`'s `V.w` over the record's world xyz and the matrix 0x1c61b0,
+// not something this module has to guess.  Rebuilt that way on `re/depthref.py`'s dump (400 objects, 1200 sub-records at
+// vt 17.135): 1200/1200 w bit-exact, 400/400 depths and 400/400 keys exact.
+//
+// An object only reaches the depth store when the three vertex flag words at +0x3c AND to zero: 0x15aa9c tests edi (the
+// running AND from 0x15aa90) and jumps to 0x15ad2c, which drops the x87 accumulator and skips to the next object, so an
+// object with any vertex outside the frustum is never inserted.  All 400 dumped objects pass that test.
 
 /** 0x400 heads; the split and the walk both index it. */
 export const OBJECT_BUCKETS = 0x400;

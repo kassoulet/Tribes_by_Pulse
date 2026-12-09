@@ -1675,3 +1675,14 @@ record order is 0x358, 0x1c0, 0x138, 0xf4, 0xb9 while the counts are stored in a
 
 **Still not ported: the fill loop 0x12b900..0x12bb83**, which initialises each record from the scene data - that is what
 the walk 0x132606 needs to stop taking its lists from the capture.
+
+**0x12b900 is not the walk's list.** Read in full: the loop runs [0x1a1480] = 16 times and builds the 0xb9-byte records
+at 0x1a1450 (tag 0x50) - it copies 0x10, 0xd, 0xd, 0xd-byte blocks from the scene struct cursor ([esp+0x74]) into the
+record at +0x34 / +0x44 / +0x51 / +0x5e, sets byte +0x6c = 3 (the walk's kind switch then sends kind 3/4 to 0x132118 /
+0x1322ac), +0x6b = 0, +0x6d = 0, +0x6e = a counter, float 0x43600000 (224.0) at +0x99, and calls 0x11d487 and 0x113aa0
+twice. So it initialises the 16 sprite/particle records; the 0xf4-byte object records the walk iterates (2 of them in
+scene 1) are filled somewhere else - the per-object init is in the 0x117b13 / 0x118044 cluster, which is where the next
+pass should look.
+
+Stopping here: this session's context is spent. The next step is a probe at the 0xf4 array's init (dump the two records
+after the scene load and diff a port of that init), the same shape as re/scenearr.py + test-scenearr.mjs.

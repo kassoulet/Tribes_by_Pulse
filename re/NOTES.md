@@ -1662,3 +1662,16 @@ scene's parsed struct, presumably built from the EXP chunk the port already read
 and the record fill loop 0x12b900..0x12bb83. Not attempted here; the next pass should start by dumping the struct and
 one scene's arrays from the emulator (a probe at 0x12b7ba and 0x12b900 with the arrays' contents) and diffing a ported
 fill against them, the same shape as re/dispref.py + test-dispatch.mjs.
+
+**Ported and checked (the sizing half).** `web/js/render/scenearr.js` derives the five counts, the five byte sizes and
+the float at 0x1a1484 from the scene struct's fields +4..+28; `re/scenearr.py` records a setup call's struct, counts and
+every 0x1136cc allocation. Scene 1's load (vt 14.92, the only setup in 0..26 s): struct fields
+[32, 7, 7, 2, 0, 16, scale, ...] -> counts [32, 7, 7, 2, 16], sizes [27392, 3136, 2184, 488, 2960] (0x358*32,
+0x1c0*7, 0x138*7, 0xf4*2, 0xb9*16), tags 0x4c..0x50 - **ALL EXACT** (`node web/tools/test-scenearr.mjs`). Two probe
+mistakes fixed on the way: the hook fires *before* the instruction, so the struct pointer had to come from eax rather
+than from [esp+0x10c] (that slot still held the previous call's value, 0x1f400, whose fields are zeros), and the
+record order is 0x358, 0x1c0, 0x138, 0xf4, 0xb9 while the counts are stored in a different order
+(0x1a1470, 0x1a1478, 0x1a1474, 0x1a147c, 0x1a1480).
+
+**Still not ported: the fill loop 0x12b900..0x12bb83**, which initialises each record from the scene data - that is what
+the walk 0x132606 needs to stop taking its lists from the capture.

@@ -2106,3 +2106,24 @@ The three bugs the first runs found, in case they come up again:
 Commands: `re/dispref.py 22.5 OUT 21.0 0x12|0x23|0x24|2|2z`, `re/modelref.py 19 OUT 17.0 20 1`, `re/tailsref.py 18.7
 OUT 17.9 6000`, then `node web/tools/test-dispatch.mjs OUT`, `node web/tools/test-modelmat.mjs OUT`,
 `node web/tools/test-scene.mjs OUT`.
+
+## Session 56b (2026-12-09) - the class animation, scoped
+
+`re/classref.py` (new) forces a class onto the frame's objects (the same [obj+0xf0] rewrite as `modelref.py`) and dumps
+**every stage of 0x130434**: the record's key array around [this+0x248], the caller's whole 0xdc-byte stack frame and the
+matrix at +0x2e8 after each call boundary (0x130465 seek, 0x1304b1 / 0x1304f4 / 0x130565 the three slerps, 0x130591
+quat->matrix, 0x13059f the scalar track, 0x1305d7 the scale track, 0x13072d the translation stores, 0x130820 the end).
+40 calls at vt 17.0-18.4 captured.
+
+What the listing shows it is: not one block but the class animation engine, and most of its helpers are already ported.
+0x12f180 (slerp), 0x12f90c (key search) and 0x134aa0 (quat->basis) are anim.js, verified in Session 52; 0x1339b0
+(mesh matrix) and 0x13416c (inverse) are exp.js `meshMatrix` / `matrixInverse`; 0x1334dc is an identity fill and 0x13354c
+a transpose, both in matrix.js's shape.  Still to port for it: 0x1300f8 (its own key search over the 16-float records at
++0x214, fraction into +0x25c - the same bracket logic as `keySearch` with a 0x40 stride), 0x12fa88 (a second key search
+over the 9-float records at +0x21c, index +0x240), 0x12fbb8 (a vertex morph over `[this+0x10]` vertices, blending the
+0x358-byte morph records of the two keys), and 0x130434's own 0x400 bytes (three slerps with a scaled third fraction, the
+translation from [this+0x210] at index [0x1c3c98], then 0x1334dc / 0x133b2c / 0x1339b0 / 0x13416c composition).
+
+A first run dumped nothing: the hooks had been wrapped twice (`probe(stage(...))` inside the `probe(fn)` registration),
+so every callback raised `run() missing 3 required positional arguments` and the entries were skipped silently.  The
+capture is the reference for the port; the port itself is not written yet.

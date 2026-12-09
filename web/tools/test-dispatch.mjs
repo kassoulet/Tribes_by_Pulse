@@ -11,6 +11,7 @@
 // usage: node web/tools/test-dispatch.mjs CAPTURE.json [CAPTURE2.json ...]
 import fs from 'fs';
 import { dispatch, ENTRIES } from '../js/render/dispatch.js';
+import { entryFor, flatColour, flatColourIndex } from '../js/render/objectkind.js';
 import { R } from '../js/render/clip.js';
 
 const CLIP_FIELDS = ['vx', 'vy', 'sx', 'sy', 'w', 'invW', 'flags'];
@@ -35,7 +36,7 @@ const fields = (rec) => ({
 });
 const same = (a, b) => Object.is(a, b) || (a === b);
 
-let total = 0, bad = 0, uvBad = 0, calls = 0;
+let total = 0, bad = 0, uvBad = 0, calls = 0, kindBad = 0, colBad = 0, colN = 0;
 const byKind = new Map();
 
 for (const path of process.argv.slice(2)) {
@@ -44,6 +45,25 @@ for (const path of process.argv.slice(2)) {
   for (const c of cap.calls) {
     const kind = ENTRIES.find((e) => e.addr === c.entry)?.name ?? `0x${c.entry.toString(16)}`;
     byKind.set(kind, (byKind.get(kind) ?? 0) + 1);
+    // the walk 0x132606's own choice: the kind byte at [list+0x6c], [list] and [list+0x10] must name this entry
+    // (the display-list insert 0x1325b4 is not chosen by the kind switch - it is the chain insertion itself)
+    if (c.hdr && c.hdr.type !== undefined && c.kind !== 'depth') {
+      const chosen = entryFor(c.hdr.type, c.hdr.w0, c.hdr.w10);
+      if (chosen !== c.entry) {
+        kindBad++;
+        console.log(`  entry 0x${c.entry.toString(16)} (${kind}): the walk chooses 0x${chosen.toString(16)} ` +
+                    `for kind ${c.hdr.type} / [list] ${c.hdr.w0} / [list+0x10] ${c.hdr.w10}`);
+      }
+      // the flat fill's colour from the object's own palette; the reference is the value the rasteriser saw
+      const seen = c.calls[0] && c.calls[0].colour !== undefined ? c.calls[0].colour : undefined;
+      if (c.kind === 'flat' && c.pal && seen !== undefined && flatColourIndex(c.hdr.level) < c.pal.length) {
+        colN++;
+        if (flatColour(c.hdr.level, c.pal) !== seen) {
+          colBad++;
+          console.log(`  flat colour: ${flatColour(c.hdr.level, c.pal)} != ${seen} at level ${c.hdr.level}`);
+        }
+      }
+    }
     // 0x1325b4 is the display-list insert, not a draw: it is exercised on one call and has no calls to compare.
     if (c.kind === 'depth' || !c.hdr || !c.recs || c.recs.some((r) => !r)) continue;
     total++;
@@ -103,5 +123,8 @@ for (const path of process.argv.slice(2)) {
 console.log(`\nentries exercised: ${[...byKind].map(([k, n]) => `${k} ${n}`).join(', ')}`);
 console.log(`entry calls replayed: ${total}, draw calls compared: ${calls}`);
 console.log(`differing: ${bad}  (u/v differing: ${uvBad}, 0x131b00's wrap/nudge - test-builder.mjs)`);
-console.log(bad === 0 ? 'ALL EXACT' : 'DIFFERS');
-process.exit(bad === 0 ? 0 : 1);
+if (colN) console.log(`flat colours from the object's own palette: ${colN - colBad}/${colN} exact`);
+console.log(`the walk's entry choice for ${byKind.size} kinds: ${kindBad ? `${kindBad} wrong` : 'exact'}`);
+const ok = bad === 0 && kindBad === 0 && colBad === 0;
+console.log(ok ? 'ALL EXACT' : 'DIFFERS');
+process.exit(ok ? 0 : 1);

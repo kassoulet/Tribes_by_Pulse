@@ -57,7 +57,13 @@ def on_entry(uc, addr, s, u):
         ctxp = u32(eax)
         r['hdr'] = {'world': ctxp, 'flags': u8(eax + 4), 'level': f32(eax + 8), 'out': u32(eax + 0xc),
                     'n': u32(eax + 0x10), 't24': u32(eax + 0x24), 't28': u32(eax + 0x28),
-                    't2c': u32(eax + 0x2c), 'n24': u32(eax + 0x20)}
+                    't2c': u32(eax + 0x2c), 'n24': u32(eax + 0x20),
+                    # the walk 0x132606 tests the *context* record, not the list: [[list]+0x6c] is the object kind
+                    # (0x132af8..0x132afa), [[list]] and [[list]+0x10] are the two words its cases test (0x132b29,
+                    # 0x132b43, 0x132b56), and [[list]+0x14] is the 16-bit palette the flat entry reads
+                    'type': u8(ctxp + 0x6c) if ptr(ctxp) else None,
+                    'w0': u32(ctxp) if ptr(ctxp) else 0,
+                    'w10': u32(ctxp + 0x10) if ptr(ctxp) else 0}
         r['vp'] = [u32(eax + 0x30 + 4 * k) for k in range(n)]
         r['recs'] = [raw(p, 0x60).hex() if ptr(p) else None for p in r['vp']]
         # the u/v source the entries copy in: dword k of the table at +0x24 is a pointer to a (u, v) pair
@@ -73,6 +79,9 @@ def on_entry(uc, addr, s, u):
         r['ctx'] = {'p': ctxp, 'f6b': u8(ctxp + 0x6b) if ptr(ctxp) else 0,
                     'f6d': u8(ctxp + 0x6d) if ptr(ctxp) else 0,
                     't14': u32(ctxp + 0x14) if ptr(ctxp) else 0}
+        # the flat entry's colour table: 256 words at [ctx+0x14] (0x131fbb..0x131fcf)
+        t14 = r['ctx']['t14']
+        r['pal'] = list(struct.unpack('<256H', raw(t14, 512))) if ptr(t14) else None
         r['src_hdr'] = {'flags': u8(edx + 4), 'level': f32(edx + 8), 'out': u32(edx + 0xc),
                         'n': u32(edx + 0x10)} if ptr(edx) else None
     calls.append(r)
@@ -81,7 +90,9 @@ def on_prep(uc, addr, s, u):
     if state[0] != 1 or not calls:
         return
     eax, ecx = E.ireg('EAX'), E.ireg('ECX')
-    c = {'kind': 'prep', 'raster': ecx}
+    # the colour the *rasteriser* sees: 0x131f80 sets 0x196100 after the entry point is reached, so the value at
+    # the entry is the previous polygon's
+    c = {'kind': 'prep', 'raster': ecx, 'colour': u32(0x196100)}
     if ptr(eax):
         p = [u32(eax + 0x30), u32(eax + 0x34), u32(eax + 0x38)]
         c['p'] = p
@@ -92,7 +103,8 @@ def on_sprite(uc, addr, s, u):
     if state[0] != 1 or not calls:
         return
     p = [E.ireg(x) for x in ('EAX', 'EDX', 'EBX')]
-    c = {'kind': 'sprite', 'raster': 0x14ac82, 'p': p, 'f': [fields(x) for x in p if ptr(x)]}
+    c = {'kind': 'sprite', 'raster': 0x14ac82, 'p': p, 'f': [fields(x) for x in p if ptr(x)],
+         'colour': u32(0x196100)}
     calls[-1]['calls'].append(c)
 
 def flip(uc, a, s, u):

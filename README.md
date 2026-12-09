@@ -390,11 +390,14 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   | vt 44.45 post-credit | 936 | 1002 | perspective 616, flat 218, affine 101, insert 1 | **0** |
   | vt 21.85 scene 1 | 266 | 284 | perspective 110, flat 93, affine 61, insert 2 | **0** |
   | vt 25.59 credits | 255 | 272 | perspective 105, flat 90, affine 58, insert 2 | **0** |
+  | vt 62.00 scene 3/4 | 518 | 571 | perspective 427, flat 58, affine 32, insert 1 | **0** |
+  | vt 92.01 scene 5 | 382 | 415 | perspective 253, flat 128, insert 1 | **0** |
 
-  Rasteriser, call order and all three records of every call agree, on the fields the pipeline owns.  Only four of the
-  eleven functions are exercised by these frames (the scenes use the perspective, flat and affine paths and the
-  display-list insert); the other six entries and the insert are ported from the listing but **not exercised** by a
-  capture.
+  Rasteriser, call order and all three records of every call agree, on the fields the pipeline owns.  Five frames over
+  0-92 s exercise only four of the eleven functions (flat, perspective, affine, the insert):
+  **0x13220e has no call site anywhere in the code object** (dead in this build), and 0x132038, 0x13236c, 0x132408,
+  0x132490 and 0x132518 are reachable from the walk's kind switch but never taken in these frames - so they are ported
+  from the listing and stay unexercised.
   A new record's unset +0x44 (1/w) is pool residue, so it is compared only when the list asks for it (flag 0x40) -
   the clipper's check carries the same caveat.
 - `web/js/render/clip.js` + `node web/tools/test-clip.mjs` - the **polygon clipper 0x142370**, the new-vertex
@@ -554,14 +557,24 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   `matrixInverse(meshMatrix(floats))` bit for bit (512/512 floats), so +0x00..+0x08 really are world coordinates.
   The object records' matrices (0x12c5ab) do not feed this stage; the per-frame per-object inverses are
   0x13081b/0x130bb4.
+- `web/js/render/objectkind.js` - what the scene walk decides for one object: `entryFor` is the kind switch
+  0x132afa..0x132b6a (kind 1 -> flat 0x131f80 or level+affine 0x132038 by [[list]] != 0; kind 2 -> 0x132490 or
+  0x132408; kinds 3/4 -> perspective 0x132118 or affine 0x1322ac by [[list]+0x10] != 0; kind 0x12 -> 0x132518;
+  kinds 0x23/0x24 -> 0x13236c; everything else is skipped), and `flatColour` is 0x131f8b..0x131fcf: the level at
+  [list+8] clamped at 255.0, rounded by 0x11338e - which forces the control word's rounding to truncate and does
+  `frndint` - then used as a 16-bit index into the palette at [[list]+0x14].  That palette is the *object's* and
+  differs list to list, so the colour is scene data; feeding it the captured table reproduces **218/218 flat fills'
+  colours exactly**, and the entry choice matches **all 935 calls** of the post-credit frame (and every call of the
+  four other frames).
 - **Not ported: what feeds the dispatch** - the scene walk 0x132606, which is the function that calls the entries (its
   call sites are 0x132b3a flat, 0x132b61 affine, 0x132b68 perspective, measured from the capture's return addresses).
   It is one dense x87 function: it updates the camera and its matrix chain (0x1312d4), derives the frame's projection
   constants into 0x1a13f4..0x1a1404 and its screen clamp into 0x1a13dc/0x1a13e0, walks the object arrays at 0x1a1470
   (stride 0x358) and 0x1a147c (stride 0xf4) plus a particle list at 0x1a1490, lights them, inserts them into the
-  sorted display chain (0x1325b4), and finally walks that chain calling the ten entries.  So today a frame's *lists*
-  are still the capture's (which objects, and their vertex records), while everything from a list onward - clip, fan,
-  prep, rasteriser choice - is computed.  `node web/tools/still.mjs out.ppm` remains an orthographic wireframe of
+  sorted display chain (0x1325b4), and finally walks that chain calling the ten entries.  Its *decision* layer is
+  ported (`objectkind.js`), but the arrays it walks are not built by the port: so a frame's *lists* are still the
+  capture's (which objects, and their vertex records), while everything from a list onward - clip, fan, prep, the
+  entry choice and the flat fill's colour - is computed.  `node web/tools/still.mjs out.ppm` remains an orthographic wireframe of
   SCENE1's meshes from the port's own data, checked against nothing. Details: `re/NOTES.md` sessions 20-21, 26-27, 35
   and 44-45.
 - `web/js/data/script.js` + `web/js/data/xmtiming.js` + `node web/tools/test-timeline.mjs` - **the demo's timeline**.

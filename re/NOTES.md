@@ -1550,3 +1550,50 @@ the 16-bit table at [ctx+0x14] that sets 0x196100 for it.
 Commands: `~/venv/bin/python -I re/dispref.py 46.0 /tmp/disp15.json 44.45` (~150 s), the same at 21.85 and 25.59;
 `node web/tools/test-dispatch.mjs /tmp/disp15.json`; `node web/tools/test-timeline.mjs`; `node web/tools/fftest.mjs URL`.
 Not pushed. Not committed: `re/rc/x86js.py`, `re/rc/js/tribes.gen.mjs`.
+
+## Session 46 (2026-12-09) - the walk's decision layer, the flat colour, and what no frame exercises
+
+**The kind switch is ported (`web/js/render/objectkind.js`) and it is exact.** The walk 0x132606 reads the object kind
+from the *context* record, not from the list: `ebx = [eax]` (eax = the node's list) and then `[ebx+0x6c]` (0x132af8..
+0x132afa), where ebx is the context at [list+0]. A first version of the probe dumped `[list+0x6c]`, which is a byte of
+a float (16, 24, 32, 88, 120 ... - the observed values are the low bytes of levels), and every call "differed". The
+two dwords its cases test are the context's too: `[ebx]` (0x132b29, 0x132b43) and `[ebx+0x10]` (0x132b56).
+
+| kind | [ctx+0] / [ctx+0x10] | entry |
+|---|---|---|
+| 1 | 0 / - | 0x131f80 flat, else 0x132038 level+affine |
+| 2 | - / - | 0x132490 (0x14ac82), else 0x132408 (0x149fa6) |
+| 3, 4 | - / 0 | 0x132118 perspective, else 0x1322ac affine |
+| 0x12 | - | 0x132518 (0x14b6e6) |
+| 0x23, 0x24 | - | 0x13236c (0x1494e2) |
+| anything else | - | nothing is drawn |
+
+With the right fields `entryFor` matches **all 935 entry calls of the post-credit frame** and every call of the four
+other captures.
+
+**The flat colour is real, and it is the object's palette.** 0x131f8b takes the level at [list+8], clamps it at 255.0
+(0x191100: `fcomp` + `jbe`, so a NaN is kept), rounds it with 0x11338e - a helper that saves the control word, writes
+0x1F into its high byte (precision extended, **rounding truncated**), does `frndint` and restores the word - then
+folds it to 16 bits (`and eax,0xffff`) and reads a word from the table at [[list]+0x14] into 0x196100. That table
+pointer differs from list to list (68156008, 68154808, 68155352, ...) and so do the colours (65535, 10368, 4160,
+48599, 6240 ...): the palette is the material's, i.e. scene data, not a constant. Feeding the captured table to
+`flatColour` reproduces **218/218** flat fills of the frame. (A first check compared against 0x196100 read at the
+*entry*, which is the previous polygon's colour - the entry sets it - hence 114/218; the reference has to be the value
+at the draw call.)
+
+**Which entries a frame actually uses.** Five captures (vt 21.85, 25.59, 44.45, 62.00, 92.01 - the last two added for
+this) exercise exactly four of the eleven functions: flat 0x131f80, perspective 0x132118, affine 0x1322ac and the
+display-list insert 0x1325b4, 1002 / 284 / 272 / 571 / 415 draw calls, all exact. `0x13220e` (the byte-texture
+immediate entry) has **no call site in the whole code object**; 0x132038, 0x13236c, 0x132408, 0x132490, 0x132518 are
+called only from the kind switch and were never taken in 92 s of demo (the kinds 2, 0x12, 0x23, 0x24 do not occur).
+So "capture a frame that exercises them" has no answer for this demo: the entries are reachable in the engine but the
+production does not use them, and 0x13220e is dead code.
+
+**The flat fill itself (0x142876) is not ported** - 0x142876..0x142db7, 0x541 bytes: a `pusha` triangle filler that
+y-sorts the three vertices, works out the slopes, walks the long edge and fills runs, i.e. a sibling of the perspective
+rasteriser's row loop. Its runs are what frame.js still replays. Porting it is what a frame painted entirely from the
+polygon level needs next.
+
+Commands: `~/venv/bin/python -I re/dispref.py 46.0 /tmp/disp15c.json 44.45` (~150 s), also at 24.0/21.85, 28.0/25.59,
+62.0/60.0, 92.0/90.0; `node web/tools/test-dispatch.mjs CAPTURE` on each. Not pushed; `re/rc/x86js.py` and
+`re/rc/js/tribes.gen.mjs` remain uncommitted on purpose.

@@ -74,6 +74,17 @@ def ent(uc, a, s, u):
 RUNS = []
 TEXS = {}; PALS = {}
 
+# The flat filler 0x142876 is reached through a function pointer (the prep's rasteriser register), so it is hooked at
+# its entry: the three vertex records and the colour.  One record per triangle, taken at the same `at` as its first run,
+# so that a port which computes the runs from these vertices keeps the original's place in the frame.
+def flatpoly(uc, a, s, u):
+    if state[0] != 1:
+        return
+    RUNS.append({'at': len(writes), 'kind': 'flatpoly', 'eip': a, 'sid': active[0],
+                 'colour': u32(0x196100) & 0xffff,
+                 'recs': [list(struct.unpack('<2f', raw(p + 0x20, 8)))
+                          for p in (E.ireg('EAX'), E.ireg('EDX'), E.ireg('EBX'))]})
+
 def flat(uc, a, s, u):
     if state[0] != 1:
         return

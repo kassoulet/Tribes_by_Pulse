@@ -1,5 +1,8 @@
 // tribesfi -- paint a whole 320x200 frame with the span pixel loops in span.js, one writer at a time.
 //
+// The perspective family and the flat filler are painted from their three vertex records (rowLoop.js and
+// flatsetup.js); the byte-texture span and the second perspective walk still come from the capture's starting states.
+//
 // This is the composition step the per-iteration check (web/tools/test-span.mjs) does not cover: the span bodies write
 // the same framebuffer from many spans, so the *final* image depends on the order of the writes (later spans cover
 // earlier ones) and on every block address landing where the original put it.  Feeding the sequence the original
@@ -15,7 +18,10 @@
 //   block   one execution of one of the four hot loops (0x145276 / 0x145364 / 0x145eb7), i.e. one pixel:
 //             pixel   = table[u_byte | v_byte << 8]                    (span.js texel)
 //             address = edi + edx * 2  bytes into the drawing buffer   (span.js spanAddress)
-//   flat    one horizontal run of one colour, the span variant 0x142876's scanline fill  (span.js fillRun)
+//   flat    one horizontal run of one colour, the span variant 0x142876's scanline fill  (span.js fillRun).
+//           When `ctx.flatRunsOf` is given, the run's geometry is computed from the call's three vertex records
+//           (flatsetup.js) instead of taken from the capture; the event then stands for the whole 0x142876 call, so
+//           the caller keeps only the first run of each `sid`.
 //   affine8 the byte-texture span loop 0x144346 that the variant 0x1438da patches per span (span.js drawAffineByteSpan)
 //
 // `at` on each capture event is the number of framebuffer writes the original had already made when that writer
@@ -105,8 +111,16 @@ export function paintFrame(out, events, ctx) {
       painted++;
     } else if (ev.kind === 'flat') {
       const r = ev.r;
-      fillRun(out, { px: (r.dst - ctx.base) >> 1, align2: (r.dst & 2) !== 0 }, r.count, r.colour);
-      painted += r.count;
+      const derived = ctx.flatRunsOf ? ctx.flatRunsOf(r) : null;
+      if (derived) {
+        for (const run of derived) {
+          fillRun(out, { px: (run.dst - ctx.base) >> 1, align2: (run.dst & 2) !== 0 }, run.count, r.colour);
+          painted += run.count;
+        }
+      } else {
+        fillRun(out, { px: (r.dst - ctx.base) >> 1, align2: (r.dst & 2) !== 0 }, r.count, r.colour);
+        painted += r.count;
+      }
     } else if (ev.kind === 'affRow') {
       // 0x145eb7 over a whole scanline, from the row's derived 40-bit accumulators (affine.js affineRows)
       const r = ev.row;

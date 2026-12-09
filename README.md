@@ -557,6 +557,12 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   `matrixInverse(meshMatrix(floats))` bit for bit (512/512 floats), so +0x00..+0x08 really are world coordinates.
   The object records' matrices (0x12c5ab) do not feed this stage; the per-frame per-object inverses are
   0x13081b/0x130bb4.
+- `web/js/render/flatsetup.js` - the flat polygon filler 0x142876: three screen-space vertices in, horizontal runs
+  out (span.js's `fillRun` paints them).  It is reached through the prep 0x131b00's rasteriser register, not a direct
+  call.  Ported as a literal transcription on a small x87 stack model, because the second half writes into `st(2)` -
+  the slot below the live pair - in one of its two modes.  Against the emulator's own runs: **2097 runs of the
+  post-credit frame and 134 of scene 1, dst/count/scanline all equal, 0 differing**; and the whole-frame check paints
+  that frame's flat polygons from these vertices rather than from the capture, still **64000/64000 pixels exact**.
 - `web/js/render/objectkind.js` - what the scene walk decides for one object: `entryFor` is the kind switch
   0x132afa..0x132b6a (kind 1 -> flat 0x131f80 or level+affine 0x132038 by [[list]] != 0; kind 2 -> 0x132490 or
   0x132408; kinds 3/4 -> perspective 0x132118 or affine 0x1322ac by [[list]+0x10] != 0; kind 0x12 -> 0x132518;

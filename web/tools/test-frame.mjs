@@ -3,9 +3,11 @@
 //
 // The perspective family (entry 0x14437e) is painted the way the port now does it: each of those spans is handed to
 // edge.js + rowLoop.js as three vertex records and the material's texel table, so its pixels come from the triangle,
-// not from the capture (NO_TRIANGLES=1 replays its captured blocks instead, for comparison).  The other three writers
-// are still replayed from the capture's starting states: the flat run fill of 0x142876, the byte-texture span of
-// 0x1438da and the second perspective walk 0x145386.  Ordered by the number of framebuffer writes each writer had made
+// not from the capture (NO_TRIANGLES=1 replays its captured blocks instead, for comparison).  The flat filler
+// 0x142876 is painted the same way since flatsetup.js: its span's three records go to flatRuns() and the runs it
+// returns are what get filled - only the first run of each call is kept in the event list, for its place in the frame.
+// The other two writers are still replayed from the capture's starting states: the byte-texture span of 0x1438da and
+// the second perspective walk 0x145386.  Ordered by the number of framebuffer writes each writer had made
 // when it started, then the colour pass 0x132e82, which is the frame's last writer.
 //   node web/tools/test-frame.mjs [/tmp/tribes-agent/fb12.json]
 import fs from 'fs';
@@ -16,6 +18,7 @@ import { affineVertex, affineMaterial, affineSetup, affineRows } from '../js/ren
 import { walkRows, ROW_STRIDE } from '../js/render/rowLoop.js';
 import { fadePage } from '../js/render/colour.js';
 import { buildFadeBuffer } from '../js/render/fadeTables.js';
+import { flatRuns } from '../js/render/flatsetup.js';
 import { Tp7 } from '../js/data/tp7.js';
 import { loadCreditImages, creditPictureFor } from '../js/render/creditImages.js';
 import { creditLevel } from '../js/render/creditFade.js';
@@ -140,12 +143,39 @@ if (!process.env.NO_AFFINE) {
   });
 }
 
+// the flat fillers 0x142876: their runs are computed from the call's three vertex records (flatsetup.js), so only the
+// first run of each call goes into the event list and the whole polygon is painted there.
+const flatVerts = new Map();
+for (const r of d.runs || []) {
+  if (r.kind !== 'flat' || flatVerts.has(r.sid)) continue;
+  const sp = d.spans[r.sid];
+  if (!sp || sp.entry !== 0x142876) continue;
+  flatVerts.set(r.sid, sp.verts.map((v) => {
+    const b = Buffer.from(v.hex, 'hex');
+    return { x: b.readFloatLE(0x20), y: b.readFloatLE(0x24) };
+  }));
+}
+const FLAT_BIAS = 1.5 * 2 ** 36;          // [0x196154]
+const flatCache = new Map();
+const flatRunsOf = (r) => {
+  const verts = flatVerts.get(r.sid);
+  if (!verts) return null;
+  if (!flatCache.has(r.sid)) {
+    flatCache.set(r.sid, flatRuns(verts, { rowTable: (s) => d.fb.tbl[s], stride: 640, colour: r.colour,
+                                             bias: FLAT_BIAS }));
+  }
+  return flatCache.get(r.sid);
+};
+const seenFlat = new Set();
+
 // the rasteriser's writers, in the order the original ran them
 const events = mergeEvents(d.blocks.filter((b) => !triSid.has(b.sid) && !affSid.has(b.sid)),
-                           (d.runs || []).filter((r) => !(r.kind === 'affine8' && affSid.has(r.sid))),
+                           (d.runs || []).filter((r) => !(r.kind === 'affine8' && affSid.has(r.sid)))
+                             .filter((r) => r.kind !== 'flat' || (!seenFlat.has(r.sid) && !!seenFlat.add(r.sid))),
                            rowEvents, affEvents);
 const out = new Uint16Array(64000);
-const painted = paintFrame(out, events, { tableForBlock: (b) => spanTable[b.sid], tex, pal, base: d.fb.lo });
+const painted = paintFrame(out, events, { tableForBlock: (b) => spanTable[b.sid], tex, pal, base: d.fb.lo,
+                                          flatRunsOf });
 
 // then the colour pass, which converts the page in place from the 24-bit source with its two fade tables
 const call = d.dith && d.dith[0];

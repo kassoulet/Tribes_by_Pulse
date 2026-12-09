@@ -1597,3 +1597,43 @@ polygon level needs next.
 Commands: `~/venv/bin/python -I re/dispref.py 46.0 /tmp/disp15c.json 44.45` (~150 s), also at 24.0/21.85, 28.0/25.59,
 62.0/60.0, 92.0/90.0; `node web/tools/test-dispatch.mjs CAPTURE` on each. Not pushed; `re/rc/x86js.py` and
 `re/rc/js/tribes.gen.mjs` remain uncommitted on purpose.
+
+## Session 47 (2026-12-09) - the flat filler 0x142876, from vertices
+
+**It is live, through a function pointer.** `grep "call 0x142876"` finds nothing; the address is loaded at 0x131fe6 and
+0x132012 (`mov ecx,0x142876`) and handed to the prep 0x131b00 as the rasteriser. A first pass concluded "dead code"
+from the missing call - wrong, and the same shape of mistake as 0x13220e (which really is unreferenced).
+
+**What it does.** Sort the three records by y (three comparisons, the differences swapped and/or negated to stay in
+step, then two tie-breaks at |dy| <= 0.0225 that order that pair by x), convert the scanlines - the low dword of
+(y + 1.5 * 2^36), then `(fixed + 0xfff0) >>> 16` - pick one of two modes from the A-B edge's x at the mid scanline, and
+walk two halves: rows [top, mid) with the A-D and A-B edges, then [mid, bottom) with D-B and A-B. A run's start column
+is `(fixed + 0xffe0) >>> 16` and its end `(fixed + 0xfff0) >>> 16`; width 0 or less, or > 1000, paints nothing - the
+only clipping in the routine. Colour is 0x196100 (the entry's palette lookup), duplicated into both halves of eax.
+
+**Measured (re/flatref.py, four frames):** bias [0x196154] = 1.5 * 2^36 exactly (103079215104.0, printed by the probe),
+stride [0x19615c] = 640, the row table 0x1c4cf0 is linear (checked per capture). Post-credit frame vt 44.45: 231 calls,
+2097 runs; scene 1 vt 21.85: 93 calls, 134 runs. `node web/tools/test-flat.mjs CAPTURE` on both: **0 differing, 0 calls
+with the wrong run count**.
+
+**Four bugs the data found, in order:**
+1. the sort's second block *swaps and negates* the other two differences (0x1428fb..0x142919 reads both, flips both,
+   stores them crossed) - plain negation put D and B the wrong way round on every call, 810 runs off;
+2. the mode-2 half adds the bias before `fst qword [0x196124]` (0x142ce1) and mode 1 does not - without it the mid
+   half's end column came out as a float pattern, 389 runs off;
+3. the top-half init pushes the two starting x's left-first (`st0` is the s160 edge, which is the run's *end*) - the
+   other order gives a negative width and drops the top row;
+4. `flatRuns` read `rowTable[scan]`, so passing a function put every run at offset 0 - visible as `dst` 316 instead of
+   67768756 (the frame's row 145 base).
+
+**Wired in.** `re/fbwr.py` already dumps the three vertex records of every 0x142876 call (`spans[].verts` for the
+`flat` runs' `sid`), so nothing new is captured: `test-frame.mjs` computes the runs with `flatRuns` and keeps only the
+first run of each call for its place in the frame order, and `frame.js`'s `paintFrame` fills those runs through
+`ctx.flatRunsOf`. vt 44.5 frame: 219 flat polygons, **64000/64000 pixels exact**; fb12 (vt 20) unchanged, also exact.
+
+Still unported on this path: the byte-texture span 0x1438da and the second perspective walk 0x145386, both still
+replayed from the capture; and the whole-frame check's remaining gap is that the *ordering* between writers comes from
+the captured write counts.
+
+Commands: `~/venv/bin/python -I re/flatref.py 46.0 /tmp/flat15.json 44.45` and `24.0 ... 21.85` (~150 s each);
+`node web/tools/test-flat.mjs /tmp/flat15.json /tmp/flat21.json`; `node web/tools/test-frame.mjs /tmp/fb15.json`.

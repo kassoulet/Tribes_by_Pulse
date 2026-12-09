@@ -9,6 +9,7 @@
 // The maths is done in double where the original computes in x87 extended precision: the final store is a float32 in
 // every case, and the test reports exactly how many of the reference values that reproduces.
 
+
 export const RECORD = 13;              // 0x34 bytes
 
 /** 0x12f90c: the key whose time bracket contains `time`.
@@ -23,6 +24,42 @@ export function keySearch(keys, time, index) {
   const t0 = keys[i * RECORD];
   const t1 = keys[(i + 1) * RECORD];
   return { index: i, factor: (time - t0) / (t1 - t0) };
+}
+
+/** 0x130fd0: the position evaluation of a key track (the animation the object phase 0x13110c runs first).
+ *  After keySearch, the original holds the factor in st0 and evaluates three coordinates at once from the two key
+ *  records: key i's position at +0x4 (fields 1..3) and its out tangent at +0x1c (fields 7..9), key i+1's in tangent
+ *  at +0x10 (fields 4..6) and its position at +0x4 (fields 1..3).  The four coefficients are built from the factor and
+ *  three constants - [0x19109c], [0x1910a0], [0x1910a4] - and the stores at +0x14/+0x18/+0x1c narrow to float32.
+ *  `c`, `a0` and `a4` are the original's constants; with 2, 3 and -2 the four coefficients are the Hermite basis
+ *  (the measurement at 0x13109f shows the fourth as t^3 - t^2, so the in tangent is added like the textbook form).
+ */
+export function trackWeights(keys, i, time, c, a0, a4) {
+  const p0 = i * RECORD, p1 = (i + 1) * RECORD;
+  // 0x12f9b0..0x12f9bc: (time - key[i].time) / (key[i+1].time - key[i].time)
+  const t = (time - keys[p0]) / (keys[p1] - keys[p0]);
+  const t2 = t * t;                        // 0x131009..0x131015
+  const t3 = t2 * t;
+  const h0 = a4 * t3 + a0 * t2;            // 0x13104f..0x13105a
+  const h1 = 1 + c * t3 - a0 * t2;         // 0x131063..0x13107d
+  const h2 = t + t3 - c * t2;              // 0x131063..0x13108d
+  const h3 = t3 - t2;                      // 0x131097..0x13109b (the sign is measured at 0x13109f)
+  // The four are stored as float32 (0x13105a, 0x13107d, 0x13108d, 0x13109b) and the position uses them from there.
+  return { t, weights: [Math.fround(h0), Math.fround(h1), Math.fround(h2), Math.fround(h3)] };
+}
+
+/** The evaluation itself, in order: key i's position (+0x4) and out tangent (+0x1c), key i+1's in tangent (+0x10)
+ *  and position (+0x4), each weighted and summed.  The store to +0x14/+0x18/+0x1c narrows to float32. */
+export function trackPosition(keys, i, time, c, a0, a4) {
+  const p0 = i * RECORD, p1 = (i + 1) * RECORD;
+  const [h0, h1, h2, h3] = trackWeights(keys, i, time, c, a0, a4).weights;
+  const out = [0, 0, 0];
+  for (let k = 0; k < 3; k++) {
+    // x = ((p1*h0 + p0*h1) + m0*h2) + m1*h3   (0x131087/0x131089, 0x131099, 0x1310a2)
+    out[k] = Math.fround(((keys[p1 + 1 + k] * h0 + keys[p0 + 1 + k] * h1) +
+                          keys[p0 + 7 + k] * h2) + keys[p1 + 4 + k] * h3);
+  }
+  return out;
 }
 
 /** 0x12f180: slerp(a, b, out, t, phase), all four vectors 4 floats.

@@ -16,15 +16,16 @@
 // negatives, `or 0x80000000` otherwise) followed by **`shr 0xc`** (0x15ad0f, logical, unlike the light loop's `sar 22`),
 // so the bucket is the key's low 10 bits = bits 12..21 of the folded depth, and the node's +0x4 is bits 22..31.
 //
-// Not ported here: where 0x15abcc gets the object's depth from (the scene loop's vertex work), and 0x52's other fields.
+// The depth itself (`objectDepth`) is the accumulator 0x15a824 keeps over the object's three sub-records: their +0x28
+// (view-space z, computed by that same routine) added last-first onto [0x196c74], plus [0x196c8c], times [0x1a149c].
+// Not ported here: the transform that produces each sub-record's +0x28 (0x15a8ac..0x15a928, the matrix at 0x1c61b0).
 
 /** 0x400 heads; the split and the walk both index it. */
 export const OBJECT_BUCKETS = 0x400;
 
 /**
- * 0x15acfb..0x15ad14: the key an object's depth becomes.  `depth` is the float32 (the object's transformed w plus
- * [0x196c8c], times [0x1a149c]); the fold turns its bits into a monotone unsigned, then the logical shift drops the 12
- * fractional bits.
+ * 0x15acfb..0x15ad14: the key an object's depth becomes.  `depth` is the float32 `objectDepth` computes; the fold
+ * turns its bits into a monotone unsigned, then the logical shift drops the 12 fractional bits.
  */
 export function objectKey(depth) {
   const buf = objectKey.buf || (objectKey.buf = new DataView(new ArrayBuffer(4)));
@@ -32,6 +33,20 @@ export function objectKey(depth) {
   const bits = buf.getInt32(0, true);
   const mono = bits < 0 ? (~bits) >>> 0 : (bits | 0x80000000) >>> 0;   // 0x15ad01..0x15ad0a
   return mono >>> 12;                                                   // 0x15ad0f (shr, not sar)
+}
+
+/**
+ * 0x15a87c..0x15acf5: an object's depth, the float32 0x15acfb folds into a key.  The routine 0x15a824 keeps one x87
+ * accumulator live from `fld [0x196c74]` (the base) through the object's three sub-records at [obj+0x30..0x38], adding
+ * each one's +0x28 - the view-space z the same routine computed - at 0x15aa8d, the last record first (the loop starts
+ * at ecx = 2: [obj+0x38], [obj+0x34], [obj+0x30]); then 0x15ace9 adds the bias [0x196c8c], which the caller sets to
+ * `[ecx] + [0x1a1498]` right before the call (0x14c59d..0x14c5aa), and multiplies by [0x1a149c] (200.0).  The store to
+ * 0x196c88 is a float32.  Measured on 400 keys at vt 17.135: the base and bias are both 0 there and the scale 200.
+ */
+export function objectDepth(base, z, bias, scale) {
+  let acc = base;
+  for (let i = z.length - 1; i >= 0; i--) acc += z[i];   // 0x15aa8d, ecx = 2, 1, 0
+  return Math.fround((acc + bias) * scale);              // 0x15ace9..0x15acf5
 }
 
 /**

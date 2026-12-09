@@ -124,6 +124,20 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   factors and 30/30 indices**, **quatToBasis 2/12 matrices bit-exact, every value within 1e-6 relative** - the three diagonal
   slots are one float32 ULP out in 5..9 of the 12 cases because the original squares each component into a float32 stack slot
   and works from that in x87 extended precision, while the port computes the exact product in double and rounds once.
+  `trackPosition` (0x130fd0) is the position track the object phase 0x13110c runs before its model matrix: key i's
+  position at +0x4 and out tangent at +0x1c, key i+1's in tangent at +0x10 and position at +0x4, and four coefficients
+  from the factor - with the constants [0x19109c] = 2, [0x1910a0] = 3, [0x1910a4] = -2 the first three are the Hermite
+  basis, while the fourth is `t^2 - t^3` (0x131097 `fsubrp`), i.e. the in tangent is subtracted, not added.  Every store
+  is float32.  `re/objref.py` now hooks 0x130fd0 itself; its argument is at **[esp+4]** (the earlier probe read
+  [esp+0x18] and printed denormals, because a code hook fires before the pushes).  **156 calls over vt 17.13..20.1, the
+  stored position 156/156 bit-exact in float32** - but every captured track is a static pose (key i and i+1 are equal
+  in all 13 fields), so the position alone would hold for any weights; the coefficients are the real check, captured at
+  0x13109f: **124/156 calls exact in float32, the other 32 one ULP out (max 1.14e-13) and always in h0**, because the
+  original's factor is a 64-bit x87 quotient while the port's is a double.  The tangent fields are zero in every captured
+  key, so that ULP changes no stored position.  The object phase 0x13110c itself, with the right time, now runs on
+  **56 of the 60 captured calls** (the other 4 have `[obj+0x6c] == time` and take the early return at 0x13111d): each
+  copies the position to +0xa0..+0xa8 and the animation stamps +0x6c, **56/56 copies equal to the captured +0xa0**, and
+  both records are kind -1, so the model-matrix branch (0x131157..0x131224) is skipped and the position is unchanged.
 - Camera: **located.** `SetCam` (0x111ef0) parses its three numbers and stores them at 0x19efe0 / 0x19ebe0 / 0x19e7e0 + 4*i,
   i = [0x194314]; the scene-start callback it registers (0x1100c8) then sets **[0x1a13e8] = [0x1a144c] + 0x138 * index** (the
   camera record, stride 0x138 bytes - the pointer 0x130434 reads), `[0x1a1288]` = the second number when it is non-zero, and
@@ -268,8 +282,15 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   - which is why 0x1c2c30 has ~108 non-empty heads while the split's 0x1c3cf0 has 12.
   Check: `re/fillref.py` dumps a frame's insert sequence and the table 0x14c5b8 then reads; `node
   web/tools/test-objtable.mjs CAPTURE.json` replays it: **3 frames, 282 / 280 / 280 inserts reproduce all 1024 heads and
-  every node (payload, depth, next) exactly**, arena end 0x40e9430 / 0x40e9410 / 0x40e9410, 0 differing.  Not checked:
-  where 0x15abcc gets each object's depth from.
+  every node (payload, depth, next) exactly**, arena end 0x40e9430 / 0x40e9410 / 0x40e9410, 0 differing.
+  `objectDepth` answers the question the earlier notes left open: the depth is **not** a captured key but the sum of the
+  object's three sub-records' view-space z (`+0x28`) added last-first onto [0x196c74], plus the bias [0x196c8c] (which
+  the caller sets to `[ecx] + [0x1a1498]` at 0x14c59d..0x14c5aa), times [0x1a149c] (200.0), stored as a float32 at
+  0x196c88.  Check: `re/depthref.py` dumps those inputs and the stored float32 at 0x15acfb and the key at the call site
+  0x15ad12; `node web/tools/test-depth.mjs CAPTURE` gives **400/400 depths bit-exact in float32 and 400/400 keys exact**
+  at vt 17.135.  The base and the bias are 0 in every one of those 400 (the camera is at the origin and [0x1a1498] is 0
+  there), so their place in the sum is read from the listing and only the three z values and the 200.0 scale are
+  exercised.
 - `web/js/render/driver.js` + `node web/tools/test-driver.mjs` - the frame driver **0x119338**, which is where the
   walk's "no call site" ends: 0x1194c0 loads [0x1a13e8] into eax, zeroes edx and calls 0x132608 (0x1194c7). It is not
   the scene loop that fills the chain - it advances the demo's clock, chains the 0xf4 light records onto [0x1a1460]

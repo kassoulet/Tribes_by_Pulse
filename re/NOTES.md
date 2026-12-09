@@ -1929,3 +1929,48 @@ truncated level: 198 at vt 23.48, growing by 12..14 per frame) and the argument 
 818..900 against a start of 765.  So the palette fade is not driven by the raw level in the way the listing suggests; the
 port keeps `fadeLevelRaw` (measured) and nothing beyond it.  (fillref's own `raw` column is a bug - `i32()` on a value
 instead of an address - so drivref's numbers are the ones to trust.)
+
+## Session 53 (2026-12-09) - the animation 0x130fd0, and where an object's depth comes from
+
+**The probe's time argument was the bug.** `re/objref.py` hooked 0x13110c and read `[esp+0x18]`, but a Unicorn code hook
+fires *before* the instruction, so at 0x13110c `esp` still points at the return address: the argument is at **[esp+4]**.
+Inside the body `[esp+0x18]` is right only after `push ebx / push edx / sub esp,0xc`.  With the fix the captured times
+are 0.0, 0.48, 0.84, ... (the frame time [0x1a1488]) instead of denormals.
+
+**The object phase now does its work on scene 1.** Of the 60 captured calls, **56 have `[obj+0x6c] != time`** and take
+the full path: they call 0x130fd0 (which stamps +0x6c with the time at 0x1310fa) and copy +0x14/+0x18/+0x1c
+to +0xa0/+0xa4/+0xa8 - **56/56 copies equal the captured +0xa0**.  Both records are kind -1 (the high half of +0xf0),
+so 0x131157 jumps over the model-matrix block and the position stays what the animation wrote.  The other 4 calls are
+the ones where the animation already ran at that time.
+
+**0x130fd0 is the position track, and it is Hermite.** After 0x12f90c finds the key pair and the factor
+`(time - key[i].t) / (key[i+1].t - key[i].t)` (extended x87 division, 0x12f9b0..), the routine evaluates key i's
+position (+0x4) and out tangent (+0x1c), key i+1's in tangent (+0x10) and position (+0x4), with four coefficients built
+from [0x19109c] = 2, [0x1910a0] = 3 and [0x1910a4] = -2 (dumped with the tracks):
+`h0 = -2t^3 + 3t^2`, `h1 = 2t^3 - 3t^2 + 1`, `h2 = t^3 - 2t^2 + t`, `h3 = t^3 - t^2`.  The fourth is the one the
+listing is easy to get wrong: 0x131097 is `fsubrp` against the *t^3* slot, and the stored value at 0x13109b is
+`t^3 - t^2` (measured; a port that follows the literal operand order gets `t^2 - t^3` and every nonzero h3 changes
+sign).  The stores at 0x13105a/0x13107d/0x13108d/0x13109b narrow all four to float32, and the position stores
+(0x1310aa/0x1310d3/0x1310fd) narrow the three coordinates.
+
+Ported as `web/js/render/anim.js` `trackWeights` + `trackPosition`.  `re/objref.py` also dumps the four coefficients at
+0x13109f and the three constants, so `node web/tools/test-animpos.mjs CAPTURE` checks both: on the 21 s capture,
+**156 calls, positions 156/156 bit-exact in float32; coefficients 124/156 exact, the other 32 one ULP out (max
+1.14e-13) and always h0**.  The cause is the factor: the original divides to 64 bits, the port to 53, and those h0
+values sit on a float32 rounding tie.  Every captured key track is a *static pose* (key i and i+1 equal in all 13
+fields, tangents zero), so the coefficients are the only part of the evaluation the capture really opens: the
+positions would come out right for any weights.
+
+**An object's depth (0x15abcc) is the sum of its three sub-records' view-space z.** `re/depthref.py` hooks 0x15acfb
+(where 0x15acf5 stores the depth) and the insert's call site 0x15ad12: 400 keys at vt 17.135.  The routine 0x15a824 keeps
+one x87 accumulator from `fld [0x196c74]` (0x15a87c) through the three records at [esi+0x30], [esi+0x34], [esi+0x38],
+adding each one's +0x28 at 0x15aa8d (the loop starts at ecx = 2, so +0x38 first); at 0x15ace9 it adds [0x196c8c] - which
+the caller sets to `[ecx] + [0x1a1498]` at 0x14c59d..0x14c5aa - multiplies by [0x1a149c] (200.0) and stores the float32 at
+0x196c88.  `objectDepth` in `objtable.js` replays exactly that; `node web/tools/test-depth.mjs CAPTURE`:
+**400/400 depths bit-exact in float32 and 400/400 keys exact**.  The base and the bias are 0 in all 400 (camera at the
+origin, [0x1a1498] = 0), so their placement is read from the listing; only the three z values and the 200.0 scale are
+exercised.  What is still not ported is the transform that produces each +0x28 (0x15a8ac..0x15a928).
+
+Commands (all regenerate in /tmp/tribes-agent): `~/venv/bin/python -I re/objref.py 21 OUT` (~4 min, hooks every store
+into 0x1c2c30 plus five code hooks), `~/venv/bin/python -I re/depthref.py 18.5 OUT` (~40 s),
+`re/fillref.py 25 OUT` (~2 min), `node web/tools/test-{animpos,depth}.mjs OUT`.

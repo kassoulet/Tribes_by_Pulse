@@ -41,6 +41,7 @@ def node(n, table):
     d = {'t': table, 'next': u32(n + 0xc)}
     if table == 'o':
         d['bucket'] = u32(n + 4)
+        d['srcnext'] = u32(n + 8)      # the 0x1c2c30 successor, what 0x14c5b8 reads at 0x14c5eb
         ctx = u32(n)
         d['ctx'] = ctx
         d['a0'] = u32(ctx)
@@ -65,6 +66,12 @@ def start(addr):
         while n and hex(n) not in cap['nodes']:
             cap['nodes'][hex(n)] = node(n, 'o')
             n = u32(n + 0xc)
+    # the source chains too (a node can only be reached through 0x1c3cf0 if its bucket was visited, so walk both)
+    for i in range(0x400):
+        n = cap['src'][i]
+        while n and hex(n) not in cap['nodes']:
+            cap['nodes'][hex(n)] = node(n, 'o')
+            n = u32(n + 8)
     n, seen = head, set()
     while n and n not in seen:
         seen.add(n)

@@ -1,0 +1,62 @@
+// tribesfi -- 0x119338, the frame driver: the routine that advances the demo's own clock, runs the frame's phases and
+// then calls the walk 0x132608.  It is where the walk's "no call site" ends: 0x1194c0 loads [0x1a13e8] (the frame
+// context) into eax, zeroes edx and calls 0x132608 (0x1194c7), so the walk runs once per driver frame with the flag off
+// (0x132626 skips 0x114b18 when edx is 0).  0x1195a0 is the same driver with 0x190c2d as the tick scale instead of
+// 0x190c11, i.e. the other mode of the title/scene setup.
+//
+// The phases, in the order 0x119338 runs them (all of them still replayed by frame.js, with their addresses here so the
+// port can grow into them):
+//
+//   0x119360   the clock: t = [0x19437c] * ([0x1a1288] * 0.01), stored float32 at [0x1a122c] (0x1193a0), and the frame
+//              is *not* rendered when t >= [0x1a1484] - 0.5 (0x119396 `jae` -> the tail at 0x119597)
+//   0x1193ac   0x115496: the picture/credit setup for the scene, its result at 0x1c2ba8 and [ctx+0x4]
+//   0x1193f0   the 0xf4 records' chaining: every record whose +0x2c is 0 is pushed onto [0x1a1460] (0x119413), the list
+//              the walk's light phase later walks
+//   0x119434   per particle: 0x1167d8 with t * 0.5 (0x190c1d) - the particle update
+//   0x11946c   per 0x358 record (stride 0x358): 0x130434 with t
+//   0x11949d   per object (stride 0xf4): 0x13110c with t - the object's animation/transform phase
+//   0x1194c7   the walk 0x132608
+//   0x11952c   the fade: level = trunc(([0x194380] - [0x1c2bc0]) * 2.0), mirrored as 0x1fe - level above 0xff and
+//              clamped at 0, then 0x132e82(buffer, 0xfa00, level) (0x119588); [0x1c2bc0] is the tick the fade started
+//              (0x119502..0x119521)
+//   0x119592   0x1154d7([0x1a128c]) - the scene's own update (it decides the next scene)
+//
+// What this module ports is the arithmetic the driver owns: the clock and the pending test, and the fade's level.  The
+// phases it calls are not ported.
+
+/** The tick scale ([0x190c11] in this driver, [0x190c2d] in the 0x1195a0 twin): the float32 0.01, not the double. */
+export const TICK_SCALE = Math.fround(0.01);
+
+/** 0x190c15: the -0.5 the pending test subtracts from the scene's limit [0x1a1484]. */
+export const PENDING_BIAS = -0.5;
+
+/** 0x190c25: the fade's rate, levels (palette steps) per tick. */
+export const FADE_RATE = 2.0;
+
+/**
+ * 0x119360..0x11938d: `t = [0x19437c] * ([0x1a1288] * scale)`, computed in extended precision and **stored narrowed to
+ * float32** at [0x1a122c] (0x11938d `fst DWORD` then 0x1193a0).  `rate` is [0x1a1288], `tick` the driver's own counter
+ * [0x19437c] (a 32-bit int, loaded with `fild`).
+ */
+export function sceneTime(tick, rate, scale = TICK_SCALE) {
+  return Math.fround((tick | 0) * (rate * scale));
+}
+
+/** 0x11937f..0x119396: the frame is skipped when `t` is at or past the scene's limit less the 0.5 bias. */
+export function framePending(time, limit) {
+  return time < limit + PENDING_BIAS;
+}
+
+/**
+ * 0x11952c..0x119552: the palette fade level before the clamps.  `now` is [0x194380] (an integer counter), `start` the
+ * float32 [0x1c2bc0] the fade was started at; the difference is scaled by 2.0 and **truncated** (0x119549 is the x87
+ * truncation helper, not the default rounding), so the ramp is a staircase of one level per half-tick.
+ *
+ * Only this far is measured.  After the store the listing shows a mirror (`if level > 0xff: level = 0x1fe - level`) and a
+ * clamp at 0 (0x11955c..0x119576), but the original hands 0x132e82 **0** for every captured frame whose raw level is
+ * above 0xff (198..238 at vt 23.5) while the listing's arithmetic would give 0x1fe - 198 = 312, and the ints at
+ * 0x11957c..0x119588 do not match the listing either.  So that tail is left unported rather than guessed.
+ */
+export function fadeLevelRaw(now, start, rate = FADE_RATE) {
+  return Math.trunc((now - start) * rate);
+}

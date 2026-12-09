@@ -213,7 +213,9 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   output, the layout project.js's `viewDot` uses), the projection 0x14c718 puts x/y at +0x44/+0x48 and focal*[0x1a1464]/w
   at +0x4c/+0x50, a light behind the eye (`w > [0x1a1404]` fails) or with +0x4c >= the max-x clamp is dropped, and the
   depth key `(w*3 + [rec] + [0x1a1498]) * [0x1a149c]` becomes a 10-bit bucket through the `not`/`or 0x80000000`, `sar 22`
-  fold.  0x14c5b8 (the bucket split) is ported too.
+  fold.  0x14c5b8 (the bucket split) is ported too: it clears 0x1c3cf0 and pushes every node of 0x1c2c30 onto its own
+  bucket's head, so each bucket chain comes out **reversed**; the check below compares the resulting 1024 chains, not just
+  the walk.
   `chainWalk` is the chain phase 0x132a73..0x132bf2: **two streams merged by bucket, highest first** - the bucket table
   0x1c3cf0 (the object nodes, with their context's frame stamp at +0x20 as the staleness test at 0x132aef and the kind
   switch objectkind.js ports) and the sorted list of light/particle nodes whose +0x0 is 1 or 2.  For bucket index i =
@@ -229,10 +231,46 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   the row table its 200 rows of 640 bytes from 0x408a5f8.  `re/chainref.py` dumps a walk's two tables, every node and
   the visit order; `node web/tools/test-chain.mjs CAPTURE.json` replays the merge on the same nodes: **3 frames, 1309 /
   1307 / 1307 visits in the same order** (1024 bucket drains, 282 / 280 object nodes, 3 list nodes each), 0 differing.
+  The bucket table is checked the same way: `re/chainref.py` keeps each node's +0x8 (its successor in 0x1c2c30), so the
+  port rebuilds those chains and runs 0x14c5b8 over them - **3 frames, all 1024 chains identical**, 282 / 280 / 280
+  object nodes, 0 differing.
+  `particleNode` + `insertNode` are the particle phase 0x1329af and the insertion it shares with the lights, 0x1325b4: the
+  record's +0x28/+0x2c/+0x30 is depth-keyed with the same third matrix row and the same `(w*3 + [rec] + [0x1a1498]) *
+  [0x1a149c]` fold as the lights (0x1329d0..0x132a4b), and the node is kind 2, record at +0x4, bucket at +0x8.  The list
+  is **descending by bucket and stable**: an equal bucket goes after the nodes already there.
   What is **not** ported on this path, so a frame is still not built from the scene alone: the camera 0x1312d4 and the
-  eleven begin-frame resets, the 0x358/0x1c0/0x138 object phases (the scene loop functions such as 0x119338 and the
-  lighting 0x14c3d0) that fill the chain and the 0x1c2c30 table, the particle path 0x116ae4 and the flare draw 0x129808
-  - which is why frame.js still replays the captured lists (the order is now computed, the polygons are not).
+  eleven begin-frame resets, the object phases that fill 0x1c2c30 (the per-object transform 0x13110c and the kind's draw
+  function it calls through [0x1a145c] + kind*0x4d, the lighting 0x14c3d0), the flare draw 0x129808 and the sprite
+  blitters behind the billboard - which is why frame.js still replays the captured lists (the node set and the order are
+  now computed, the polygons are not).
+- `web/js/render/billboard.js` + `node web/tools/test-part.mjs` - **0x116ae4**, the draw a kind-2 node reaches
+  (0x132bd2). The record is a point cloud: +0x88 count, +0x8c vertices of 0x1c bytes ({+0,+4,+8} camera-space xyz,
+  +0x18 a row), +0x94 pixel base, +0x98 the sprite size N (3 or 5, selecting the blitter 0x129a98 / 0x129b6f), +0x9c
+  the mode. Each vertex takes the frame matrix's three rows; `w <= [0x1a1404]` drops it at the near plane, otherwise
+  `sx = fistp(focalX*X*float32(1/w) + centreX)` and `sy = fistp(focalY*float32(Y)*float32(1/w) + centreY)` - the
+  reciprocal and Y are narrowed to float32 by stores the original does mid-expression (0x116c1d, 0x116c3f), X is not -
+  and `fistp`'s default control word rounds half to even, not toward zero (0x11338e is the truncation helper the row
+  uses, which is why the row can be truncated and the coordinates cannot).  A vertex is then clipped to `0..width-N`,
+  `0..height-N` and blitted with `(x, y, 640, base)`; mode 2 offsets the base by `2*N^2*round(+0x18)`.
+  Check: `re/partref.py` finds the demo's one particle - [0x1a1490] is 0 except for vt 35.340..44.289 - and dumps three
+  walks of it, with every vertex iteration, the two ints the projection stores, the reciprocal and Y it narrowed, and
+  every blitter call. `node web/tools/test-part.mjs CAPTURE.json`: **3 frames, 9569 vertices each, 8154 / 8154 / 8199
+  blits with identical arguments (x, y, row bytes, pixel base), 0 differing**; the node's bucket is 805 against the
+  original's 805 and the list comes out [2:805, 1:802, 1:800], matching.  Scene 1 has no particles, so this path's
+  numbers come from that one particle only; nothing else in the demo was checked.
+- `web/js/render/driver.js` + `node web/tools/test-driver.mjs` - the frame driver **0x119338**, which is where the
+  walk's "no call site" ends: 0x1194c0 loads [0x1a13e8] into eax, zeroes edx and calls 0x132608 (0x1194c7). It is not
+  the scene loop that fills the chain - it advances the demo's clock, chains the 0xf4 light records onto [0x1a1460]
+  (0x119413), runs the particle update 0x1167d8, the 0x358 records through 0x130434, the objects through 0x13110c, then
+  the walk, then the palette fade and the scene's own update 0x1154d7.  What is ported here is the arithmetic it owns:
+  `t = tick * (rate * float32(0.01))` stored **narrowed to float32** at [0x1a122c] (0x119360..0x1193a0), the pending test
+  `t < limit - 0.5` (0x119396), and the fade's raw level `trunc(([0x194380] - [0x1c2bc0]) * 2.0)` (0x11952c..0x11954e,
+  truncated, not rounded).
+  Check: `re/drivref.py` dumps 120 driver frames (tick, rate, limit, the stored float32, the fade's counters and raw
+  level): **clock 120/120 bit-exact, pending 120/120, fade 77/77**, 0 differing.  The mirror `if level > 0xff: level =
+  0x1fe - level` and the clamp at 0 that the listing shows after the raw level are **not ported**: the original hands
+  0x132e82 0 for every captured frame whose raw level is above 0xff (198..238), which the listing's arithmetic does not
+  give, and the code around 0x11957c..0x119588 does not disassemble consistently - so that tail is read, not measured.
 - `web/js/render/edge.js` + `node web/tools/test-edge.mjs` - the **setup half of the span edge walk** (0x14437e, the
   routine every span entry leads into). It reads three vertex records (in eax/edx/ebx: +0x20 x, +0x24 y, +0x28 w,
   +0x2c u, +0x30 v) and does four things, in this order: **divide** (1/w into +0x44, `u/w` into +0x54, `v/w` into

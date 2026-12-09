@@ -1838,3 +1838,55 @@ registers that hold values must not go through it.
 Commands: `~/venv/bin/python -I re/chainref.py 18.0 /tmp/tribes-agent/chain2.json` (~3 min wall); `node
 web/tools/test-chain.mjs /tmp/tribes-agent/chain2.json`.  Not pushed; `re/rc/x86js.py` and `re/rc/js/tribes.gen.mjs`
 stay uncommitted on purpose.
+
+## Session 51 (2026-12-09) - bucket split, the particle path, and the driver that calls the walk
+
+**1. 0x14c5b8 exact.** The bucket split clears 0x1c3cf0 (0x14c5bf) and then, for each of the 0x400 chains at 0x1c2c30,
+pushes every node onto *its own* bucket's head (0x14c5e4..0x14c5f8) - so the bucket chains come out reversed, and each
+node's +0xc is rewritten.  The probe now keeps each node's +0x8 (its 0x1c2c30 successor, which the split reads at
+0x14c5eb), so `test-chain.mjs` rebuilds those chains and runs the port's `bucketSplit` over them: **3 frames, all 1024
+chains identical** (282 / 280 / 280 object nodes), 0 differing.  The visit logs still match (1309 / 1307 / 1307).
+
+**2. The particle path.** There are particles in the demo after all - [0x1a1490] is 0 for every walk of scene 1 and for
+most of the run, but `re/scanparts.py` (75 s, 961 frames) found one: **vt 35.340..44.289 has exactly 1**, in the middle
+of scene 1, so it is the only particle in the whole demo (the scan ran to vt 75; later frames were not scanned).
+
+Ported `0x1329af` (`particleNode`): the record's +0x28/+0x2c/+0x30 through the frame matrix's third row, the same
+`(w*3 + [rec] + [0x1a1498]) * [0x1a149c]` depth key and 10-bit fold as the lights, kind 2, record at +0x4, bucket at +0x8.
+The insertion `0x1325b4` (`insertNode`) is shared with the lights: descending by bucket and **stable** - an equal bucket
+goes *after* the nodes already there (`jge` at 0x1325c8 sends equals into the scan, and the scan stops at the first next
+whose bucket the new node does not beat).
+
+Ported `0x116ae4` (`web/js/render/billboard.js`, `billboardVertices`): the record is a point cloud (+0x88 count, +0x8c
+vertices of 0x1c bytes, +0x94 pixel base, +0x98 the sprite size N = 3 or 5 selecting 0x129a98 / 0x129b6f, +0x9c the
+mode).  Each vertex takes the matrix's three rows; `w <= [0x1a1404]` drops it; otherwise
+`sx = fistp(focalX*X*float32(1/w) + centreX)` and `sy = fistp(focalY*float32(Y)*float32(1/w) + centreY)`, with X left in
+extended precision, the reciprocal and Y narrowed to float32 by stores the original does mid-expression (0x116c1d,
+0x116c3f), and `fistp` rounding **half to even** (the default control word - 0x11338e is the *truncate* helper, used only
+for the row).  Clipped to 0..width-N / 0..height-N (0x116b4c, 0x116b60), then blitted with (x, y, 640, base); mode 2
+adds 2*N^2*round(+0x18) to the base (0x116d97..0x116dbc).
+
+**Measured.** `re/partref.py 37.0` captures three walks of that particle (9569 vertices each, size 3, mode 0x6f) with
+every vertex iteration, the ints the projection stored, the narrowed reciprocal and Y, and every blitter call
+(8154 / 8154 / 8199).  `node web/tools/test-part.mjs`: **3 frames, all 9569 vertices re-projected and clipped with 0
+differing x/y, all 24507 blitter calls identical** (x, y, row bytes 640, pixel base), the node's bucket 805 against the
+original's 805, and the list [2:805, 1:802, 1:800] reproduced from the original's buckets by `insertNode`.
+
+**3. 0x119338 is the frame driver, not the scene loop.** It advances the clock
+(`t = [0x19437c] * ([0x1a1288] * float32 0.01)`, stored float32 at [0x1a122c]), skips the frame when `t >= [0x1a1484] -
+0.5`, chains the 0xf4 records onto [0x1a1460] (0x119413), runs the particles (0x1167d8), the 0x358 records (0x130434,
+stride 0x358) and the objects (0x13110c, stride 0xf4), **calls the walk at 0x1194c7** (`eax = [0x1a13e8]`, `edx = 0`),
+then the palette fade (0x132e82) and the scene's update 0x1154d7.  So the walk's "no call site" is resolved: 0x1194c7.
+The object bucket table is not filled here: 0x13110c is the per-object animation/transform phase (it interpolates
++0x14/+0x18/+0x1c at 0x130fd0, calls the kind's function through [0x1a145c] + kind*0x4d and applies a matrix to the
+position); whatever builds 0x1c2c30 lives behind that call and the kind's draw.
+
+Ported the driver's own arithmetic (`web/js/render/driver.js`): `sceneTime`, `framePending`, `fadeLevelRaw`.
+`node web/tools/test-driver.mjs` on `re/drivref.py`'s 120 frames: **clock 120/120 bit-exact** (1.3199999332427979 etc -
+the multiply uses the *float32* 0.01, which is why the double does not reproduce it), **pending 120/120**, **fade raw
+77/77**.  The mirror `if level > 0xff: level = 0x1fe - level` and the clamp at 0 are **not ported**: the original hands
+0x132e82 0 for every frame whose raw level is above 0xff (198..238 at vt 23.5), the listing's arithmetic would give 312,
+and the region 0x11957c..0x119588 does not disassemble consistently - read, not measured.
+
+Commands: `~/venv/bin/python -I re/scanparts.py 75 /tmp/tribes-agent/parts.json` (~2 min), `re/partref.py 37.0 OUT`
+(~2 min), `re/drivref.py 24 OUT` (~40 s), `node web/tools/test-{chain,part,driver}.mjs CAPTURE.json`.

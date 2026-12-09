@@ -8,7 +8,7 @@
 // usage: node web/tools/test-chain.mjs CAPTURE.json
 
 import fs from 'node:fs';
-import { chainWalk } from '../js/render/walk.js';
+import { chainWalk, bucketSplit } from '../js/render/walk.js';
 
 const cap = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 let bad = 0, checked = 0;
@@ -37,6 +37,35 @@ for (const w of cap.walks) {
     got.push(v.kind === 'bucket' ? ['bucket', v.bucket] : [v.kind, v.node ? v.node.addr : 0]));
   checked++;
   if (missing.size) { bad++; console.log(`  vt ${w.vt}: ${missing.size} node addresses missing from the dump`); }
+
+  // the bucket table itself: rebuild the 0x1c2c30 chains and run 0x14c5b8 over them (fresh node objects, because the
+  // split overwrites +0xc)
+  const src = new Map();
+  const getSrc = (a) => {
+    if (!a) return null;
+    if (src.has(a)) return src.get(a);
+    const d = w.nodes[hex(a)];
+    if (!d) { missing.add(a); return null; }
+    const o = { addr: a, bucket: d.bucket, next: null };
+    src.set(a, o);
+    o.next = getSrc(d.srcnext);
+    return o;
+  };
+  const split = bucketSplit(w.src.map(getSrc));
+  let splitDiff = 0;
+  for (let i = 0; i < 0x400; i++) {
+    let a = split[i], b = w.buckets[i] ? w.buckets[i] : null;
+    for (;;) {
+      const aa = a ? a.addr : 0, bb = b >>> 0;
+      if (aa !== bb) { splitDiff++; break; }
+      if (!a) break;
+      a = a.next;
+      b = w.nodes[hex(bb)] ? w.nodes[hex(bb)].next : 0;
+    }
+  }
+  if (splitDiff) { bad++; console.log(`  vt ${w.vt}: bucket split differs in ${splitDiff} of 1024 chains`); }
+  else console.log(`  vt ${w.vt}: bucket split exact (1024 chains, ` +
+                   `${w.nodes ? Object.values(w.nodes).filter((d) => d.t === 'o').length : 0} object nodes)`);
 
   const want = w.visits;
   let firstDiff = -1;

@@ -3,8 +3,9 @@
 // the frame context, the row table its rasterisers index, and the light (0xf4-record) loop with the depth bucket it
 // sorts by.  What it does not port yet is listed at the bottom of this comment.
 //
-// 0x132606 is called with eax = the frame context and edx = a flag; nothing in the code object calls it (`grep "call
-// 0x132606"` finds no site), so it is reached through a pointer, and the phases run in this order:
+// 0x132606 is called with eax = the frame context and edx = a flag.  The entry the demo uses is 0x132608 (0x132606 is a
+// two-byte `mov eax,eax` pad) and the call site is 0x1194c7 in the frame driver 0x119338: eax = [0x1a13e8], edx = 0, so
+// 0x114b18 is skipped.  The phases run in this order:
 //
 //   +0x00..0x06   the frame stamp: [0x1a13ec] += 4 (0x13261f).  Every list carries the stamp it was built for at
 //                 +0x20 and the bucket walk skips a node whose stamp is not the current one (0x132aef).
@@ -82,7 +83,7 @@ export function rowTable(ctx, out = new Array(ctx.height | 0)) {
 /** One dot product of the view matrix: x*M[o] + y*M[4+o] + z*M[8+o] + M[12+o].  The order is the instruction order at
  *  0x13285e..0x13287d (row 0), 0x132887..0x1328a6 and 0x1328b0..0x1328cf; the products of float32 values are exact in
  *  a double, and each result is stored float32 by the caller (`fstp DWORD [esp+0x18]` etc.). */
-function viewDot(x, y, z, m, o) {
+export function viewDot(x, y, z, m, o) {
   return ((x * m[o] + y * m[4 + o]) + z * m[8 + o]) + m[12 + o];
 }
 
@@ -154,6 +155,41 @@ export function lightNode(light, ctx, constants, globals) {
 }
 
 /**
+ * 0x1329af..0x132a71: one particle through the walk's particle phase, the kind-2 twin of the light loop.
+ *
+ *   count  [0x1a1490], the records at the pointers in [0x1a1494] (0x1329c1)
+ *   pos    the record's +0x28 / +0x2c / +0x30              (0x1329d0..0x1329ef)
+ *   bias   the record's +0x00                               (0x132a16)
+ *
+ * The depth is the view matrix's third row over that position, then `(w*3 + bias + [0x1a1498]) * [0x1a149c]` and the
+ * same 10-bit fold as the lights (0x132a10..0x132a4b); the node is kind 2 with the record at +0x4 and the bucket at +0x8
+ * (0x132a03..0x132a53) and is inserted into the sorted list by 0x1325b4 (`insertNode`).  Nothing about the particle is
+ * projected here: the draw 0x116ae4 does that per vertex when the chain walk reaches the node.
+ */
+export function particleNode(rec, ctx, globals) {
+  const m = ctx.matrix;
+  const w = Math.fround(viewDot(rec.pos[0], rec.pos[1], rec.pos[2], m, 2));
+  const depth = Math.fround((w * DEPTH_SCALE + (rec.bias || 0) + globals.depthBias) * globals.depthScale);
+  return { kind: 2, object: rec, w, bucket: depthBucket(depth) };
+}
+
+/**
+ * 0x1325b4: insert a node into the walk's sorted list.  Descending by bucket, and stable: a node whose bucket equals the
+ * head's goes *after* it (0x1325c8 `jge` sends equal buckets to the scan), and the scan (0x1325e0) stops at the first
+ * next whose bucket the node does not beat, so equal buckets keep insertion order.  The list is empty at the start of a
+ * frame (0x11a2e4 resets the arena and [esp+0xac]), so a node with no head becomes the head (0x1325c0).
+ */
+export function insertNode(head, node) {
+  if (!head) { node.next = null; return node; }
+  if (node.bucket > head.bucket) { node.next = head; return node; }
+  let prev = head;
+  while (prev.next && node.bucket < prev.next.bucket) prev = prev.next;
+  node.next = prev.next;
+  prev.next = node;
+  return head;
+}
+
+/**
  * 0x14c5b8: clears the walk's bucket table (0x1c3cf0, 0x400 dwords, 0x14c5bf..) and files every node of the table at
  * 0x1c2c30 into it by the node's *own* bucket (+0x4, 0x14c5e4), pushing each onto that bucket's head (0x14c5f5 /
  * 0x14c5f8) so every chain comes out reversed.  `tableA` is the 0x1c2c30 table (one chain head per index).
@@ -161,13 +197,13 @@ export function lightNode(light, ctx, constants, globals) {
 export function bucketSplit(tableA, buckets = 0x400) {
   const out = new Array(buckets).fill(null);
   for (let i = 0; i < buckets; i++) {
-    let node = tableA[i] || null;
+    let node = tableA[i] || null;                // 0x14c5dd: the source table's chain head
     while (node) {
-      const next = node.next;                    // 0x14c5eb: eax = [eax+8]... the loop's own successor
-      const b = node.bucket;                     // +0x4
-      node.next = out[b];                        // 0x14c5f5
+      const next = node.next;                    // 0x14c5eb: the source chain's successor (+0x8), read first
+      const b = node.bucket;                     // 0x14c5e4: the node's own bucket (+0x4)
+      node.next = out[b];                        // 0x14c5f5: push onto that bucket's head, so chains come out reversed
       out[b] = node;                             // 0x14c5f8
-      node = next;
+      node = next;                               // 0x14c5ff
     }
   }
   return out;

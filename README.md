@@ -278,11 +278,19 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   per-pixel or per-block state is involved. (`NO_TRIANGLES=1` replays their captured blocks instead and paints the
   same image, which is how the claim is checked.) The other nine of the 50 spans that enter 0x14437e are entirely
   clipped, so they paint no pixels and produce no loop iterations.
-  **Four frames** are captured and all four are now **64000/64000 exact**: `fb12` (vt 22.0, level 250, picture 0),
-  `fb13` (vt 25.6, level 172, picture 1), `fb14` (vt 30.0, level 150, picture 2) and `fb15` (vt 44.5, after the
-  credit).  `fb14` went 962 -> 953 (x tie-break) -> 175 (degenerate-height path) -> **0**, and `fb15` 5068 -> **0**,
-  both by the same fix: the byte-texture span's per-span step immediates were read at the wrong offsets (see the
-  affine-span bullet).  `fb14` is also a much busier frame (1176 flat
+  **Nineteen frames** are captured and every one of them is **64000/64000 exact**: `fb12` (vt 22.0, level 250,
+  picture 0), `fb13` (vt 25.6, level 172, picture 1), `fb14` (vt 30.0, level 150, picture 2), `fb15` (vt 44.5, the
+  first post-credit frame), five more from vt 44.21 to 44.30 (the full-screen quad part of the credit), six from
+  vt 45.32 to 45.60 (the post-credit sequence proper), two at vt 25.59/25.66 and one each at vt 22.05 and 19.32.  `fb14` went 962 -> 953 (x
+  tie-break) -> 175 (degenerate-height path) -> **0**, and `fb15` 5068 -> **0**, both by the same fix: the
+  byte-texture span's per-span step immediates were read at the wrong offsets (see the affine-span bullet).
+  `re/fbwr2.py` captures several consecutive frames in one run (one record set per flip, the row-address table
+  re-read at every frame start, so a page flip moves the hooked window) and `re/splitframes.py` splits the result
+  into the single-frame format, so every frame is checked by the same `test-frame.mjs`.  The colour pass's fade
+  level is now **computed** from the ported curve (`creditFade.js`) out of the capture's counter `r` and the step's
+  `t0`, and only then compared with the original's `eax`: it agrees on the two vt 25.6 frames and on vt 22.05 (level
+  0, clamped) and on vt 19.32, where the ramp is mid-way - **level 116 from r 447, t0 389**, the frame still
+  64000/64000.  The ramp over its whole range is the 263-call check in `test-fadecurve.mjs`.  `fb14` is also a much busier frame (1176 flat
   runs, 246 byte-texture spans against 121 and 11), which is why the triangle rows are emitted as one event per
   scanline: a whole triangle at its first pixel's position would paint over runs that came later in the original.
   What this does **not** yet mean: the three other writer families still start from captured states - the second
@@ -300,6 +308,14 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   step, which is why the three earlier frames (11, 14 and 246 affine spans) never showed it; the post-credit frame's
   runs are up to 51 pixels long.  With the offsets fixed the frame is **64000/64000**, and `fb14`'s last 175 pixels go
   with it (137 of them were those spans, 38 the colour pass reading what they had painted).
+  **The 0x145386 walk is geometry-ported but not texture-ported** (measured 2026-12-09 on `fb15`): handing each of
+  its spans to the ported `edgeSetup` + `walkRows` reproduces the rows the original painted for **476 of the 485
+  spans that paint pixels, 7393 of 7457 rows** (the nine that differ are 1-pixel slivers the port's walk drops);
+  the span body is the already-ported byte-texture loop, whose `edi` is the *right* end of the row and whose count
+  walks left, so the painted interval is `[right + width, right)`.  What is missing is the per-row texture state:
+  the captured 40-bit accumulators are an affine interpolation of the records' `+0x2c`/`+0x30` with **v flipped**
+  (`v40 = 255 - v_plane` on the sample span, u preserved), and the exact biases and truncations of that
+  interpolation (0x145a..0x145ede) are not ported, so those spans still start from captured states.
 - `web/js/render/builder.js` + `node web/tools/test-builder.mjs` - the **polygon dispatch**, in progress.  The region
   0x131f00..0x132600 holds eleven entry points, one per kind of object; each picks a rasteriser, walks the object's
   polygon list and calls the shared prep at 0x131b00 with the three vertex records of one triangle (eax = a triangle

@@ -17,6 +17,7 @@ import { fadePage } from '../js/render/colour.js';
 import { buildFadeBuffer } from '../js/render/fadeTables.js';
 import { Tp7 } from '../js/data/tp7.js';
 import { loadCreditImages, creditPictureFor } from '../js/render/creditImages.js';
+import { creditLevel } from '../js/render/creditFade.js';
 
 const REF = process.argv[2] || '/tmp/tribes-agent/fb11.json';
 const d = JSON.parse(fs.readFileSync(REF, 'utf8'));
@@ -96,11 +97,19 @@ function creditSource() {   // the picture this frame composites: the one the ca
   console.error(`credit step ${call.step}: ${img.name}`);
   return _credit;
 }
+// the fade level: computed from the ported curve (creditFade.js) out of the capture's counter `r` and the step's `t0`,
+// then compared with the eax the original passed.  Older captures (fbwr.py) carry no r/t0, so they fall back to eax.
+let level = call ? call.regs.EAX : 0;
+if (call && call.r !== undefined && call.t0 !== undefined) {
+  level = creditLevel(call.r, call.t0);
+  if (level !== call.regs.EAX) console.error(`fade level: computed ${level} from r=${call.r} t0=${call.t0}, original used ${call.regs.EAX}`);
+  else console.error(`fade level ${level} computed from r=${call.r} t0=${call.t0} = original's eax`);
+}
 if (call) {
   const tab = buildFadeBuffer();     // the fade tables are built from their two ramps here (fadeTables.js),
   if (process.env.TABLES_FROM_CAPTURE) tab.set(unz(call.tab));   // not read from the capture
   const src = process.env.SRC_FROM_CAPTURE ? unz(call.src) : creditSource();   // the picture, decoded+keyed here
-  fadePage(out, src, tab, call.t1Off, call.regs.EAX);
+  fadePage(out, src, tab, call.t1Off, level);
 }
 
 // last writer of every pixel, for reporting
@@ -129,7 +138,7 @@ for (const ev of events) byKind[ev.kind] = (byKind[ev.kind] || 0) + 1;
 console.log(`${triSid.size} of ${d.spans.length} spans painted from their vertices (${rowEvents.length} rows), ` +
             `${d.blocks.length - d.blocks.filter((b) => triSid.has(b.sid)).length} block iterations replayed, ` +
             `${Object.entries(byKind).map(([k, v]) => `${v} ${k}`).join(' + ')}, ` +
-            `colour pass fade ${call ? call.regs.EAX : '-'} -> ${painted} pixels painted, then converted`);
+            `colour pass fade ${call ? level : '-'} -> ${painted} pixels painted, then converted`);
 console.log(`${64000 - diff}/64000 pixels exact` + (diff ? `, ${diff} differ` : '') + (unowned ? `, ${unowned} never written` : ''));
 for (const f of first) console.log(`   (${f[0]},${f[1]}) golden ${f[2]} port ${f[3]}  [${f[4]}]`);
 if (diff) console.log('differing pixels by last writer: ' +

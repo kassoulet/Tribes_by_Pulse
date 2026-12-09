@@ -1271,3 +1271,44 @@ reading what they had painted).  `test-span.mjs` still ALL EXACT (84655/84655 ac
 **Limitation.** The affine spans are still *replayed* from captured start states (accumulators, texture and palette
 bases, x0); what is verified now is that their loop arithmetic reproduces every pixel the original wrote.  The
 0x1438da/0x145386 variants that produce those states are still unported, as is the block that chooses them.
+
+## Session 41 (2026-12-09): multi-frame capture, the derived fade level, and what 0x145386 still needs
+
+**Multi-frame capture.** `re/fbwr2.py` is `fbwr.py` per frame: every flip that copies the page out ends one frame and
+begins the next, the row-address table at 0x1c4cf0 is re-read at each frame start (so a page flip moves the hooked
+window instead of logging a page-sized gap), and each frame keeps its own spans/blocks/runs/writes/colour pass.  It
+also records `r` ([0x194380]), `t0` ([0x1c2bc0]) and the pass's level (eax) per frame and per call.  `re/splitframes.py`
+splits the output into the single-frame format `test-frame.mjs` already reads.
+
+**Frames verified (all 64000/64000, ALL EXACT).**
+- `fbpost.json`, 5 frames, vt 44.21 / 44.23 / 44.25 / 44.28 / 44.30: 27 spans, ~64000 block iterations, no colour
+  pass - the full-screen quad part of the credit, one block per pixel.
+- `fbpost2.json`, 6 frames, vt 45.32 / 45.38 / 45.43 / 45.49 / 45.54 / 45.60: ~1000 spans, 77904..80461 blocks,
+  3243..3824 runs each - the post-credit sequence proper.
+- `fbcred.json`, 2 frames, vt 25.59 / 25.66: 272 and 271 spans, 89188 and 89080 blocks, 204 and 207 runs.
+- `fbcred2.json`, 1 frame, vt 22.05: 279 spans, 92013 blocks, 152 runs (level 0, r 720, t0 389).
+- `fbcred3.json`, 1 frame, vt 19.32: 295 spans, 92880 blocks, 124 runs (level 116, r 447, t0 389).
+That is 19 frames in total with `fb12`..`fb15`, none sampled, all 64000 words.
+
+**Fade level derived, not read.** `test-frame.mjs` now computes the colour pass's level with `creditLevel(r, t0)` from
+`creditFade.js` and compares it with the original's eax.  On the vt 25.59/25.66 frames: `r` 1074 and 1081, `t0` 765,
+computed level 0 = original's eax (the ramp is already past its peak, so the clamp gives 0); on vt 22.05: `r` 720,
+`t0` 389, level 0.  On vt 19.32 the ramp is mid-way: `r` 447, `t0` 389, **computed level 116 = the original's eax**,
+and that frame is 64000/64000 exact with the computed level.  The ramp over its whole range is the 263-call check in
+`test-fadecurve.mjs`; the frames show the wiring agrees at both ends and in the middle.
+
+**0x145386: geometry yes, texture no.** For every span of `fb15` that enters 0x145386 and paints pixels (485 of the
+660; the rest are clipped), the ported `edgeSetup` + `walkRows` reproduces the original's rows: **476 spans and 7393
+of 7457 rows identical** (row index, left column, width).  The nine spans that differ are 1-pixel slivers the port's
+walk drops (e.g. span 110: captured one pixel per row at x159, port emits no row).  The span body needs no new code:
+`edi` is the *right* end of the row and `edx` counts up to 0, so the painted interval is `[right + width, right)` -
+which is why an earlier probe that compared against `right` alone saw a one-width shift on every row.
+
+What is missing is the per-row texture state.  On span 0 of `fb15` (vertices x 158.49/158.28/172.60, y 78.21/94.68/
+77.38, u 202.70/202.70/178.70, v -201.77/-173.72/-201.77) the captured 40-bit accumulators are affine in (x, y) with
+the same y slope as the raw u/v plane, but **v is flipped**: `v40 = 255.0974 - v_plane` on all 16 rows (to 4
+decimals), and `u40 = u_plane + 0.8613` (a constant offset, i.e. a sampling/bias convention, not a scale).  The four
+patched step immediates are constant per span (`0000764cfe0000b51900` for that span).  So the model is an affine
+texture walk with a v flip and a bias, but the exact biases/truncations live in 0x145a..0x145ede and are not ported;
+those spans still start from captured states.  Next: port that block against these per-row accumulators (the capture
+already holds every pixel's state, so the check is per row and per pixel).

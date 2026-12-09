@@ -1686,3 +1686,36 @@ pass should look.
 
 Stopping here: this session's context is spent. The next step is a probe at the 0xf4 array's init (dump the two records
 after the scene load and diff a port of that init), the same shape as re/scenearr.py + test-scenearr.mjs.
+
+## Session 48 (2026-12-09) - the 0xf4 records: located the fill (0x12d283), not ported yet
+
+**The array is the keyframe/light list and its fill is 0x12d283..0x12d4d9**, inside the scene loader, right after the
+material loop.  `re/keyrec.py` hooks 0x12b900 (the allocation has just stored 0x1a1458 = the array and 0x1a147c = the
+count), then watches every write into the array until the walk would read it.  Scene 1: array 0x40fce88, 2 records,
+**29 writes at vt 14.9276**, all from the 0x12d283 cluster.  (The 0x132606 watch did not fire within 17 s - the first
+frame's walk is later than that, or reached another way - so the dump of the records as the walk sees them is still
+missing; the two records here are what the fill wrote.)
+
+| offset | value (record 0 / record 1) | write |
+|---|---|---|
+| +0x04..+0x13 | 16-byte name: `Omin` / `OminYELLO04.7`... | rep movs from the scene cursor, 0x12d2a7 |
+| +0x38 / +0x3c / +0x40 | 1, 1, 1 / 0.953, 0.569, 0.2 (the file's RGB) | 0x12d2c7, 0x12d2d8, 0x12d2e5 |
+| +0x34 | 80 then **320** (two stores to the same address; 80 is lost) | 0x12d2f4, 0x12d301 |
+| +0x2c | 0 (the third of the file's three floats) | 0x12d317 |
+| +0x58 | 1 (key count) | 0x12d31d |
+| +0x60 | new (n+3)*0x34 array, tag 0x273 (0x1136cc) | 0x12d34a |
+| +0xf2 | 0xffff | 0x12d30b |
+| +0x30 | next record (base + (k+1)*0xf4); the last record's is 0 (0x12d4db) | 0x12d48e |
+
+The key array per key holds six floats + one dword at +0x00/+0x04/+0x08/+0x0c/+0x28/+0x2c/+0x30, initialised from the
+file's 7 floats; then key 0 is copied from key 1, key n+2 from key n, key 0's time is zeroed, and the two end slots get
+0x477ffe00 / 0x477fff00 as times (0x12d3f9..0x12d471 - the same sentinel pattern the loader uses for the mesh and object
+keys).
+
+**So the record is the light list, and `web/js/data/exp.js` already parses the same file section** - but its comment
+"+0x30/+0x34 two energies" describes the *file*: in memory the fill stores the first energy at +0x34 and overwrites it
+with the second, and +0x30 is the chain pointer.  Porting the fill therefore means giving `exp.js`'s keyframe records the
+in-memory offsets (name at +4, rgb at +0x38, +0x34 = v[1], +0x2c = v[2], +0x58 = n, +0x60 = the 7-float keys with the
+sentinels, +0x30 = the next record), which is the next task; the values above are its check data.
+
+Commands: `~/venv/bin/python -I re/keyrec.py 17.0 /tmp/tribes-agent/keyrec.json` (~170 s).

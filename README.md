@@ -323,13 +323,30 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   class keeps at `[slot+0x45]+0x2e8` - columns at 0x2e8 / 0x2f8 / 0x308, translation at 0x318..0x320 - each output
   `((x*M0 + y*M1) + z*M2) + T` in the x87's extended precision, stored float32 to +0x14/+0x18/+0x1c.  The products are
   exact either way, so the sums are done in double-double (dd.js) and rounded once, like the edge walk.  All eleven
-  slots point their update at the same function, 0x130434: the per-class animation, a kilobyte of key evaluation this
-  port does not have, so `modelBlock` takes it as a callback rather than pretending to port it.  Check:
+  slots point their update at the same function, 0x130434: the per-class animation, only part of which is ported (see the
+  classanim.js bullet below), so `modelBlock` still takes the update as a callback.  Check:
   `re/modelref.py SECS OUT FROM_VT MAX CLASS` rewrites the class word at 0x131137 (the dword's low half untouched) and
   the block runs on the frame's own objects; `node web/tools/test-modelmat.mjs CAPTURE` rebuilds each position from the
   captured pre-transform copy (+0xa0..+0xa8, which is what the block transforms) and the matrix after the update -
   **class 1, 20/20 positions bit-exact in float32**.  Not covered: the matrix 0x130434 produces, and classes whose
   update would not accept an object it was not written for (only class 1 was forced).
+- `web/js/render/classanim.js` + `node web/tools/test-classseek.mjs` - **the class animation's two key searches**, the
+  first pieces of 0x130434.  `classSeek` (0x1300f8) brackets the time in the class's 16-float key records: back while
+  `key[i].time > t`, forward while `key[i+1].time < t`, and when the index moves it recaches the two key quaternions
+  (+0x220 from `key+0x04`, +0x230 from `key+0x44`) and the truncated pair (+0x254 `t1`, +0x258 `t0`, +0x250 the span)
+  before storing `(t - t0)/span` to +0x25c.  `trackSearch` (0x12fa88) is the same bracket search over the 9-float
+  records at +0x21c, returning the fraction and writing +0x240; it returns 0 when the bracket's two tag dwords (+0x04)
+  match.  The production never runs the class animation at all (every object phase has class -1), so both are checked
+  the same way the model block was, by forcing: `re/classref.py` forces the class word at 0x131137 and, with `CTIME`,
+  rewrites the class animation's time argument at entry, then dumps the block's fields and both quaternions right after
+  0x1300f8 returned.  `node web/tools/test-classseek.mjs CAPTURES` re-runs `classSeek` from each call's pre-state and
+  compares index, span, t0, t1, the fraction and both quaternions, and `trackSearch` against each 0x12fa88 call:
+  **50 class animations (40 at forced times 3.7 / 11.2 / 27.5 / 45.9 s, 10 at the production's own t = 0): 350/350
+  fields bit-exact, and 1000/1000 0x12fa88 calls agree**.  What is *not* measured: every
+  captured class block has a 0-count track, so `trackSearch` is only checked on its immediate-return path, and its
+  bracket loop is a port of the evident intent - the original's second compare (0x12fb1f) adds the record base pointer
+  a second time and reads `rec + 2*recs + 9i + 9` instead of `rec[i+1].time`, and its divisor (0x12fb77) subtracts the
+  *bit patterns* of the two key times rather than the times.  Neither path is reached in any capture.
 - `web/js/render/objshade.js` + `node web/tools/test-shade.mjs` - **0x15a824's plane test and its per-material tails**,
   the half of the object routine that is neither the vertex stage nor the depth.  Before the vertex loop an object whose
   `[ctx+0x6b]` bit 0 is clear takes a plane test on its +0x30 record against the camera at 0x1c61f0..+8; a non-negative

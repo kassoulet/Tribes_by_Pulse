@@ -2127,3 +2127,38 @@ translation from [this+0x210] at index [0x1c3c98], then 0x1334dc / 0x133b2c / 0x
 A first run dumped nothing: the hooks had been wrapped twice (`probe(stage(...))` inside the `probe(fn)` registration),
 so every callback raised `run() missing 3 required positional arguments` and the entries were skipped silently.  The
 capture is the reference for the port; the port itself is not written yet.
+
+## Session 57 (2026-12-09) - the class animation's key searches
+
+Two of the pieces 0x130434 needs are ported and measured: **0x1300f8** (`web/js/render/classanim.js` `classSeek`) and
+**0x12fa88** (`trackSearch`).
+
+0x1300f8 is the bracket search over the class's 0x40-stride key records: `while key[i].time > t: i--`,
+`while key[i+1].time < t: i++`, then - only when the index moved - `0x134ce4` (a plain 4-float copy, its `ret 0x14`
+noted against a putter/effect name that misled at first) caches key[i]+0x04 at +0x220 and key[i]+0x44 at +0x230, and the
+*truncated* key times go to +0x254/+0x258 with their difference at +0x250 (0x11338e = round-to-trunc then `frndint`).
+The fraction `(t - t0)/span` lands in +0x25c.  The wrap branch (bit 2 of +0x29) is `fmod(t, key[count].time)` - 0x140c42 is
+the x87 `fprem` loop, not a libm call.
+
+0x12fa88 is the same search over the 9-float records (+0x21c, count +0x20c, index +0x240) but with two surprises:
+the forward loop's second compare (`fild [ecx+esi]`, 0x12fb1f) adds the base pointer a second time and reads
+`rec + 2*recs + 9i + 9`, and the divisor (0x12fb70..0x12fb87) is the integer difference of the two times' IEEE bit
+patterns.  The port does the evident intent and says so; neither path is reached in the demo (every class track has
+count 0).
+
+Capturing this needed two fixes to `re/classref.py`:
+- the hooks had been double wrapped (`probe(stage(...))` passed into `probe(fn)`), so every callback raised
+  `run() missing 3 required positional arguments` and the run reported 0 rows - the "empty capture" of Session 56b;
+- the time had to be forced to exercise the search at all: the production calls the class animation with t = 0 every
+  frame, so the index never moves and only the fraction's arithmetic is testable.  `CTIME=` in the environment rewrites
+  the stack argument at 0x130434's entry; the routine's own arg layout is (time, this) - `[esp+4]` is the time and
+  `[esp+8]` the record, which is the reverse of what the first probes assumed.
+
+Results: `node web/tools/test-classseek.mjs /tmp/tribes-agent/d_{3.7,11.2,27.5,45.9,0}.json` ->
+**50 class animations, 350/350 fields (index, span, t0, t1, fraction, both quaternions) bit-exact; 1000/1000 0x12fa88
+calls agree** (all on the count-0 path).  The test itself had two bugs worth remembering: +0x254/+0x258 are integers
+(`fistp`) while +0x250/+0x25c are float bits, and the comparison has to be against the *post-call* stage dump, not the
+row's pre-state.
+
+Still to port for 0x130434: 0x12fbb8 (the per-vertex morph, next), then the routine's own three slerps, the translation
+and the 0x1334dc/0x133b2c/0x1339b0/0x13416c composition.

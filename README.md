@@ -302,6 +302,34 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   sum is read from the listing; the w values, the 200.0 scale and the insert test are exercised.  That insert test is
   0x15aa9c: the three flag words ANDed (0x15aa90) and any object with a non-zero result never reaches the depth store, so
   it is never inserted - all 400 dumped objects pass it.
+- `web/js/render/scene.js` + `node web/tools/test-scene.mjs` - **the object stage as a builder**: 0x15a824 takes a
+  frame's object list and leaves the 0x1c2c30 table.  `buildObjectNodes(objects, frame)` runs, per object and in the
+  routine's own order, the plane test (0x15a83a), the vertex pass (project.js `vertexStage`), the frustum AND that drops
+  an object at 0x15aa9c, the material's tail (objshade.js), the depth (objtable.js `objectDepth` over the three w's,
+  added last record first), its key and the insert 0x12e07c.  What it does not derive is the object list itself - the
+  world position, the three vertex records and the material come from the scene's instancing (0x12bf83 and friends),
+  which is not ported - so the caller passes the list; everything from that list to the nodes is computed here.  Check:
+  `re/tailsref.py` also dumps the finished table of every pass that starts from an empty one (the walk clears
+  0x1c2c30 once per frame, so only the first pass after a clear can be checked alone): the 0x400 heads, the arena's base
+  and next pointer, every 16-byte node, and the key each object inserted with.  `node web/tools/test-scene.mjs CAPTURE`
+  rebuilds each pass.  At vt 17.9: **8 passes, 112 objects, 58 insertions - 0 keys differ, 0 of 8192 bucket chains
+  differ, 448/448 object fields (the tails' +0x2c / +0x30 / +0x44 / +0x48 and the light sum at +0x8) equal, no arena or
+  count mismatch**; single passes at vt 17.62 (7 inserted of 14), vt 18.52 (8 of 14) and vt 60.02 (30 objects, all
+  culled) are also exact.
+- `web/js/render/modelmat.js` + `node web/tools/test-modelmat.mjs` - **the model-matrix block 0x131157..0x131224** of the
+  object phase 0x13110c.  `[obj+0xf0] >> 16` is a class index into the same 0x4d-stride table the walk uses for
+  materials; -1 ends the phase there, which is what every object the production has does (**732 of 732 phases over
+  vt 15..40**), otherwise the class's update `[slot+0x49]` runs and the object's position then goes through the 3x4 the
+  class keeps at `[slot+0x45]+0x2e8` - columns at 0x2e8 / 0x2f8 / 0x308, translation at 0x318..0x320 - each output
+  `((x*M0 + y*M1) + z*M2) + T` in the x87's extended precision, stored float32 to +0x14/+0x18/+0x1c.  The products are
+  exact either way, so the sums are done in double-double (dd.js) and rounded once, like the edge walk.  All eleven
+  slots point their update at the same function, 0x130434: the per-class animation, a kilobyte of key evaluation this
+  port does not have, so `modelBlock` takes it as a callback rather than pretending to port it.  Check:
+  `re/modelref.py SECS OUT FROM_VT MAX CLASS` rewrites the class word at 0x131137 (the dword's low half untouched) and
+  the block runs on the frame's own objects; `node web/tools/test-modelmat.mjs CAPTURE` rebuilds each position from the
+  captured pre-transform copy (+0xa0..+0xa8, which is what the block transforms) and the matrix after the update -
+  **class 1, 20/20 positions bit-exact in float32**.  Not covered: the matrix 0x130434 produces, and classes whose
+  update would not accept an object it was not written for (only class 1 was forced).
 - `web/js/render/objshade.js` + `node web/tools/test-shade.mjs` - **0x15a824's plane test and its per-material tails**,
   the half of the object routine that is neither the vertex stage nor the depth.  Before the vertex loop an object whose
   `[ctx+0x6b]` bit 0 is clear takes a plane test on its +0x30 record against the camera at 0x1c61f0..+8; a non-negative
@@ -540,6 +568,11 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   | vt 62.00 scene 3/4 | 518 | 571 | perspective 427, flat 58, affine 32, insert 1 | **0** |
   | vt 92.01 scene 5 | 382 | 415 | perspective 253, flat 128, insert 1 | **0** |
   | vt 23.01 scene 1, `[ctx]` forced | 262 | 280 | perspective 110, **level+affine 87** (forced), affine 63, insert 2 | **0** |
+  | vt 23.01 scene 1, kind forced to 0x12 | 261 | 279 | **0x132518 259** (forced), depth 2 | **0** |
+  | vt 23.01 scene 1, kind forced to 0x23 | 261 | 279 | **0x13236c 259** (forced), depth 2 | **0** |
+  | vt 23.01 scene 1, kind forced to 0x24 | 262 | 280 | **0x13236c 260** (forced), depth 2 | **0** |
+  | vt 23.01 scene 1, kind forced to 2 | 261 | 279 | **0x132408 172 + 0x132490 87** (forced), depth 2 | **0** |
+  | vt 23.01 scene 1, kind forced to 2, `[material]` zeroed | 262 | 280 | **0x132490 260** (forced), depth 2 | **0** |
 
   Rasteriser, call order and all three records of every call agree, on the fields the pipeline owns.  Five frames over
   0-92 s exercise only four of the eleven functions (flat, perspective, affine, the insert):
@@ -551,7 +584,12 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   so it was exercised by forcing that single dword (`re/dispref.py 22.5 OUT 21.0 1` writes 1 there right before the
   test): the frame then makes **262 entry calls including 87 to 0x132038**, and `node web/tools/test-dispatch.mjs` gives
   **0 differing over 280 draw calls**, so that path is checked against real lists, not only the listing.  The other four
-  entries stay unexercised, and 0x13220e stays dead code.
+  entries are forced the same way, by rewriting the material kind the switch reads at 0x132afa: 0x12 -> 0x132518,
+  0x23 or 0x24 -> 0x13236c, and kind 2 -> 0x132408 when the dword at [material] is non-zero, 0x132490 when it is zero
+  (`re/dispref.py 22.5 OUT 21.0 0x12 | 0x23 | 0x24 | 2 | 2z`, where `2z` also zeroes that dword).  Each captured frame
+  makes 261-262 entry calls with 259-260 of them on the forced entry - the kind-2 run splits 172 to 0x132408 and 87 to
+  0x132490 - and `node web/tools/test-dispatch.mjs` reports **0 differing on all five** (279-280 draw calls each).
+  0x13220e (byte-immediate) stays dead code: it has no call site anywhere in the code object.
   A new record's unset +0x44 (1/w) is pool residue, so it is compared only when the list asks for it (flag 0x40) -
   the clipper's check carries the same caveat.
 - `web/js/render/clip.js` + `node web/tools/test-clip.mjs` - the **polygon clipper 0x142370**, the new-vertex

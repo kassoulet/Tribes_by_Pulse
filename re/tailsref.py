@@ -38,6 +38,9 @@ act = [None]
 started = [False]
 
 CONST = (0x196c74, 0x196c78, 0x196c7c, 0x196c80, 0x196c84, 0x196c8c, 0x196c9c, 0x1a149c, 0x1a13ec, 0x191100)
+tables = []
+calls = [0]
+inserts = [0]    # every 0x15ad12, whether or not the object's row was dumped
 
 class Done(Exception):
     pass
@@ -61,6 +64,12 @@ def rec_dump(r):
             'nrm': [f32(r + 0xc), f32(r + 0x10), f32(r + 0x14)],
             'at2c': f32(r + 0x2c), 'at30': f32(r + 0x30), 'at44': f32(r + 0x44),
             'at48': u32(r + 0x48), 'flags': u32(r + 0x3c), 'stamp': u32(r + 0x40)}
+
+
+def enter(addr):
+    """0x15a824: one call = one object pass, so the objects and the table it leaves can be matched."""
+    calls[0] += 1
+    inserts[0] = 0
 
 
 def obj(addr):
@@ -103,10 +112,40 @@ def obj(addr):
          'normal': [f32(esi + 0x14), f32(esi + 0x18), f32(esi + 0x1c)], 'at8': f32(esi + 8),
          'stamp20': u32(esi + 0x20), 'recs': recs, 'lights': lights,
          'consts': {'%x' % a: u32(a) for a in CONST}, 'mat': raw(0x1c61b0, 0x40).hex(),
-         'culled': 0, 'out': None}
+         # the projection constants the vertex pass reads (0x1a13f4..0x1a1404): per-view, not per-object
+         'view': {'focalX': f32(0x1a13f4), 'focalY': f32(0x1a13f8), 'centreY': f32(0x1a13fc),
+                  'centreX': f32(0x1a1400), 'near': f32(0x1a1404)},
+         'key': None, 'culled': 0, 'out': None, 'call': calls[0]}
     rows.append(d)
     act[0] = d
     started[0] = True
+
+
+def key(addr):
+    """0x15ad12: eax holds the key `mov edx,esi` is about to hand 0x12e07c - only reached when the object inserts."""
+    inserts[0] += 1
+    d = act[0]
+    if d is not None:
+        d['key'] = E.ireg('EAX') & 0xffffffff
+
+
+def table(addr):
+    """0x15ad2b / 0x15ad40: 0x15a824 is about to return, so 0x1c2c30 holds the frame's finished table.  Dumped once:
+    the heads, the arena's base and next pointers, and every 16-byte node in insertion order."""
+    if len(tables) >= 60 or cur[0] < from_vt:
+        return
+    base, nxt = u32(0x1c3c34), u32(0x1c3c30)
+    nodes = []
+    p = base
+    while p + 16 <= nxt and len(nodes) < 20000:
+        nodes.append([u32(p), u32(p + 4), u32(p + 8), u32(p + 0xc)])
+        p += 16
+    # the walk clears the table once per frame, not once per call, so only a call that found it empty can be checked on
+    # its own: then the arena holds exactly this call's nodes and the heads start at zero
+    if len(nodes) != inserts[0]:
+        return
+    tables.append({'base': base, 'next': nxt, 'heads': [u32(0x1c2c30 + 4 * i) for i in range(0x400)],
+                   'nodes': nodes, 'vt': round(cur[0], 4), 'call': calls[0]})
 
 
 def done(addr):
@@ -132,7 +171,8 @@ def culled(addr):
     act[0] = None
 
 
-for a, fn in ((0x15a82d, obj), (0x15ad19, done), (0x15ad2c, culled)):
+for a, fn in ((0x15a824, enter), (0x15a82d, obj), (0x15ad19, done), (0x15ad2c, culled), (0x15ad12, key),
+              (0x15ad2b, table), (0x15ad40, table)):
     E.mu.hook_add(UC_HOOK_CODE, probe(fn), begin=a, end=a)
 
 
@@ -143,7 +183,7 @@ def cb(vt, tk):
 
 
 T.go(secs, log=10.0, cb=cb)
-json.dump({'vt': cur[0], 'rows': rows}, open(out, 'w'))
+json.dump({'vt': cur[0], 'rows': rows, 'tables': tables}, open(out, 'w'))
 kinds = {}
 for d in rows:
     kinds[d['kind']] = kinds.get(d['kind'], 0) + 1

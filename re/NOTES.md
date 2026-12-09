@@ -2056,3 +2056,53 @@ stay unexercised; 0x13220e is dead code.
 Commands: `re/sweep2.py 252 OUT` (whole production, ~21 min), `re/tailsref.py 19 OUT 18.0 400` and
 `... 18.0 120 4` / `... 18.0 120 2`, `re/objref.py 21 OUT 17.0 40`, `re/dispref.py 22.5 OUT 21.0 1`, then
 `node web/tools/test-shade.mjs OUT`, `node web/tools/test-animpos.mjs OUT`, `node web/tools/test-dispatch.mjs OUT`.
+
+## Session 56 (2026-12-09) - the model-matrix block, the object stage as a builder, and the four remaining entries
+
+**The four dispatch entries the production never reaches are now checked on real lists.**  The walk's switch at
+0x132afa reads `dl = [material+0x6c]` and picks: 1 -> `[material] ? 0x132038 : 0x131f80`, 2 -> `[material] ?
+0x132408 : 0x132490`, 3..4 -> `[material+0x10] ? 0x1322ac : 0x132118`, 0x12 -> 0x132518, 0x23/0x24 -> 0x13236c, nothing
+else.  `re/dispref.py` gained a `kind_force` (`0x12 | 0x23 | 0x24 | 2 | 2z`, where `2z` also zeroes `[material]` so the
+kind-2 test goes the 0x132490 way) that rewrites those bytes at 0x132afa; the lists, vertex records and projection
+constants are the frame's own.  Five runs at vt 23.01:
+
+| forced kind | entry calls | on the forced entry | draw calls | differing |
+|---|---|---|---|---|
+| 0x12 | 261 | 0x132518 x259 | 279 | **0** |
+| 0x23 | 261 | 0x13236c x259 | 279 | **0** |
+| 0x24 | 262 | 0x13236c x260 | 280 | **0** |
+| 2 | 261 | 0x132408 x172, 0x132490 x87 | 279 | **0** |
+| 2, `[material]` zeroed | 262 | 0x132490 x260 | 280 | **0** |
+
+`node web/tools/test-dispatch.mjs` reports ALL EXACT on all five.  Only 0x13220e (byte-immediate) stays dead code.
+A first attempt crashed with `IndexError` because the probe's `state` list had one slot and the forced-switch counter
+wrote `state[1]`; widened to `[0, 0]`.
+
+**The model-matrix block 0x131157..0x131224 never runs in the production.**  `re/modelref.py` (new) hooks 0x13110c and
+counts the class word `[obj+0xf0] >> 16`: **732 object phases over vt 15..40, every one -1**, which takes the `je
+0x131227` at 0x131157.  The 11-slot table at 0x1a145c (stride 0x4d) does exist and each slot's `+0x49` update points at
+the same function, 0x130434 - the per-class animation, a kilobyte of key evaluation that is *not* ported; `modelmat.js`
+takes it as a callback.  Forcing the class word (`re/modelref.py SECS OUT FROM_VT MAX 1`) makes the block run on the
+frame's own objects: 20 phases, **20/20 positions bit-exact in float32** (`test-modelmat.mjs`), rebuilding each from the
+captured pre-transform copy +0xa0..+0xa8 and the matrix 0x130434 leaves at `[slot+0x45]+0x2e8`.  The sums are done in
+double-double (dd.js) because the x87 keeps 64 bits and a plain double can round.
+
+**0x15a824 is now a builder, not a replay.**  `web/js/render/scene.js` `buildObjectNodes(objects, frame)` runs the
+object pass: plane test, vertex stage, the frustum AND, the material tail, the depth over the three w's
+(last record first), its key and the insert.  What it does not derive is the object list itself (world position, three
+vertex records, material) - that is the scene's instancing, unported - so the caller passes the list.
+`re/tailsref.py` now also dumps each pass's finished table, and `node web/tools/test-scene.mjs` replays every pass the
+capture holds: **8 passes at vt 17.9, 112 objects, 58 insertions, 0 keys differ, 0 of 8192 bucket chains differ, 448/448
+object fields equal, no arena/count mismatch**; single passes at 17.62, 18.52 and 60.02 are exact too.
+
+The three bugs the first runs found, in case they come up again:
+- `tailsref.py`'s table dump ignored FROM_VT and dumped the run's very first call (vt 17.13, 6 nodes).
+- One table per call only makes sense when the call found the table empty: the walk clears 0x1c2c30 once per *frame*,
+  so later calls' heads point into nodes earlier calls inserted.  60 tables gave 4073 differing chains until the dump
+  was restricted to passes whose node count equals their own insert count.
+- `test-scene.mjs` read the dumped matrix big-endian (the hex is in memory order) and read the constants as hex when
+  they are decimal dwords; the first run inserted 4 of the original's 8 objects and every flag word was garbage.
+
+Commands: `re/dispref.py 22.5 OUT 21.0 0x12|0x23|0x24|2|2z`, `re/modelref.py 19 OUT 17.0 20 1`, `re/tailsref.py 18.7
+OUT 17.9 6000`, then `node web/tools/test-dispatch.mjs OUT`, `node web/tools/test-modelmat.mjs OUT`,
+`node web/tools/test-scene.mjs OUT`.

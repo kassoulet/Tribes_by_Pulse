@@ -24,12 +24,13 @@
 // height, +0x2c the row stride in pixels, +0x38 / +0x3c the focal lengths, +0xa8.. a 3x4 view matrix in column-major
 // by output (the same layout project.js's viewDot takes).
 //
-// Not ported here, and therefore still replayed from the capture in frame.js: the camera 0x1312d4, the object phase
-// that fills the chain and the 0x1c2c30 table (the scene loop functions such as 0x119338, the lighting 0x14c3d0 and
-// the per-object init 0x13128c), the particle node path (0x116ae4), the flare draw 0x129808, and the eleven
-// begin-frame resets.  So a frame is not yet built from the scene alone: what this module adds is one real producer of
-// nodes (the lights, projected and depth-bucketed exactly as the original does) and the frame constants every draw
-// uses.
+// Not ported here, and therefore still replayed from the capture in frame.js: the camera 0x1312d4, the scene loop that
+// builds the object list 0x15a824 walks (the instancing functions such as 0x119338, the lighting 0x14c3d0 and the
+// per-object init 0x13128c), the particle node path (0x116ae4), the flare draw 0x129808, and the eleven begin-frame
+// resets.  The object list -> 0x1c2c30 table half of that stage is scene.js: `buildObjectNodes` runs 0x15a824 over a
+// list (plane test, vertex pass, tail, depth, key, insert) and this walk's split then reads the table it leaves.  So a
+// frame is not yet built from the scene alone - the list still comes from the capture - but both node producers (the
+// lights here and the objects in scene.js) and the frame constants every draw uses are now computed.
 
 import { entryFor } from './objectkind.js';
 

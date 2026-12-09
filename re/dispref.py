@@ -23,6 +23,20 @@ from_vt = float(sys.argv[3]) if len(sys.argv) > 3 else 44.45
 # switch, so writing 1 there sends the same list to 0x132038; the entry's own inputs are untouched, so the dump is a
 # real (if forced) call of the path.
 force = len(sys.argv) > 4 and sys.argv[4] not in ('0', 'no')
+# optional: force the *material kind* the walk's switch reads (0x132afa `mov dl,[ebx+0x6c]`), which is how the four
+# entries the production never reaches can still be checked on real lists.  The switch is
+#   0x132afa  dl = [material+0x6c]
+#   dl == 1        -> [material] ? 0x132038 : 0x131f80
+#   dl == 2        -> [material] ? 0x132408 : 0x132490
+#   3 <= dl <= 4   -> [material+0x10] ? 0x1322ac : 0x132118
+#   dl == 0x12     -> 0x132518
+#   dl == 0x23/0x24-> 0x13236c
+# so `0x12`, `0x23`, `0x24`, `2` (with [material] non-zero, which the entries use as a pointer) and `2z` (with
+# [material] zeroed, to reach 0x132490) select the four.  This rewrites a byte the switch reads and, for `2z`, one
+# dword the same test reads; the lists, vertex records and projection constants are the frame's own.
+kind_force = None
+if len(sys.argv) > 4 and sys.argv[4] not in ('0', 'no', '1', 'yes', 'force'):
+    kind_force = sys.argv[4]
 
 ENTRIES = {0x131f80: 'flat', 0x132038: 'levelaffine', 0x132118: 'perspective',
            0x13220e: 'byteimm', 0x1322ac: 'affine', 0x13236c: 'r1494e2', 0x132408: 'r149fa6',
@@ -43,7 +57,7 @@ def fields(p):
 def tri_of(p):
     return {'rec': raw(p, 0x60).hex(), 'f': fields(p)}
 
-cur = [0.0]; state = [0]; flips = [0]; sent = [0]
+cur = [0.0]; state = [0, 0]; flips = [0]; sent = [0]   # state[1] counts the forced switches
 calls = []
 
 forced = [0]
@@ -58,6 +72,16 @@ def branch(uc, addr, s, u):
         E.mu.mem_write(ctx, struct.pack('<I', 1))
         forced[0] += 1
 
+
+def force_kind(uc, addr, s, u):
+    if kind_force is None:
+        return
+    m = E.ireg('EBX') & 0xffffffff
+    k = 2 if kind_force == '2z' else int(kind_force, 0)
+    E.mu.mem_write(m + 0x6c, struct.pack('<B', k))
+    if kind_force == '2z':
+        E.mu.mem_write(m, struct.pack('<I', 0))
+    state[1] = state[1] + 1
 
 def on_entry(uc, addr, s, u):
     if state[0] != 1:
@@ -137,6 +161,8 @@ E.mu.hook_add(UC_HOOK_CODE, flip, begin=0x180880, end=0x180880)
 for a in ENTRIES:
     E.mu.hook_add(UC_HOOK_CODE, on_entry, begin=a, end=a)
 E.mu.hook_add(UC_HOOK_CODE, branch, begin=0x132b29, end=0x132b29)
+if kind_force is not None:
+    E.mu.hook_add(UC_HOOK_CODE, force_kind, begin=0x132afa, end=0x132afa)
 E.mu.hook_add(UC_HOOK_CODE, on_prep, begin=0x131b00, end=0x131b00)
 E.mu.hook_add(UC_HOOK_CODE, on_sprite, begin=0x14ac82, end=0x14ac82)
 
@@ -164,6 +190,8 @@ finally:
     for c in calls:
         kinds[c['kind']] = kinds.get(c['kind'], 0) + 1
     drawn = sum(len(c['calls']) for c in calls)
+    if kind_force is not None:
+        print('forced material kind %s at %d switches' % (kind_force, state[1]), flush=True)
     print('vt %.2f flips %d: %d entry calls, %d draw calls - %s' % (
         cur[0], flips[0], len(calls), drawn,
         ' '.join('%s %d' % kv for kv in sorted(kinds.items()))), flush=True)

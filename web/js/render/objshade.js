@@ -132,16 +132,31 @@ export function approxInvSqrt(d2) {
 export const TAIL_ORDER = [0x38, 0x34, 0x30];
 
 /**
- * 0x15a824's object loop for one object, in the original's order: the plane test, then the material's tail.  `obj` is
- * { b6b, kind, camera, records (in +0x2c..+0x38 order), normal, ctx, matrix, lights, stamp }.  Returns true when the
- * plane test sent the object home (no tail, no depth, no insert).
+ * 0x15aa9a..0x15ace9: the material's tail for one object, after the vertex loop and its frustum test.  `obj` is
+ * { kind, config, records (in +0x2c..+0x38 order), normal, matrix, lights, stamp }.  `obj.config` carries the
+ * context fields and constants the tails read; the mapping for a ported scene is in scene.js.
+ */
+export function objectTail(obj) {
+  const kind = obj.kind & 0xf;
+  if (kind === 4) shadeNormals(obj.records, obj.matrix, obj.config.normalScale, obj.config.normalBias, obj.stamp);
+  else if (kind === 1) obj.at8 = lightSum(obj.config.ca1, obj.config.c99, obj.normal, obj.lights);
+  else if (kind === 2) shadePointLights(obj.records, obj.config, obj.lights, obj.stamp);
+  return kind;
+}
+
+/** The record at [obj+0x30], which the plane test reads (the other two are +0x34 and +0x38). */
+export function recordAt30(obj) {
+  return obj.records.find((r) => r.off === 0x30) || obj.records[0];
+}
+
+/**
+ * One object's shade half in the original's order: the plane test 0x15a83a, then the material's tail.  `obj` also
+ * needs { b6b, camera, ctx } and for the tail's constants `ctx` holds ca1, c99, c9d, ca5, normalScale, normalBias.
+ * Returns true when the plane test sent the object home (no tail, no depth, no insert).
  */
 export function objectShade(obj) {
-  const first = obj.records.find((r) => r.off === 0x30) || obj.records[0];
-  if (planeSkip(obj.b6b, first.xyz, obj.normal, obj.camera)) return true;   // 0x15a83a..0x15a876
-  const kind = obj.kind & 0xf;
-  if (kind === 4) shadeNormals(obj.records, obj.matrix, obj.ctx.normalScale, obj.ctx.normalBias, obj.stamp);
-  else if (kind === 1) obj.at8 = lightSum(obj.ctx.ca1, obj.ctx.c99, obj.normal, obj.lights);
-  else if (kind === 2) shadePointLights(obj.records, obj.ctx, obj.lights, obj.stamp);
+  if (planeSkip(obj.b6b, recordAt30(obj).xyz, obj.normal, obj.camera)) return true;   // 0x15a83a..0x15a876
+  obj.config = obj.ctx;
+  objectTail(obj);
   return false;
 }

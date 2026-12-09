@@ -17,8 +17,9 @@
 //   +0x80/+0x60 and +0x84/+0x64  position tracks: 7 floats per key, element i at (i+1)*0x34;
 //   +0x88/+0x68 and +0x8c/+0x6c  value tracks: 2 floats per key in the file, element i at (i+1)*0x1c, the second value
 //   stored as 2400 / (v * 180 * (1/pi)) (0x12ceaa, constants at 0x190fbb/0x190fc3/0x190fd3).
-// Keyframe (light) record in memory (0xf4 bytes, 0x12d...): 16-byte name at +0x04, colour at +0x38, +0x30/+0x34 two
-//   energies from the file's (80, 320), key count at +0x58 and the key array at +0x60.
+// Keyframe (light) lists: 16-byte name, colour, three floats, key count and seven values per key.  The loader turns each
+//   list into the 0xf4-byte light record the scene walk 0x132606 iterates (0x12d283); see lightRecord / lightStores
+//   below for the in-memory layout and the order it writes it.
 // Mesh matrix: the source 4x4 at +0x168 (identity first, then the file's 12 floats into rows 0-2 / row 3 columns 0-2) is
 //   inverted into +0x1a8 by 0x13416c (adjugate / determinant, see matrixInverse); vertices are stored as the dot of
 //   (x, y, z, 1) with the inverse's columns (0x12bf13) and UVs scaled by 256.0 / -256.0 (0x12c013, doubles at
@@ -303,20 +304,118 @@ export function parseUexp(bytes) {
     }
     scenes.push(rec);
   }
-  // keyframe (light) lists: 16-byte name, colour, three floats, key count, seven floats per key
+  // keyframe (light) lists: 16-byte name, colour, three floats, key count, seven values per key (six floats and a dword)
   const keys = [];
   for (let i = 0; i < counts.keys; i++) {
     const rec = {};
+    rec.raw = bytes.subarray(p, p + 16);      // the 16-byte field as it sits in the file (the fill copies all of it)
     rec.name = cstr(bytes, p, 16); p += 16;
     rec.rgb = []; for (let k = 0; k < 3; k++, p += 4) rec.rgb.push(dv.getFloat32(p, true));
     rec.v = []; for (let k = 0; k < 3; k++, p += 4) rec.v.push(dv.getFloat32(p, true));
     const n = dv.getUint32(p, true); p += 4;
     rec.keys = [];
     for (let j = 0; j < n; j++, p += 28) {
-      const a = []; for (let k = 0; k < 7; k++) a.push(dv.getFloat32(p + 4 * k, true));
+      const a = [];
+      for (let k = 0; k < 6; k++) a.push(dv.getFloat32(p + 4 * k, true));
+      a.push(dv.getUint32(p + 24, true));     // the seventh value is moved as a dword, not loaded as a float
       rec.keys.push(a);
     }
     keys.push(rec);
   }
-  return { counts, f, materials, meshes, objects, scenes, keys, offset: p };
+  return { counts, f, materials, meshes, objects, scenes, keys, lights: lightRecords(keys), offset: p };
 }
+
+// ---- the 0xf4-byte light records the walk iterates (0x12d283..0x12d4d9) -------------------------------------------
+//
+// The record in memory:
+//   +0x04  16-byte name, copied whole (four dwords, 0x12d2a7)
+//   +0x2c  the third of the file's three floats (a dword store, 0x12d317)
+//   +0x30  the next record of the array, written once the key array is filled (0x12d48e); after the loop the last
+//          record's is zeroed (0x12d4db) and the array's head goes to 0x1a1424, where the walk picks the chain up
+//   +0x34  the *second* of the file's three floats: the first is stored at 0x12d2f4 and overwritten at 0x12d301, so
+//          of the two the file provides only the second survives
+//   +0x38/+0x3c/+0x40  the file's colour
+//   +0x58  the key count
+//   +0x60  the key array, (n+3) records of 0x34 bytes (arena tag 0x273)
+//   +0xf2  0xffff
+//
+// A key holds six floats at +0x00/+0x04/+0x08/+0x0c/+0x28/+0x2c and a dword at +0x30 (0x12d357..0x12d3de, the source
+// cursor advancing 0x20 bytes per key).  Once the file's keys are in place, key 0 is copied from key 1 and keys n+1 /
+// n+2 from key n (0x12d3f9..0x12d43b), the times of keys 0 and 1 are zeroed and keys n+1 / n+2 take 65534 and 65535
+// (0x12d440..0x12d471) - the same sentinel pattern as the mesh and object key arrays.  A key is kept as the flat array
+// [t, f1, f2, f3, f4, f5, dword] in those offsets' order.
+export const LIGHT = 0xf4;
+export const LIGHT_KEY = 0x34;
+export const KEY_TIME_END = [65534, 65535];      // float bits 0x477ffe00 / 0x477fff00
+export const KEY_OFFSETS = [0x00, 0x04, 0x08, 0x0c, 0x28, 0x2c, 0x30];
+
+/** One file key list as the 0xf4-byte memory record.  `next` is the following record (0 on the last one, and until
+ *  lightRecords has chained them). */
+export function lightRecord(rec) {
+  const n = rec.keys.length;
+  const keys = new Array(n + 3);
+  for (let j = 0; j < n; j++) keys[j + 1] = rec.keys[j].slice();
+  // with no keys the original copies from the two uninitialised slots of its (3 * 0x34)-byte array; nothing in the demo
+  // has an empty list, so the port leaves the three sentinel slots undefined
+  if (n) {
+    keys[0] = keys[1].slice();
+    keys[n + 1] = keys[n].slice();
+    keys[n + 2] = keys[n].slice();
+    keys[0][0] = 0;                              // 0x12d440
+    keys[1][0] = 0;                              // 0x12d449
+    keys[n + 1][0] = KEY_TIME_END[0];            // 0x12d453
+    keys[n + 2][0] = KEY_TIME_END[1];            // 0x12d471
+  }
+  return {
+    nameBytes: rec.raw,          // +0x04
+    name: rec.name,
+    value: rec.v[2],             // +0x2c
+    next: 0,                     // +0x30
+    energy: rec.v[1],            // +0x34
+    firstEnergy: rec.v[0],       // +0x34 too: 0x12d2f4 stores it and 0x12d301 overwrites it at once
+    colour: rec.rgb.slice(),     // +0x38, +0x3c, +0x40
+    keyCount: n,                 // +0x58
+    keys,                        // +0x60
+    word: 0xffff,                // +0xf2
+  };
+}
+
+/** The array the fill builds, chained: record i's +0x30 points at record i+1, the last at 0. */
+export function lightRecords(keys) {
+  const recs = keys.map(lightRecord);
+  for (let i = 0; i < recs.length; i++) recs[i].next = i + 1 < recs.length ? recs[i + 1] : 0;
+  return recs;
+}
+
+/**
+ * The fill's stores in the order 0x12d283 makes them, for a check against the original's own write log: per record the
+ * 16 name bytes as four dwords, the colour, the first energy (overwritten at once), 0xffff, the third float, the key
+ * count, the key-array pointer, and - after the key array - the chain pointer.  `keyArray` and `next` are returned as
+ * `{alloc: bytes}` / `{record: index or -1}` because their values are heap addresses the port does not reproduce.
+ */
+export function lightStores(recs) {
+  const out = [];
+  for (let i = 0; i < recs.length; i++) {
+    const r = recs[i], at = i * LIGHT;
+    for (let b = 0; b < 16; b += 4)
+      out.push({ at: at + 0x04 + b, size: 4, value: nameDword(r.nameBytes, b) });    // 0x12d2a7
+    out.push({ at: at + 0x38, size: 4, value: fbits(r.colour[0]) });                  // 0x12d2c7
+    out.push({ at: at + 0x3c, size: 4, value: fbits(r.colour[1]) });                  // 0x12d2d8
+    out.push({ at: at + 0x40, size: 4, value: fbits(r.colour[2]) });                  // 0x12d2e5
+    out.push({ at: at + 0x34, size: 4, value: fbits(r.firstEnergy) });                // 0x12d2f4 (lost)
+    out.push({ at: at + 0x34, size: 4, value: fbits(r.energy) });                     // 0x12d301
+    out.push({ at: at + 0xf2, size: 2, value: r.word });                              // 0x12d30b
+    out.push({ at: at + 0x2c, size: 4, value: fbits(r.value) });                      // 0x12d317
+    out.push({ at: at + 0x58, size: 4, value: r.keyCount });                          // 0x12d31d
+    out.push({ at: at + 0x60, size: 4, value: { alloc: (r.keyCount + 3) * LIGHT_KEY } });  // 0x12d34a
+    // 0x12d48e: the next slot, which for the last record is one past the array - zeroed again right after the loop
+    out.push({ at: at + 0x30, size: 4, value: { record: i + 1 } });
+  }
+  if (recs.length) out.push({ at: (recs.length - 1) * LIGHT + 0x30, size: 4, value: 0 });  // 0x12d4db
+  return out;
+}
+
+/** The bits of a float the record stores, as the dword the original's `fstp` leaves. */
+const fb = new DataView(new ArrayBuffer(4));
+function fbits(v) { fb.setFloat32(0, v, true); return fb.getUint32(0, true); }
+function nameDword(b, i) { return (b[i] | (b[i + 1] << 8) | (b[i + 2] << 16) | (b[i + 3] << 24)) >>> 0; }

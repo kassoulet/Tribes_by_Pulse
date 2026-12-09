@@ -80,6 +80,18 @@ for (const f of frames) {
 }
 check(bad === 0, `every frame paints exactly what the port rendered in node (${frames.length - bad}/${frames.length})`);
 
+// the timeline: the script line the demo was on, from the module's row clock (measured against the emulator in
+// test-timeline.mjs; vt 35.60 was order 2 row 34 - the `2 32 TitleParticles` line)
+const tl = JSON.parse(await ev('JSON.stringify(PLAYER.timeline())'));
+check(tl && tl.entries.length === 63, `timeline: ${tl ? tl.entries.length : 0} script lines, ends at ` +
+      `${tl ? tl.end.toFixed(2) : '-'} s`);
+await ev('PLAYER.seek(35.60)');
+await sleep(150);
+const at = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
+check(at.entry && at.entry.cmd === 'titleparticles' && at.entry.scene === 'scene1.exp',
+      `timeline at 35.60 s: (${at.entry ? at.entry.order : '?'},${at.entry ? at.entry.row : '?'}) ` +
+      `${at.entry ? at.entry.cmd : '-'} in ${at.entry ? at.entry.scene : '-'}`);
+
 // pause and play
 await ev(`PLAYER.seek(${frames[0].t})`);
 await ev('PLAYER.pause()');

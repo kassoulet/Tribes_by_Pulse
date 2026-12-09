@@ -1400,3 +1400,82 @@ rows painted from the vertices and only the 17 flat/edge-on slivers (1826 blocks
 
 Also corrected the earlier note that the affine walk applies "+0 float texture transform": it does not read the
 record's `+0` at all; the fields are plain affine u/v plus the mip level.
+
+## Session 44 (2026-12-09) - the clipper, and the demo's timeline
+
+**The clipper 0x142370 is ported and exact on three captured frames.** `web/js/render/clip.js` holds the five
+plane passes, the interpolator 0x15a6f0 and the clipped projection 0x14c7fc; `re/clipref.py` hooks the entry, the
+five pass boundaries (loop head + the next pass's gate test), 0x15a6f0 and the frame's four rasterisers;
+`node web/tools/test-clip.mjs CAPTURE` replays every list through the port.
+
+| capture | lists | passes | finished lists | interpolated | rasteriser calls -> records | differing |
+|---|---|---|---|---|---|---|
+| `clip15` vt 44.45 | 935 | 123 | 114 | 244 | 1002 -> 3006 | 0 |
+| `clip22` vt 21.85 | 264 | 46 | 30 | 90 | 284 -> 852 | 0 |
+| `clip25` vt 25.59 | 253 | 51 | 33 | 98 | 272 -> 816 | 0 |
+
+Four things had to be right before it was:
+1. **+0x3c and +0x40 are integers, not floats.** A record read into a `Float32Array` gives 1.12e-44 for the flag 8, so
+   the OR that decides "does this list need clipping" came out as 0 and 114 lists were reported as unclipped.  The port
+   now reads and writes those two dwords through an `Int32Array` over the same bytes (`flagsOf` / `setFlags`).
+2. **`fcomp` + `jbe` clamps do not clamp a NaN.** `0x14c850` / `0x14c861` skip when unordered, so `v < 0` and
+   `v > max` (both false for NaN) are the faithful tests, not `Math.min`/`Math.max`.
+3. **A pass snapshot aliases the records it lists.** `trace.push({recs: cur.slice()})` copies the array, not the
+   records, and `clipList` projects them in place afterwards - 125 of 123 pass comparisons "differed" in `sy`.  The
+   trace now copies the records.
+4. **A new record's untouched bytes are pool residue.** The bump allocator recycles its blocks, so the fields 0x15a6f0
+   does not write hold an earlier record (or 0xEEEEEEEE on a virgin block).  The check compares the fields the routine
+   owns: vx, vy, w and the frustum code, plus u/v when the list flags say 0x20 and 1/w when they say 0x40.  For a
+   surviving record it compares all 96 bytes, except the five fields later stages write (0x131b00's scaled u/v copies,
+   0x14437e's 1/w, u/w, v/w).
+
+**The clip code has to be computed from the stored float32s, as four signed-integer comparisons.** 0x15a78e..0x15a7c8
+reloads the record and multiplies x and y by the focal lengths and w by the two centres, stores each product narrowed
+to float32, then compares the *bit patterns* as signed 32-bit integers - which orders like the floats for positive
+values - and flips the sign bit (`xor 0x80000000`) for the left and top tests.  An early version compared float values
+with `-x`, which is not the same thing for `-0` and NaN, and it was wrong on exactly the vertices sitting on a plane:
+`clip15` found it on the first frame (`record 2 (new) field flags`, 123 of 123 passes differing).
+
+**The lerp needed no double-double.** 90, 98 and 244 interpolated records, all bit-exact with plain doubles: the
+quotient `(w-near)/(w-w_next)` (and the four plane quotients `-(fx*x±cz*w)/(fx*dx±cz*dw)`) round to 53 bits here
+against the x87's 64, and the following multiply-add rounds once more, but no case in these three frames lands a
+float32 store on the wrong side.  That is measured on 432 interpolations, not proved.
+
+**Do the triangles come from the scene?**  For every one of the 1002 + 284 + 272 rasteriser calls in those frames,
+the three records the rasteriser was handed are the ones the port produced from the object's polygon list (clipped,
+interpolated, projected, and - for a list with nothing to clip - the list's own records). 821 of `clip15`'s 935 lists
+carry no frustum flag at all, so they are passed through untouched; that is the common case, and the capture's copy of
+each triangle is only what the port is compared against.  What is still the capture's: *which* lists are drawn and in
+what order (the eleven dispatch entry points and the depth-bucket walk 0x130fd0), and the scene data above them.
+
+**The timeline.** `web/js/data/script.js` parses SCRIPT.UNR (63 commands) and reproduces the loader's table: the
+63 (order,row) pairs match the table at 0x198790, whose 64th entry is a sentinel at (640,60).  `dispatch` is 0x111368:
+compare the XM order/row words with the *next* entry, advance at most one entry per call.  `re/scriptref.py` samples
+(order, row, entry index, vt) at 0x111368 once per call - 146 016 calls over 76 s - and the port's entry index agrees
+on 146 013 of them; the three that differ are consecutive calls at vt 71.92 (the emulator one entry ahead).  Two
+off-by-one mistakes were mine: the probe reads the entry index *before* the call can move it (compare first, then
+step), and the `changed` flag at 0x1a12c9 is cleared at the end of every call (0x1114fd), so it never carries over.
+
+**The clock, and what is wrong with it.** The row clock is the module's own: 6 ticks per row, 2.5/108 s per tick,
+64 rows per pattern, 35 orders -> 302.08 s, plus the 13.06 s the music starts before the demo's clock (the median of
+`vt - t(order,row)` over 385 sampled positions).  Inside an order it is good to +-0.05 s over 20 s stretches.  It is
+**not** exact: `vt - t` jumps by 3.86 s at order 3 (32 rows), i.e. a pattern break the port does not see, because the
+module's effect columns do not decode.  Attempts, all negative, worth recording:
+- XM packing as specified: 159 cells whose Fxx parameter is above 31 (`f93d1a200181...` decodes to `eff 0x20`,
+  `eff 0x0F par 0x7A`), 578 whose effect code is above 0x22 (0xEF, 0xEA, ...).  Not the file's packing.
+- the instrument count at 0x46 instead of 0x48 (i.e. the restart position, 0) made the pattern headers land at the
+  right place by accident and hid this for one run; the header says 43 instruments but the pattern block starts at
+  336 = 60 + 276, so there are no instrument headers at all and the megabyte after the patterns is presumably them.
+- channel counts 1..32 all run out of a pattern's declared data size before the last row except 17 (1603 of 1631
+  bytes), which is another sign that the row packing is not what the port walks.
+
+**The player drives the timeline now.** It fetches `web/assets/timeline/{script.unr,begin.xm}` (extracted by
+`web/tools/export-timeline.mjs` from TRIBES.TP7 with the port's own decoder), runs the clock over the demo's 315.1 s
+and labels the picture with the script line and scene it is in.  What it draws is still the four verified frames.
+`node web/tools/fftest.mjs URL` in headless Firefox: **11/11**, including the timeline's line at 35.60 s - `(2,32)
+TitleParticles` in `scene1.exp` - which is the line the emulator was on at vt 35.40.
+
+Commands: `~/venv/bin/python -I re/clipref.py 46.0 /tmp/tribes-agent/clip15.json 44.45` (~130 s),
+`... 23.8 .../clip22.json 21.85`, `... 27.6 .../clip25.json 25.59`; `re/scriptref.py 75.0 .../script75.json` (~110 s);
+`node web/tools/test-clip.mjs CAPTURE`, `node web/tools/test-timeline.mjs`, `node web/tools/export-timeline.mjs`.
+Uncommitted by design: `re/rc/x86js.py`, `re/rc/js/tribes.gen.mjs`.  Not pushed.

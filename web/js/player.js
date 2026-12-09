@@ -1,13 +1,18 @@
-// tribesfi -- the player shell: pause, seek, and the 4:3 display of the 320x200 frame.
+// tribesfi -- the player shell: pause, seek, the 4:3 display of the 320x200 frame, and the demo's own timeline.
 //
-// What it plays today is `frames/manifest.json`, the frames `web/tools/test-frame.mjs` paints from the readable port's
-// own writers and finds **exact** against the emulator's copy of the page (see the README's exactness table).  The
-// renderer's scene data layer is not finished, so there are no in-between frames yet: seeking holds the last verified
-// frame at or before the requested time, and the manifest carries each frame's own timestamp on the demo's clock.
+// Two things drive it.  The clock is the demo's: SCRIPT.UNR lists `order row command` lines, the dispatcher (0x111368,
+// ported in js/data/script.js) moves through them as the XM player's position passes each one, and js/data/xmtiming.js
+// turns a time into that position from BEGIN.XM's own order table, row counts, speed and tempo.  So the player knows,
+// for any second, which scene file the demo had loaded, which camera record it had selected and which script line it
+// was on - the same script that drove the original.
 //
-// The player is also what `web/tools/fftest.mjs` drives in headless Firefox: the canvas backing store stays 320x200
-// while the element is laid out at 4:3, `PLAYER.state()` reports the clock, and `PLAYER.hash()` is an FNV-1a of the
-// painted pixels so the test can compare them with the frame the port rendered in node.
+// What it can *draw* is still only the frames web/tools/test-frame.mjs has proved exact against the emulator (see the
+// README's exactness table): the readable port's renderer has no scene-level draw yet, so seeking holds the last
+// verified frame at or before the requested time and the label beside it is the timeline's own description of where
+// the demo is.
+//
+// `PLAYER.state()` reports the clock and the script position, `PLAYER.hash()` is an FNV-1a of the painted pixels, and
+// `PLAYER.timeline()` the parsed script, which is what web/tools/fftest.mjs checks.
 
 const ctx = document.getElementById('screen').getContext('2d', { alpha: false, willReadFrequently: true });
 const playButton = document.getElementById('play');
@@ -15,9 +20,15 @@ const seekBar = document.getElementById('seek');
 const timeLabel = document.getElementById('time');
 const note = document.getElementById('note');
 
-const state = { position: 0, playing: false, frame: null, duration: 1 };
+const state = { position: 0, playing: false, frame: null, duration: 1, entry: null };
 const images = [];
 let manifest = null;
+let timeline = null;
+
+// The music starts 13.06 s into the demo's virtual clock: measured, not derived - web/tools/test-timeline.mjs takes
+// the median of `vt - t(order,row)` over the 385 music positions the emulator was sampled at, and the spread around
+// it is +-0.05 s within one order (the module's pattern breaks are not decoded, see js/data/xmtiming.js).
+const MUSIC_START = 13.06;
 
 /** FNV-1a over the canvas' pixels; the same function is in web/tools/png.mjs. */
 function hash() {
@@ -37,11 +48,34 @@ function frameAt(t) {
   return i;
 }
 
+/** The script line the demo was on at a time, from the timeline. */
+function entryAtTime(t) {
+  if (!timeline) return null;
+  const pos = timeline.clock.positionAt(t - MUSIC_START);
+  const i = timeline.indexAt(pos.order, pos.row);
+  return timeline.states[i];
+}
+
+function describe(s) {
+  if (!s) return '';
+  const parts = [`order ${s.entry.order} row ${s.entry.row} ${s.entry.cmd}` +
+                 (s.entry.args.length ? ' ' + s.entry.args.join(' ') : '')];
+  if (s.scene) parts.push(`scene ${s.scene}`);
+  if (s.camera !== null) parts.push(`camera ${s.camera}`);
+  if (s.credit) parts.push(`credit step ${s.credit}`);
+  return parts.join(' - ');
+}
+
 function paint() {
   const i = frameAt(state.position);
-  if (state.frame === i) return;
-  state.frame = i;
-  ctx.drawImage(images[i], 0, 0, 320, 200);
+  if (state.frame !== i) {
+    state.frame = i;
+    ctx.drawImage(images[i], 0, 0, 320, 200);
+  }
+  const s = entryAtTime(state.position);
+  state.entry = s ? { order: s.entry.order, row: s.entry.row, cmd: s.entry.cmd, args: s.entry.args,
+                      scene: s.scene, camera: s.camera, credit: s.credit } : null;
+  note.textContent = state.entry ? describe(s) : (note.dataset.base || '');
 }
 
 function seek(seconds) {
@@ -78,14 +112,37 @@ function loadImage(src) {
   });
 }
 
+/** The script and the module, out of the demo's own archive. */
+async function loadTimeline() {
+  const [S, X] = await Promise.all([import('./data/script.js'), import('./data/xmtiming.js')]);
+  // web/tools/export-timeline.mjs pulls these two entries out of TRIBES.TP7 with the port's own decoder
+  const get = async (name) => new Uint8Array(await (await fetch(`assets/timeline/${name}`)).arrayBuffer());
+  const [script, xm] = await Promise.all([get('script.unr'), get('begin.xm')]);
+  const entries = S.parseScript(script);
+  const table = S.tableOf(entries);
+  const clock = X.rowClock(X.parseXm(xm));
+  return {
+    entries, table, clock, states: S.statesOf(entries),
+    indexAt: (order, row) => S.entryAt(table, order, row),
+    end: clock.rows[clock.rows.length - 1].t + MUSIC_START,
+  };
+}
+
 async function init() {
   manifest = await (await fetch('frames/manifest.json')).json();
   for (const f of manifest.frames) images.push(await loadImage(`frames/${f.file}`));
   state.duration = manifest.frames.length ? manifest.frames[manifest.frames.length - 1].t : 1;
+  try {
+    timeline = await loadTimeline();
+    // the timeline knows when the demo ends, which is later than the last verified frame
+    state.duration = Math.max(state.duration, timeline.end);
+  } catch (e) {
+    note.dataset.base = `timeline unavailable (${e}); showing the verified frames only`;
+  }
   seekBar.max = String(state.duration);
   const exact = manifest.frames.filter((f) => f.exact).length;
-  note.textContent = `${exact} verified frame${exact === 1 ? '' : 's'} of the demo's own clock ` +
-    `(${manifest.note || 'rendered by the readable port, exact against the emulator'}).`;
+  note.dataset.base = `${exact} verified frame${exact === 1 ? '' : 's'} of the demo's own clock; the label below ` +
+    `is the script's line for the current time (${manifest.note || 'rendered by the readable port'})`;
   seek(0);
   requestAnimationFrame(tick);
   window.PLAYER.ready = true;
@@ -94,8 +151,10 @@ async function init() {
 window.PLAYER = {
   ready: false,
   frames: () => (manifest ? manifest.frames : []),
-  state: () => ({ position: state.position, playing: state.playing, frame: state.frame, duration: state.duration }),
-  seek, play, pause, hash,
+  timeline: () => (timeline ? { entries: timeline.entries, table: timeline.table, end: timeline.end } : null),
+  state: () => ({ position: state.position, playing: state.playing, frame: state.frame,
+                  duration: state.duration, entry: state.entry }),
+  seek, play, pause, hash, MUSIC_START,
 };
 
 playButton.addEventListener('click', () => (state.playing ? pause() : play()));

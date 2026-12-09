@@ -25,10 +25,12 @@ const images = [];
 let manifest = null;
 let timeline = null;
 
-// The music starts 13.06 s into the demo's virtual clock: measured, not derived - web/tools/test-timeline.mjs takes
-// the median of `vt - t(order,row)` over the 385 music positions the emulator was sampled at, and the spread around
-// it is +-0.05 s within one order (the module's pattern breaks are not decoded, see js/data/xmtiming.js).
-const MUSIC_START = 13.06;
+// The music starts this long into the demo's virtual clock: measured, not derived - web/tools/test-timeline.mjs takes
+// the median of `vt - t(order,row)` over the 385 music positions the emulator was sampled at (14.790 s), and the
+// clock's residual is constant to +-0.02 s across the whole song now that the effect columns are decoded.  The value
+// itself lives in js/data/xmtiming.js; loadTimeline copies it here so the seek code can use it before the timeline is
+// up.
+let MUSIC_START = 14.79;
 
 /** FNV-1a over the canvas' pixels; the same function is in web/tools/png.mjs. */
 function hash() {
@@ -121,6 +123,7 @@ async function loadTimeline() {
   const entries = S.parseScript(script);
   const table = S.tableOf(entries);
   const clock = X.rowClock(X.parseXm(xm));
+  MUSIC_START = X.MUSIC_START;
   return {
     entries, table, clock, states: S.statesOf(entries),
     indexAt: (order, row) => S.entryAt(table, order, row),

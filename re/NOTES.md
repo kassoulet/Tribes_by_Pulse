@@ -1479,3 +1479,74 @@ Commands: `~/venv/bin/python -I re/clipref.py 46.0 /tmp/tribes-agent/clip15.json
 `... 23.8 .../clip22.json 21.85`, `... 27.6 .../clip25.json 25.59`; `re/scriptref.py 75.0 .../script75.json` (~110 s);
 `node web/tools/test-clip.mjs CAPTURE`, `node web/tools/test-timeline.mjs`, `node web/tools/export-timeline.mjs`.
 Uncommitted by design: `re/rc/x86js.py`, `re/rc/js/tribes.gen.mjs`.  Not pushed.
+
+## Session 45 (2026-12-09) - the drawing dispatch, and the effect columns
+
+**The dispatch is ported and exact on a frame.** `web/js/render/dispatch.js` holds the ten entry points
+0x131f80..0x132518 and the display-list insert 0x1325b4; `re/dispref.py` hooks them plus 0x131b00 (the prep) and
+0x14ac82 (the no-prep draw), and dumps for every entry call the list header, its pointer tables, the u/v pairs, every
+vertex record, the frame's projection constants and the calls the entry made; `node web/tools/test-dispatch.mjs`.
+
+| frame | entry calls | draw calls | kinds | differing |
+|---|---|---|---|---|
+| vt 44.45 (post-credit) | 936 | 1002 | perspective 616, flat 218, affine 101, display-list insert 1 | **0** |
+
+Three things were wrong before it matched:
+1. **0x131d2c is not an entry.** It is the "scale bit clear" tail of the prep 0x131b00: `0x131c78 je 0x131d2c` jumps
+   into it and it has no prologue (no `push`), yet it ends with the same `mov esp,ebp` epilogue and its own `ret`. A
+   probe that hooks it as a function entry fires on that jump and half-way through the prep. The region
+   0x131b00..0x131f7f is *one* function with two returns; the entries start at 0x131f80.
+2. **The clipper does not use the 320x200 canvas view.** `project.js`'s `VIEW_320x200` (focal 238.53 / 198.78) is the
+   canvas transform; 0x142370 reads the *frame's* constants from 0x1a13f4 (fx = [camera+0x38]), 0x1a13f8 (fy =
+   [camera+0x3c]), 0x1a13fc / 0x1a1400 (the two centres, derived from the camera's +0x24/+0x28 and the 0x191104 /
+   0x19110c doubles at 0x13274b..0x13277c) and the clamp 0x1a13dc/0x1a13e0. Clipping with the canvas view put every
+   x out by a factor of 1.82 and made 484 of 3006 records differ; with the frame's view the same lists are exact.
+3. **`or BYTE [list+4],0x20` is not `or WORD`.** The flags are a byte; masking with 0xffff instead of 0xff is harmless
+   here but wrong in principle.
+
+**Which fields a call owns, and which are residue.** The prep is called with the three records the clipper produced
+(or, when nothing survived, the list's own first three pointers - which is why these lists are triangles). A *new*
+record's +0x44 (1/w) is written only when the list's flag word has 0x40; the perspective entries set 0x20 only, so
++0x44 on their interpolated records keeps whatever the bump allocator's recycled block held. 172 of 1002 calls differed
+there and nowhere else, e.g. one record holding the 0.166 = 1/6.0 of a triangle from an earlier frame. The check
+compares vx, vy, w, sx, sy, flags and invW always, u/v when the list asks for them (0x20) and 1/w when it asks for
+that (0x40). Call order, rasteriser and all three records now agree on all 1002.
+
+**The XM decodes after all, and the earlier note was wrong.** The cell mask has *five* independent bits - note 0x01,
+instrument 0x02, volume 0x04, effect 0x08, **parameter 0x10** - and the port read the effect and its parameter as one
+two-byte pair whenever bit 0x08 was set. That over-consumed by one byte per cell with an effect but no parameter: 199
+bytes over pattern 0's 1631, and garbage from there on, which is where "159 Fxx speeds above 31 and 578 effect codes
+above 0x22" came from. With the bits separate **all 34 patterns consume exactly the packed size their header declares,
+34/34**, which is the check that tells a packing apart from a wrong one (any cell read with the wrong widths
+desynchronises the block). The 43 declared instruments still have no headers - the pattern block starts at 336 and
+chains pattern to pattern - so the file is pattern data only.
+
+What the columns hold (34 patterns x 20 channels x 64 rows = 43 520 cells): 1 170, 2 507, 3 510, 4 23, 9 203, 10 1193,
+12 169, 13 18 (pattern break), 14 301 (extended), 15 156 (speed/tempo), 16 9 (global volume), 21 3, 25 1, 32 100.
+Nothing uses 0x0B (position jump), and no 0x0E cell is an 0xE6x loop, so the walk needs 0x0F, 0x0D and 0xEEx only.
+
+**The clock with the effects**: 0x0F with a parameter of 0x20 or more is a tempo in BPM and below that a speed in
+ticks (so pattern 0 goes to BPM 122 at row 5 and patterns 1/24/33 reset to 108/6); 0x0D breaks to a BCD row of the
+next order; 0xEEx adds ticks. The residual `vt - t(order,row)` over the 385 sampled music positions is now
+**14.761..14.968, median 14.791, +-0.02 s for the whole song** (before: 2.910..14.448 with a 32-row jump at order 3).
+The song ends at 237.22 s, so the demo's clock runs 252.0 s.
+
+`MUSIC_START = 14.79` (the median) now has independent support: the script's three `showcredit` lines land at
+18.73 / 22.52 / 26.97 s and `re/creditref.py` measured the credit pictures loading at vt 18.77 / 22.53 / 26.99.
+The player's duration, labels and seek all follow it; `node web/tools/fftest.mjs` re-checks the label at 35.60 s.
+
+**What a frame still takes from the capture.** The function that calls the entries is 0x132606 (the capture's return
+addresses are 0x132b3a flat, 0x132b61 affine, 0x132b68 perspective). It updates the camera and its matrix chain
+(0x1312d4), derives the projection constants into 0x1a13f4..0x1a1404 and the clamp into 0x1a13dc/0x1a13e0, walks the
+object arrays at 0x1a1470 (stride 0x358) and 0x1a147c (stride 0xf4) and a particle list at 0x1a1490, lights them,
+inserts them into the sorted chain through 0x1325b4 (key = the float at +0x00 scaled by 0x19111c plus 0x1a1498, times
+0x1a149c, folded through `not`/`or 0x80000000` and `sar 22`, i.e. a 10-bit bucket), and then walks that chain calling
+the entries. Porting it is what "the polygons come from scene data" needs; until then the lists themselves - which
+objects, and every vertex record - are the capture's, and everything from a list onward is computed.
+
+Also still replay: the flat fill's setup 0x142876 (its runs are replayed by frame.js) and the colour path 0x11338e +
+the 16-bit table at [ctx+0x14] that sets 0x196100 for it.
+
+Commands: `~/venv/bin/python -I re/dispref.py 46.0 /tmp/disp15.json 44.45` (~150 s), the same at 21.85 and 25.59;
+`node web/tools/test-dispatch.mjs /tmp/disp15.json`; `node web/tools/test-timeline.mjs`; `node web/tools/fftest.mjs URL`.
+Not pushed. Not committed: `re/rc/x86js.py`, `re/rc/js/tribes.gen.mjs`.

@@ -4,7 +4,7 @@
 
 DOS4GW (Watcom) demo, 320x200 16 bit, music by the USS XM player, 3D scenes driven by `SCRIPT.UNR` (XM order/row timeline). Original files (`Tribes.exe`, `TRIBES.TP7`, NFOs) are untouched. Display at 4:3 (pixels are not square) when it gets a player; the player must have pause and seek.
 
-## Status: not playable; the readable port has its data layer, the renderer up to the pixel writers, the whole 0x14437e perspective path and both affine rasterisers (0x145386 / 0x1438da) from the vertex records, and the polygon clipper (0x142370) that produces those records from an object's vertex list. The player runs the demo's own timeline (SCRIPT.UNR driven by the XM's order/row) and paints the frames the port proves exact (4:3, pause, seek)
+## Status: not playable; the readable port has its data layer, the renderer up to the pixel writers, the whole 0x14437e perspective path and both affine rasterisers (0x145386 / 0x1438da) from the vertex records, the polygon clipper (0x142370) that produces those records from an object's vertex list, and the ten-entry drawing dispatch (0x131f80..0x132518) that turns an object's polygon lists into the rasteriser calls. The player runs the demo's own timeline (SCRIPT.UNR driven by the XM's order/row, effect columns included) and paints the frames the port proves exact (4:3, pause, seek)
 
 ### Readable port (`web/js/`, started 2026-12-07)
 Nothing is drawn yet: what exists is the archive and its packing, written from the original's own code and checked against it.
@@ -367,9 +367,36 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   rasteriser call, putting all six back afterwards from the wrapped copies.  The records themselves are not wrapped.
   Check: `node web/tools/test-builder.mjs` against `re/builderref.py`'s dump of a frame - **u 284/284 and v 284/284
   exact as the rasterisers saw them, the fan split 50/50 exact** (2026-12-08).  The scale branch did not fire in that
-  window (0 of 284), so it is ported from the listing but **not exercised** by a capture yet.  **Not ported**: the
-  eleven entry points' object walk and the choice of rasteriser, i.e. the part that turns the scene into that list of
-  284 calls; the prep's 2D branches at 0x131d2c are not ported either.
+  window (0 of 284), so it is ported from the listing but **not exercised** by a capture yet.  The prep also has two
+  tails that are not ported: the 2D branches at 0x131d2c (the u/v min/max and the 0x13a044 subtract for a wrapped
+  texture) belong to that scale path.
+- `web/js/render/dispatch.js` + `node web/tools/test-dispatch.mjs` - the **ten drawing entry points 0x131f80..0x132518**
+  and the display-list insert 0x1325b4.  Each entry sets the flag bits the clipper needs on the list (+0x04: 0x20
+  interpolate u/v, 0x40 compute 1/w), optionally copies the polygon's texture coordinates into the three vertex
+  records (the k-th pointer at list+0x24+4k names a (u, v) pair, the k-th vertex pointer is at list+0x30+4k), calls the
+  clipper, and then either draws the list as one triangle from its first three vertex pointers (when nothing survived)
+  or fans the clipped list with 0x142ddc, handing each triangle to the shared prep 0x131b00 with the rasteriser it
+  picked.  Entry 0x132408 always fans (never the single call), entry 0x132490 skips the prep entirely and calls
+  0x14ac82 with the three pointers, and 0x1325b4 draws nothing: it inserts a list into the sorted chain at +0x0c by its
+  level.  The ten differences are in the table at the bottom of the module - level/colour, whether u/v are copied,
+  which flag bits are added, and which rasteriser is chosen (0x132e32 / 0x1414de / 0x1438da for 0x132038 and 0x1322ac by
+  [ctx+0x6d] == 1 and [ctx+0x6b] & 0x10; 0x14437e / 0x145386 for 0x132118 by [0x194370] and the same bit).
+  Check: `re/dispref.py` (new) hooks the ten entries, 0x131b00 and 0x14ac82, and dumps for every entry call the list
+  header, its pointer tables, every vertex record, the frame's projection constants and the calls it went on to make;
+  `node web/tools/test-dispatch.mjs CAPTURE` replays each captured list through the port.  Three frames:
+
+  | frame | entry calls | draw calls | kinds | differing |
+  |---|---|---|---|---|
+  | vt 44.45 post-credit | 936 | 1002 | perspective 616, flat 218, affine 101, insert 1 | **0** |
+  | vt 21.85 scene 1 | 266 | 284 | perspective 110, flat 93, affine 61, insert 2 | **0** |
+  | vt 25.59 credits | 255 | 272 | perspective 105, flat 90, affine 58, insert 2 | **0** |
+
+  Rasteriser, call order and all three records of every call agree, on the fields the pipeline owns.  Only four of the
+  eleven functions are exercised by these frames (the scenes use the perspective, flat and affine paths and the
+  display-list insert); the other six entries and the insert are ported from the listing but **not exercised** by a
+  capture.
+  A new record's unset +0x44 (1/w) is pool residue, so it is compared only when the list asks for it (flag 0x40) -
+  the clipper's check carries the same caveat.
 - `web/js/render/clip.js` + `node web/tools/test-clip.mjs` - the **polygon clipper 0x142370**, the new-vertex
   interpolator it calls (0x15a6f0) and the projection of a clipped vertex (0x14c7fc).  This is the step between an
   object's polygon list (a record with a flag word at +0x04, a count at +0x10 and the vertex pointers at +0x30) and
@@ -527,13 +554,16 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   `matrixInverse(meshMatrix(floats))` bit for bit (512/512 floats), so +0x00..+0x08 really are world coordinates.
   The object records' matrices (0x12c5ab) do not feed this stage; the per-frame per-object inverses are
   0x13081b/0x130bb4.
-- **Not ported: what feeds the clipper** - the eleven dispatch entry points and the depth-bucket walk that choose the
-  object lists (0x131f00..0x132600 through 0x130fd0), the credit-picture selection (already ported, see `creditImages.js`),
-  and the scene/particle/light passes above them.  Their path is mapped and their inputs are dumped
-  (`re/frametrace.py` writes 10 triangles, 30 vertex records and the camera record), so the frame above is
-  reproducible **from captured states**, not generated: `node web/tools/still.mjs out.ppm` remains an orthographic
-  wireframe of SCENE1's meshes from the port's own data, checked against nothing. Details: `re/NOTES.md` sessions
-  20-21, 26-27, 35 and 44.
+- **Not ported: what feeds the dispatch** - the scene walk 0x132606, which is the function that calls the entries (its
+  call sites are 0x132b3a flat, 0x132b61 affine, 0x132b68 perspective, measured from the capture's return addresses).
+  It is one dense x87 function: it updates the camera and its matrix chain (0x1312d4), derives the frame's projection
+  constants into 0x1a13f4..0x1a1404 and its screen clamp into 0x1a13dc/0x1a13e0, walks the object arrays at 0x1a1470
+  (stride 0x358) and 0x1a147c (stride 0xf4) plus a particle list at 0x1a1490, lights them, inserts them into the
+  sorted display chain (0x1325b4), and finally walks that chain calling the ten entries.  So today a frame's *lists*
+  are still the capture's (which objects, and their vertex records), while everything from a list onward - clip, fan,
+  prep, rasteriser choice - is computed.  `node web/tools/still.mjs out.ppm` remains an orthographic wireframe of
+  SCENE1's meshes from the port's own data, checked against nothing. Details: `re/NOTES.md` sessions 20-21, 26-27, 35
+  and 44-45.
 - `web/js/data/script.js` + `web/js/data/xmtiming.js` + `node web/tools/test-timeline.mjs` - **the demo's timeline**.
   SCRIPT.UNR is text, `order row command arguments`, read by the loader 0x112bba with `sscanf("%d %d %s ...")`
   (format at 0x190370) and a case-folding strcmp chain (0x11a1d0 against the strings at 0x19043c..); `;` lines are
@@ -545,23 +575,31 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   +0x10 end) and moves on by at most **one entry per call** (0x1113cc / 0x111420), which matters because two script
   lines can share a row (`3 64 DeInit` / `3 65 Init scene2.exp`); a `loop` pointer of 0x111310 is the end of the demo.
   The table's own last entry is a sentinel at (640, 60), and the loader stores the script's rows verbatim.
-  The clock is the module's: a pattern row lasts `speed` ticks (6) and a tick 2.5/BPM seconds (BPM 108), so
-  t(order,row) is a pure function of the order table (35 entries), the pattern row counts (all 64) and those two header
-  words, and seeking is arithmetic rather than a replay.  **The effect columns are not read, and that is measured:**
-  BEGIN.XM's packed pattern stream does not decode to valid effect bytes (walking it with the XM packing gives 159
-  cells whose Fxx speed is above 31 and 578 whose effect code is above 0x22), and the 43 instruments the header
-  declares have no instrument headers - the pattern block starts right after the song header at 336 bytes.  The demo's
-  own loader accepts the file, so a correct reading exists, but it is not this one, so a row-borne pattern break is
-  not seen: the clock is exact *within* an order and jumps by the length of the skipped rows at a break.
+  The clock is the module's: a pattern row lasts `speed` ticks and a tick 2.5/BPM seconds, so t(order,row) is a pure
+  function of the module (order table, pattern row counts, and the speed/tempo the rows ask for) and seeking is
+  arithmetic rather than a replay.  **The effect columns are read**: BEGIN.XM's cells decode with the packed XM
+  layout the demo's own loader uses at 0x178188, where a mask byte opens a cell and each *field* reads its own byte
+  (note 1, instrument 2, volume 4, effect 8, parameter 16) - and the proof that the packing is right is that all 34
+  patterns now consume exactly the packed size their header declares (34/34; reading effect and parameter as one
+  two-byte pair is what made an earlier version of this port report the module as undecodable, and that claim in the
+  2026-12-09 note was wrong).  The columns hold real data: effects 1 (170), 2 (507), 3 (510), 4 (23), 9 (203), 10
+  (1193), 12 (169), 13 (18 - pattern break), 14 (301), 15 (156 - speed/tempo), 16 (9), 21, 25, 32 (100).  The clock
+  applies 0x0F (a parameter of 0x20 or more is a tempo in BPM, below that a speed in ticks), 0x0D (break to a BCD
+  row of the next order), 0x0B (position jump) and 0xEEx (row delay); nothing else in this file moves the row timer.
+  The header's speed 6 / BPM 108 are only the starting values - pattern 0 asks for BPM 122 at row 5, and patterns 1,
+  24 and 33 reset to BPM 108 / speed 6 at their first row.
   Check (`re/scriptref.py` hooks 0x111368 and samples the position once per call, 146 016 calls over 76 s):
   **the 63 (order,row) pairs match the loader's table 63/63**, the dispatcher's entry index agrees on **146 013 of
   146 016 calls** (the three that differ are consecutive calls at vt 71.92, where the emulator's index is one ahead),
-  and the clock's residual `vt - t(order,row)` over the 385 sampled music positions is a **constant 13.06 s +-0.05 s
-  within orders 1-7** - the music's own start - except for one 32-row jump at order 3 where a pattern break is
-  skipped.  The player uses that 13.06 s as `MUSIC_START` and the residual is what makes the label right: at 35.60 s
-  it reads `(2,32) TitleParticles` in `scene1.exp`, which is the line the emulator was on at vt 35.40.
+  and the clock's residual `vt - t(order,row)` over the 385 sampled music positions is **constant at 14.79 s**
+  (range 14.761..14.968, +-0.02 s around the median for the whole 57 s of music; before the effect columns were
+  decoded it ranged 2.910..14.448 s, with a 32-row jump at order 3).  That constant is the music's own start, and the
+  player uses it as `MUSIC_START`: with it the script's three `showcredit` lines land at 18.73 / 22.52 / 26.97 s, and
+  `re/creditref.py` measured the credit pictures being loaded at vt 18.77 / 22.53 / 26.99 - a 0.04 s agreement from an
+  independent probe.  The label at 35.60 s reads `(2,32) TitleParticles` in `scene1.exp`, which is the line the
+  emulator was on at vt 35.40.
 - **The player** (`web/index.html` + `web/js/player.js`): pause, seek, the original's 320x200 frame laid out at 4:3
-  (the DOS pixel is 1.2x taller than wide) and, now, the timeline - the clock runs the demo's 315.1 s, and the label
+  (the DOS pixel is 1.2x taller than wide) and, now, the timeline - the clock runs the demo's 252.0 s, and the label
   under the picture is the script line for the time (`order 2 row 32 titleparticles - scene scene1.exp`).  What it
   *draws* is still only the frames `web/tools/export-frames.mjs` exports, i.e. the ones the port paints 64000/64000
   exact - four of them (`fb12` vt 22.0, `fb13` 25.6, `fb14` 30.0, `fb15` 46.5; `web/frames/`), so seeking holds the
@@ -570,7 +608,7 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   (`web/assets/timeline/`), so the page does not download the 5.4 MB archive.  Check: `node web/tools/fftest.mjs URL`
   in headless Firefox (no Chrome on this machine) - canvas backing store 320x200, displayed box 1056x792 = 1.3333,
   each manifest frame's canvas pixels hashing to the FNV-1a of the RGBA the port rendered in node (4/4), the timeline
-  loaded (63 lines, ends at 315.14 s) and its line at 35.60 s equal to the one the emulator was on, pause freezing
+  loaded (63 lines, ends at 252.0 s) and its line at 35.60 s equal to the one the emulator was on, pause freezing
   the clock, play advancing it, seek clamping to the end: **11/11 checks pass, 2026-12-09**.  Not checked: any
   browser other than that build of Firefox; the frames are stills, so timing and audio are not exercised; and the
   clock's one skipped pattern break is not visible in these checks because they sample one moment.

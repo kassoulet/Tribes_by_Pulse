@@ -5,7 +5,7 @@
 import fs from 'fs';
 import { Tp7 } from '../js/data/tp7.js';
 import { parseScript, tableOf, statesOf, entryAt, dispatch } from '../js/data/script.js';
-import { parseXm, rowClock } from '../js/data/xmtiming.js';
+import { parseXm, rowClock, MUSIC_START } from '../js/data/xmtiming.js';
 
 const cap = JSON.parse(fs.readFileSync(process.argv[2] || '/tmp/tribes-agent/script75.json', 'utf8'));
 const ROOT = new URL('../../', import.meta.url).pathname;
@@ -60,7 +60,7 @@ const sortedRes = residuals.slice().sort((a, b) => a - b);
 const med = sortedRes[sortedRes.length >> 1];
 console.log(`  music positions: ${changes.length} row changes sampled from vt ${changes[0].vt.toFixed(2)} to ` +
             `${changes[changes.length - 1].vt.toFixed(2)}`);
-console.log(`  header clock (${clock.rows[0].ticks} ticks x ${(2.5 / 108).toFixed(5)} s, no effect columns): ` +
+console.log(`  clock (speed/tempo + pattern breaks and jumps from the effect columns): ` +
             `vt - t(order,row) ranges ${Math.min(...residuals).toFixed(3)} .. ${Math.max(...residuals).toFixed(3)} s, ` +
             `median ${med.toFixed(3)} s`);
 // the same, from the first frame the demo draws on (before that its own position words are stale: the demo is still
@@ -69,16 +69,23 @@ const late = changes.filter((s) => s.vt > changes[0].vt + 3);
 const lateRes = late.map((s) => s.vt - clock.timeAt(s.order, s.row).t);
 console.log(`  from vt ${late[0].vt.toFixed(2)} on: residual ${Math.min(...lateRes).toFixed(3)} .. ` +
             `${Math.max(...lateRes).toFixed(3)} s over ${late.length} positions`);
-// how badly the effect columns decode (why the clock ignores them)
-let badSpeed = 0, badEffect = 0, cells = 0;
+// the pattern stream decodes: every pattern consumes exactly the packed size its header declares (this is what tells
+// the packing apart from a wrong one - a cell read with the wrong field widths desynchronises the whole block)
 const xm = parseXm(tp7.open('begin.xm'));
+const exact = xm.patterns.filter((p) => p.used === p.size).length;
+let cells = 0;
+const hist = new Map();
 for (const p of xm.patterns) for (const r of p.cells) for (const c of r) {
   cells++;
-  if (c.eff === 0x0f && (c.par < 1 || c.par > 31)) badSpeed++;
-  if (c.eff > 0x22) badEffect++;
+  if (c.eff) hist.set(c.eff, (hist.get(c.eff) || 0) + 1);
 }
-console.log(`  pattern stream: ${cells} cells, ${badSpeed} with an Fxx speed above 31, ${badEffect} with an effect ` +
-            `code above 0x22 - the packing this port walks is not the one the file uses`);
+const top = [...hist].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([e, n]) => `${e.toString(16)} ${n}`).join(', ');
+console.log(`  pattern stream: ${xm.patterns.length} patterns, ${exact}/${xm.patterns.length} consume exactly their ` +
+            `declared size; ${cells} cells, effects (hex, count): ${top} ...`);
+// the offset the player adds: the median residual, and the credit steps it puts the script's three `showcredit` lines at
+const credit = entries.filter((e) => e.cmd === 'showcredit').map((e) => +(clock.timeAt(e.order, e.row).t + MUSIC_START).toFixed(2));
+console.log(`  MUSIC_START ${MUSIC_START} s vs the measured median ${med.toFixed(3)} s; the script's showcredit lines ` +
+            `land at ${credit.join(' / ')} s (re/creditref.py measured the pictures loading at 18.77 / 22.53 / 26.99)`);
 
 // 4. what the timeline says the demo is doing, as a sanity list for the README
 const states = statesOf(entries);
@@ -86,6 +93,7 @@ console.log('  first entries: ' + states.slice(0, 4).map((s) =>
   `(${s.entry.order},${s.entry.row}) ${s.entry.cmd}${s.entry.args.length ? ' ' + s.entry.args.join(' ') : ''}` +
   ` -> scene ${s.scene} cam ${s.camera}`).join(' | '));
 
-const ok = same >= table.length && missed <= 3;
+const ok = same >= table.length && missed <= 3 && exact === xm.patterns.length &&
+           Math.abs(med - MUSIC_START) < 0.05 && clock.rows.length > 1800;
 console.log(ok ? 'ALL EXACT' : 'FAILED');
 process.exit(ok ? 0 : 1);

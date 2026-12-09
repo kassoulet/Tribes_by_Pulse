@@ -1375,3 +1375,28 @@ Also this session: the player shell (`web/index.html`, `web/js/player.js`, `web/
 `web/tools/export-frames.mjs`, `web/tools/png.mjs`) and its headless-Firefox check `web/tools/fftest.mjs` - 9/9 checks,
 including the canvas at 320x200 laid out 1056x792 (4:3) and each of the four verified frames matching the FNV-1a of the
 node-rendered RGBA.
+
+## Session 43 (2026-12-09) - the tie-break, and both affine families go ALL EXACT
+
+Chasing the last 65 rows of `fb15` found two separate mistakes, both mine rather than the demo's.
+
+1. **The tie-break is asymmetric.** The top-against-mid branch (0x1445c6 in the perspective copy, 0x145558 in the
+   affine one) reloads the degenerate slot, negates it and stores it back - it does *not* write `-x` of the moved
+   vertex, which is what `sortByY` did for both branches. Only the mid-against-bottom branch (0x144576/0x145508) reads
+   `[edi+0x20]` and stores `-x(mid)`.  Consequence: with a `y` gap of +-0 the divisor becomes `-+0`, that half has no
+   rows, and the *configuration* test (`|dTopMid| <= 0.0225` -> 1) sees a tiny value instead of a large one - which is
+   where the 5 flipping configurations in `fba.json` came from.  `edge.js` fixed; the perspective family's checks
+   (`test-edge` 50/50 walks, `test-rows` 57/57, `test-triangles` 2048000/2048000 pixels) are still ALL EXACT.
+
+2. **The comparison mislabelled rows.** The span loop's `edi` is one *past* the row's last pixel, so a span that ends
+   on a row boundary (the right edge, very common) was attributed to the row below; grouping captured blocks by
+   `(edi - page)/640` then merged it with the next row's blocks and broke the pairing.  `test-affine.mjs` now labels a
+   row by the row its first pixel is in and compares start/end as linear pixel indices.
+
+Result: `node web/tools/test-affine.mjs /tmp/tribes-agent/fb15.json 0x145386` -> **ALL EXACT**, 485 spans, 7253/7253
+rows, row count + scanline + start/end column + u + v + the four step immediates, config 1: 3778 rows, config 2: 3475
+rows.  `0x1438da` stays ALL EXACT (108 spans, 1693 rows).  Frames: `fb12`..`fb15` all **64000/64000** with 7253 + 1693
+rows painted from the vertices and only the 17 flat/edge-on slivers (1826 blocks + 34 runs) replayed.
+
+Also corrected the earlier note that the affine walk applies "+0 float texture transform": it does not read the
+record's `+0` at all; the fields are plain affine u/v plus the mip level.

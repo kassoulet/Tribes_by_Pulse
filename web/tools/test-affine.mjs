@@ -33,12 +33,12 @@ function capturedRows(blocks) {
   const rows = [];
   let lastRow = null;
   for (const b of blocks) {
-    const row = (((b.edi - lo) / 640) | 0);
-    if (row === lastRow) continue;
-    lastRow = row;
     const width = -(b.edx | 0);
     const endPx = (b.edi - lo) >> 1;              // linear pixel index, not (row, column): a row that runs off one
     const startPx = endPx - width;                // side of the page is the same memory as the row above it
+    const row = (startPx / 320) | 0;              // the row is the one the span *starts* in: a span that ends on a
+    if (row === lastRow) continue;                // row boundary ends at the next row's column 0, not in it
+    lastRow = row;
     rows.push({ row, startPx, endPx, width, u: b.esi >>> 0, uc: b.ecx & 0xff,
                 v: b.ebx >>> 0, vc: (b.ecx >>> 8) & 0xff, imm: b.imm });
   }

@@ -80,11 +80,16 @@ export function sortByY(a, d, b, diffs) {
   const before = { top: v[0], mid: v[1], bottom: v[2], dTopMid: ec, dTopBot: f0, dMidBot: f4 };
   // 0x144562..0x1445f5: the tie-break for two vertices on the same scanline.  When a y gap is degenerate (|d| <=
   // 0x3cb851ec = 0.0225) the two vertices it separates are ordered by *x* instead - larger first, compared as raw
-  // unsigned dwords, so a negative x (sign bit set) counts as the larger one.  The bookkeeping is odd: the two
-  // untouched differences swap, and the degenerate slot does not get negated, it gets **-x of the vertex that is being
-  // moved** (0x144582 writes -x(edi) over 0x1962f4, 0x1445cf writes -x(esi) over 0x1962ec).  Downstream that slot is
-  // not a y gap any more: the row loop divides the x difference by it, which is where the original's huge mid->bottom
-  // slopes come from (vt 30: (63.98 - 1.09e-5) / 1.09e-5 = -5.9e6).  Returning the stored values keeps that faithful.
+  // unsigned dwords, so a negative x (sign bit set) counts as the larger one.  The bookkeeping is odd and the two
+  // branches are *not* symmetric (measured against the listing, both copies of the block):
+  //   mid against bottom (0x144562): the slot gets **-x of the mid vertex** (0x144582 writes -x(edi) over 0x1962f4);
+  //   top against mid    (0x1445a8): the slot only gets **-its own value** (0x1445c6 reloads 0x1962ec, negates it and
+  //     stores it back) - the difference is negated, not replaced by an x;
+  // and in both branches the other two differences swap.  Downstream a degenerate slot is therefore not a y gap: the
+  // row loop divides the x difference by it, which is where the original's huge slopes come from (vt 30:
+  // (63.98 - 1.09e-5) / 1.09e-5 = -5.9e6 for the mid->bottom case, and a slope of 1/(+/-0) garbage for the top->mid
+  // one, whose half then has no rows and leaves the stale global in place).  Returning the stored values keeps that
+  // faithful.
   const tiny = (v) => (f32Bits(v) & 0x7fffffff) < 0x3cb851ec;
   const rawX = (v) => f32Bits(v.x) >>> 0;
   const minusX = (v) => f32FromBits(f32Bits(v.x) ^ 0x80000000);
@@ -96,7 +101,7 @@ export function sortByY(a, d, b, diffs) {
     tied = true;
   }
   if (tiny(ec) && !(rawX(v[0]) > rawX(v[1]))) {          // 0x1445a8: top against mid
-    ec = minusX(v[0]);
+    ec = negate(ec);
     swap(0, 1);
     const t = f0; f0 = f4; f4 = t;
     tied = true;

@@ -325,20 +325,23 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   Verified against the emulator (`node web/tools/test-affine.mjs CAPTURE ENTRY`), row by row:
   - 0x1438da (`fb15`, 108 spans, 1693 rows): **ALL EXACT** - scanline, both edge columns, the 40-bit u and v start
     states and the four per-pixel step immediates, every one of the 1693 rows.
-  - 0x145386 (`fb15`, 485 spans, 7194 rows walked of the capture's 7247): u and v exact on **7129 of the 7194** rows
-    (99.1 %), the per-pixel step immediates exact on all of them.  The 65 differing rows all sit in **11 of the 485
-    spans** whose row count differs too: triangles with two vertices on one scanline, where the original's tie-break
-    block (0x145414..0x145587) writes a substituted value into the y-difference slot that the slope is then divided
-    by.  `sortByY` substitutes `-x` of the moved vertex; measured on `fba.json`, the capture that also records those
-    per-span setup globals (660 spans), 23 of them get a different left slope, 5 a different right slope and 5 a
-    different configuration - all of them tie-broken.  On `fb15` that is the 11 spans / 65 rows above plus the 5
-    slivers at the top of the page (205 pixels), which fall back to their captured blocks.
-    A row that runs off the left or right of the page is compared as a linear pixel range, because the original
-    really does write the neighbouring scanline's memory there.
+  - 0x145386 (`fb15`, 485 spans, 7253 rows): **ALL EXACT** - row count, scanline, start and end column, the 40-bit u
+    and v start states and the four step immediates, every row.  The tie-break below is what closed the last 65 rows.
+  The tie-break (0x145414..0x145587 in the affine copy, 0x144562..0x1445f5 in the perspective one) is **not
+  symmetric**, and `sortByY` had the wrong model for one of its two branches: when two vertices share a scanline
+  (|y gap| <= 0.0225) the pair is ordered by *x* (raw unsigned dwords, so a negative x counts as larger), the other
+  two y differences swap, and the degenerate slot is overwritten with
+  - **-x of the mid vertex** in the mid-against-bottom branch (0x144582 `mov [0x1962f4],ecx` from `[edi+0x20]`), but
+  - **-its own value** in the top-against-mid branch (0x1445c6/0x145558 reload the slot, `xor 0x80000000`, store it
+    back) - not `-x` as the port assumed, which is what made 11 of `fb15`'s spans and 23+5+5 of `fba.json`'s per-span
+    slopes/configurations differ.
+  A row that runs off one side of the page is compared as a linear pixel *range*: the original really does write
+  the neighbouring scanline's memory there, and a span that ends exactly on a row boundary ends at the next row's
+  column 0 - both matter when attributing captured blocks to rows.
   In the whole-frame check a span's derived rows replace its captured blocks, so `fb12`..`fb15` stay **64000/64000
-  exact** with `7194 + 1693` rows painted from the vertices and `2083 + 34` iterations still replayed (the 11
-  tie-broken spans and the 17 flat/edge-on slivers the walk does not enter):
-  `node web/tools/test-frame.mjs /tmp/tribes-agent/fb15.json`.
+  exact** with `7253 + 1693` rows painted from the vertices; what is still replayed is `1826` block iterations and
+  `34` byte-texture runs - the 17 flat/edge-on slivers that enter 0x1455e0 instead of the walk - plus the flat run
+  fills: `node web/tools/test-frame.mjs /tmp/tribes-agent/fb15.json`.
   The x87 detail that took the longest: the per-scan steps are built from the **unrounded** slope, while the row loop
   advances by the float32 copy stored at 0x1963ec/0x196434 (`fst DWORD` at 0x145a27) and the entry x's read those
   stored float32s back (`fld DWORD` at 0x145b9c).  Using the rounded slope in both places left 258 of 660 span

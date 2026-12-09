@@ -1792,3 +1792,49 @@ Commands: `~/venv/bin/python -I re/lightref.py 19.0 /tmp/tribes-agent/lightref4.
 those files; `node web/tools/test-exp.mjs /tmp/tribes-agent/uexp2` after
 `~/venv/bin/python -I re/uexpref2.py /tmp/tribes-agent/uexp2 SCENE1.EXP ... CREDS.EXP` (14 entries, END0.EXP is not in
 the archive).  Not pushed; `re/rc/x86js.py` and `re/rc/js/tribes.gen.mjs` stay uncommitted on purpose.
+
+## Session 50 (2026-12-09) - the chain walk's order, exact on 3 frames (1309 / 1307 / 1307 visits)
+
+**The chain phase 0x132a73..0x132bf2 is ported (`web/js/render/walk.js`: `chainWalk`) and reproduces a frame's draw
+order exactly.** It merges two streams by 10-bit depth bucket, highest first:
+
+* the **bucket table** 0x1c3cf0 (0x400 heads, built by 0x14c5b8 from 0x1c2c30): the object nodes,
+  `{ +0 = the object's context, +4 = its bucket, +8 = next in 0x1c2c30, +0xc = next in the bucket chain }`;
+* the **sorted list** whose head is the walk's `[esp+0xac]` - the light and particle nodes this function inserts,
+  `{ +0 = the kind (1 light, 2 particle), +4 = the object record, +8 = the bucket, +0xc = next }`.
+
+For bucket index i = 0x3ff down: while `i >= headBucket` (the list head's bucket at +8, read as 0 when the list is
+empty, 0x132a83) drain object bucket i (0x132ad5), each node skipped unless its context's stamp at +0x20 is the current
+frame (0x132aef) and dispatched through the kind at [ctx+0x6c]; otherwise take one list node (0x132aa7) and follow
++0xc (0x132be1).  When i goes negative the first arm can no longer fire, so the rest of the list is drained there - the
+`test esi,esi` / `jl` at 0x132ad5 is what makes that happen (esi = i*4 goes to -4).  The last entry of that state has an
+empty head, draws nothing and leaves (0x132ab0); the port reports it as a visit with `node: null` so the log matches.
+
+This is the merge that decides which writer covers which, so it is the composition frame.js needs.  The leaves are not
+ported and `chainWalk` reports visits instead of painting them: kind 1 goes to the flare draw 0x129808 (gated by
+[0x194304] and bit 0 of the record's +0x2c, 0x132ba1..0x132bcb) and kind 2 to 0x116ae4 (0x132bd2); anything else draws
+nothing (0x132b16 / 0x132bb8).
+
+**Measured.** `re/chainref.py` hooks 0x132a73 and dumps, for the first three walks, the two tables, every node's fields,
+the head and the visit order - one hook per bucket drained (0x132ad9), per object node visited (0x132ae7, *before* the
+stamp test, so the port reports `drawn` rather than dropping the node) and per list node (0x132aa7).  Scene 1:
+
+| frame | visits | of which buckets | object nodes | list nodes |
+|---|---|---|---|---|
+| vt 17.1417, stamp 4 | 1309 | 1024 | 282 of 284 nodes | 3 |
+| vt 17.1774, stamp 8 | 1307 | 1024 | 280 of 282 | 3 |
+| vt 17.2132, stamp 0xc | 1307 | 1024 | 280 of 282 | 3 |
+
+`node web/tools/test-chain.mjs /tmp/tribes-agent/chain2.json`: **3/3 walks visit the nodes in exactly the original's
+order, 0 differing**.  Not checked: `bucketSplit` (0x14c5b8) itself - the port has it, but the probe did not keep each
+node's +8 (the 0x1c2c30 successor), so the table it produces is the capture's input rather than the port's output; and
+the flare/particle draws.
+
+**Probe bug worth remembering:** at 0x132ad9 `esi` is the bucket index *times four*, a value, and the first version of
+the probe passed it to `u32()` - i.e. read memory *at* that address.  Since emucore maps 0..0x40000000, address 0xffc
+is mapped and zero, so every bucket visit logged index 0 and the dump looked self-consistent.  `u32()` is for addresses;
+registers that hold values must not go through it.
+
+Commands: `~/venv/bin/python -I re/chainref.py 18.0 /tmp/tribes-agent/chain2.json` (~3 min wall); `node
+web/tools/test-chain.mjs /tmp/tribes-agent/chain2.json`.  Not pushed; `re/rc/x86js.py` and `re/rc/js/tribes.gen.mjs`
+stay uncommitted on purpose.

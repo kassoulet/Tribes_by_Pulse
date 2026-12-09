@@ -214,16 +214,25 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   at +0x4c/+0x50, a light behind the eye (`w > [0x1a1404]` fails) or with +0x4c >= the max-x clamp is dropped, and the
   depth key `(w*3 + [rec] + [0x1a1498]) * [0x1a149c]` becomes a 10-bit bucket through the `not`/`or 0x80000000`, `sar 22`
   fold.  0x14c5b8 (the bucket split) is ported too.
+  `chainWalk` is the chain phase 0x132a73..0x132bf2: **two streams merged by bucket, highest first** - the bucket table
+  0x1c3cf0 (the object nodes, with their context's frame stamp at +0x20 as the staleness test at 0x132aef and the kind
+  switch objectkind.js ports) and the sorted list of light/particle nodes whose +0x0 is 1 or 2.  For bucket index i =
+  0x3ff down the walk draws object buckets while `i >= headBucket`, otherwise one list node; once i goes negative the
+  rest of the list is drained.  That order is what decides which writer covers which, so it is the composition frame.js
+  needs; the leaves (the flare 0x129808 and the particle 0x116ae4 draws) are still not ported, so `chainWalk` reports
+  each visit instead of painting.
   Check: `re/lightref.py` hooks the loop's insert (0x13298f) and dumps, per light per frame, the record's position, the
   four fields the loop writes, the projection's stack work, the flags, the node's kind and bucket, the constants and the
   16 floats of the view matrix.  `node web/tools/test-walk.mjs CAPTURE.json` on scene 1, 47 frames: **94/94 light records
   exact** - x, y, +0x4c, +0x50, bucket and kind, 0 differing bits, and the projection re-run on the captured view-space
   values gives max |dx| = max |dy| = 0; the constants reproduce the frame's own (centre 160/100, clamps 319.5/199.5) and
-  the row table its 200 rows of 640 bytes from 0x408a5f8.  What is **not** ported on this path, so a frame is still not
-  built from the scene alone: the camera 0x1312d4 and the eleven begin-frame resets, the 0x358/0x1c0/0x138 object phases
-  (the scene loop functions such as 0x119338 and the lighting 0x14c3d0) that fill the chain and the 0x1c2c30 table, the
-  particle path 0x116ae4, the flare draw 0x129808, and the chain walk itself (0x132a73) - which is why frame.js still
-  replays the captured lists.
+  the row table its 200 rows of 640 bytes from 0x408a5f8.  `re/chainref.py` dumps a walk's two tables, every node and
+  the visit order; `node web/tools/test-chain.mjs CAPTURE.json` replays the merge on the same nodes: **3 frames, 1309 /
+  1307 / 1307 visits in the same order** (1024 bucket drains, 282 / 280 object nodes, 3 list nodes each), 0 differing.
+  What is **not** ported on this path, so a frame is still not built from the scene alone: the camera 0x1312d4 and the
+  eleven begin-frame resets, the 0x358/0x1c0/0x138 object phases (the scene loop functions such as 0x119338 and the
+  lighting 0x14c3d0) that fill the chain and the 0x1c2c30 table, the particle path 0x116ae4 and the flare draw 0x129808
+  - which is why frame.js still replays the captured lists (the order is now computed, the polygons are not).
 - `web/js/render/edge.js` + `node web/tools/test-edge.mjs` - the **setup half of the span edge walk** (0x14437e, the
   routine every span entry leads into). It reads three vertex records (in eax/edx/ebx: +0x20 x, +0x24 y, +0x28 w,
   +0x2c u, +0x30 v) and does four things, in this order: **divide** (1/w into +0x44, `u/w` into +0x54, `v/w` into

@@ -30,6 +30,8 @@
 // nodes (the lights, projected and depth-bucketed exactly as the original does) and the frame constants every draw
 // uses.
 
+import { entryFor } from './objectkind.js';
+
 /** [0x1a13ec]: the frame stamp, advanced by 4 at the start of every walk (0x13261f). */
 export const STAMP_STEP = 4;
 
@@ -169,4 +171,51 @@ export function bucketSplit(tableA, buckets = 0x400) {
     }
   }
   return out;
+}
+
+/**
+ * 0x132a73..0x132bf2: the chain walk - the order a frame's nodes are drawn in.  Two streams merge by the 10-bit depth
+ * bucket, highest first: the bucket table (the object nodes, `objectBuckets`, as 0x14c5b8 left it) and the sorted list
+ * of light and particle nodes the loop started with (`head`, chained by `next`).  For bucket index i = 0x3ff down:
+ *
+ *   0x132a78..0x132aa5  compare i with the list head's bucket: `i >= headBucket` -> drain object bucket i (0x132ad5),
+ *                       else one list node (0x132aa7); with the list empty the head's bucket reads as 0 (0x132a83)
+ *   0x132ad9..0x132b6f  per node of that bucket: skip it unless the stamp at [ctx+0x20] is the current frame (0x132aef),
+ *                       else look the kind up in the context's own [ctx+0x6c] and pick the entry (0x132af8.., the table
+ *                       objectkind.js ports), then follow +0xc
+ *   0x132b7a            i--, and when i goes negative (0x132ad5 `test esi,esi` / `jl`) the list path takes over, which
+ *                       is how the remaining list nodes are drained once every bucket has been drawn
+ *   0x132aa7..0x132be1  one list node: [node] is its kind - 1 -> the flare draw 0x132b83, 2 -> 0x116ae4 (0x132bd2),
+ *                       anything else draws nothing (0x132b16 / 0x132bb8) - then [esp+0xac] = [node+0xc]
+ *
+ * `objectBuckets[i]` heads a chain of `{ context: { stamp, kind, at0, at10 }, next }`; `head` is a chain of
+ * `{ kind, bucket, object, next }`.  `visit` is called for every bucket drained and every node drawn, in order, with
+ * `{ kind: 'bucket' | 'object' | 'list', ... }`.  The leaves themselves (the flare and particle draws) are not ported.
+ */
+export function chainWalk(objectBuckets, head, stamp, visit) {
+  let node = head;                                   // [esp+0xac]
+  let i = 0x3ff;                                     // edi
+  for (;;) {
+    const headBucket = node ? node.bucket : 0;       // 0x132a78..0x132a8a
+    if (i >= 0 && i >= headBucket) {                 // 0x132a9e (jge) and 0x132ad5 (jl when i < 0)
+      visit({ kind: 'bucket', bucket: i });
+      for (let n = objectBuckets[i] || null; n; n = n.next) {   // 0x132ad9, 0x132b6f
+        // 0x132aef: a node whose context stamp is not the current frame is skipped - reported as `drawn: false` so a
+        // check can follow the original's node loop exactly (it visits every node and draws the stamped ones)
+        const drawn = n.context.stamp === stamp;
+        visit({ kind: 'object', node: n, drawn,
+                entry: drawn ? entryFor(n.context.kind, n.context.at0, n.context.at10) : 0 });
+      }
+      i--;                                           // 0x132b7a
+      continue;
+    }
+    if (!node) {                                     // 0x132ab0 / 0x132bf2
+      // the loop's last entry: 0x132aa7 loads an empty head and leaves.  Nothing is drawn, but it is a visit, so it is
+      // reported as one with node = null rather than silently ending the walk.
+      visit({ kind: 'list', node: null });
+      return;
+    }
+    visit({ kind: 'list', node });                    // 0x132aa7..0x132b6a
+    node = node.next;                                // 0x132be1
+  }
 }

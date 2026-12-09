@@ -1,0 +1,172 @@
+// tribesfi -- the frame walk 0x132606: the per-frame stage that turns scene objects into the display lists the drawing
+// entries consume.  This module ports the walk's frame-level part - the projection constants and clamps it derives from
+// the frame context, the row table its rasterisers index, and the light (0xf4-record) loop with the depth bucket it
+// sorts by.  What it does not port yet is listed at the bottom of this comment.
+//
+// 0x132606 is called with eax = the frame context and edx = a flag; nothing in the code object calls it (`grep "call
+// 0x132606"` finds no site), so it is reached through a pointer, and the phases run in this order:
+//
+//   +0x00..0x06   the frame stamp: [0x1a13ec] += 4 (0x13261f).  Every list carries the stamp it was built for at
+//                 +0x20 and the bucket walk skips a node whose stamp is not the current one (0x132aef).
+//   0x13262a      0x114b18 (only when edx != 0), 0x11a2e4, 0x12e058, then the camera 0x1312d4
+//   0x132652      the row table at 0x1c4cf0: [ctx+0x28] entries, entry i = [ctx+0x04] + 2 * i * [ctx+0x2c]
+//   0x132690      eleven begin-frame calls, one per rasteriser family (0x144378, 0x1414d8, 0x145380, 0x142870,
+//                 0x145ee4, 0x1438d4, 0x142e2c, 0x149fa0, 0x14ac7c, 0x14b6e0, 0x1494dc), each with eax = 2*[ctx+0x2c]
+//   0x13274b      the projection constants (frameConstants below)
+//   0x1327ce      the 0x358 records: three negated floats each into 0x1c5d00..0x1c5d08, then 0x14c3d0
+//   0x13282f      0x14c5b8 (bucketSplit below), 0x14c5b8's input being the table at 0x1c2c30
+//   0x13284f      the light loop (lightNode below), one node per light into the sorted chain
+//   0x1329af      the particle list at 0x1a1494: [count] pointers at 0x1a1490, one node each (kind 2)
+//   0x132a73      the chain walk: buckets 0x3ff down to 0, plus the list's own nodes, drawing by kind
+//
+// The context record's fields this file reads (all measured): +0x04 the drawing buffer, +0x24 the width, +0x28 the
+// height, +0x2c the row stride in pixels, +0x38 / +0x3c the focal lengths, +0xa8.. a 3x4 view matrix in column-major
+// by output (the same layout project.js's viewDot takes).
+//
+// Not ported here, and therefore still replayed from the capture in frame.js: the camera 0x1312d4, the object phase
+// that fills the chain and the 0x1c2c30 table (the scene loop functions such as 0x119338, the lighting 0x14c3d0 and
+// the per-object init 0x13128c), the particle node path (0x116ae4), the flare draw 0x129808, and the eleven
+// begin-frame resets.  So a frame is not yet built from the scene alone: what this module adds is one real producer of
+// nodes (the lights, projected and depth-bucketed exactly as the original does) and the frame constants every draw
+// uses.
+
+/** [0x1a13ec]: the frame stamp, advanced by 4 at the start of every walk (0x13261f). */
+export const STAMP_STEP = 4;
+
+/** 0x191104 / 0x19110c / 0x191114: the three doubles the constants are built from. */
+const HALF = 0.5;        // 0x191104, used as width * 0.5
+const TWO = 2.0;         // 0x19110c, used as height * 0.5 * 2 = height
+const MINUS_HALF = -0.5; // 0x191114, the clamp's -0.5
+
+/**
+ * 0x13274b..0x1327c4: the constants a frame projects with, and the clamps the projection stores into.
+ *
+ *   0x1a1400 = 0.5 * width            (x centre; 0x132762)
+ *   0x1a13fc = 0.5 * height           (y centre; 0x132774)
+ *   0x1a13f4 = ctx+0x38               (focal x; 0x132793)
+ *   0x1a13f8 = ctx+0x3c               (focal y; 0x13279c)
+ *   0x1a13e0 = width  - 0.5           (max x; 0x1327be)
+ *   0x1a13dc = height - 0.5           (max y; 0x1327c4)
+ *
+ * The two subtractions are computed as width + -0.5 and height + -0.5, which is exact in the original's extended
+ * precision for these magnitudes.  The width and height are *integers* in the original (`fild`, not `fld`).
+ */
+export function frameConstants(ctx) {
+  const width = ctx.width | 0, height = ctx.height | 0;
+  return {
+    focalX: ctx.focalX,                       // 0x1a13f4
+    focalY: ctx.focalY,                       // 0x1a13f8
+    centreX: HALF * width,                    // 0x1a1400
+    centreY: HALF * height,                   // 0x1a13fc
+    maxX: width - 0.5,                        // 0x1a13e0
+    maxY: height - 0.5,                       // 0x1a13dc
+  };
+}
+
+/** 0x1a1404: the near plane the projection tests against (0.5 in scene 1, a per-view global like the focals). */
+export const NEAR_320x200 = 0.5;
+
+/**
+ * 0x132652..0x13268e: the row table 0x1c4cf0 the flat fill and the span loops index by scanline: [ctx+0x28] entries,
+ * entry i = [ctx+0x04] + 2 * i * [ctx+0x2c] (the drawing buffer, and the stride in *pixels* doubled for 16-bit).  The
+ * original writes it as dwords; `out` is filled and returned.
+ */
+export function rowTable(ctx, out = new Array(ctx.height | 0)) {
+  const n = ctx.height | 0, stride = 2 * (ctx.stride | 0), base = ctx.buffer >>> 0;
+  for (let i = 0; i < n; i++) out[i] = (base + i * stride) >>> 0;   // 0x132678
+  return out;
+}
+
+/** One dot product of the view matrix: x*M[o] + y*M[4+o] + z*M[8+o] + M[12+o].  The order is the instruction order at
+ *  0x13285e..0x13287d (row 0), 0x132887..0x1328a6 and 0x1328b0..0x1328cf; the products of float32 values are exact in
+ *  a double, and each result is stored float32 by the caller (`fstp DWORD [esp+0x18]` etc.). */
+function viewDot(x, y, z, m, o) {
+  return ((x * m[o] + y * m[4 + o]) + z * m[8 + o]) + m[12 + o];
+}
+
+/** The 0x1c4cf0 float the light's +0x4c is compared against, and the +0x44/+0x48/+0x4c/+0x50 fields it fills. */
+export const LIGHT = { pos: 0x14, x: 0x44, y: 0x48, rx: 0x4c, ry: 0x50, colour: 0x38, level: 0x2c };
+
+/**
+ * 0x14c718, the projection that fills a record's +0x20 / +0x24 (screen) and +0x3c (flags) from its view-space
+ * +0x18 / +0x1c / +0x28.  Returns `{ sx, sy, behind }` and leaves the record's own fields to the caller.
+ *
+ *   ax = vx * focalX, ay = vy * focalY            (each stored float32, 0x14c71f..0x14c73c)
+ *   w > [0x1a1404]  ->  sx = ax/w + 0x1a1400, sy = ay/w + 0x1a13fc   (0x14c752..0x14c77a)
+ *   else            ->  behind the eye: +0x20 / +0x24 keep their old values, flags start at 0x10 (0x14c74b)
+ *
+ * The remainder of that function (0x14c77d..0x14c7f1) is the clipper's four plane flags, which only the polygon path
+ * reads; the light path and this port test the 0x10 bit alone.
+ */
+export function project(rec, constants, near = NEAR_320x200) {
+  const ax = Math.fround(rec.vx * constants.focalX);
+  const ay = Math.fround(rec.vy * constants.focalY);
+  if (!(rec.w > near)) return { sx: 0, sy: 0, behind: true };
+  const invW = 1 / rec.w;
+  return { sx: Math.fround(invW * ax + constants.centreX), sy: Math.fround(invW * ay + constants.centreY),
+           behind: false };
+}
+
+/** 0x132946..0x13297e: the depth key.  `v` is the float the loop builds, `bits` its dword, and the original turns the
+ *  sign into a monotone integer order (`not` for negatives, `or 0x80000000` otherwise) before `sar 22` and `and 0x3ff`
+ *  - a 10-bit bucket that the chain then walks from 0x3ff down to 0. */
+export function depthBucket(v) {
+  const buf = depthBucket.buf || (depthBucket.buf = new DataView(new ArrayBuffer(4)));
+  buf.setFloat32(0, v, true);
+  let bits = buf.getInt32(0, true);
+  bits = bits < 0 ? ~bits : bits | 0x80000000;
+  return (bits >> 22) & 0x3ff;
+}
+
+/** 0x19111c: the double the depth key scales w by (3.0). */
+export const DEPTH_SCALE = 3.0;
+
+/**
+ * 0x13284f..0x1329a9: one light record through the loop.
+ *
+ *   pos  the light's position, +0x14 / +0x18 / +0x1c      (the fill does not write it: the per-object code does)
+ *   bias the record's +0x00, added to the depth key        (also outside the fill)
+ *
+ * The transformed position goes through `project`, a record behind the eye is dropped (0x1328e5), then
+ *   +0x44 / +0x48 = the projected x / y                    (0x1328ff, 0x132902)
+ *   +0x4c = focalX * [0x1a1464] / w, +0x50 = focalY * [0x1a1464] / w   (0x132909..0x132921)
+ * and a light whose +0x4c reaches the max-x clamp is dropped too (0x132924).  The node it builds is kind 1 with the
+ * record at +0x4, the depth bucket at +0x8 (0x132939..0x13298a).
+ *
+ * Returns null when the light is dropped, else `{ x, y, rx, ry, bucket, kind, object }` - the values the original
+ * stores into the record and the node.
+ */
+export function lightNode(light, ctx, constants, globals) {
+  const m = ctx.matrix;
+  const vx = Math.fround(viewDot(light.pos[0], light.pos[1], light.pos[2], m, 0));
+  const vy = Math.fround(viewDot(light.pos[0], light.pos[1], light.pos[2], m, 1));
+  const w = Math.fround(viewDot(light.pos[0], light.pos[1], light.pos[2], m, 2));
+  const p = project({ vx, vy, w }, constants, globals.near);
+  if (p.behind) return null;                                   // 0x1328e0: `test BYTE [esp+0x3c],0x10`
+  const k = globals.lightScale;                                // 0x1a1464
+  const rx = Math.fround(constants.focalX * k / w);            // 0x132909..0x132915
+  const ry = Math.fround(constants.focalY * k / w);            // 0x132918..0x13291c
+  if (!(rx < constants.maxX)) return null;                     // 0x132924 `fcomp 0x1a13e0` + `jae`
+  const depth = Math.fround((w * DEPTH_SCALE + (light.bias || 0) + globals.depthBias) * globals.depthScale);
+  return { kind: 1, object: light, x: p.sx, y: p.sy, rx, ry, bucket: depthBucket(depth) };
+}
+
+/**
+ * 0x14c5b8: clears the walk's bucket table (0x1c3cf0, 0x400 dwords, 0x14c5bf..) and files every node of the table at
+ * 0x1c2c30 into it by the node's *own* bucket (+0x4, 0x14c5e4), pushing each onto that bucket's head (0x14c5f5 /
+ * 0x14c5f8) so every chain comes out reversed.  `tableA` is the 0x1c2c30 table (one chain head per index).
+ */
+export function bucketSplit(tableA, buckets = 0x400) {
+  const out = new Array(buckets).fill(null);
+  for (let i = 0; i < buckets; i++) {
+    let node = tableA[i] || null;
+    while (node) {
+      const next = node.next;                    // 0x14c5eb: eax = [eax+8]... the loop's own successor
+      const b = node.bucket;                     // +0x4
+      node.next = out[b];                        // 0x14c5f5
+      out[b] = node;                             // 0x14c5f8
+      node = next;
+    }
+  }
+  return out;
+}

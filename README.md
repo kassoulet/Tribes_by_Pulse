@@ -51,6 +51,27 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   matches 390 of the 585 interior floats, the time-scaled variants fewer), so they are left out rather than guessed; the test
   skips them and says so. The scene tracks' values and the light keys' seven floats are not compared either (only their
   counts).
+- `web/js/data/exp.js`, the light records - the last stage of the same loader: **the 0xf4-byte records the frame walk
+  iterates are now built from the scene file**, not taken from a capture. The fill is 0x12d283..0x12d4d9, right after the
+  material loop: 16-byte name at +0x04, the file's third float at +0x2c, the second at +0x34 (the first is stored at
+  0x12d2f4 and overwritten at 0x12d301), colour at +0x38/+0x3c/+0x40, key count at +0x58, a (n+3)*0x34-byte key array at
+  +0x60, 0xffff at +0xf2 and the chain pointer at +0x30 (the last record's is zeroed after the loop, 0x12d4db; the head
+  goes to 0x1a1424).  Each key holds six floats at +0x00/+0x04/+0x08/+0x0c/+0x28/+0x2c and a dword at +0x30; key 0 is a
+  copy of key 1, keys n+1 and n+2 copies of key n, the first two times are zeroed and the last two take 65534 / 65535 -
+  the same sentinels the mesh and object key arrays use.  `lightStores` replays the fill's stores in the original's order
+  and `lightRecords` chains the records.
+  Check: `re/keyrec.py` logs every store into the array from its allocation to the first walk, and `re/lightref.py` dumps
+  the finished array plus every key array at 0x12d4e3 and the records again as the walk reads them.  `node
+  web/tools/test-keyrec.mjs CAPTURE.json` on scene 1: **29/29 stores in order** (name, colour, both energies, 0xffff, the
+  third float, the key count, the chain) and **888/888 bytes** of the two records and their two 208-byte key arrays exact;
+  the six walk dumps agree on every field the fill owns (500/500 bytes each).  The two heap pointers cannot be compared by
+  value, so they are checked structurally: an 8-byte-aligned block of (n+3)*0x34 bytes, and the array's own next record.
+  **What changes between the fill and the walk, measured with the same two dumps:** the light's position (+0x14..+0x1c,
+  which the fill leaves zero - the record's own key at time 0 appears there), the chain at +0x30 (record 0 points at
+  record 1 after the fill, record 1 at record 0 by the walk: something reverses the list, and it is not identified) and
+  +0x5c (0 then 1); the key arrays are unchanged.  Two probe findings worth keeping: the walk's entry as executed is
+  **0x132608**, not 0x132606 (that is a 2-byte `mov eax,eax` pad, and no `call 0x132606` exists in the code object - the
+  walk is reached through a pointer), and 0x1136cc/tag 0x273 leaves the 24 bytes at +0x10..+0x27 of each key at zero.
 - `web/js/data/jpeg.js` - baseline JPEG, for the 45 photographic textures (and the four `GRD6*.PNG` entries, which are JPEGs
   with a misleading extension). It reproduces the decoder the executable links (IJG libjpeg 6a; its error strings are in the
   binary and the loader builds a `jpeg_decompress_struct` with version 61) rather than merely "a" JPEG: the same integer IDCT
@@ -183,6 +204,26 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   Check: `re/fbwr.py` captures one frame's framebuffer through the row table at 0x1c4cf0 and `node web/tools/test-span.mjs`
   replays every loop iteration: **pixel 92750/92750, address 92750/92750, accumulator 88310/88310, 0 differing values**
   (2026-12-08; 0x145308's blocks were missing from the earlier capture, 88593 -> 92750 iterations).
+- `web/js/render/walk.js` + `node web/tools/test-walk.mjs` - the frame-level part of the walk 0x132606: the projection
+  constants and clamps it derives from the frame context, the row table its rasterisers index, and **the light loop**, the
+  first producer of chain nodes the port owns end to end.  0x13274b..0x1327c4: focal x/y are [ctx+0x38]/[ctx+0x3c], the x
+  and y centres are 0.5*width / 0.5*height (0x191104 = 0.5, 0x19110c = 2.0), the clamps are width-0.5 / height-0.5
+  (0x191114 = -0.5), with width/height loaded by `fild`, i.e. integers.  0x132652: row i of 0x1c4cf0 = [ctx+0x04] +
+  2*i*[ctx+0x2c].  0x13284f: each light's +0x14/+0x18/+0x1c goes through the view matrix at [ctx+0xa8] (column-major by
+  output, the layout project.js's `viewDot` uses), the projection 0x14c718 puts x/y at +0x44/+0x48 and focal*[0x1a1464]/w
+  at +0x4c/+0x50, a light behind the eye (`w > [0x1a1404]` fails) or with +0x4c >= the max-x clamp is dropped, and the
+  depth key `(w*3 + [rec] + [0x1a1498]) * [0x1a149c]` becomes a 10-bit bucket through the `not`/`or 0x80000000`, `sar 22`
+  fold.  0x14c5b8 (the bucket split) is ported too.
+  Check: `re/lightref.py` hooks the loop's insert (0x13298f) and dumps, per light per frame, the record's position, the
+  four fields the loop writes, the projection's stack work, the flags, the node's kind and bucket, the constants and the
+  16 floats of the view matrix.  `node web/tools/test-walk.mjs CAPTURE.json` on scene 1, 47 frames: **94/94 light records
+  exact** - x, y, +0x4c, +0x50, bucket and kind, 0 differing bits, and the projection re-run on the captured view-space
+  values gives max |dx| = max |dy| = 0; the constants reproduce the frame's own (centre 160/100, clamps 319.5/199.5) and
+  the row table its 200 rows of 640 bytes from 0x408a5f8.  What is **not** ported on this path, so a frame is still not
+  built from the scene alone: the camera 0x1312d4 and the eleven begin-frame resets, the 0x358/0x1c0/0x138 object phases
+  (the scene loop functions such as 0x119338 and the lighting 0x14c3d0) that fill the chain and the 0x1c2c30 table, the
+  particle path 0x116ae4, the flare draw 0x129808, and the chain walk itself (0x132a73) - which is why frame.js still
+  replays the captured lists.
 - `web/js/render/edge.js` + `node web/tools/test-edge.mjs` - the **setup half of the span edge walk** (0x14437e, the
   routine every span entry leads into). It reads three vertex records (in eax/edx/ebx: +0x20 x, +0x24 y, +0x28 w,
   +0x2c u, +0x30 v) and does four things, in this order: **divide** (1/w into +0x44, `u/w` into +0x54, `v/w` into

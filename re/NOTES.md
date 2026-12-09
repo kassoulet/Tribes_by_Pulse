@@ -1719,3 +1719,76 @@ in-memory offsets (name at +4, rgb at +0x38, +0x34 = v[1], +0x2c = v[2], +0x58 =
 sentinels, +0x30 = the next record), which is the next task; the values above are its check data.
 
 Commands: `~/venv/bin/python -I re/keyrec.py 17.0 /tmp/tribes-agent/keyrec.json` (~170 s).
+
+## Session 49 (2026-12-09) - the light fill ported and exact (29/29 stores), the walk's frame constants and light loop exact (94/94)
+
+**The 0xf4 fill is ported (`web/js/data/exp.js`: `lightRecord` / `lightRecords` / `lightStores`) and it matches the
+original store for store.** The fill is 0x12d283..0x12d4d9, one iteration per keyframe list, and `lightStores` replays
+its stores in the same order: the 16 name bytes as four dword `rep movs` stores (0x12d2a7), colour (+0x38/+0x3c/+0x40,
+0x12d2c7/0x12d2d8/0x12d2e5), the file's **first** energy at +0x34 (0x12d2f4) immediately overwritten by the **second**
+(0x12d301), 0xffff at +0xf2 (0x12d30b), the third float at +0x2c (0x12d317), the key count at +0x58 (0x12d31d), the key
+array's pointer at +0x60 (0x12d34a), and the chain pointer at +0x30 (0x12d48e) - the last record's chain is then zeroed
+(0x12d4db) and the array start goes to 0x1a1424.  A key is `[t, f1, f2, f3, f4, f5, dword]` at +0x00/+0x04/+0x08/+0x0c/
++0x28/+0x2c/+0x30; keys 0 / n+1 / n+2 are copies of key 1 / key n / key n, the first two times are zeroed and the last
+two become 65534 / 65535.
+
+| check | command | result |
+|---|---|---|
+| stores, in order | `node web/tools/test-keyrec.mjs /tmp/tribes-agent/keyrec.json` | **29/29**, 0 differing |
+| the array + key arrays byte for byte | `... /tmp/tribes-agent/lightref4.json` | **888/888 bytes** (2x0xf4 minus the two pointer fields, plus 2x208 key bytes) |
+| the records as the walk sees them, 6 walks | `... /tmp/tribes-agent/lightref4.json` | **500/500 bytes** each (the fill's own fields) |
+
+The two pointer values are heap addresses, so the check is structural: an 8-byte-aligned fresh block of (n+3)*0x34 bytes
+(0x420f798 / 0x420f888, 208 bytes each, 0xf0 apart), and the chain must be the array's own next record (record 0 -> 0x40fcf7c
+= base+0xf4, record 1 -> base+2*0xf4 and then 0).
+
+**What the walk sees that the fill does not write** (same capture, fill dump vs walk dump): +0x14/+0x18/+0x1c become the
+light's key at time 0 (-192.381/-156.541/884.014 and -538.188/-21.9727/-4.83434 - exactly key 1's second, third and fourth
+floats), +0x5c goes 0 -> 1, +0x54/+0x5c/+0x68..+0x6b and a pair of pointers every 0x14 bytes from +0x68 get values, and
+**the chain at +0x30 is reversed**: after the fill record 0 points at record 1 and record 1 at 0; by the walk record 1
+points at record 0 and record 0 at 0.  Who re-links it is not identified.  The key arrays are untouched.
+
+**The walk's entry as executed is 0x132608, not 0x132606.** `grep "call 0x132606"` finds no site (it is called through a
+pointer), and a range hook over 0x1325b4..0x132c02 shows the first address of the walk to run is 0x132608: 0x132606 is a
+2-byte `mov eax,eax` pad that never executes.  That is why `re/keyrec.py`'s 0x132606 hook never fired in 17 s.  The walk
+does run from vt 17.135 (scene 1's first frame), ctx = 0x40fcbf8.
+
+**`web/js/render/walk.js` ports the walk's frame-level part and the light loop; both are exact against the capture.**
+
+| what | ported from | check |
+|---|---|---|
+| projection constants | 0x13274b..0x1327c4 | centre 160/100, clamps 319.5/199.5, focals 238.532/198.778 = the frame's own |
+| row table 0x1c4cf0 | 0x132652..0x13268e | 200 rows of 640 bytes from 0x408a5f8 ([ctx+4], 2*[ctx+0x2c]) |
+| light loop | 0x13284f..0x1329a9 | **94/94 records**: x, y, +0x4c, +0x50, bucket, kind - 0 differing bits |
+| projection 0x14c718 | 0x14c71f..0x14c77a | re-run on the captured view-space values: max abs dx = max abs dy = 0 |
+| bucket split 0x14c5b8 | 0x14c5bf..0x14c616 | ported (node's own +0x4 bucket, chains reversed), not yet exercised by a check |
+
+The constants: [ctx+0x24] and [ctx+0x28] are loaded with `fild`, i.e. they are **integers** (320 and 200 - read as floats
+they look like denormals, which is how the first probe dump came out wrong); centreX = 0.5*width (0x1a1400), centreY =
+0.5*height (0x1a13fc), maxX = width-0.5 (0x1a13e0), maxY = height-0.5 (0x1a13dc), focalX/Y = [ctx+0x38]/[ctx+0x3c]
+(0x1a13f4/0x1a13f8), from the doubles 0x191104 = 0.5, 0x19110c = 2.0 and 0x191114 = -0.5 in rc/flat.bin.  The light loop
+then: position (+0x14..+0x1c) through the view matrix at [ctx+0xa8] (16 floats, column-major by output), the projection
+0x14c718 (behind when `w > [0x1a1404]` fails; ax = vx*fx and ay = vy*fy are stored float32 first), +0x44/+0x48 = the
+projected x/y, +0x4c = fx*[0x1a1464]/w, +0x50 = fy*[0x1a1464]/w ([0x1a1464] = 30.0 in this frame), dropped when +0x4c >=
+the max-x clamp, and the depth key `(w*[0x19111c] + [rec+0x00] + [0x1a1498]) * [0x1a149c]` (3.0, 0.0, 200.0) folded to
+10 bits.
+
+**Probe pitfalls this session.** A code hook fires *before* its instruction, so at 0x13298f (the light loop's insert)
+`ebx` already holds the depth key's bits and the record has to be read from `[ecx+4]` - reading `[ebx+0x14]` raised
+`UC_ERR_READ_UNMAPPED` and killed the run; the probe now guards every hook.  A probe that reads a memory value it did not
+check is a probe that stops the emulation: guard, print once, continue.
+
+**Still replayed, i.e. what "the frames come from the scene data" still needs:** the camera 0x1312d4 and the eleven
+begin-frame resets (0x144378..0x1494dc), the 0x358 loop (0x1327ce: three negated floats into 0x1c5d00..0x1c5d08, then
+0x14c3d0), the 0x1c0/0x138 object phases (the scene loop functions such as 0x119338, which build the 0x1c2c30 bucket
+table and insert the object nodes), the particle list (0x1a1490/0x1a1494, kind 2 -> 0x116ae4), the flare draw 0x129808
+(kind 1 records whose +0x2c has bit 0 set, with [0x194304] as the switch), and the chain walk 0x132a73 itself (buckets
+0x3ff down to 0, stamp check at 0x132aef, the kind switch at 0x132af8 - already ported as `objectkind.js` for the object
+case - and the list's own nodes at 0x132aa7, dispatched on [node] in {1, 2}).
+
+Commands: `~/venv/bin/python -I re/lightref.py 19.0 /tmp/tribes-agent/lightref4.json` (~3.5 min wall, dumps the fill at
+0x12d4e3, the first six walks at 0x132608 and every light insert at 0x13298f); `~/venv/bin/python -I re/keyrec.py 17.0
+/tmp/tribes-agent/keyrec.json` (~170 s, store log); `node web/tools/test-keyrec.mjs` and `node web/tools/test-walk.mjs` on
+those files; `node web/tools/test-exp.mjs /tmp/tribes-agent/uexp2` after
+`~/venv/bin/python -I re/uexpref2.py /tmp/tribes-agent/uexp2 SCENE1.EXP ... CREDS.EXP` (14 entries, END0.EXP is not in
+the archive).  Not pushed; `re/rc/x86js.py` and `re/rc/js/tribes.gen.mjs` stay uncommitted on purpose.

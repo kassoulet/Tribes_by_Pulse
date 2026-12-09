@@ -96,6 +96,29 @@ def aff(uc, a, s, u):
                               raw(0x144357, 4).hex() + raw(0x14435d, 1).hex()})
 
 
+# The affine rasterisers' global block (0x145386 at 0x1963c4, 0x1438da at 0x196228 -- the same routine 0x19c lower):
+# what the setup wrote before the row loop started.  Captured at the row loop's first iteration so the port's own
+# coefficients can be compared with the original's value for value, not only through the rows they produce.
+AFF_BASE = {0x145bf2: 0x1963c4, 0x14407d: 0x196228}
+AFF_OFF = {0x0: 'ad', 0x4: 'c8', 0x8: 'X', 0x24: 'ab', 0x28: 'slopeL', 0x2c: 'duMB', 0x30: 'uPx', 0x38: 'vPx',
+           0x40: 'duL', 0x44: 'dvMB', 0x48: 'db', 0x4c: 'dvL', 0x50: 'uRow', 0x58: 'vRow', 0x60: 'slopeMB_?',
+           0x64: 'BIAS', 0x68: 'config', 0x70: 'slopeR', 0x74: 'row', 0x7c: 'rowMid', 0x84: 'rowBot',
+           0x8c: 'mat', 0x90: 'uTop', 0x94: 'uMid', 0x98: 'vTop', 0x9c: 'vMid'}
+
+
+def rowstate(uc, a, s, u):
+    if not hooks_state() or active[0] < 0:
+        return
+    f = S[0]
+    sp = f['spans'][active[0]]
+    if sp.get('aff'):
+        return
+    base = AFF_BASE[a]
+    sp['aff'] = {name: u32(base + off) for off, name in AFF_OFF.items()}
+    sp['affQ'] = {'uPx': raw(base + 0x30, 8).hex(), 'vPx': raw(base + 0x38, 8).hex(),
+                  'x1': raw(base + 0x38 - 8, 8).hex(), 'x2': raw(base + 0x30 + 8, 8).hex()}
+
+
 def blk(uc, a, s, u):
     if not hooks_state():
         return
@@ -198,6 +221,8 @@ for a in (0x142c5d, 0x142d4c):
     E.mu.hook_add(UC_HOOK_CODE, flat, begin=a, end=a)
 for a in (0x14414f, 0x1442e7):
     E.mu.hook_add(UC_HOOK_CODE, aff, begin=a, end=a)
+for a in AFF_BASE:
+    E.mu.hook_add(UC_HOOK_CODE, rowstate, begin=a, end=a)
 
 
 def cb(vt, tk):

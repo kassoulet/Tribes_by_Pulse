@@ -1314,3 +1314,64 @@ That model does **not** generalise: over all 485 spans of the frame it holds for
 (`fmul DWORD PTR [eax]` at 0x145a..).  So: geometry ported, span body ported, texture transform not modelled; those
 spans still start from captured states.  Next: trace 0x145a..0x145ede (the transform and the fixed-point
 conversion) against these per-row accumulators, which the capture already holds for every row and pixel.
+
+## Session 42 (2026-12-09) - 0x145a..0x145ede ported: both affine rasterisers now derive their rows from the vertices
+
+Picking up the "next" from session 41: the interpolation block is ported, and it turned out the "+0 float texture
+transform" hypothesis was wrong - the record's `+0` is not read by the walk at all.  What the walk does is plain affine
+interpolation of `+0x2c`/`+0x30` in screen space (u is not `256-v`: span 0 of `fb15` has u 202.7 where v is -201.8,
+they are independent), plus a **mip level** that I had not looked for.
+
+The same routine, twice.  `0x145386` and `0x1438da` differ by exactly 0x19c in every global they touch (0x1963c4 vs
+0x196228 base), by the absence of the mip block in the second, and by the span loop they end in (0x145eb7 16-bit
+table vs 0x144346 byte texture + palette).  One port: `web/js/render/affine.js`.
+
+Stages (addresses for the 0x145386 copy):
+1. 0x1453e8: `ad = a.y-d.y`, `ab = a.y-b.y`, `db = d.y-b.y` (float32); `|ad| < 0x3cb851ec` (0.0225) leaves for the
+   dx-parameterised entry 0x1455e0, which is **not** ported (17 of `fb15`'s spans are these slivers and they fall back
+   to their captured blocks).
+2. 0x14540c: `t = 1/(d.y-a.y)`; 0x1454bf: `tb = (b.y-a.y)*t`, `X = (b.x-a.x)-(d.x-a.x)*tb`, then per attribute
+   `kPx = (b.k-(a.k+(d.k-a.k)*tb))/X`, `kScan = ((d.k-a.k)-(d.x-a.x)*kPx)*t`.
+3. 0x1457e5..0x1458bc: mip. `lowDword(|uPx|+|vPx| + BIAS)` and `lowDword(|uScan|+|vScan| + BIAS)` (both 16.16),
+   take the larger, `<= 2` texels -> level 0, `<= 4` -> 1, `<= 8` -> 2, else 3; the level swaps the table
+   (`mat+4*level`) and scales u, v and all four coefficients by `MIP_SCALE = [1, 0.5, 0.25, 0.125]` (0x196464/68/6c).
+   No span of the checked frames takes a level (0 with a mip), so this path is written from the listing and unexercised.
+4. 0x1458f4..0x1459b9 + 0x145414..0x145587: the sort (edge.js `sortByY`, same tie-break), then
+   `slopeTB = (top.x-bottom.x)/dTopBot` and `xMidLine = f32(top.x - dTopMid*slopeTB)`, the config test
+   (`|dTopMid| < 0.0225` -> 1, else `|dMidBot| < 0.0225` -> 2, else `xMidLine < mid.x` -> 2), and the two half slopes
+   on the **substituted** diffs: `slopeTM = (mid.x-top.x)/-dTopMid`, `slopeMB = (bottom.x-mid.x)/-dMidBot`.
+5. 0x145a13/0x145a4b: per config, `kL = kPx*slope + kScan` for the attribute-carrying edge (`fst DWORD` -> the f32
+   step the row loop advances by), and 0x145b93..0x145b70: the entry x's and both biased attribute starts.
+6. 0x145bf2..0x145ea8: the row loop, exactly as `edge.js`'s but without w: slot 1 (x1) keeps +BIAS from the entry,
+   slot 2 (x2) is bare and gets +0xffe0 only for its column, the attributes ride on the left end and are restarted
+   from the mid vertex in config 1, and the row's texture start is `kPx*(left column - x2) + kAcc` where the corner
+   uses the **integer** left column (0x145c4b `fild`), not the edge.
+
+Two x87 traps, both measured:
+- **The per-scan steps use the unrounded 64-bit slope**, while the row loop advances by the float32 the code stores
+  (`fst DWORD [0x1963ec]` at 0x145a27) and the entry x's load that float32 back (`fld DWORD` at 0x145b9c).  Building
+  `kL` from the stored f32 slope instead left 258 of 660 span coefficients one float32 ulp out (`cmp_aff.mjs`).
+- The **accumulators are plain doubles**: a double-double (PC=64) emulation of the row loop is much worse - 2606 of
+  3576 rows wrong against 68 - so Unicorn's fadd/fmul round to a double here even though the coefficient chain
+  agrees better with extended precision.  Kept as plain doubles, with the dd experiment in the notes rather than the code.
+
+Results (`node web/tools/test-affine.mjs /tmp/tribes-agent/fb15.json ENTRY`):
+- `0x1438da`: **ALL EXACT** - 108 spans, 1693 rows, scanline + both edge columns + the 40-bit u and v + the four step
+  immediates, 0 differing.
+- `0x145386`: 485 spans, 7194 rows walked of the capture's 7247; u/v exact on 7129 (99.1 %), steps exact on all, and
+  the 65 differing rows all inside 11 spans that are the tie-broken triangles (row count differs too).  On `fba.json`
+  (the capture that also dumps the per-span setup globals at the row-loop head) 23/660 spans get a different left
+  slope, 5 a different right slope, 5 a different config - all tie-broken, all from the substituted divisor.
+- Whole frame: `node web/tools/test-frame.mjs /tmp/tribes-agent/fb15.json` = **64000/64000 exact** with
+  `7194 affRow + 1693 affine8Row` painted from the vertices and `2083 + 34` iterations replayed; `fb12`..`fb14` also
+  64000/64000.  `fb9`/`fb10`/`fb11` are unchanged (4580 colour-pass pixels, a pre-existing credit-picture gap) and
+  `fb6`/`fb7`/`fb8` fail for the same pre-existing reasons.
+
+Capture/repro: `~/venv/bin/python -I re/fbwr2.py 46.0 /tmp/tribes-agent/fba.json 44.45 1` (~200 s) records `aff`/`affQ`
+per span at 0x145bf2; `re/fbwr2.py` gained `AFF_BASE`/`AFF_OFF` and the `rowstate` hook.  Comparison tools used this
+session (scratch, /tmp): `cmp_aff.mjs` (per-span setup globals), `an_aff.mjs` (row keys), `dbg*.mjs`.
+
+Also this session: the player shell (`web/index.html`, `web/js/player.js`, `web/frames/` from
+`web/tools/export-frames.mjs`, `web/tools/png.mjs`) and its headless-Firefox check `web/tools/fftest.mjs` - 9/9 checks,
+including the canvas at 320x200 laid out 1056x792 (4:3) and each of the four verified frames matching the FNV-1a of the
+node-rendered RGBA.

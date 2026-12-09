@@ -21,7 +21,7 @@
 // `at` on each capture event is the number of framebuffer writes the original had already made when that writer
 // started, so sorting by it replays the original's order exactly.
 
-import { texel, spanAddress, fillRun, drawAffineByteSpan } from './span.js';
+import { texel, spanAddress, fillRun, drawAffineByteSpan, drawBlockImmediate } from './span.js';
 import { paintRow } from './rowLoop.js';
 
 const hexByte = (s, i) => parseInt(s.slice(2 * i, 2 * i + 2), 16);
@@ -74,11 +74,12 @@ export function affineState(r) {
  * One ordered writer list out of the capture's blocks, runs and the rows of the spans painted from their vertices.
  * A row replaces the block events of the pixels it paints, and takes the place of the first of them.
  */
-export function mergeEvents(blocks, runs, rows = []) {
+export function mergeEvents(blocks, runs, rows = [], affRows = []) {
   const ev = [];
   for (const b of blocks) ev.push({ at: b.at, kind: 'block', b });
   for (const r of runs) ev.push({ at: r.at, kind: r.kind, r });
   for (const r of rows) ev.push({ at: r.at, kind: 'triRow', row: r.row, coef: r.coef, table: r.table });
+  for (const r of affRows) ev.push({ at: r.at, kind: r.byteTex ? 'affine8Row' : 'affRow', row: r, table: r.table });
   ev.sort((x, y) => x.at - y.at);
   return ev;
 }
@@ -106,6 +107,19 @@ export function paintFrame(out, events, ctx) {
       const r = ev.r;
       fillRun(out, { px: (r.dst - ctx.base) >> 1, align2: (r.dst & 2) !== 0 }, r.count, r.colour);
       painted += r.count;
+    } else if (ev.kind === 'affRow') {
+      // 0x145eb7 over a whole scanline, from the row's derived 40-bit accumulators (affine.js affineRows)
+      const r = ev.row;
+      painted += r.width; drawBlockImmediate(out, { base: (r.addr >> 1) + r.left, x: 0 },
+                                    { u: r.u.step, uc: r.u.integer, v: r.v.step, vc: r.v.integer,
+                                      du: r.du, duc: r.duc, dv: r.dv, dvc: r.dvc }, ev.table, r.width);
+    } else if (ev.kind === 'affine8Row') {
+      // 0x144346 over a whole scanline, from the same derived accumulators through the byte-texture texel lookup
+      const r = ev.row;
+      painted += drawAffineByteSpan(out, { px: ((r.addr >> 1) + r.left + r.width) },
+                                    { u: r.u.step, uc: r.u.integer, v: r.v.step, vc: r.v.integer,
+                                      du: r.du, duc: r.duc, dv: r.dv, dvc: r.dvc, x0: -r.width },
+                                    ctx.tex[r.tex.toString(16)], ctx.pal[r.pal.toString(16)]);
     } else if (ev.kind === 'affine8') {
       const r = ev.r;
       painted += drawAffineByteSpan(out, { px: (r.edi - ctx.base) >> 1 },

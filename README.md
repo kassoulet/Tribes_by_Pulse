@@ -4,7 +4,7 @@
 
 DOS4GW (Watcom) demo, 320x200 16 bit, music by the USS XM player, 3D scenes driven by `SCRIPT.UNR` (XM order/row timeline). Original files (`Tribes.exe`, `TRIBES.TP7`, NFOs) are untouched. Display at 4:3 (pixels are not square) when it gets a player; the player must have pause and seek.
 
-## Status: not playable; the readable port has its data layer, the renderer up to the pixel writers, and the whole 0x14437e triangle-to-pixels path
+## Status: not playable; the readable port has its data layer, the renderer up to the pixel writers, the whole 0x14437e perspective path and both affine rasterisers (0x145386 / 0x1438da) from the vertex records. A player shell exists that shows the frames the port paints exactly (4:3, pause, seek)
 
 ### Readable port (`web/js/`, started 2026-12-07)
 Nothing is drawn yet: what exists is the archive and its packing, written from the original's own code and checked against it.
@@ -293,9 +293,9 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   64000/64000.  The ramp over its whole range is the 263-call check in `test-fadecurve.mjs`.  `fb14` is also a much busier frame (1176 flat
   runs, 246 byte-texture spans against 121 and 11), which is why the triangle rows are emitted as one event per
   scanline: a whole triangle at its first pixel's position would paint over runs that came later in the original.
-  What this does **not** yet mean: the three other writer families still start from captured states - the second
-  perspective rasteriser 0x145386 (96 spans), the flat run fill of 0x142876 (89) and the byte-texture span of
-  0x1438da (63) - and so does everything above them (the triangle-record builder, the clip/lerp, the camera). The
+  What this does **not** yet mean: the flat run fill of 0x142876 still starts from captured states (its 121 runs),
+  and so does everything above the pixel writers (the triangle-record builder, the clip/lerp, the camera).  The two
+  affine families 0x145386 / 0x1438da no longer do (see the affine bullet below). The
   colour pass reads no captured data (its tables and its picture are built by the port), but which of the three
   credit pictures a given frame uses is not ported, so `test-frame.mjs` always feeds it `crdalx.rgb`.
   The capture logs 4-byte stores with their EIP as well, so every write in this frame is attributed; the earlier "byte
@@ -308,16 +308,43 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   step, which is why the three earlier frames (11, 14 and 246 affine spans) never showed it; the post-credit frame's
   runs are up to 51 pixels long.  With the offsets fixed the frame is **64000/64000**, and `fb14`'s last 175 pixels go
   with it (137 of them were those spans, 38 the colour pass reading what they had painted).
-  **The 0x145386 walk is geometry-ported but not texture-ported** (measured 2026-12-09 on `fb15`): handing each of
-  its spans to the ported `edgeSetup` + `walkRows` reproduces the rows the original painted for **476 of the 485
-  spans that paint pixels, 7393 of 7457 rows** (the nine that differ are 1-pixel slivers the port's walk drops);
-  the span body is the already-ported byte-texture loop, whose `edi` is the *right* end of the row and whose count
-  walks left, so the painted interval is `[right + width, right)`.  What is missing is the per-row texture state.
-  On one span (span 0 of `fb15`) the captured 40-bit accumulators are exactly the affine plane of the records'
-  `+0x2c` sampled at `(x, row)`, and `256 -` the plane of `+0x30`; that model does **not** generalise - over all 485
-  spans it holds for 5519 of 7457 rows in u and 0 of 7457 in v (worst error 511) - because the walk applies a
-  per-object texture transform (the record's `+0` float, e.g. -3.504) that is not modelled yet.  So those spans
-  still start from captured states, and the interpolation block (0x145a..0x145ede) is the next thing to port.
+  **Both affine rasterisers are now ported from the vertex records** (`web/js/render/affine.js`, 2026-12-09).  0x145386
+  and 0x1438da are the same routine, with the second one's globals 0x19c lower, no mip block and the byte-texture span
+  loop 0x144346 at the end instead of the 16-bit one 0x145eb7, so one module serves both (`{mipmapped:false}` for the
+  second).  A record here has no w: `+0x20` x, `+0x24` y, `+0x2c` u, `+0x30` v, interpolated linearly in screen space.
+  The walk: the y differences and the sort with its x tie-break (shared with `edge.js`); `t = 1/(d.y-a.y)`,
+  `tb = (b.y-a.y)*t`, then `X = (b.x-a.x) - (d.x-a.x)*tb` and, per attribute, `kPx = (b.k - (a.k + (d.k-a.k)*tb))/X` and
+  `kScan = ((d.k-a.k) - (d.x-a.x)*kPx)*t`; the mip level from `|uPx|+|vPx|` and `|uScan|+|vScan|` summed, biased to
+  16.16 and compared with 2/4/8 texels per pixel (a coarser level also scales u, v and all four coefficients by
+  1/2/4/8, `MIP_SCALE`); the general slope `(top.x-bottom.x)/dTopBot`, the mid vertex's x from it for the
+  configuration test, and one slope per edge `(mid.x-top.x)/-dTopMid` / `(bottom.x-mid.x)/-dMidBot`; two per-scan
+  steps `kPx*slope + kScan`; then the row loop, which carries the first slot's x and both attributes with the 16.16
+  bias (`0xfff0`) and the second slot's x without it (`0xffe0` is added only for the column conversion), restarts the
+  attributes from the mid vertex on the mid->bottom edge in configuration 1, and per row sets
+  `u = uPx*(left column - x2) + uAcc` - the corner is the *integer* left column, not the edge.
+  Verified against the emulator (`node web/tools/test-affine.mjs CAPTURE ENTRY`), row by row:
+  - 0x1438da (`fb15`, 108 spans, 1693 rows): **ALL EXACT** - scanline, both edge columns, the 40-bit u and v start
+    states and the four per-pixel step immediates, every one of the 1693 rows.
+  - 0x145386 (`fb15`, 485 spans, 7194 rows walked of the capture's 7247): u and v exact on **7129 of the 7194** rows
+    (99.1 %), the per-pixel step immediates exact on all of them.  The 65 differing rows all sit in **11 of the 485
+    spans** whose row count differs too: triangles with two vertices on one scanline, where the original's tie-break
+    block (0x145414..0x145587) writes a substituted value into the y-difference slot that the slope is then divided
+    by.  `sortByY` substitutes `-x` of the moved vertex; measured on `fba.json`, the capture that also records those
+    per-span setup globals (660 spans), 23 of them get a different left slope, 5 a different right slope and 5 a
+    different configuration - all of them tie-broken.  On `fb15` that is the 11 spans / 65 rows above plus the 5
+    slivers at the top of the page (205 pixels), which fall back to their captured blocks.
+    A row that runs off the left or right of the page is compared as a linear pixel range, because the original
+    really does write the neighbouring scanline's memory there.
+  In the whole-frame check a span's derived rows replace its captured blocks, so `fb12`..`fb15` stay **64000/64000
+  exact** with `7194 + 1693` rows painted from the vertices and `2083 + 34` iterations still replayed (the 11
+  tie-broken spans and the 17 flat/edge-on slivers the walk does not enter):
+  `node web/tools/test-frame.mjs /tmp/tribes-agent/fb15.json`.
+  The x87 detail that took the longest: the per-scan steps are built from the **unrounded** slope, while the row loop
+  advances by the float32 copy stored at 0x1963ec/0x196434 (`fst DWORD` at 0x145a27) and the entry x's read those
+  stored float32s back (`fld DWORD` at 0x145b9c).  Using the rounded slope in both places left 258 of 660 span
+  coefficients one float32 ulp out.  The accumulators are plain doubles: a double-double emulation of the x87 (PC=64)
+  made the row states *worse* (2606 of 3576 rows wrong instead of 68), so the emulator's fadd/fmul round to a double
+  here, unlike the coefficient chain where the double-double results agree better with the stored float32s.
 - `web/js/render/builder.js` + `node web/tools/test-builder.mjs` - the **polygon dispatch**, in progress.  The region
   0x131f00..0x132600 holds eleven entry points, one per kind of object; each picks a rasteriser, walks the object's
   polygon list and calls the shared prep at 0x131b00 with the three vertex records of one triangle (eax = a triangle
@@ -420,7 +447,9 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
     left. `drawAffineByteSpan`.
   Check: `fbwr.py` records one entry per run fill (121) and per call of 0x144346 (11) with its registers, the run's
   start address and, for the affine spans, the patched immediates plus its texture and palette; `test-frame.mjs`
-  replays them in capture order and every one of their surviving pixels is exact (see the numbers above).
+  replays the run fills in capture order (their pixels are exact, see the numbers above) and now **derives** the
+  0x144346 spans' starting states from the vertex records instead (`affine.js`, `{mipmapped:false}`): on `fb15` all
+  108 such spans, 1693 rows, with scanline, both columns, u, v and the four step immediates exact.
 - **Timing: `node web/tools/perf-span.mjs`** - the ported span code against the 25 fps budget (40 ms/frame).  It
   replays the captured frame's own work: the 92750 loop iterations grouped into the 4440 runs of consecutive pixels one
   span draws (92750 pixels), 121 flat runs, 11 byte-texture spans, the colour pass over 64000 pixels, and the 50
@@ -456,13 +485,19 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
 - **Not ported: everything that feeds the pixel writers** - the triangle-record builder 0x1423xx, the clip/lerp pair
   (0x15a6f0 turns two records into a new one by interpolating +0x18/+0x1c/+0x28 and, under flag 0x20, +0x2c/+0x30;
   0x14c7fc then projects such a record - already in view space - with the same formula plus the viewport clamp, forcing
-  the flags to 0), the *second* perspective rasteriser 0x145386 (its own row walk at 0x145a76; it paints 96 of this
-  frame's 298 spans against the 50 that enter the ported walk 0x14437e), and the code that picks which of the three
-  credit pictures the colour pass reads. Their path is mapped and their inputs are dumped (`re/frametrace.py` writes 10
+  the flags to 0), and the code that picks which of the three credit pictures the colour pass reads. Their path is mapped and their inputs are dumped (`re/frametrace.py` writes 10
   triangles, 30 vertex records and the camera record), so the frame above is reproducible **from captured states**,
   not generated: `node web/tools/still.mjs out.ppm` remains an orthographic wireframe of SCENE1's meshes from the
   port's own data, checked against nothing. Details: `re/NOTES.md` sessions 20-21 and 26-27, 35.
-- Not ported yet besides the renderer: the timeline and the player.
+- Not ported yet besides the renderer: the timeline.  The **player shell** exists (`web/index.html` + `web/js/player.js`):
+  pause, seek, and the original's 320x200 frame laid out at 4:3 (the DOS pixel is 1.2x taller than wide), playing the
+  frames `web/tools/export-frames.mjs` exports from the port - only frames the port paints 64000/64000 exact, which
+  today is four of them (`fb12` vt 22.0, `fb13` 25.6, `fb14` 30.0, `fb15` 46.5; `web/frames/`), so it is a slideshow of
+  verified frames, not the demo.  Check: `node web/tools/fftest.mjs URL` in headless Firefox (no Chrome on this
+  machine) - canvas backing store 320x200, displayed box 1056x792 = 1.3333, each manifest frame's canvas pixels hashing
+  to the FNV-1a of the RGBA the port rendered in node (4/4), pause freezing the clock, play advancing it, seek clamping
+  to the end: **9/9 checks pass, 2026-12-09**.  Not checked: any browser other than that build of Firefox, and the
+  frames are stills, so nothing about timing or audio is exercised.
 
 ### Offline reference: static recompile (`re/rc/`, not shipped in `web/`)
 A static recompile of the whole x86 code object to JS (same pipeline as acme_303), kept to check the port against the emulator:
@@ -476,9 +511,9 @@ What is bit-exact in the recompile today (honest list):
 - Nothing else: no cold start (loader/JPEG/DOS calls unrecompiled), no other scene or snapshot (the self-modifying-code sites are found from the K=20 snapshot plus a static scan of stores into the code image), no audio, no web player, no seek.
 - The match depends on emulating what the *emulator* did, not the ideal maths: sin/cos/atan2 are correctly rounded (`re/rc/js/crmath.mjs`, BigInt) because Unicorn calls glibc, whose results differ from V8's Math.* in the last bit ~1.5 % of the time (the slerp's acos is ill-conditioned, so that tipped the camera/rotation after one frame).
 
-Next steps for the port: the second perspective rasteriser 0x145386, then the polygon setup (the triangle record
-builder 0x1423xx, the clip 0x1425ee and the new-vertex lerp 0x15a6f0) and the 0x132608 background pass, then the
-timeline and the player. The camera those read is located and dumped (`re/camref.py`); the matrix helpers they
+Next steps for the port: the polygon setup (the triangle record builder 0x1423xx, the clip 0x1425ee and the
+new-vertex lerp 0x15a6f0), the 0x132608 background pass, the affine tie-break's substituted divisor, then the
+timeline and the real player. The camera those read is located and dumped (`re/camref.py`); the matrix helpers they
 compose with are ported and exact (`web/js/render/matrix.js`), and so is the projection they call (`web/js/render/project.js`). The recompile's remaining gaps (colder snapshots, part 2) only
 matter where they are the oracle for something the port needs, and the texture oracle's stream path is still unfinished
 (`re/NOTES.md` session 16).

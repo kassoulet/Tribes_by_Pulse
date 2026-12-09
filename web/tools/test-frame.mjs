@@ -12,12 +12,14 @@ import fs from 'fs';
 import { inflateSync } from 'zlib';
 import { paintFrame, mergeEvents } from '../js/render/frame.js';
 import { vertex, edgeSetup } from '../js/render/edge.js';
+import { affineVertex, affineMaterial, affineSetup, affineRows } from '../js/render/affine.js';
 import { walkRows, ROW_STRIDE } from '../js/render/rowLoop.js';
 import { fadePage } from '../js/render/colour.js';
 import { buildFadeBuffer } from '../js/render/fadeTables.js';
 import { Tp7 } from '../js/data/tp7.js';
 import { loadCreditImages, creditPictureFor } from '../js/render/creditImages.js';
 import { creditLevel } from '../js/render/creditFade.js';
+import { encodePng, fnv1a } from './png.mjs';
 
 const REF = process.argv[2] || '/tmp/tribes-agent/fb11.json';
 const d = JSON.parse(fs.readFileSync(REF, 'utf8'));
@@ -81,8 +83,67 @@ if (!process.env.NO_TRIANGLES) {
   });
 }
 
+// the affine family 0x145386, likewise painted from its vertex records (NO_AFFINE=1 replays its captured blocks)
+const AFF_ENTRY = 0x145386;
+const affSid = new Set();
+const affEvents = [];
+if (!process.env.NO_AFFINE) {
+  d.spans.forEach((s, i) => {
+    if (s.entry !== AFF_ENTRY || !s.verts || !s.mat) return;
+    const blocks = d.blocks.filter((b) => b.sid === i);
+    if (!blocks.length) return;
+    const V = (k) => affineVertex(hexBytes(s.verts[k].hex));
+    const setup = affineSetup(V(0), V(1), V(2), affineMaterial(hexBytes(s.mat)));
+    if (setup.path !== 'rows') return;                    // flat / edge-on: replayed instead
+    const rowAt = new Map();
+    for (const b of blocks) {
+      const row = (((b.edi - d.fb.lo) + 2 * (b.edx | 0)) / ROW_STRIDE) | 0;
+      const prev = rowAt.get(row);
+      if (prev === undefined || b.at < prev) rowAt.set(row, b.at);
+    }
+    let used = 0;
+    for (const row of affineRows(setup, (r) => r * ROW_STRIDE)) {
+      const at = rowAt.get(row.row);
+      if (at === undefined) continue;
+      affEvents.push({ at, ...row, ...setup.steps, table: spanTable[i] });
+      used++;
+    }
+    if (used) affSid.add(i);          // a span that derives no row keeps its captured blocks
+  });
+}
+
+// the byte-texture affine family 0x1438da: the same routine with its globals 0x19c lower, no mip block and the span
+// loop 0x144346.  Its rows are derived too; the run records only supply the table and palette addresses and where the
+// row's first pixel was written (NO_AFFINE=1 replays the captured starting states)
+if (!process.env.NO_AFFINE) {
+  d.spans.forEach((s, i) => {
+    if (s.entry !== 0x1438da || !s.verts || !s.mat) return;
+    const runs = (d.runs || []).filter((r) => r.kind === 'affine8' && r.sid === i);
+    if (!runs.length) return;
+    const V = (k) => affineVertex(hexBytes(s.verts[k].hex));
+    const setup = affineSetup(V(0), V(1), V(2), affineMaterial(hexBytes(s.mat)), { mipmapped: false });
+    if (setup.path !== 'rows') return;
+    const runAt = new Map();
+    for (const r of runs) {
+      const px = (r.edi - d.fb.lo) >> 1;
+      runAt.set(px, r);
+    }
+    let used = 0;
+    for (const row of affineRows(setup, (r) => r * ROW_STRIDE)) {
+      // the byte-texture loop counts x0 up to 0, so the captured edi is the row's *last* pixel
+      const r = runAt.get(row.addr / 2 + row.left + row.width);
+      if (!r) continue;
+      affEvents.push({ at: r.at, ...row, ...setup.steps, byteTex: true, tex: r.tex, pal: r.pal });
+      used++;
+    }
+    if (used) affSid.add(i);
+  });
+}
+
 // the rasteriser's writers, in the order the original ran them
-const events = mergeEvents(d.blocks.filter((b) => !triSid.has(b.sid)), d.runs || [], rowEvents);
+const events = mergeEvents(d.blocks.filter((b) => !triSid.has(b.sid) && !affSid.has(b.sid)),
+                           (d.runs || []).filter((r) => !(r.kind === 'affine8' && affSid.has(r.sid))),
+                           rowEvents, affEvents);
 const out = new Uint16Array(64000);
 const painted = paintFrame(out, events, { tableForBlock: (b) => spanTable[b.sid], tex, pal, base: d.fb.lo });
 
@@ -133,6 +194,27 @@ for (let i = 0; i < 64000; i++) {
   if (first.length < 8) first.push([i % 320, Math.floor(i / 320), want[i].toString(16), out[i].toString(16), k]);
 }
 
+const rowsDiff = new Map();
+for (let i = 0; i < 64000; i++) if (out[i] !== want[i]) { const r = (i / 320) | 0; rowsDiff.set(r, (rowsDiff.get(r) || 0) + 1); }
+
+// EXPORT=<dir>: write the port's own frame as a PNG (the player paints these) plus a sidecar the player test hashes
+if (process.env.EXPORT) {
+  const dir = process.env.EXPORT;
+  const rgba = new Uint8Array(64000 * 4);
+  for (let i = 0; i < 64000; i++) {
+    const p = out[i];
+    rgba[4 * i] = ((p >> 11) & 0x1f) << 3 | ((p >> 11) & 0x1f) >> 2;
+    rgba[4 * i + 1] = ((p >> 5) & 0x3f) << 2 | ((p >> 5) & 0x3f) >> 4;
+    rgba[4 * i + 2] = (p & 0x1f) << 3 | (p & 0x1f) >> 2;
+    rgba[4 * i + 3] = 255;
+  }
+  fs.mkdirSync(dir, { recursive: true });
+  const name = process.env.EXPORT_NAME || `f${Math.round((d.vt || 0) * 1000)}`;
+  fs.writeFileSync(`${dir}/${name}.png`, encodePng(320, 200, rgba));
+  fs.writeFileSync(`${dir}/${name}.json`, JSON.stringify({ t: d.vt, file: `${name}.png`, hash: fnv1a(rgba), exact: diff === 0 }) + '\n');
+  console.log(`wrote ${dir}/${name}.png (t=${d.vt}, ${diff === 0 ? 'exact' : `${diff} differ`})`);
+}
+
 const byKind = {};
 for (const ev of events) byKind[ev.kind] = (byKind[ev.kind] || 0) + 1;
 console.log(`${triSid.size} of ${d.spans.length} spans painted from their vertices (${rowEvents.length} rows), ` +
@@ -141,6 +223,7 @@ console.log(`${triSid.size} of ${d.spans.length} spans painted from their vertic
             `colour pass fade ${call ? level : '-'} -> ${painted} pixels painted, then converted`);
 console.log(`${64000 - diff}/64000 pixels exact` + (diff ? `, ${diff} differ` : '') + (unowned ? `, ${unowned} never written` : ''));
 for (const f of first) console.log(`   (${f[0]},${f[1]}) golden ${f[2]} port ${f[3]}  [${f[4]}]`);
+if (diff) console.log('rows with differences: ' + [...rowsDiff].slice(0, 12).map(([r, n]) => `row ${r}: ${n}`).join(', ') + (rowsDiff.size > 12 ? `, ... ${rowsDiff.size} rows` : ''));
 if (diff) console.log('differing pixels by last writer: ' +
                       Object.entries(byWriter).map(([k, v]) => `${k}: ${v}`).join(', '));
 console.log(diff === 0 ? 'ALL EXACT (64000/64000)' : `FAILED: ${diff} differ`);

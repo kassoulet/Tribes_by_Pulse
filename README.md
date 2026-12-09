@@ -312,10 +312,12 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   its spans to the ported `edgeSetup` + `walkRows` reproduces the rows the original painted for **476 of the 485
   spans that paint pixels, 7393 of 7457 rows** (the nine that differ are 1-pixel slivers the port's walk drops);
   the span body is the already-ported byte-texture loop, whose `edi` is the *right* end of the row and whose count
-  walks left, so the painted interval is `[right + width, right)`.  What is missing is the per-row texture state:
-  the captured 40-bit accumulators are an affine interpolation of the records' `+0x2c`/`+0x30` with **v flipped**
-  (`v40 = 255 - v_plane` on the sample span, u preserved), and the exact biases and truncations of that
-  interpolation (0x145a..0x145ede) are not ported, so those spans still start from captured states.
+  walks left, so the painted interval is `[right + width, right)`.  What is missing is the per-row texture state.
+  On one span (span 0 of `fb15`) the captured 40-bit accumulators are exactly the affine plane of the records'
+  `+0x2c` sampled at `(x, row)`, and `256 -` the plane of `+0x30`; that model does **not** generalise - over all 485
+  spans it holds for 5519 of 7457 rows in u and 0 of 7457 in v (worst error 511) - because the walk applies a
+  per-object texture transform (the record's `+0` float, e.g. -3.504) that is not modelled yet.  So those spans
+  still start from captured states, and the interpolation block (0x145a..0x145ede) is the next thing to port.
 - `web/js/render/builder.js` + `node web/tools/test-builder.mjs` - the **polygon dispatch**, in progress.  The region
   0x131f00..0x132600 holds eleven entry points, one per kind of object; each picks a rasteriser, walks the object's
   polygon list and calls the shared prep at 0x131b00 with the three vertex records of one triangle (eax = a triangle

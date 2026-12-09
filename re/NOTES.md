@@ -1305,10 +1305,12 @@ walk drops (e.g. span 110: captured one pixel per row at x159, port emits no row
 which is why an earlier probe that compared against `right` alone saw a one-width shift on every row.
 
 What is missing is the per-row texture state.  On span 0 of `fb15` (vertices x 158.49/158.28/172.60, y 78.21/94.68/
-77.38, u 202.70/202.70/178.70, v -201.77/-173.72/-201.77) the captured 40-bit accumulators are affine in (x, y) with
-the same y slope as the raw u/v plane, but **v is flipped**: `v40 = 255.0974 - v_plane` on all 16 rows (to 4
-decimals), and `u40 = u_plane + 0.8613` (a constant offset, i.e. a sampling/bias convention, not a scale).  The four
-patched step immediates are constant per span (`0000764cfe0000b51900` for that span).  So the model is an affine
-texture walk with a v flip and a bias, but the exact biases/truncations live in 0x145a..0x145ede and are not ported;
-those spans still start from captured states.  Next: port that block against these per-row accumulators (the capture
-already holds every pixel's state, so the check is per row and per pixel).
+77.38, u 202.70/202.70/178.70, v -201.77/-173.72/-201.77) the captured 40-bit accumulators are exactly the affine
+plane of the records' `+0x2c` sampled at `(x, row)` (16/16 rows, max |d| 0.0000) and `256 -` the plane of `+0x30`
+(16/16 rows, 256.0000..256.0001); the four patched step immediates are constant per span (`0000764cfe0000b51900`).
+That model does **not** generalise: over all 485 spans of the frame it holds for 5519/7457 rows in u and 0/7457 in v
+(worst error 511.1), so the walk must apply a per-object texture transform before the interpolation - the record's
+`+0` field is a float (e.g. -3.504 for the shared vertex `554860c3...`) and the walk multiplies by it
+(`fmul DWORD PTR [eax]` at 0x145a..).  So: geometry ported, span body ported, texture transform not modelled; those
+spans still start from captured states.  Next: trace 0x145a..0x145ede (the transform and the fixed-point
+conversion) against these per-row accumulators, which the capture already holds for every row and pixel.

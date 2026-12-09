@@ -1890,3 +1890,42 @@ and the region 0x11957c..0x119588 does not disassemble consistently - read, not 
 
 Commands: `~/venv/bin/python -I re/scanparts.py 75 /tmp/tribes-agent/parts.json` (~2 min), `re/partref.py 37.0 OUT`
 (~2 min), `re/drivref.py 24 OUT` (~40 s), `node web/tools/test-{chain,part,driver}.mjs CAPTURE.json`.
+
+## Session 52 (2026-12-09) - who fills 0x1c2c30, and what 0x13110c actually does on scene 1
+
+**The table's filler is inside the walk, not the object phase.** `re/objref.py` hooks every store into 0x1c2c30..0x1c3c30
+and summarises by instruction pointer (25 s): three writers, `0x12e060` (142336 = 1024 x the frame count), `0x12e0c2`
+(36859 = the insertions) and `0x11ac8b` (1024, once).  Reading them:
+
+* **0x12e058** (`clearObjectTable`) is called by the walk itself at **0x132634**, before the camera 0x1312d4: it zeroes the
+  0x400 heads (0x12e060, 0x1c2c30..0x1c3c2c) and resets the node arena `[0x1c3c30] = [0x1c3c34]`.
+* **0x12e07c** (`insertObjectNode`) is the only insert, called once from **0x15ad14** inside the scene loop 0x15abcc:
+  `eax` = the object's depth key, `edx` = the payload.  bucket = key & 0x3ff (0x12e08b), depth = `sar 10` (0x12e088),
+  node = 16 bytes from the arena `{+0 payload, +4 depth, +8 the bucket's old head}` pushed onto the head (0x12e0c2), and
+  [0x195e78] / [0x195e74] track the max / min depth (globals: at vt 17.1 they read 256..808 while that frame's own
+  inserts span 797..808).
+* The key at 0x15acfb..0x15ad14 is the object's depth through the same `not` / `or 0x80000000` fold (0x15ad01..0x15ad0a)
+  followed by **`shr 0xc`** (logical, 0x15ad0f) - unlike the light loop's `sar 22` - so the table's bucket is bits 12..21
+  of the folded depth and the node's +0x4 is bits 22..31.  That is why 0x1c2c30 has 106..111 non-empty heads while the
+  split's 0x1c3cf0 has only 12: the split re-buckets by the node's +0x4.
+
+Ported in `web/js/render/objtable.js` (`clearObjectTable`, `insertObjectNode`, `objectKey`).  `re/fillref.py` dumps a
+frame's insert sequence and the table 0x14c5b8 then reads; `node web/tools/test-objtable.mjs` replays it:
+**3 frames, 282 / 280 / 280 inserts reproduce all 1024 heads and every node (payload, depth, next) exactly, and the
+arena end matches (0x40e9430 / 0x40e9410 / 0x40e9410), 0 differing.**  Not checked: where 0x15abcc gets the depth from.
+
+**0x13110c on scene 1 returns before it does anything.** `re/objref.py` also dumps each call: 60 calls, all on the two
+0xf4 records (0x40fce88, 0x40fcf7c), all with kind = -1 (the high half of +0xf0), and every one leaves +0x14/+0x18/+0x1c,
+the local copy +0xa0..+0xa8 and the stamp +0x6c unchanged - i.e. they all take the early return at 0x13111d (`[obj+0x6c]
+== time`).  The listing's work (0x130fd0's animation, the +0xa0 copy, the kind's model matrix at [0x1a145c] + kind*0x4d,
++0x45 -> +0x2e8..+0x320) **never ran in the captured window**, so there is nothing to port against.  The probe's own
+`time` is wrong (it reads [esp+0x18] at the hook, but a code hook fires before the pushes, so the argument is at
+[esp+4]), which is why the capture shows denormals there; that has to be fixed before a port of this phase can be
+checked, and the animation 0x130fd0 must be captured with it.
+
+**The fade's argument is 0 in every captured frame.** Two probes agree: `re/drivref.py` reads [esp+8] at 0x11954e (the
+truncated level: 198 at vt 23.48, growing by 12..14 per frame) and the argument 0x132e82 is handed at 0x119588, which is
+**0**; `re/fillref.py` hooks 0x132e82 directly for vt 23..25 and sees eax = 0 in all 60 calls while [0x194380] runs
+818..900 against a start of 765.  So the palette fade is not driven by the raw level in the way the listing suggests; the
+port keeps `fadeLevelRaw` (measured) and nothing beyond it.  (fillref's own `raw` column is a bug - `i32()` on a value
+instead of an address - so drivref's numbers are the ones to trust.)

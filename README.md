@@ -258,6 +258,18 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   blits with identical arguments (x, y, row bytes, pixel base), 0 differing**; the node's bucket is 805 against the
   original's 805 and the list comes out [2:805, 1:802, 1:800], matching.  Scene 1 has no particles, so this path's
   numbers come from that one particle only; nothing else in the demo was checked.
+- `web/js/render/objtable.js` + `node web/tools/test-objtable.mjs` - **where the walk's object nodes come from**, which
+  the earlier notes had wrong: the table 0x1c2c30 is filled inside the walk itself, not by the object phase.  The walk
+  calls 0x12e058 at 0x132634, which zeroes the 0x400 heads and resets the node arena `[0x1c3c30] = [0x1c3c34]`; the only
+  insert is 0x12e07c, called from 0x15ad14 in the scene loop, with `eax` = the object's depth key and `edx` = the payload:
+  bucket = key & 0x3ff, depth = key >> 10 (arithmetic), a 16-byte node `{+0 payload, +4 depth, +8 the old head}` pushed
+  onto the bucket's head.  The key is the object's depth through the same `not` / `or 0x80000000` fold as the lights but
+  then **`shr 0xc`** (logical), so the table's bucket is bits 12..21 of the folded depth and the node's +4 is bits 22..31
+  - which is why 0x1c2c30 has ~108 non-empty heads while the split's 0x1c3cf0 has 12.
+  Check: `re/fillref.py` dumps a frame's insert sequence and the table 0x14c5b8 then reads; `node
+  web/tools/test-objtable.mjs CAPTURE.json` replays it: **3 frames, 282 / 280 / 280 inserts reproduce all 1024 heads and
+  every node (payload, depth, next) exactly**, arena end 0x40e9430 / 0x40e9410 / 0x40e9410, 0 differing.  Not checked:
+  where 0x15abcc gets each object's depth from.
 - `web/js/render/driver.js` + `node web/tools/test-driver.mjs` - the frame driver **0x119338**, which is where the
   walk's "no call site" ends: 0x1194c0 loads [0x1a13e8] into eax, zeroes edx and calls 0x132608 (0x1194c7). It is not
   the scene loop that fills the chain - it advances the demo's clock, chains the 0xf4 light records onto [0x1a1460]

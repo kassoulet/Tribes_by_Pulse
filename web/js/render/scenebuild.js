@@ -1,0 +1,119 @@
+// tribesfi -- a scene built for the frame loop: the records the animation phases take, the class table they call
+// through, and the load that poses the objects.
+//
+// The three steps are the original's, in its order:
+//
+//   1. the fill (0x12b900..0x12cac6, data/scenefill.js) leaves 0x358 mesh records and 0x1c0 object records; this module
+//      exposes them as the named views meshanim.js (0x130434) and objphase.js (0x13083c) read, over the very same
+//      bytes the fill wrote, so every store the original makes lands where the port reads it.
+//   2. 0x12db5f builds the class table (classslot.js `buildClassTable`), then each record's two class entries are
+//      wired: the class it calls (`clsSlot`) and the slot it publishes its own matrix into (`ownSlot`).  The class
+//      words are read exactly as the routines read them - `sar 0x10` of a dword - which is why a mesh's call class and
+//      its publish class are two different u16s (see classslot.js).
+//   3. the scene loaders call 0x130018 once per object (0x117b7f, 0x1180a4, 0x1183ea, 0x119ccb), i.e. `initObject` at
+//      the load's time.  That one call runs 0x13083c, whose class branch is now live: every object's +0x1bc high word
+//      is 0 (the fill stores meshCount + index in the *low* word), so the load calls 0x130434 on mesh 0 - the slot at
+//      class 0 - and multiplies the pose by that mesh's basis before publishing it into the object's own slot.
+//
+// What is *not* modelled: the fill's pointer fields.  The arrays the fill allocates (mesh vertices/uvs/triangles/keys,
+// the object key arrays) live in the port as buffers next to the record instead of at the record's pointer fields, so
+// the bytes at those four-byte slots stay 0.  Nothing the two animation routines read goes through them except
+// +0x210/+0x214 (the key arrays), and those are passed to the routines as `posKeys`/`keys` directly.
+//
+// The mesh record's animation state (+0x240 index, +0x248 index, +0x24c index, +0x250 span, +0x25c fraction, +0x264
+// stamp) is not written by the fill; the port starts it at whatever those bytes hold (0 in a freshly allocated
+// record) and lets the first 0x130434 call bracket from there - the same zero state the capture's first load shows
+// (`re/classslot.py`'s slot matrices and `re/objphase.py`'s entries).  The one field that cannot be reproduced this
+// way is a mesh's non-zero track (`+0x20c`), whose records live at a pointer; `meshRecord` throws if a scene has one
+// rather than silently skipping it.
+
+import { makeObject, initObject } from './objphase.js';
+import { buildClassTable, slotAt } from './classslot.js';
+
+/** A Float32Array of `n`-float rows over `arr` (the key arrays are flat in the record's own layout). */
+function rows(arr, n) {
+  const out = [];
+  for (let i = 0; i + n <= arr.length; i += n) out.push(arr.subarray(i, i + n));
+  return out;
+}
+
+/** One 0x358 mesh record as meshanim.js takes it; `index` is its place in the mesh array (its own class is the u16
+ *  at +0x354, which the fill writes as that index). */
+export function meshRecord(m, index) {
+  const bytes = m.bytes;
+  const f32 = new Float32Array(bytes.buffer, bytes.byteOffset, 0x358 / 4);
+  const u32 = new Uint32Array(bytes.buffer, bytes.byteOffset, 0x358 / 4);
+  const i32 = new Int32Array(bytes.buffer, bytes.byteOffset, 0x358 / 4);
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, 0x358);   // +0x352 is not 4-byte aligned
+  const keys = new Float32Array(m.keys2.buffer, m.keys2.byteOffset, m.keys2.length);
+  const posKeys = new Float32Array(m.keys1.buffer, m.keys1.byteOffset, m.keys1.length);
+  const count = u32[0x204 >> 2];
+  if (count + 3 > keys.length / 16) throw new Error(`mesh ${index}: quaternion key count ${count} > array`);
+  const trackCount = u32[0x20c >> 2];
+  if (trackCount !== 0) {
+    // +0x21c is a pointer to the 9-float track records; the fill allocates it and the port does not model it
+    throw new Error(`mesh ${index}: a ${trackCount}-record track (+0x20c) is not modelled`);
+  }
+  const flags = u32[0x28 >> 2];
+  const basis = f32.subarray(0x2e8 >> 2, (0x2e8 >> 2) + 16);
+  return {
+    ord: index, bytes, f32, u32, i32,
+    count, keys: rows(keys, 16),
+    flag4: (flags & 0x400) !== 0,                // byte +0x29, bit 2
+    index: i32[0x248 >> 2],
+    span: f32[0x250 >> 2],
+    t0: i32[0x258 >> 2], t1: i32[0x254 >> 2], frac: f32[0x25c >> 2],
+    quatA: f32.subarray(0x220 >> 2, (0x220 >> 2) + 4),
+    quatB: f32.subarray(0x230 >> 2, (0x230 >> 2) + 4),
+    posKeys: rows(posKeys, 13),
+    posIndex: i32[0x24c >> 2],
+    at1e8: f32.subarray(0x1e8 >> 2, (0x1e8 >> 2) + 3),
+    at1f4: f32.subarray(0x1f4 >> 2, (0x1f4 >> 2) + 3),
+    basis,
+    at268: f32.subarray(0x268 >> 2, (0x268 >> 2) + 16),
+    at1a8: f32.subarray(0x1a8 >> 2, (0x1a8 >> 2) + 16),
+    at2a8: f32.subarray(0x2a8 >> 2, (0x2a8 >> 2) + 16),
+    at318: basis.subarray(12, 16),               // +0x318 = +0x2e8 + 0x30
+    at2c: f32.subarray(0x2c >> 2, (0x2c >> 2) + 3),
+    stamp: f32[0x264 >> 2],
+    cls: dv.getInt16(0x356, true),               // 0x13078b: sar16 of the dword at +0x354
+    own: dv.getInt16(0x354, true),               // 0x1307fb: sar16 of the dword at +0x352 = this mesh's index
+    clsSlot: null, ownSlot: null,
+    track: { count: trackCount, recs: [], index: i32[0x240 >> 2], flag8: (flags & 0x800) !== 0 },
+    morph: null,
+  };
+}
+
+/** One 0x1c0 object record as objphase.js takes it, over the fill's own bytes. */
+export function objectRecord(o) {
+  const obj = makeObject(o.bytes.buffer.slice(o.bytes.byteOffset, o.bytes.byteOffset + 0x1c0));
+  obj.chunks = new Float32Array(o.rotKeys.buffer, o.rotKeys.byteOffset, o.rotKeys.length);
+  obj.posKeys = new Float32Array(o.posKeys.buffer, o.posKeys.byteOffset, o.posKeys.length);
+  return obj;
+}
+
+/**
+ * A whole scene: `buildScene(fillScene(parseUexp(entry)), consts, time)`.
+ *
+ *   meshes / objects   the records, wired to the table
+ *   classes            classslot.js's table (index 0.. are the meshes, then the objects)
+ *   consts             the animation constants, kept for the frame loop
+ *
+ * The object load (initObject) is the last step; pass `time` = 0 for the demo's own load, or a scene clock value for a
+ * later start.  A scene with a non-zero mesh track throws from `meshRecord` - that path is not modelled.
+ */
+export function buildScene(fill, consts, time = 0) {
+  const meshes = fill.meshes.map(meshRecord);
+  const objects = fill.objects.map(objectRecord);
+  const classes = buildClassTable(meshes, objects);                    // 0x12db5f
+  for (const m of meshes) {
+    m.clsSlot = slotAt(classes, m.cls);
+    m.ownSlot = slotAt(classes, m.own);
+  }
+  for (const o of objects) {
+    o.classSlotA = slotAt(classes, o.classA);
+    o.classSlotB = slotAt(classes, o.classB);
+  }
+  for (const o of objects) initObject(o, time);                        // the loaders' 0x130018
+  return { meshes, objects, classes, consts, time };
+}

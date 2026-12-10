@@ -54,6 +54,14 @@ FROM_VT = float(sys.argv[3]) if len(sys.argv) > 3 else 14.0
 MAX = int(sys.argv[4]) if len(sys.argv) > 4 else 10
 MAXI = int(sys.argv[5]) if len(sys.argv) > 5 else 10
 TIMES = [float(x) for x in os.environ['TIMES'].split(',')] if os.environ.get('TIMES') else []
+# FLIPS=N: also dump the live object records and the class table at every Nth flip (the golden frames).  This is the
+# check that does not need the stage hooks: at a flip the demo has already posed every object, so the record carries
+# the phase's output as the frame draws with it.
+FLIPS = int(os.environ.get('FLIPS', '0'))
+FLIP_MAX = int(os.environ.get('FLIP_MAX', '400'))
+FLIP_FROM = float(os.environ.get('FLIP_FROM', '14.0'))
+flipn = [0]
+flips = []
 
 raw = lambda a, n: bytes(E.mu.mem_read(a, n))
 u32 = lambda a: struct.unpack('<I', raw(a, 4))[0]
@@ -268,6 +276,35 @@ for a, fn in _hooks:
     E.mu.hook_add(UC_HOOK_CODE, probe(fn), begin=a, end=a)
 
 
+def flip(addr):
+    """0x180880: the PTC frame copy into the LFB.  One dump per N-th flip after FLIP_FROM."""
+    if not FLIPS or E.ireg('EDI') != 0x30000000 or cur[0] < FLIP_FROM:
+        return
+    flipn[0] += 1
+    if (flipn[0] - 1) % FLIPS or len(flips) >= FLIP_MAX:
+        return
+    counts = [u32(a) for a in (0x1a1470, 0x1a1474, 0x1a1478, 0x1a147c, 0x1a1480)]
+    mb, ob, cm = u32(0x1a1444), u32(0x1a1448), u32(0x1a145c)
+    d = {'vt': round(cur[0], 4), 'flip': flipn[0], 'counts': counts, 'mb': mb, 'ob': ob, 'cm': cm,
+         'mcls': [], 'mmat': [], 'slots': [], 'objs': []}
+    for i in range(min(counts[0], 128)):
+        m = mb + i * 0x358
+        d['mcls'].append([i32(m + 0x354), i32(m + 0x352)])       # the class it calls, the class it publishes to
+        d['mmat'].append(f32s(m + 0x2e8, 16))
+    for i in range(min(counts[0] + counts[1], 128)):
+        s = cm + i * 0x4d
+        d['slots'].append({'kind': raw(s + 4, 1)[0], 'fn': u32(s + 0x49), 'arg': u32(s + 0x45),
+                           'index': u32(s), 'mat': f32s(s + 5, 16)})
+    for i in range(min(counts[1], 64)):
+        o = ob + i * 0x1c0
+        d['objs'].append({'at': o, 'rec': u32s(o, 0x1c0 // 4), 'a4': u32(o + 0xa4), 'a8': u32(o + 0xa8)})
+    flips.append(d)
+
+
+if FLIPS:
+    E.mu.hook_add(UC_HOOK_CODE, probe(flip), begin=0x180880, end=0x180880)
+
+
 def cb(vt, tk):
     cur[0] = vt
     if vt > 1.5 and not sent[0]:
@@ -289,9 +326,13 @@ def clean(v):
 
 consts = {'k19106c': struct.unpack('<d', raw(0x19106c, 8))[0], 'f191074': f32(0x191074),
           'f191078': f32(0x191078), 'f19107c': f32(0x19107c), 'f191024': struct.unpack('<d', raw(0x191024, 8))[0]}
-json.dump(clean({'rows': rows, 'inits': inits, 'calls': calls, 'consts': consts, 'vt': cur[0], 'times': TIMES}),
-          open(out, 'w'))
-print('%d object phases, %d initialisations' % (len(rows), len(inits)), flush=True)
+json.dump(clean({'rows': rows, 'inits': inits, 'calls': calls, 'consts': consts, 'vt': cur[0], 'times': TIMES,
+                 'flips': flips}), open(out, 'w'))
+print('%d object phases, %d initialisations, %d flips' % (len(rows), len(inits), len(flips)), flush=True)
+if flips:
+    f = flips[-1]
+    print('  last flip vt %.3f counts %r slots %d objs %d' % (f['vt'], f['counts'], len(f['slots']), len(f['objs'])),
+          flush=True)
 for d in rows[:6]:
     print('  vt %.3f depth %d obj %#x t %.4f cls %d/%d stages %d seeks %d at168 %s' %
           (d['vt'], d['depth'], d['obj'], d['time'], d['slots']['a']['cls'], d['slots']['b']['cls'],

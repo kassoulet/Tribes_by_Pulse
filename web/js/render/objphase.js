@@ -60,7 +60,7 @@
 import { slerpQuat, keySearch, trackPosition, quatToBasis } from './anim.js';
 import { identity4, mul4, copy4 } from './matrix.js';
 import { matrixInverse } from '../data/exp.js';
-import { animateRecord } from './meshanim.js';
+import { slotCall } from './classslot.js';
 
 export const OBJECT_SIZE = 0x1c0;
 
@@ -79,9 +79,9 @@ const U = (o) => o.u32;
  * buffers the caller fills ([obj+0xa4] and [obj+0xa8] in the original).
  *
  *   quats / quatA / quatB     the cached quaternion pair (+0xac, +0xbc)
- *   classArg / classUpdate    [slot+0x45] and [slot+0x49] for the +0x1bc class (null when the object has none)
- *   classSlotMat              that class's matrix, ([0x1a145c] + class*0x4d + 5), read *after* the callback
- *   classMatrix               the +0x1ba class's matrix, which 0x1339b0 copies +0x168 into
+ *   classSlotB                the +0x1bc class's table entry (classslot.js): its fn is called and its matrix read
+ *                             *after* the call
+ *   classSlotA                the +0x1ba class's entry, which 0x1339b0 copies +0x168 into (unconditional)
  *   out1 / out2 / out3        the three slerp results, left on the record for the test
  */
 export function makeObject(buffer = new ArrayBuffer(OBJECT_SIZE)) {
@@ -100,7 +100,7 @@ export function makeObject(buffer = new ArrayBuffer(OBJECT_SIZE)) {
     work: f32.subarray(0x168 / 4, 0x168 / 4 + 16),     // +0x168 the working matrix, position in row 3
     chunks: new Float32Array(16 * 8),                  // [obj+0xa8]: 0x40-byte quaternion keys (16 floats each)
     posKeys: new Float32Array(13 * 24),                // [obj+0xa4]: 13-float position keys
-    classUpdate: null, classArg: 0, classSlotMat: null, classMatrix: null,
+    classSlotA: null, classSlotB: null,
     out1: null, out2: null, out3: null,
   };
   const field = (get, set) => ({ get, set, enumerable: true });
@@ -149,8 +149,9 @@ export function seekQuat(o, time) {
 
 /**
  * 0x13083c: the pose evaluation for `time`.  Returns false when the stamp already holds it, like the original.
- * `classUpdate(arg, time)` is [slot+0x49] for the object's +0x1bc class - 0x13083c itself on the production scene, so
- * `objectTick` below is the usual wiring; it runs before the pose is composed, exactly where the original calls it.
+ * `classSlotB` is the +0x1bc class's table entry - its `[slot+0x49]([slot+0x45], time)` runs before the pose is
+ * composed, exactly where the original calls it, and `slotCall` dispatches on the function pointer itself (a mesh
+ * slot's 0x130434 re-enters the mesh animation; an object slot's 0x13083c is this routine on that object).
  */
 export function objectPhase(o, time) {
   if (o.stamp === Math.fround(time)) return false;           // 0x13084a
@@ -176,16 +177,16 @@ export function objectPhase(o, time) {
   identity4(scaleM, 0);
   scaleM[0] = o.scale[0]; scaleM[5] = o.scale[1]; scaleM[10] = o.scale[2];
 
-  if (o.classB !== -1) {                                    // 0x130b31
-    if (o.classUpdate) o.classUpdate(o.classArg, time);      // 0x130b53 [slot+0x49]([slot+0x45], time)
+  if (o.classB !== -1 && o.classSlotB) {                    // 0x130b31
+    slotCall(o.classSlotB, time);                           // 0x130b53 [slot+0x49]([slot+0x45], time)
     // 0x130b65's ebx is edi, and edi still holds the third slerp's out pointer (+0x168) - not +0xe8, which is only
-    // loaded at 0x130b6a.  So the class's matrix multiplies the working matrix, and the class update has already
-    // rewritten that matrix (0x1307bd, 0x13080e), so `classSlotMat` is read after the callback returns.
-    if (o.classSlotMat) mul4(o.work, 0, o.classSlotMat, 0, o.work, 0);
+    // loaded at 0x130b6a.  So the class's matrix multiplies the working matrix, and the slot's matrix is read *after*
+    // the call (the function may have rewritten it: 0x1307bd for a mesh slot, 0x13080e is its publish).
+    mul4(o.work, 0, o.classSlotB.matrix, 0, o.work, 0);
   }
   mul4(o.m44, 0, o.work, 0, o.pose, 0);                     // 0x130b7d: +0xe8 = +0x44 * +0x168
   mul4(scaleM, 0, o.work, 0, o.work, 0);                    // 0x130b8a: +0x168 = (esp+0x40) * +0x168
-  if (o.classMatrix) copy4(o.work, 0, o.classMatrix, 0);    // 0x130ba7: 0x1339b0, no class test
+  if (o.classSlotA) copy4(o.work, 0, o.classSlotA.matrix, 0);   // 0x130ba7: 0x1339b0, no class test
   o.inverse.set(matrixInverse(o.pose));                     // 0x130bb4
   o.stamp = time;                                           // 0x130bc0
 
@@ -212,17 +213,3 @@ export function initObject(o, time = 0) {
   return objectPhase(o, time);                              // 0x1300e9
 }
 
-/**
- * [slot+0x49] in the object direction: a mesh's class slot can hold 0x13083c, so this drops straight into meshanim.js's
- * `rec.classUpdate(rec, time)` - the record the original pushes at 0x1307a0 is the one the phase is about.
- */
-export function objectTick(o, time) {
-  return objectPhase(o, time);
-}
-
-/**
- * And in the other direction: an object's +0x1bc class function is 0x130434 on the class's own 0x358 mesh record
- * (meshanim.js), which is what `o.classUpdate` gets set to; after it runs, that record's `basis` is the matrix 0x130b65
- * multiplies the working matrix by, i.e. `o.classSlotMat = rec.basis`.
- */
-export const meshClass = (consts) => (rec, time) => animateRecord(rec, time, consts);

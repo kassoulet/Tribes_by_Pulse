@@ -5,16 +5,18 @@
 //
 //   0x11946c  frameMeshes runs every 0x358 record through 0x130434 and the per-record stamp makes the second call at the
 //             same time a no-op (so the pass can run unconditionally).
-//   0x13115d  modelBlock's class update defaults to 0x130434 on the class's own record (`[slot+0x45]`), i.e. the record's
-//             basis is what animateRecord produces - and an explicit `tick` still wins.
+//   0x13115d  modelBlock's class update goes through the class table: a slot holding 0x130434 (`[slot+0x49]`, its
+//             `[slot+0x45]` the class's own record) makes the record's basis what animateRecord produces, and a slot
+//             with no function leaves the class record alone.
 //   0x11949d  animationPhases runs both passes in the driver's order and counts what entered the class block.
 //
 // The record is built from a re/classref.py capture row the same way test-meshanim.mjs builds it, so the object is a
 // real one rather than a stub.
 import fs from 'node:fs';
 import { frameMeshes, animateRecord } from '../js/render/meshanim.js';
-import { modelBlock, classTick } from '../js/render/modelmat.js';
+import { modelBlock } from '../js/render/modelmat.js';
 import { animationPhases } from '../js/render/driver.js';
+import { FN_MESH, buildClassTable } from '../js/render/classslot.js';
 
 const F32 = new Float32Array(1);
 const U32 = new Uint32Array(F32.buffer);
@@ -47,7 +49,7 @@ function buildRow(row) {
     at318: new Float32Array(4), at2c: new Float32Array(3),
     stamp: fromBits(f['0x264']),
     cls: (f['0x354'] | 0) >> 16,
-    clsMat: null,
+    clsSlot: null, ownSlot: null,
     track: { count: f['0x20c'] | 0, recs: [], index: f['0x240'] | 0, flag8: (row.flag29 & 8) !== 0 },
     morph: null,
   };
@@ -77,7 +79,7 @@ const time = row.time;
      Array.from(a.basis).every((v, i) => bits(v) === bits(b.basis[i])));
 }
 
-// ---- 0x13115d: modelBlock's default tick is 0x130434 on the class record
+// ---- 0x13115d: modelBlock's class update is the class table's fn 0x130434 on the class record
 {
   const classRec = buildRow(row);
   const direct = buildRow(row);
@@ -85,21 +87,21 @@ const time = row.time;
   // the class matrix is the 3x4 at +0x2e8: columns 0..2 at 0/4/8 with the translation at +0x318 (indices 9..11)
   const mx = new Array(14).fill(0);
   mx[0] = mx[4] = mx[8] = 1;
-  const obj = { position: [1, 2, 3], cls: 3, mx, classRec, consts: k };
+  const classes = buildClassTable([classRec], [buildRow(row)]);
+  ok('the table puts 0x130434 on a mesh slot', classes[0].fn === FN_MESH && classes[0].arg === classRec);
+  const obj = { position: [1, 2, 3], cls: 0, mx, clsSlot: classes[0], consts: k };
   const out = modelBlock(obj, time);
   ok('modelBlock runs for a class object', out !== null);
-  ok('the class record is animated through the default tick',
+  ok('the class record is animated through the slot',
      Array.from(classRec.basis).every((v, i) => bits(v) === bits(direct.basis[i])));
   ok('the transform is the class matrix applied to the position',
      out && out[0] === 1 && out[1] === 2 && out[2] === 3, out && Array.from(out).join(','));
 
-  // an explicit tick wins and the class record is left alone
+  // a slot with no function (a matrix-only entry) leaves the class record alone
   const untouched = buildRow(row);
-  let called = 0;
-  modelBlock({ position: [0, 0, 0], cls: 1, mx: new Array(14).fill(0), tick: () => { called++; }, classRec: untouched },
-             time);
-  ok('an explicit tick is used instead', called === 1, `called ${called}`);
-  ok('and the class record is not animated then',
+  modelBlock({ position: [0, 0, 0], cls: 1, mx: new Array(14).fill(0),
+               clsSlot: { fn: null, arg: untouched, matrix: new Float32Array(16) } }, time);
+  ok('a slot with no function does not animate the class record',
      bits(Math.fround(untouched.stamp)) === bits(Math.fround(fromBits(row.fields['0x264']))));
 
   // class -1 skips the block entirely, which is what every object in the production has
@@ -110,9 +112,13 @@ const time = row.time;
 {
   const meshes = [buildRow(row)];
   const classRec = buildRow(row);
+  // the slot's record is a different one: a mesh whose class points at itself would re-enter 0x130434 on itself, and
+  // the fill never produces one (the class word is the file's u16, the record is its own index's slot)
+  const classes = buildClassTable([classRec], [buildRow(row)]);
+  meshes[0].clsSlot = classes[0];
   const objects = [
     { position: [0, 0, 0], cls: -1, mx: [] },                     // the demo's own case: nothing to do
-    { position: [0, 0, 0], cls: 2, mx: new Array(14).fill(0), classRec },
+    { position: [0, 0, 0], cls: 2, mx: new Array(14).fill(0), clsSlot: classes[0] },
   ];
   const r = animationPhases({ meshes, objects, time, consts: k });
   ok('animationPhases ran the mesh pass', r.meshes === 1, JSON.stringify(r));

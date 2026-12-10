@@ -54,22 +54,25 @@ for (const file of process.argv.slice(2)) {
       at318: basisBuf.subarray(12, 16), at2c: new Float32Array(3),
       stamp: fromBits(f['0x264']),
       cls: (f['0x354'] | 0) >> 16,
-      // The class branch's multiply runs *after* the class's own update function ([slot+0x49], a per-class function
-      // pointer), so the matrix it multiplies by is the post-update one - which is what the `end` stage holds, since
-      // nothing else writes that slot.  The update itself is not ported; `classUpdate` is the same callback shape as
-      // modelmat.js's `tick`.  For that reason the class slot is fed in and not compared.
-      clsMat: row.clsmat ? Float32Array.from((row.stages.find((s) => s.at === 'classupd') || {}).clsmat || end.clsmat || row.clsmat) : null,
+      // The class entry the branch calls.  The capture holds the slot's matrix pre-call (`row.clsmat`) and, at the
+      // `classupd` stage, post-call; the update's own effect is fed in below, so the entry has no function here
+      // (`fn: null`, and slotCall then does nothing) and its matrix is the post-update one.  The publish target is a
+      // separate entry: the original writes the basis into the slot named by the *other* class word (+0x352, the
+      // mesh's own index), which the capture's single slot does not identify, so it starts empty and is not compared.
+      clsSlot: row.clsmat ? { fn: null, arg: null,
+        matrix: Float32Array.from((row.stages.find((s) => s.at === 'classupd') || {}).clsmat || end.clsmat || row.clsmat) } : null,
+      ownSlot: { fn: null, arg: null, matrix: new Float32Array(16) },
       track: { count: f['0x20c'] | 0, recs: [], index: f['0x240'] | 0, flag8: (row.flag29 & 8) !== 0 },
       morph: null,
     };
     rows++;
-    // The class's own update ([slot+0x49]) runs inside the branch and also rewrites the record's basis - at the
-    // `classupd` stage its 4th row is the record's position - so the port is given that state and the update itself is
-    // left to the callback, exactly like modelmat.js's `tick`.  `wanted` is the state the routine then starts from.
+    // The class entry's own update ([slot+0x49], 0x130434 here) runs inside the branch and also rewrites the record's
+    // basis - at the `classupd` stage its 4th row is the record's position - so the port is given that state and the
+    // entry itself is left out (`fn: null` above); its matrix is the post-update one.
     const cu = row.stages.find((s) => s.at === 'classupd');
     if (cu) {
-      basisBuf.set(Float32Array.from(cu.mat.map(num)));          // in place: at318 must stay the same buffer
-      if (cu.clsmat) rec.clsMat = Float32Array.from(cu.clsmat);
+      basisBuf.set(Float32Array.from(cu.mat));                    // in place: at318 must stay the same buffer
+      if (cu.clsmat && rec.clsSlot) rec.clsSlot.matrix = Float32Array.from(cu.clsmat);
     }
     if (!animateRecord(rec, row.time, k)) { fail++; note(`${tag}: stamp said already done`); continue; }
 
@@ -86,7 +89,8 @@ for (const file of process.argv.slice(2)) {
     cmpRows('basis', end.mat, rec.basis, tag);
     cmpRows('at1a8', end.at1a8, rec.at1a8, tag);
     cmpRows('at2a8', end.at2a8, rec.at2a8, tag);
-    // no clsmat comparison: the class's update function rewrote it (see above)
+    // no ownSlot comparison: the class entry's update rewrote the record's basis (see above), and the publish is the
+    // basis itself copied into the slot named by +0x352 - checked where a real table exists (test-classslot.mjs)
   }
   console.log(`${file.split('/').pop()}: ${cap.rows.length} rows, consts ${JSON.stringify(cap.consts)}`);
 }

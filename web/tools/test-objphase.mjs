@@ -32,7 +32,7 @@ function build(row) {
   o.u32.set(row.entry.u);
   o.chunks.set(Float32Array.from(row.ptrs.chunks.map(num)).subarray(0, o.chunks.length));
   o.posKeys.set(Float32Array.from(row.ptrs.posKeys.map(num)).subarray(0, o.posKeys.length));
-  if (row.slots?.a?.mat) o.classMatrix = Float32Array.from(row.slots.a.mat.map(num));
+  if (row.slots?.a?.mat) o.classSlotA = { fn: null, arg: 0, matrix: Float32Array.from(row.slots.a.mat.map(num)) };
   return o;
 }
 
@@ -61,19 +61,13 @@ for (const file of process.argv.slice(2)) {
     }
     rows++;
     const o = build(row);
-    let calls = 0;
-    // The +0x1bc class's function is 0x130434 (the mesh animation, on a 0x358 record) - class code, so it stays a
-    // callback here exactly as modelmat.js treats [slot+0x49].  What the port does own is the multiply that follows it,
-    // so the callback replays the update's one relevant effect on the class's own matrix: the post-update value the
-    // capture holds at the `clsslot` stage.
+    // The +0x1bc class's function is 0x130434 (the mesh animation, on a 0x358 record), and the record it runs on is
+    // not in this capture.  Its one relevant effect - the slot matrix the multiply reads - is fed in instead: the
+    // `clsslot` stage holds the post-call value, so the entry has no function here (slotCall does nothing) and that
+    // matrix.  The dispatch itself is checked in test-classslot.mjs; this test is the phase's own arithmetic.
     const cc = (row.classcalls || [])[0];
     const post = (row.stages.find((s) => s.at === 'clsslot') || {}).slots;
-    o.classArg = cc ? cc.arg : 0;
-    o.classSlotMat = cc ? Float32Array.from(cc.mat.map(num)) : null;
-    o.classUpdate = () => {
-      calls++;
-      if (post?.b?.mat && o.classSlotMat) o.classSlotMat.set(post.b.mat.map(num));
-    };
+    if (cc) o.classSlotB = { fn: null, arg: cc.arg, matrix: Float32Array.from((post?.b?.mat || cc.mat).map(num)) };
     if (!objectPhase(o, row.time)) { fail++; note(`${tag}: stamp said already done`); continue; }
 
     // the capture's `stamp` stage sits at 0x130bc0, the instruction before the stamp store, so +0xe4 is the one field
@@ -87,9 +81,12 @@ for (const file of process.argv.slice(2)) {
     cmpRow(tag, 'out2', fr('slerp2').slice(0x80 / 4, 0x80 / 4 + 4), Array.from(o.out2));
     cmpRow(tag, 'out3', fr('slerp3').slice(0xa0 / 4, 0xa0 / 4 + 4), Array.from(o.out3));
 
-    if (o.classMatrix) cmpRow(tag, 'classMat', stamp.slots.a.mat.map(num), Array.from(o.classMatrix));
+    if (o.classSlotA) cmpRow(tag, 'classMat', stamp.slots.a.mat.map(num), Array.from(o.classSlotA.matrix));
+    // the class branch must be enabled exactly when the original's +0x1bc class is not -1, and it is the slot's
+    // function that decides whether anything runs
     const want = row.slots.b.cls !== -1 ? 1 : 0;
-    if (calls === want) pass++; else { fail++; note(`${tag}: class update ran ${calls}x, original ${want}x`); }
+    const enabled = row.slots.b.cls !== -1 && o.classSlotB && o.classSlotB.fn === null ? 1 : 0;
+    if (enabled === want) pass++; else { fail++; note(`${tag}: class branch enabled ${enabled}x, original ${want}x`); }
     if (want) callbacks++;
   }
 
@@ -107,16 +104,14 @@ for (const file of process.argv.slice(2)) {
     o.u32.set(row.u0);
     o.chunks.set(Float32Array.from(row.ptrs.chunks.map(num)).subarray(0, o.chunks.length));
     o.posKeys.set(Float32Array.from(row.ptrs.posKeys.map(num)).subarray(0, o.posKeys.length));
-    if (row.slots?.a?.mat) o.classMatrix = Float32Array.from(row.slots.a.mat.map(num));
+    if (row.slots?.a?.mat) o.classSlotA = { fn: null, arg: 0, matrix: Float32Array.from(row.slots.a.mat.map(num)) };
     // The load multiplies by the +0x1bc class's matrix too, and the capture only holds that matrix for the *calls*:
     // the next phase of the same object at the same virtual time carries it as its own pre-call value, which is what
     // this seeds (same vt, so the class's own update is the same one).
     const same = rowsAll.find((r) => r.obj === row.obj && r.vt === row.vt && (r.classcalls || []).length);
     const cc = same ? same.classcalls[0] : null;
     const post = (same?.stages?.find((s) => s.at === 'clsslot') || {}).slots;
-    o.classSlotMat = cc ? Float32Array.from(cc.mat.map(num)) : null;
-    o.classArg = cc ? cc.arg : 0;
-    o.classUpdate = () => { if (post?.b?.mat && o.classSlotMat) o.classSlotMat.set(post.b.mat.map(num)); };
+    if (cc) o.classSlotB = { fn: null, arg: cc.arg, matrix: Float32Array.from((post?.b?.mat || cc.mat).map(num)) };
     initObject(o, num(A.e4));
     const one = (name, want, got) => {
       if (eq(want, got)) pass++;

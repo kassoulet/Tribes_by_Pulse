@@ -42,6 +42,7 @@ import { keySearch, trackPosition, slerpQuat, quatToBasis } from './anim.js';
 import { identity4, mul4, copy4 } from './matrix.js';
 import { matrixInverse } from '../data/exp.js';
 import { morphMesh } from './morph.js';
+import { slotCall } from './classslot.js';
 
 /** the constants the routine multiplies by: the double at 0x191058 and the three floats at 0x191060/0x191064/0x191068 */
 export const CONSTS = { k191058: 0, c191060: 0, c191064: 0, c191068: 0 };
@@ -59,14 +60,14 @@ export const CONSTS = { k191058: 0, c191060: 0, c191064: 0, c191068: 0 };
  *                                                                the basis's 4th row (one record, one buffer), so the
  *                                                                class multiply below rewrites the position with its
  *                                                                product - a caller models it as basis.subarray(12, 16)
- *   stamp (+0x264), cls (+0x354 >> 16), clsMat                    the per-frame stamp and the class slot
+ *   stamp (+0x264), cls (+0x354 >> 16)                            the per-frame stamp and the class the branch calls
+ *   clsSlot, ownSlot                                              the two class-table entries (classslot.js): the one
+ *                                                                whose fn is called and matrix multiplied (cls), and the
+ *                                                                one this routine publishes its basis into (the u16 at
+ *                                                                +0x354, i.e. the mesh's own index).  Both are wired by
+ *                                                                the scene build (scenebuild.js); a matrix-only check
+ *                                                                leaves the slot's fn null.
  *   track, morph                                                  the 9-float track and the two meshes' vertex arrays
- *   classUpdate(rec, time)                                        the class slot's [slot+0x49] callback, if any: the
- *                                                                record it gets pushed in the original is this one, so
- *                                                                the object phase's `objectTick` plugs straight in (a
- *                                                                mesh's class slot holds 0x13083c, and an object's holds
- *                                                                0x130434 - the two ports are the two directions of the
- *                                                                same slot)
  *
  * Returns false when the stamp already holds `time`, otherwise true; `rec.out1/out2/out3` are left for the test.
  */
@@ -120,14 +121,17 @@ export function animateRecord(rec, time, k = CONSTS) {
   m2[0] = rec.at1f4[0]; m2[5] = rec.at1f4[1]; m2[10] = rec.at1f4[2];      // 0x13075a, 0x13076a, 0x130778
   mul4(m1, 0, m2, 0, m1, 0);
 
-  if (rec.cls !== -1 && rec.clsMat) {                                    // 0x130785
-    if (rec.classUpdate) rec.classUpdate(rec, time);                      // 0x1307a7 [slot+0x49](this)
-    mul4(rec.basis, 0, rec.clsMat, 0, rec.basis, 0);                     // 0x1307bd: basis = basis * classMatrix
+  if (rec.cls !== -1 && rec.clsSlot) {                                   // 0x130785
+    slotCall(rec.clsSlot, time, k);                                      // 0x1307a7 [slot+0x49]([slot+0x45], time)
+    mul4(rec.basis, 0, rec.clsSlot.matrix, 0, rec.basis, 0);             // 0x1307bd: basis = basis * slot matrix
   }
   mul4(m1, 0, rec.basis, 0, rec.at268, 0);                               // 0x1307d4: at268 = esp * basis
   mul4(m2, 0, rec.basis, 0, rec.basis, 0);                               // 0x1307e1: basis = (esp+0x40) * basis
   mul4(rec.at1a8, 0, rec.at268, 0, rec.at268, 0);                        // 0x1307f0: at268 = at1a8 * at268
-  if (rec.clsMat) copy4(rec.basis, 0, rec.clsMat, 0);                    // 0x13080e: classMatrix = basis
+  // 0x13080e: this routine's own slot gets its basis.  The class is sar16(u32 at +0x352) = the u16 at +0x354, the
+  // mesh's index - a *different* word from the call's class (the u16 at +0x356), which is why the two slots are
+  // separate fields and not one.
+  if (rec.ownSlot) copy4(rec.basis, 0, rec.ownSlot.matrix, 0);
   rec.at2a8.set(matrixInverse(rec.at268));                               // 0x130819
   rec.stamp = time;                                                     // 0x130820
 

@@ -24,16 +24,21 @@
 // What this module ports is the arithmetic the driver owns (the clock and the pending test, and the fade's level) plus
 // the two animation phases that no longer need the capture: `animationPhases` runs 0x11946c (every 0x358 record through
 // 0x130434, meshanim.js) and 0x11949d (every 0xf4 object's 0x13110c, whose class half is modelmat.js `modelBlock`).
-// The rest of the phases - the credit setup 0x115496, the particle update 0x1167d8, the walk 0x132608 - are still
-// replayed by frame.js.
+// Both passes reach the object phase 0x13083c through the class table now: each 0x358 record's class branch
+// (0x130785..0x1307bd) calls `[slot+0x49]`, and so does 0x13110c's (0x13115d..0x13116f) - classslot.js dispatches on
+// that function pointer, so a slot holding 0x13083c runs the object phase and one holding 0x130434 runs the mesh
+// animation, exactly as the original's pointer does.  The 0x1c0 objects' own pose is the scene load's work
+// (scenebuild.js `buildScene`, the loaders' 0x130018), not a driver pass.  The rest of the phases - the credit setup
+// 0x115496, the particle update 0x1167d8, the walk 0x132608 - are still replayed by frame.js.
 
 import { frameMeshes } from './meshanim.js';
 import { modelBlock } from './modelmat.js';
 
 /**
  * 0x11946c..0x1194be: the two per-record passes before the walk, in the driver's order.
- * `frame` is { meshes, objects, time }; each object is modelmat.js's `modelBlock` shape.  The mesh pass always runs (the
- * stamp test inside 0x130434 decides), the object pass returns null for the class -1 objects the demo actually has, so
+ * `frame` is { meshes, objects, time, consts }; each object is modelmat.js's `modelBlock` shape (position, cls, mx,
+ * clsSlot).  The mesh pass always runs (the stamp test inside 0x130434 decides) and its class branch may enter 0x13083c
+ * through a slot whose fn is 0x13083c; the object pass returns null for the class -1 objects the demo actually has, so
  * `classes` counts only the objects that entered the class block.
  */
 export function animationPhases(frame) {

@@ -2603,3 +2603,70 @@ documented, `test-mat` ALL EXACT, `test-inv` 432/0, and `test-modelmat` 40/40 po
 **Not done:** nothing in `web/` calls the object phase yet - the player's frame loop still does not run objects through
 it, and the per-frame wiring (`re/drivref.py`'s driver order) is the next step.  The class update remains a callback on
 both sides, and the 0x130ae1 matrix stays unported on purpose.
+
+## Session 68 (2026-12-10) - the class table, the frame loop, and the object phase on golden frames
+
+Three things in one session: the class table with the function-pointer dispatch (the callback is gone), the object
+phase in the frame loop in the driver's order, and a check against the demo's own flips instead of only the stage
+capture.  Two findings changed the picture of the class branch, and one gap was measured on the way.
+
+**Who calls what, measured.**  `re/rc/code.dis`'s table builder 0x12db5f (called from the fill) writes the slots; the
+store at 0x12dbb0 is `kind 0, fn 0x130434, arg mesh i`, and 0x12dc1e is `kind 3, fn 0x13083c, arg object i`.  So the
+object slots are *not* dead: the fill stores `meshCount + index` at +0x1bc (0x12c5e4), which is the object's own slot,
+and the object's file u16 lands at +0x1be.  The two `sar 0x10` reads therefore take the two halves of one dword:
+`+0x1bc`>>16 (the class it calls) is the file u16, `+0x1ba`>>16 (the slot it publishes into) is meshCount+index.
+SCENE1's seven objects read -1,1,4,7,12,7,15 and 32..38.  The meshes are the mirror: `+0x354`>>16 is the u16 at +0x356
+(the file u16, 32/0/33/32/3/34/32/6/7/8/9/35/11/36/37/14/38/... for SCENE1) and `+0x352`>>16 - an **unaligned** dword
+load, `i32[0x352>>2]` is wrong - is the u16 at +0x354, the mesh's own index.  Meshes 0, 3 and 6 call class 32, so the
+per-frame mesh pass 0x11946c *does* run 0x13083c, on object 0, every frame.  Session 66/67's "the object phase is the
+load only" was wrong; the phase is both.
+
+**`web/js/render/classslot.js`.**  `buildClassTable` is 0x12db8f + 0x12dbda (the two runs a branch can reach; the
+other two runs write 0x1312d4 / 0x130fd0 and are read but not ported - no branch in this demo resolves to them).
+`slotCall(slot, time, consts)` dispatches on the slot's own fn: 0x130434 -> `animateRecord(slot.arg)`, 0x13083c ->
+`objectPhase(slot.arg)`.  The slots keep their own 16-float matrix (the allocation starts zeroed and the publish stores
+fill it), and each record now carries two entries: `clsSlot` (the call) and `ownSlot` (the publish) for a mesh,
+`classSlotB` / `classSlotA` for an object.  `meshanim.js`, `objphase.js` and `modelmat.js` lost their callback fields
+(`classUpdate`, `classTick`, `tick`, `classRec`).
+
+**`web/js/render/scenebuild.js`.**  `buildScene(fillScene(parseUexp(entry)), consts, time)` turns the fill's bytes into
+the records meshanim/objphase take (views over the same buffer, so every store lands at the original's offset), builds
+the table, wires the two entries and runs the load.  On SCENE1 it reports 32 meshes, 7 objects, 39 slots; the load
+stamps all 7 objects 0 and publishes each pose into slot 32+i; `frameMeshes(meshes, 1.0)` stamps all 7 with 1 (the
+object phase runs through mesh 0/3/6's class 32).  The slot-32 translation after the load is
+-664.7888793945312, -22.952861785888672, 16.67936134338379, 1, bit-identical to `re/classslot.py`'s memory dump; the
+3x3 is not compared because that capture's frame ran at the scene's own clock (the port's t=1.0 pose is
+-664.06494140625, ... and its own rotation).  `test-classslot.mjs`: **27/27**.
+
+**Golden frames: `re/objphase.py FLIPS=1`.**  At every N-th flip (hook 0x180880 with edi = the LFB) the probe now dumps
+the counts, [0x1a1444] / [0x1a1448] / [0x1a145c], every mesh's two class dwords and basis, every slot
+(index/kind/fn/arg/matrix) and every object's 0x1c0 bytes.  48 s / FLIP_FROM=14 / FLIP_MAX=300 gives **300 flips
+(17.16..34.96 s, scene 1), 9600 mesh records, 2100 object records**.  `test-objframes.mjs` checks, per flip: the
+builder's table, every mesh basis in its own slot (0x13080e), every object's +0x168 in its class slot (0x130ba7),
+`+0xe8 = +0x44 * +0x168` for the unit-scale objects (0x130b8a rescales +0x168 after the product, so the relation is
+only closed at scale 1; 3 of the 7 objects) and `+0x128 = inverse(+0xe8)`.  **1800 values, 0 differ.**  The stamps
+also measure the frame loop: 0, 0.48, 0.84, 1.32, 1.68, 2.28 ... each value on all 7 objects, one value per flip - the
+phase runs every frame at the driver's t.
+
+**The gap the flips exposed (not fixed, not claimed).**  The fill's object records read as zeros in the port's
+chunks at +0x20/+0x30, while the live demo holds the key's second quaternion pair there (objphase's dump: row 1 =
+`0, q, 0,0,0, q, q` with q = the key's quaternion).  The writer is the fill's later chaining pass 0x12d967..0x12db34,
+which calls 0x12f2f0 per key pair (eax = key 1, edx = key i, ebx = an out slot; it copies both keys, computes the dot,
+calls 0x12ecfc twice and normalises).  It runs after the point where `re/fillref.py` dumps (0x12c56e), which is why
+test-fill is green without it.  Consequence: a scene rebuilt from the archive has out2 = 0 in the object phase, so its
+poses are *not* comparable with the flips; the phase port is checked against the capture's arrays (which hold them).
+Porting 0x12f2f0 is the next piece, and until it exists no rebuilt-scene pose should be quoted as matching.
+
+**Not done.**  `objphase.py`'s flip dump is capped (128 meshes / 64 objects / 128 slots) for size; the browser player
+still paints the verified frames and does not run a live scene (it has neither the scene clock origin nor a scene
+draw), so the frame loop is wired in `driver.js` and checked on the archive's scene, not in `player.js`.
+
+**README trimmed (2026-12-10).**  The README had grown to 1003 lines of per-module history; it is now 132 lines: status,
+one table of every module with its measured check numbers, a "not exact / not ported / not checked" list, the commands,
+the layout.  The derivations stay here in the session log.  `test-meshanim.mjs` had a leftover `cu.mat.map(num)` from the
+slot conversion (a ReferenceError on its first class-update row); it now takes `Float32Array.from(cu.mat)` and reads
+**3 mesh animations, 189 pass, 0 differ** on `m3.json`.  `test-modelmat.mjs` on the forced-class capture `model5.json`
+(nothing in the production has a class): **20/20 positions bit-exact**.  Re-run the rest the same day: `test-objphase`
+1944/0, `test-classslot` 27/0, `test-objframes` 1800/0 (300 flips), `test-wiring` 14/0, `test-driver` 120/120 + 120/120 +
+77/77, `test-anim` 38/38 + 30/30 + 30/30 + 11/12, `test-mat` ALL EXACT, `test-inv` 432/0, `test-fill` 400786 pass /
+1 differ (the documented SCENE6 vertex ulp).

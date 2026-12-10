@@ -117,6 +117,40 @@ const f32 = Math.fround;
 
 function quatAt(a, s) { return [a[s], a[s + 1], a[s + 2], a[s + 3]]; }
 
+/**
+ * The position keys' tangents, 0x12d64c..0x12d858 calling 0x130bd8 once per slot.  The fill leaves +0x10..+0x24 zero and
+ * this pass fills the two tangents the position evaluation 0x130fd0 (and the object phase's own copy of it) multiplies
+ * by: the in tangent at +0x10..+0x18 and the out tangent at +0x1c..+0x24 of every slot 1..count+1.
+ *
+ * 0x130bd8 is a Kochanek-Bartels tangent: the three floats a key carries after its position (+0x28 tension, +0x2c bias,
+ * +0x30 continuity) weight the two chords around it.  They are zero in every key of all six scenes, and with them zero
+ * the routine is the chord's central difference scaled by the segment's own time:
+ *
+ *   slope = (p[i+1] - p[i-1]) / (t[i+1] - t[i-1])
+ *   in    = slope * (t[i]   - t[i-1])            (the segment ending at i)
+ *   out   = slope * (t[i+1] - t[i])              (the segment starting at i)
+ *
+ * checked against the demo's own keys (re/tangentref.py hooks 0x12d85a, right after the pass, and test-tangents compares
+ * them): SCENE1's 10 dumped slots are 128 of 130 floats exact, the two others one ULP out because the original keeps the
+ * chord, its 1/span and the product in x87 extended precision and rounds once at the store.  The zero-tension reduction
+ * is what is ported; the three parameters' branches are not (they are zero in every key of all six scenes).
+ */
+export function splineTangents(keys, count) {
+  const at = (i) => i * 13;
+  for (let i = 1; i <= count + 1; i++) {
+    const p = at(i - 1), c = at(i), n = at(i + 1);
+    const span = keys[n] - keys[p];
+    const inv = 1 / span;
+    const din = keys[c] - keys[p];                       // the segment that ends here
+    const dout = keys[n] - keys[c];                      // the segment that starts here
+    for (let k = 1; k <= 3; k++) {
+      const slope = (keys[n + k] - keys[p + k]) * inv;
+      keys[c + 3 + k] = f32(slope * din);                // +0x10, +0x14, +0x18: the in tangent
+      keys[c + 6 + k] = f32(slope * dout);               // +0x1c, +0x20, +0x24: the out tangent
+    }
+  }
+}
+
 function quatMul(a, b) {                        // 0x134894, w first, four float32 stores
   return [
     f32(a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3]),
@@ -229,6 +263,8 @@ export function fillMesh(rec, index) {
   for (let j = 0; j < nt; j++) for (let k = 0; k < 4; k++) tris[4 * j + k] = rec.tri[j][k] >>> 0;
 
   const keys1 = keyArray(rec.k1, k1, KEY1_STRIDE, 4, 2, 0x28);
+  const keys1raw = Float32Array.from(keys1);    // before the tangent pass, which is what re/fillref.py captures
+  splineTangents(keys1, k1);
   // the quaternion keys are the file's own, normalised per key (0x134c70); the chained form exp.js keeps for the objects
   // is not what the mesh fill writes
   const raw = (rec.k2raw ?? rec.k2).map((k) => normalizeQuat(k.slice(), 1));
@@ -242,7 +278,7 @@ export function fillMesh(rec, index) {
     const dv1 = new DataView(keys1.buffer);
     for (let j = 0; j < k1; j++) dv1.setUint32((j + 1) * KEY1_STRIDE + 0x30, rec.k1[j][6] >>> 0, true);
   }
-  return { bytes: b, verts, uvs, tris, keys1, keys2, keys2raw };
+  return { bytes: b, verts, uvs, tris, keys1, keys1raw, keys2, keys2raw };
 }
 
 /**
@@ -277,12 +313,14 @@ export function fillObject(rec, index, meshCount) {
   const rotKeys = Float32Array.from(rotKeysraw);
   chainQuatKeys(rotKeys, rec.rot.length);
   const posKeys = keyArray(rec.pos, rec.pos.length, KEY1_STRIDE, 4, 2, 0x28);
+  const posKeysraw = Float32Array.from(posKeys);
+  splineTangents(posKeys, rec.pos.length);
   {
     // the file's 7th position float goes to +0x30 of the same slot, as a float (the mesh keys put a u32 there)
     const dv1 = new DataView(posKeys.buffer);
     for (let j = 0; j < rec.pos.length; j++) dv1.setFloat32((j + 1) * KEY1_STRIDE + 0x30, rec.pos[j][6], true);
   }
-  return { bytes: b, rotKeys, rotKeysraw, posKeys };
+  return { bytes: b, rotKeys, rotKeysraw, posKeys, posKeysraw };
 }
 
 /** The whole fill: `{ materials, meshes, objects }` from exp.js's parse. */

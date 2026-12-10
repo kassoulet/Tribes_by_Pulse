@@ -2706,3 +2706,70 @@ control difference above.  None of it is claimed as exact.
 
 **Not done.**  The scene walk 0x132606 and the camera 0x1312d4 are still unported (the display lists are the capture's),
 and the browser player still does not run a live scene.
+
+## Session 70 (2026-12-10) - the position keys' tangents (0x130bd8), and a rebuilt scene at 1 ULP
+
+**The 0.19 translation gap was a missing pass, not a missing writer in the fill.**  The fill leaves each 13-float
+position key's +0x10..+0x24 zero (the copy loop 0x12c401.. stores only +0, +4, +8, +0xc, +0x28, +0x2c and the dword at
++0x30), and the position evaluation reads +0x10..+0x18 as the *in* tangent of the pair's second key and +0x1c..+0x24 as
+the *out* tangent of the first.  Session 18's memory-write hook never saw them written because the writer is not in the
+fill: it is 0x12d64c..0x12d858, a pass between the fill's object loop and the quaternion chaining, which calls
+**0x130bd8(index, array)** for slots 1..count+1 of every mesh's position keys (+0x210), every object's (+0xa4), the
+scene records' four arrays and the lights' array.  The five call sites are 0x12d678 (meshes), 0x12d6dd (objects),
+0x12d743 / 0x12d76e / 0x12d824 (scenes, lights); the loops read the count and the base pointer off each record, so the
+same routine serves all of them.
+
+**What 0x130bd8 computes.**  A Kochanek-Bartels tangent: the three floats a key carries after its position are the
+tension (+0x28), bias (+0x2c) and continuity (+0x30), and the routine builds the four weights (1-t)(1±b)(1±c) at
+0x130c1b..0x130d1e (reads: `fld [key+0x28]`, `fld1 / fsub` for 1-t; the 1±b and 1±c pairs around 0x130d83..0x130dc5),
+divides by the span `t[i+1]-t[i-1]` (0x130d7f `fdivrp`) and stores the two tangents' three components at +0x10..+0x18
+(0x130e00 / 0x130e5e / 0x130e9c) and +0x1c..+0x24 (0x130e3f / 0x130e7d / 0x130ee?).  The parameters are **zero in every
+key of all six scenes**, so what is ported is the reduced form
+`slope = (p[i+1]-p[i-1])/(t[i+1]-t[i-1])`, `in = slope*(t[i]-t[i-1])`, `out = slope*(t[i+1]-t[i])`.
+
+**How it was identified without reading the whole x87 stack.**  The flips give the object phase's own output, so the two
+tangents of each key were solved for by least squares per segment (want = h0*p1 + h1*p0 + h2*m0 + h3*m1, 22 flips on
+segment 1 of object 0's track): m(key i) came out as the central difference × the segment's dt - object 0's key 2 gave
+4.5191 / -0.3770 where (p3-p1)/(t3-t1)*10 is 4.5190 / -0.3770, and key 4's *in* tangent (segment 3-4, dt 10) 4.2666
+against its *out* tangent (segment 4-5, dt 3) 1.2800, the ratio 10/3 the two dts.  That pointed at the tangent array,
+and `grep` for `fstp DWORD PTR [e??+0x10]` in the 0x12b000..0x135000 range gave 0x130e00 / 0x130e3f and then the routine
+and its five callers.  The same fit also explained the earlier failure of the "central difference" guess in session 18:
+without the dt scaling the numbers are off by the segment length.
+
+**Three bugs the archive-only path had, found by the flips.**  (1) `scenebuild.meshRecord` handed `meshanim` the
+position keys as 13-float *rows*, but `keySearch`/`trackPosition` index them by `i*13` on one flat array - every mesh
+animation from a rebuilt scene came out NaN.  (2) The quaternion keys were rows of exactly 16 floats, while 0x130434
+slerps key i's +0x30 against key i+1's +0x20 through the *same* base pointer (`slerpQuat(key, 12, key, 24)`), i.e. it
+reads past the row; the rows are now open-ended views.  (3) `meshanim`'s default constant block was all zeros, and the
+class call from the object phase (0x130b53) has no consts argument, so a rebuilt scene ran the third slerp with t3 = 0 -
+a copy of the first slerp - and the position track with all-zero Hermite weights.  The demo's own values are 2 (0x191058,
+a double), 2, 3, -2 (re/classref.py's captures agree with `m3.json`'s), and they are the module's defaults now.
+
+**Measured after the three fixes and the tangent pass.**  `node web/tools/test-rebuild.mjs /tmp/tribes-agent/objframes.json`:
+300 flips, 2093 object poses, **30902 of 33488 matrix floats bit-exact**; of the 2586 that differ, 1251 are 1 ULP, 500
+are 2, 199 are 5, 113 are 10, and 8 are 320..1278 ULP on values of order 1e-5 (relative 1e-4).  Object 0 - the one whose
+class branch is -1, so its pose is its own track - is **bit-exact for every flip**.  The residual is arithmetic: the
+control quaternions (session 69: 215 floats within 2 ULP), the x87-vs-double rounding in the three slerps, in
+`trackPosition` and in the matrix products.
+
+**The tangent pass itself is checked separately.**  `re/tangentref.py` hooks **0x12d85a** (the instruction after the pass,
+before the chaining at 0x12d8d2) and dumps the first five slots of objects 0-2 and meshes 0-2 with the six tangent floats,
+plus the routine's constants (0x191074/78/7c, 0x191080, the double 0x191084, 0x19108c/90/94/98/9c/a0/a4).
+`node web/tools/test-tangents.mjs CAPTURE` rebuilds those arrays from the archive and compares slot by slot.  Result on
+SCENE1 (vt 14.9348): **10 key slots, 130 floats, 128 exact, 2 differ** - one slot's in-tangent x and z, one ULP each,
+where every double ordering of the same formula gives the short value and x87's extended precision gives the long one.
+The first attempt at 19 s saw nothing: the probe presses no keys, so the demo was still in its title sequence; with
+`re/fillref.py`'s key presses the first scene load comes back to ~15 s.
+
+**The routine's constants, from the same dump**: [0x191080] = 2 (float), [0x191084] = 0.25 (double), [0x19108c] = 0.5,
+[0x191090] = 3, [0x191094] = 0, [0x191098] = 3.71875; the tension/bias/continuity reads are `fld [key+0x28]`, `fld1 /
+fsub` and the `0.5` at 0x19108c is the averaged chord's half - with the three parameters zero the routine reduces to the
+central difference above, which is what the port implements.
+
+**Also fixed with it.**  `test-fill` compares the *pre-tangent* arrays now (`keys1raw` / `posKeysraw`): 400786 values,
+the one documented SCENE6 ulp.  `test-fillkeys` unchanged: 6073 exact / 215 within 2 ULP.  Re-run the rest the same day:
+test-objframes 1800/0, test-objphase 1944/0, test-classslot 27/0, test-meshanim 189/0, test-modelmat ALL EXACT,
+test-driver ALL EXACT, test-mat ALL EXACT, test-inv 432/0, test-anim 38/38 + 30/30 + 30/30 + 11/12.
+
+**Not done.**  The scene walk 0x132606 and the camera 0x1312d4 are still unported (the display lists are the capture's),
+and the browser player still does not run a live scene.

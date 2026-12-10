@@ -44,8 +44,13 @@ import { matrixInverse } from '../data/exp.js';
 import { morphMesh } from './morph.js';
 import { slotCall } from './classslot.js';
 
-/** the constants the routine multiplies by: the double at 0x191058 and the three floats at 0x191060/0x191064/0x191068 */
-export const CONSTS = { k191058: 0, c191060: 0, c191064: 0, c191068: 0 };
+/** the constants the routine multiplies by: the double at 0x191058 and the three floats at 0x191060/0x191064/0x191068.
+ *  The demo's own values (re/classref.py dumps them with the captures): 2, 2, 3, -2, i.e. the same Hermite basis the
+ *  object phase uses from 0x191074.  They are the defaults here because the class call from the object phase
+ *  (`slotCall(o.classSlotB, time)`, 0x130b53) has no way to pass them - in the original they are just globals - and a
+ *  zero `k191058` makes the third slerp a copy of the first, which is what a rebuilt scene showed before they were
+ *  filled in. */
+export const CONSTS = { k191058: 2, c191060: 2, c191064: 3, c191068: -2 };
 
 /**
  * 0x130434 for one record.  `rec`:

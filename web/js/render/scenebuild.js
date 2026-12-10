@@ -37,6 +37,15 @@ function rows(arr, n) {
   return out;
 }
 
+/** The same rows, but each one runs to the end of the array: 0x130434 slerps key i's +0x30 against key i+1's +0x20
+ *  through one base pointer (anim.js slerpQuat(key, 12, key, 24)), so the row has to keep reading past its own 16
+ *  floats the way the original does. */
+function openRows(arr, n) {
+  const out = [];
+  for (let i = 0; i + n <= arr.length; i += n) out.push(arr.subarray(i));
+  return out;
+}
+
 /** One 0x358 mesh record as meshanim.js takes it; `index` is its place in the mesh array (its own class is the u16
  *  at +0x354, which the fill writes as that index). */
 export function meshRecord(m, index) {
@@ -58,14 +67,14 @@ export function meshRecord(m, index) {
   const basis = f32.subarray(0x2e8 >> 2, (0x2e8 >> 2) + 16);
   return {
     ord: index, bytes, f32, u32, i32,
-    count, keys: rows(keys, 16),
+    count, keys: openRows(keys, 16),
     flag4: (flags & 0x400) !== 0,                // byte +0x29, bit 2
     index: i32[0x248 >> 2],
     span: f32[0x250 >> 2],
     t0: i32[0x258 >> 2], t1: i32[0x254 >> 2], frac: f32[0x25c >> 2],
     quatA: f32.subarray(0x220 >> 2, (0x220 >> 2) + 4),
     quatB: f32.subarray(0x230 >> 2, (0x230 >> 2) + 4),
-    posKeys: rows(posKeys, 13),
+    posKeys,                                     // flat: keySearch and trackPosition index it by 13-float record
     posIndex: i32[0x24c >> 2],
     at1e8: f32.subarray(0x1e8 >> 2, (0x1e8 >> 2) + 3),
     at1f4: f32.subarray(0x1f4 >> 2, (0x1f4 >> 2) + 3),

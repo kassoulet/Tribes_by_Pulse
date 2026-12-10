@@ -98,7 +98,8 @@ function compare(label, d) {
       }
       skipped += 6;   // the two vertex/uv pointer tries and the rest of the record
     });
-    if (m.keys1) for (let k = 0; k < m.keys1.length; k++) eq(tag(`mesh${i}.k1[${k}]`), m.keys1[k], mine.meshes[i].keys1[k]);
+    // the capture is taken at 0x12cac6, before the tangent pass 0x12d64c, so it holds `keys1raw`
+    if (m.keys1) for (let k = 0; k < m.keys1.length; k++) eq(tag(`mesh${i}.k1[${k}]`), m.keys1[k], mine.meshes[i].keys1raw[k]);
     // the capture is taken before the chaining pass, so it holds the relative keys (`keys2raw`), not the chained ones
     if (m.keys2) for (let k = 0; k < m.keys2.length; k++) eq(tag(`mesh${i}.k2[${k}]`), m.keys2[k], mine.meshes[i].keys2raw[k]);
   });
@@ -111,7 +112,7 @@ function compare(label, d) {
       eq(tag(`obj${i}+${b.toString(16)}`), want[b], got[b]);
     }
     if (o.rotKeys) for (let k = 0; k < o.rotKeys.length; k++) eq(tag(`obj${i}.rot[${k}]`), o.rotKeys[k], mine.objects[i].rotKeysraw[k]);
-    if (o.posKeys) for (let k = 0; k < o.posKeys.length; k++) eq(tag(`obj${i}.pos[${k}]`), o.posKeys[k], mine.objects[i].posKeys[k]);
+    if (o.posKeys) for (let k = 0; k < o.posKeys.length; k++) eq(tag(`obj${i}.pos[${k}]`), o.posKeys[k], mine.objects[i].posKeysraw[k]);
   });
 
   console.log(`${label}: ${scene.name} - ${d.mats.length} materials, ${d.meshes.length} meshes, ` +

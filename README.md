@@ -13,9 +13,10 @@ Not playable yet, and nothing in the renderer draws a scene from scratch. The re
 packing, textures, UEXP scenes, fill), the renderer from a polygon list down to the pixels (clip, dispatch, fan, row
 walk, all four pixel loops, flat fill, colour pass), the whole-frame composition, the timeline/player, and the animation
 chain (class table 0x12db5f, mesh animation 0x130434, object phase 0x130018 / 0x13083c) with the original's
-function-pointer dispatch. What is still missing: the scene walk 0x132606's per-object transforms and lights (the
-display lists are still the capture's), the camera 0x1312d4, the fill's quaternion chaining pass (0x12f2f0), and the
-scene build that would let a frame be drawn from the archive alone.
+function-pointer dispatch, and the fill is complete: the quaternion chaining (0x12f2f0) and the position keys' spline
+tangents (0x130bd8) are ported too. What is still missing: the scene walk 0x132606's per-object transforms and lights
+(the display lists are still the capture's), the camera 0x1312d4, and the rest of the scene build that would let a
+frame be drawn from the archive alone.
 
 ## What is exact (measured, never extrapolated)
 
@@ -28,6 +29,8 @@ Each number is a bit-for-bit comparison against the emulator or a standalone ora
 | `data/exp.js` | UEXP parser 0x12b7a0 and the loader transforms | **14/14 EXP entries exact**; matrices 10480/10480, vertices 94338/94338, UVs 59616/59616, turn keys 20840/20840, object rot/pos keys 2960/2960 and 1536/1536 |
 | `data/scenefill.js` | the object fill 0x12b900..0x12c568 | SCENE1 40977 values, **0 differ**; SCENE1..6 400786 values, **1 differ** (SCENE6 mesh 47 `vert7[0]`, one float32 ulp) |
 | `data/scenefill.js` chaining | 0x134894 cumulative products + 0x12f2f0 control quaternions | 6288 key floats: **6073 exact**, 215 differ - every one a control (+0x20/+0x30) within 2 ULP; the chained quaternions and the key times are exact |
+| `data/scenefill.js` tangents | the position keys' spline pass 0x12d64c calling 0x130bd8 | SCENE1, 10 key slots / **130 floats: 128 exact**, 2 differ (one slot's in-tangent x and z, 1 ULP each - x87 extended precision) |
+| `test-rebuild.mjs` | SCENE1 rebuilt from the archive, object phase at every flip's time | **30902 of 33488** matrix floats bit-exact over 300 flips, 2586 within 1..1278 ULP (1251 of them 1 ULP) |
 | `render/anim.js` | 0x12f90c key search, 0x12f180 slerp, 0x134aa0 basis, 0x130fd0 position track | slerp **38/38**, key search **30/30 + 30/30**, basis **11/12** (the 12th is a documented 1-ULP case), track **156/156** + **40/40** forced |
 | `render/matrix.js` | 0x1334dc/0x1339b0/0x133258/0x133298/0x13354c/0x133cd8/0x133ee4/0x133e50 and products 0x133b2c/0x1339f4 | **every case bit-exact**, both products on all 24 aliasing cases |
 | `render/project.js` | vertex stage 0x15a894..0x15aa97 | **158/158 vertices**, 0 differing values (5 behind-eye cases forced) |
@@ -75,13 +78,16 @@ invocations are in `re/NOTES.md`.
   differ, all of them control quaternion components within 2 ULP. The original evaluates the `+0x20` and `+0x30`
   controls through two separate code paths (they differ from each other by an ULP in the captured data); the port
   computes one and stores it in both, and its log/exp blend rounds once where x87 keeps 64 bits.
-- **A rebuilt scene's poses do not match the flips yet.** `test-rebuild` builds SCENE1 from the archive alone and runs
-  the object phase at each flip's time: **4188 of 33488** matrix floats are exact. Object 0's rotation matches and its
-  translation is 0.19 off (the position track's tangents at +0x10/+0x1c are not written by the fill port), and objects
-  whose quat-key count guard (`+0x9c`) is 1 never re-seek, so they come out NaN from a fresh record - the demo's own
-  records carry the seek state `initObject` left. Measure it with `node web/tools/test-rebuild.mjs CAPTURE`.
-- `exp.js` leaves out the three floats at +0x10..+0x18 of each object position key (525 floats; no rule found), and the
-  scene tracks' values and light keys' floats are not compared (counts only).
+- **A rebuilt scene's poses are exact for one object and 1-2 ULP off for the rest.** `test-rebuild` builds SCENE1 from
+  the archive alone and runs the object phase at each flip's time: **30902 of 33488** matrix floats are bit-exact, and
+  the other 2586 are 1 ULP (1251), 2-11 ULP (1560) or, in 8 cases out of 33488, up to 1278 ULP on a value of 1.2e-5.
+  The residual comes from the arithmetic, not the data: the control quaternions (2 ULP, above), the tangent pass and
+  the x87-vs-double rounding in the slerps and the matrix products. `node web/tools/test-rebuild.mjs CAPTURE` prints
+  the ULP histogram.
+- The position keys' tangent routine 0x130bd8 is a Kochanek-Bartels tangent with three per-key parameters (+0x28
+  tension, +0x2c bias, +0x30 continuity). They are **zero in every key of all six scenes**, and only that reduction is
+  ported; the parameters' branches are read off the listing but never measured. The scene tracks' values and the light
+  keys' floats are not compared (counts only).
 - `classanim.js`'s `trackSearch` second path is a port of the evident intent and **unmeasured** (every class track has
   count 0, so it never runs); `morph.js` likewise never runs in the production (forced captures only).
 - `anim.js` `quatToBasis` has one documented 1-ULP matrix of 12; `exp.js` one vertex ulp in SCENE6; `trackPosition` 32
@@ -104,9 +110,11 @@ invocations are in `re/NOTES.md`.
 node web/tools/test-data.mjs && node web/tools/test-tex.mjs && node web/tools/test-exp.mjs
 node web/tools/test-fill.mjs /tmp/tribes-agent/fills5.json
 node web/tools/test-fillkeys.mjs /tmp/tribes-agent/fillkeys.json   # the chaining pass, after 0x12db5f's hook
+node web/tools/test-tangents.mjs /tmp/tribes-agent/tangents.json   # the tangent pass, right after 0x12d85a
 node web/tools/test-rebuild.mjs /tmp/tribes-agent/objframes.json   # archive alone vs the flips (see "not exact")
 
 # animation chain on the archive's own scene
+~/venv/bin/python -I re/tangentref.py 32 /tmp/tribes-agent/tangents.json   # the tangent pass + its constants
 node web/tools/test-classslot.mjs /tmp/tribes-agent/classslot.json
 node web/tools/test-wiring.mjs /tmp/tribes-agent/m2.json
 

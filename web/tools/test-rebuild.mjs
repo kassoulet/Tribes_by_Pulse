@@ -43,7 +43,18 @@ const U32 = new Uint32Array(F32.buffer);
 const bits = (v) => { F32[0] = v; return U32[0]; };
 const f32of = (u) => { U32[0] = u >>> 0; return F32[0]; };
 
+// +0x168 is the matrix the phase leaves (the class update, the composition with +0x44 and the scale pass all write it);
+// +0xe8 is only closed against it for a unit-scale object, so the comparison is the frame's own working matrix.
+const ulps = (a, b) => {
+  U32[0] = bits(a); const ia = U32[0];
+  U32[0] = bits(b); const ib = U32[0];
+  const ma = (ia >>> 31) ? (~ia >>> 0) : ia;
+  const mb = (ib >>> 31) ? (~ib >>> 0) : ib;
+  return Math.abs(ma - mb);
+};
+
 let pass = 0, differ = 0, poses = 0;
+const hist = new Map();
 const bad = [];
 for (const f of flips) {
   const time = f32of(f.objs[0].rec[0xe4 / 4]);
@@ -54,13 +65,20 @@ for (const f of flips) {
     const want = f.objs[i].rec.slice(0x168 / 4, 0x168 / 4 + 16).map(f32of);
     poses++;
     for (let k = 0; k < 16; k++) {
-      if (bits(o.pose[k]) === bits(want[k])) pass++;
-      else { differ++; if (bad.length < 12) bad.push(`vt ${f.vt} object ${i} +0x168[${k}]: want ${want[k]} got ${o.pose[k]}`); }
+      if (bits(o.work[k]) === bits(want[k])) pass++;
+      else {
+        differ++;
+        const u = ulps(o.work[k], want[k]);
+        hist.set(u, (hist.get(u) || 0) + 1);
+        if (bad.length < 12) bad.push(`vt ${f.vt} object ${i} +0x168[${k}]: want ${want[k]} got ${o.work[k]} (${u} ULP)`);
+      }
     }
   }
 }
 
 console.log(`${process.argv[2].split('/').pop()}: ${flips.length} flips, ${poses} object poses from the archive`);
 console.log(`\n${pass} pass, ${differ} differ`);
+const buckets = [...hist].sort((a, b) => a[0] - b[0]);
+if (buckets.length) console.log('ULP of the differences: ' + buckets.map(([u, n]) => `${u}:${n}`).join(' '));
 for (const b of bad) console.log('  ' + b);
 process.exit(differ ? 1 : 0);

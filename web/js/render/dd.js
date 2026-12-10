@@ -41,6 +41,14 @@ export function ddDiv(x, y) {
   return twoSum(q1, q2);
 }
 
+/** sqrt(x) as a pair: a double sqrt followed by one Newton step in double-double (x/s and (s + x/s)/2), which is
+ *  accurate to a few ulps of the pair - far inside the 64 bits the x87 keeps. */
+export function ddSqrt(x) {
+  const s = Math.sqrt(x[0]);
+  if (!(s > 0) || !Number.isFinite(s)) return [s, 0];
+  return ddMul(ddAdd([s, 0], ddDiv(x, [s, 0])), [0.5, 0]);
+}
+
 const f32 = Math.fround;
 const ulpDir = (v, up) => {
   const b = new DataView(new ArrayBuffer(4));

@@ -2864,3 +2864,77 @@ tell them apart: the instruction's extra precision only shows in the double, and
 
 The camera port can now use either; the plan is `fptan` on the double-double angle, since that is what the original
 computes. Note the demo's angle constant is 0x1910dc = 3.1415926536 (ten digits, not pi): the test uses it.
+
+## Session 73 (2026-12-10) - the camera 0x1312d4, ported
+
+Session 71 left the routine unported; it now has a readable port, `web/js/render/camera.js`, and the matrix tail's
+argument wiring is read (which corrects three readings from that session and one from session 72's plan).
+
+**The tail, read.** The five helper calls take their operands in registers, not on the stack, and 0x133b2c/0x1339f4
+compute `out = edx * eax` (0x133b33 stores eax at [esp+0x64] and walks *that* as the column index, 0x133b37 stores edx
+at [esp+0x44] and walks it as the row index; `fld [A + 4k + 4j]; fmul [B + 16i + 4k]; fadd [out]`). So the chain is
+
+    0x131a73  mul4(A = Rz.Rx embedded at 0x80, B = T at 0x40, out = esp)          -> T . R
+    0x131a81  mul4(A = 0x1c3c40, B = esp, out = esp)                             -> (T . R) . Mz
+    0x131a95  mul4(A = the -roll matrix at 0xc0, B = esp, out = rec + 0xa8)      -> ... . Rroll
+
+which is why the translation ends up in the matrix' third row (the row-vector convention walk.js's `viewDot` reads
+back), and `web/js/render/matrix.js`'s `mul4(B, A, out)` is called as `mul4(T, R, out)`.
+
+Details that had to be measured, not guessed:
+
+- **The ground length, not the axis' z, is the pitch's cosine.** [esp+0x1a4] holds `sqrt(nx*f32(nx) + ny*f32(ny))`
+  (0x1318de) and is what 0x1318f9 pushes first and 0x133cd8 takes as its cos; the second push ([esp+0x1b0] read with
+  esp already moved by 4) is the axis' z as the sine. `re/cammat.py` dumps all of it; a camera that looks along +x has
+  ground 0.99867 and z 0.0516, which is the pair the rotX 3x3 at [esp+0x100] is built from.
+- **The turn's (u, v) land in the slots in the opposite order to the pushes.** 0x131941 stores u (`nx/ground`) at
+  [esp+0x19c] and 0x131948 stores v at [esp+0x198]; the call pushes [0x198] first and [0x19c] last, so arg1 = u. The
+  rotZ 3x3's row 0 is therefore `(v, u, 0)` - for a vertical axis ([0x198] = 0, [0x19c] = 1 at 0x131951) it is
+  `(0, 1, 0)`, which is what the dump shows.
+- **The translation is `(-x, -y, -z)` in the axis' order.** 0x1319bd..0x1319ea negates the three C slots with a chain
+  of `fxch`/`fchs` and stores them at 0x70/0x74/0x78 in slot order, i.e. the record's +0xa8 matrix gets `-pos[0]` in
+  cell 12.
+- **The fixed -90 degree turn is the one written at 0x131a07..0x131a6d**: cells 0/6/10/15 = 1, cells 9 = -1, the rest 0,
+  i.e. `y' = z, z' = -y`. Its being a *global* (0x1c3c40) rather than a stack temporary is why the port can carry it as
+  a constant.
+- **The early return at 0x1312e7** compares the record's stamp (+0xa4) with the time and returns without touching
+  anything. One of the 40 captured calls is such a return, and its `out` fields are the previous camera's; the test
+  counts it and skips it instead of comparing against it.
+- **The vector tracks' weights are not anim.js's arrangement.** The C block (0x131509..0x13162d) stores t at 0x188, t²
+  at 0x178 and 2t² at 0x174, then builds the four weights into 0x1c0 (with key i+1's position), 0x1bc (key i's), 0x1c4
+  (key i's out tangent) and 0x1c8 (key i+1's in tangent) - the same Hermite as 0x130fd0's, with constants 0x1910b0/b4/b8
+  = 2 / 3 / -2, but assembled and rounded in its own order.
+
+**Measured** (`re/cameraref.py` dumps the four tracks' key pairs, the stamp and the record after each call;
+`node web/tools/test-camera.mjs` feeds the port only the keys and the time):
+
+    calls                     39 computed, 1 skipped (stamp == time, 0x1312e7)
+    key search                39/39
+    position (+0x98)          28/39 bit-exact, worst 1 ulp
+    axis (+0x128)             27/39 bit-exact, worst 15 ulp
+    matrix (+0xa8)            27/39 calls 16/16, 539/624 floats, worst 22 ulp
+    matrix from captured pose 38/39 calls 16/16, 620/624 floats, worst 2 ulp (17.1346s cell 1)
+    focals (+0x38/+0x3c)      18/18 bit-exact on the calls that run the block (21 have fraction <= 1e-4)
+    roll (+0x40)              18/18 bit-exact on the calls that run the block
+
+The focal block's guard is the original's: 0x131317 skips when the A track's fraction is at or below 0x1910a8 = 1e-4,
+and 0x13143d does the same for B, so the focals and the roll are *left alone* on 21 of the 39 calls and the test only
+compares them where they run. The focals use `libm.js`'s `fptan` on the angle built in the original's multiply order
+(15/t, *160, *0.5, *(1/180), *3.1415926536) as a double-double.
+
+The residue is one float32 ULP in the vector tracks on 11 of 39 calls, which the axis inherits (it divides by a
+difference of a few units while the position is ~-950, where an ULP is 6e-5) and the matrix then inherits from the
+axis. The second line of the table is the control: fed the pose the original itself stored, the composition and the
+four matrix helpers reproduce 38 of 39 matrices exactly, so the tail is right and the gap is above it. Closing the last
+ULP needs the C block's own weight arrangement and summation order, which is read but not measured.
+
+Corrections to earlier sessions: session 71's "the exact argument wiring of the five calls is not read yet" and
+"camera.js does not exist" describe that session, not the tree; the four tracks, not five, is still right (session 71's
+own correction). `dd.js` gained `ddSqrt` (a double sqrt plus one Newton step in the pair) for the normalization chain.
+
+Commands:
+
+    ~/venv/bin/python -I re/cameraref.py 22 /tmp/tribes-agent/camref.json 40    # ~2 min
+    node web/tools/test-camera.mjs
+    ~/venv/bin/python -I re/cammat.py 19 /tmp/tribes-agent/cammat.json 4        # the tail stage by stage
+    ~/venv/bin/python -I re/cammat.py 18.6 /tmp/tribes-agent/camw.json 3        # the C block's four weights

@@ -1,95 +1,77 @@
-# Who fills the 0x1c2c30 table the bucket split reads, and with what key.
+# The object fill 0x12b900..0x12c568: what the original leaves in the two record arrays, at the moment the fill ends.
 #
-#   0x12e058  called by the walk (0x132634) before the camera: clears all 0x400 heads and resets the node arena
-#             [0x1c3c30] = [0x1c3c34]
-#   0x12e07c  insert: eax = the depth key, edx = the payload (the walk's node context).  bucket = eax & 0x3ff,
-#             depth = eax >> 10, node = 16 bytes from [0x1c3c30]: {+0 payload, +4 depth, +8 next-in-table};
-#             the node is pushed onto its bucket's head (0x12e0c2) and [0x195e78] / [0x195e74] keep the max / min depth
-#   call site 0x15ad14 (eax = fold of the object's depth, edx = the payload, stride 0x3c)
+# 0x12b900 fills the [0x1a1480] materials of 0xb9 bytes from the scene struct, 0x12bbc0 fills the [0x1a1470] meshes of
+# 0x358 bytes, and 0x12c56e is the instruction after the mesh loop - so the hook there sees the fill's own output.
+# A later snapshot is *not* the same thing: the per-frame mesh animation rewrites the record's +0x1a8, the 0x2c..0x140
+# block and the class fields around +0x240 (measured: at vt 18 mesh 0's +0x1a8 holds the identity), so the dump has to
+# happen when the fill returns.
 #
-# Dumps the insert sequence of the first frames, the table 0x14c5b8 then reads, and (for vt > 23) the level 0x132e82
-# is actually handed, so the fade's unexplained tail can be read directly.
+# The first hit whose material count is 16 is SCENE1 - the scene the port is checked against (32 meshes, 7 objects,
+# 7 scenes, 16 materials).  Each dump holds:
+#
+#   the five counts and array addresses;
+#   every material record, raw (0xb9 bytes);
+#   every mesh record: the raw 0x358 bytes plus the arrays it points at - the 0x60-stride transformed vertices at +0x8,
+#   the uvs at +0x24, the triangles at +0x18 and the two key arrays at +0x210 / +0x214.
 #
 # usage: fillref.py SECONDS OUT.json
 import sys, os, json, struct
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import tick as T, emucore as E
 from unicorn import *
+from unicorn.x86_const import *
 
 secs = float(sys.argv[1]); out = sys.argv[2]
 raw = lambda a, n: bytes(E.mu.mem_read(a, n))
 u32 = lambda a: struct.unpack('<I', raw(a, 4))[0]
 i32 = lambda a: struct.unpack('<i', raw(a, 4))[0]
-f32 = lambda a: struct.unpack('<f', raw(a, 4))[0]
+f32s = lambda a, n: list(struct.unpack('<%df' % n, raw(a, 4 * n)))
 
-cur = [0.0]
-sent = [0]
-frames = []
-rec = [None]
-fades = []
-bad = [0]
-MAXF = 3
+cur = [0.0]; sent = [0]; done = [False]
 
 
-class Done(Exception):
-    pass
+def dump():
+    counts = [u32(a) for a in (0x1a1470, 0x1a1474, 0x1a1478, 0x1a147c, 0x1a1480)]
+    arrays = [u32(a) for a in (0x1a1444, 0x1a1448, 0x1a144c, 0x1a1458, 0x1a1450)]
+    nm, no, ns, nl, nmat = counts
+    mesh, obj, scn, light, mat = arrays
+    print('vt %.2f counts %r arrays %r' % (cur[0], counts, ['%#x' % a for a in arrays]), flush=True)
+
+    mats = [{'i': i, 'raw': raw(mat + i * 0xb9, 0xb9).hex()} for i in range(min(nmat, 64))]
+
+    meshes = []
+    for i in range(min(nm, 64)):
+        b = mesh + i * 0x358
+        m = {'i': i, 'raw': raw(b, 0x358).hex(),
+             'nv': u32(b + 0x10), 'nt': u32(b + 0x1c), 'nu': u32(b + 0x20),
+             'k1': i32(b + 0x200), 'k2': i32(b + 0x204),
+             'm168': f32s(b + 0x168, 16), 'inv': f32s(b + 0x1a8, 16),
+             't1e8': f32s(b + 0x1e8, 3), 's1f4': f32s(b + 0x1f4, 3)}
+        nv, nt, nu = min(m['nv'], 16), min(m['nt'], 16), min(m['nu'], 16)
+        pb = u32(b + 0x8)
+        # the slots are 0x60 bytes (24 floats) apart; the fill writes three floats per slot
+        m['verts'] = [f32s(pb + 0x60 * j, 6) for j in range(nv)] if 0x10000 < pb < 0x38000000 else None
+        pu = u32(b + 0x24)
+        m['uvs'] = f32s(pu, 2 * nu) if 0x10000 < pu < 0x38000000 else None
+        pt = u32(b + 0x18)
+        m['tris'] = [raw(pt + 0x3c * j, 0x3c).hex() for j in range(nt)] if 0x10000 < pt < 0x38000000 else None
+        p1, p2 = u32(b + 0x210), u32(b + 0x214)
+        m['keys1'] = f32s(p1, 13 * min(m['k1'] + 3, 6)) if 0x10000 < p1 < 0x38000000 else None
+        m['keys2'] = f32s(p2, 16 * min(m['k2'] + 3, 5)) if 0x10000 < p2 < 0x38000000 else None
+        meshes.append(m)
+
+    json.dump({'vt': cur[0], 'counts': counts, 'arrays': arrays, 'mats': mats, 'meshes': meshes}, open(out, 'w'))
+    print('%d materials, %d meshes -> %s' % (len(mats), len(meshes), out), flush=True)
+    for m in meshes[:3]:
+        print('  mesh %2d n %d/%d/%d keys %d/%d m168[0..3] %r t %r s %r' %
+              (m['i'], m['nv'], m['nt'], m['nu'], m['k1'], m['k2'], m['m168'][:4], m['t1e8'], m['s1f4']), flush=True)
 
 
-def probe(fn):
-    def run(uc, addr, s, u):
-        try:
-            fn(addr)
-        except Done:
-            raise
-        except Exception as e:
-            if bad[0] < 5:
-                bad[0] += 1
-                print('probe failed at pc %#x vt %.3f: %r' % (addr, cur[0], e), flush=True)
-    return run
-
-
-def clear(addr):
-    if len(frames) >= MAXF:
-        rec[0] = None
+def on_fill_done(uc, addr, s, u):
+    if done[0] or u32(0x1a1480) != 16:
         return
-    f = {'vt': round(cur[0], 4), 'stamp': u32(0x1a13ec), 'arena': u32(0x1c3c30), 'ins': [], 'table': None}
-    frames.append(f)
-    rec[0] = f
-
-
-def insert(addr):
-    f = rec[0]
-    if f is not None:
-        f['ins'].append([E.ireg('EAX'), E.ireg('EDX')])
-
-
-def split(addr):
-    """0x14c5b8: the split starts, so the table is exactly what the inserts left."""
-    f = rec[0]
-    if f is None:
-        return
-    heads = [u32(0x1c2c30 + 4 * i) for i in range(0x400)]
-    nodes = {}
-    for i in range(0x400):
-        n = heads[i]
-        while n and hex(n) not in nodes:
-            nodes[hex(n)] = {'ctx': u32(n), 'depth': u32(n + 4), 'next': u32(n + 8), 'chain': u32(n + 0xc)}
-            n = u32(n + 8)
-    f['table'] = {'heads': heads, 'nodes': nodes, 'arena_end': u32(0x1c3c30),
-                  'max': i32(0x195e78), 'min': i32(0x195e74)}
-    rec[0] = None
-
-
-def fade(addr):
-    if cur[0] > 23.0 and len(fades) < 60:
-        now = i32(0x194380)
-        start = f32(0x1c2bc0)
-        fades.append({'vt': round(cur[0], 4), 'eax': i32(E.ireg('EAX')), 'raw': i32(int((now - start) * 2.0)),
-                      'now': now, 'start': start})
-
-
-for a, fn in ((0x12e058, clear), (0x12e07c, insert), (0x14c5b8, split), (0x132e82, fade)):
-    E.mu.hook_add(UC_HOOK_CODE, probe(fn), begin=a, end=a)
+    done[0] = True
+    dump()
 
 
 def cb(vt, tk):
@@ -98,17 +80,7 @@ def cb(vt, tk):
         sent[0] = 1; E.keyq.extend([0x5000] * 10 + [0x1c0d])
 
 
-T.go(secs, log=10.0, cb=cb)
-json.dump({'frames': frames, 'fades': fades}, open(out, 'w'))
-print('%d frames, %d fades -> %s' % (len(frames), len(fades), out), flush=True)
-for f in frames:
-    t = f['table'] or {}
-    print('  vt %.4f: %d inserts, arena %#x..%#x, %d heads, %d nodes, depth %d..%d' %
-          (f['vt'], len(f['ins']), f['arena'], t.get('arena_end', 0),
-           sum(1 for h in t.get('heads', []) if h), len(t.get('nodes', {})), t.get('min', 0), t.get('max', 0)),
-          flush=True)
-    if f['ins']:
-        print('    first inserts %s' % ([[hex(a), hex(b)] for a, b in f['ins'][:3]],), flush=True)
-for x in fades[:8]:
-    print('  fade vt %.3f level %d raw %d (now %d start %.1f)' % (x['vt'], x['eax'], x['raw'], x['now'], x['start']),
-          flush=True)
+E.mu.hook_add(UC_HOOK_CODE, on_fill_done, begin=0x12c56e, end=0x12c56e)
+T.go(secs, log=20.0, cb=cb)
+if not done[0]:
+    print('no fill with 16 materials up to %.1fs' % secs, flush=True)

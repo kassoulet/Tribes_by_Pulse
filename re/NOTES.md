@@ -2219,3 +2219,47 @@ vertex loop that starts at `0x12bf13` (the transform `exp.js meshVertex` already
 scaling at `0x12c013`.  What `scene.js` still lacks is the *object list*: the 0x1c0 records the fill loop at
 `0x12b900`..`0x12c568` builds from the scene struct `0x114f64` returns, and their instancing into the 0x358 meshes.
 That is the next piece, and it is not started.
+
+## Session 59 (2026-12-10) - the object fill 0x12b900..0x12c568
+
+The fill is the UEXP -> runtime-record loader: 16 materials of 0xb9 bytes into [0x1a1450], then 32 meshes of 0x358 into
+[0x1a1444], both from the same parsed scene struct the setup 0x12b7a0 reads (scenearr.js).  `exp.js` already decodes the
+file - and `test-exp.mjs` still passes unchanged (10480 inverse floats, 94338 vertices, 59616 uvs, 20840 k2 floats) - so
+`web/js/data/scenefill.js` only lays the decoded values out, plus the data the loader derives.
+
+**The capture has to be taken at the end of the fill, not at the end of the run.**  The first attempt dumped at vt 18
+and 2663 values "differed": the per-frame mesh animation rewrites +0x1a8 (identity by then), the 0x2c..0x140 block and
+the class fields at 0x240.., so that snapshot is not the fill's output.  `re/fillref.py` now hooks 0x12c56e (the
+instruction right after the mesh loop) and dumps on the first fill whose material count is 16 (SCENE1).  Same story for
+the vertex buffer: its slots are 0x60 bytes = **24 floats** apart, not 6, so the dump reads 6 floats at each slot and the
+comparison takes the first three.
+
+Three things the capture settled:
+
+- **The mesh keys are not chained.**  0x12c261's loop calls 0x134c70 per key, which is a plain normalise (sum of the
+  four squares, sqrt, reciprocal, multiply - 0x134c70..0x134cb9), not the object keys' quatMul chain.  `exp.js` runs
+  `accumulateQuats` over the mesh keys too, so the port uses a new `rec.k2raw` (taken before exp.js normalises) and
+  normalises it itself: that alone was 315 of the 315 remaining differences.
+- **+0x1a8 is the identity when the fill ends**, in all 32 meshes of two independent captures, even though the vertex
+  pass transforms with the inverse of +0x168 (0x12be8a computes it into the record, 0x12bef8 hands it to the vertex
+  loop) - and the t=18 capture has the identity there too.  So the port keeps the inverse local for the transform and
+  writes the identity into the record; 0x130434 overwrites +0x1a8 per frame anyway.
+- **Triangle records carry no indices.**  0x12c06f..0x12c0e9 writes a material pointer at +0, a 3 at +0x10, three uv
+  pointers at +0x24..+0x2c and three vertex pointers at +0x30..+0x38; the file's four dwords are (i0, i1, i2, material)
+  and exist only as those pointers.  The test therefore decodes the captured pointers back into indices
+  (`(p - base) / stride`) and compares them with the port's `tris`.
+
+Results: `node web/tools/test-fill.mjs /tmp/tribes-agent/fill3.json` -> **16 materials, 32 meshes, 36959 values, 0
+differ**, 4326 bytes of pointer fields skipped (the records' +0x8 / +0x18 / +0x24 / +0x4c / +0x210 / +0x214, the
+materials' +0x14 / +0x24, the triangles' links).
+
+**One value is not reproduced**: the word at +0x356.  The fill writes 0xffff (0x12bc18), yet both captures hold
+0x0020 for mesh 0, 0x0000 for mesh 1, 0x0021 for mesh 2, 0x0003 for mesh 4 ... and they agree on all 32, at vt 14.93
+and at vt 18.  The listing's only other writer of that offset is 0x147d6e (`mov WORD [edi+0x356], ax`), in the render
+phase, so something outside the fill owns the field and the port writes what the fill's own code writes; it is excluded
+from the comparison and listed in the README.
+
+Not done, and the reason the request is only half answered: `scene.js` still takes its object list from the capture.
+The 0x1c0 object records begin after this range (0x12c56e onward), and the 0x3c records scene.js consumes are produced
+by the per-object instancing (0x12bf13's loop and friends), so the chain from the scene struct to the object list is
+still two ports short.

@@ -213,6 +213,7 @@ export function parseUexp(bytes) {
     const nk1 = dv.getUint32(p + 12, true), nk2 = dv.getUint32(p + 16, true);
     const c5 = dv.getUint32(p + 20, true), c6 = dv.getUint32(p + 24, true);
     const flags = dv.getUint32(p + 28, true); p += 32;
+    rec.flags = flags;                         // the loader keeps it at +0x28
     rec.alt = '';
     if (flags & 0x4000) {                 // the loader then clears the primary name (0x12bd12), so only the alternate survives
       rec.alt = cstr(bytes, p, 16); p += 16;
@@ -247,6 +248,9 @@ export function parseUexp(bytes) {
     rec.n[3] = rec.k1.length;                   // the loader stores the two keyframe counts in +0x200/+0x204
     rec.n[4] = rec.k2.length;
     rec.inv = matrixInverse(meshMatrix(rec.floats));   // +0x1a8: the mesh matrix's inverse (0x13416c)
+    // the mesh keys exactly as the file lists them: the mesh fill only normalises each quaternion (0x134c70, called
+    // per key at 0x12c315) - it does not chain them like the object keys, so the raw values are kept for scenefill.js
+    rec.k2raw = rec.k2.map((k) => k.slice());
     // the two keyframe arrays as the loader leaves them: element i at (i+1)*stride, k2's quaternion (+4..+0x10) normalised
     for (const key of rec.k2) normalizeQuat(key, 1);
     accumulateQuats(rec.k2);

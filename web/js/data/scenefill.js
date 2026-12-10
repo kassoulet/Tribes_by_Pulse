@@ -1,0 +1,168 @@
+// tribesfi -- the object fill 0x12b900..0x12c568: the scene's UEXP records as the runtime keeps them.
+//
+// This is the loader half that follows the setup 0x12b7a0 (scenearr.js): the setup allocates the five arrays, and
+// 0x12b900 fills two of them from the same struct the setup read - 16 materials of 0xb9 bytes at [0x1a1450], then the
+// 0x358-byte meshes at [0x1a1444].  `exp.js` already decodes the file (and was checked against the original parser), so
+// what is here is only the layout: which file field lands at which record offset, and the fields the loader derives.
+//
+// Materials (0x12b91b..0x12bb7d, `MATERIAL_SIZE` = 0xb9):
+//
+//   0x34  16 bytes  the name, copied as-is
+//   0x44  13 bytes  texture 0, after strupr (0x11d487); 0x51 and 0x5e are textures 1 and 2, copied as-is
+//   0x6b  byte      the file's third trailing byte      (written 0 first at 0x12ba34, then the file's byte)
+//   0x6c  byte      the file's first trailing byte      (written 3 first at 0x12ba28; stays 2 for the PNG material)
+//   0x6d  byte      0
+//   0x6e  byte      the material's index
+//   0x70  9 floats  the material's floats
+//   0x94  byte      the file's second trailing byte
+//   0x99  float     224.0 (0x43600000), the constant the tails use
+//   0x00..0x0f, 0x24: zeroed / the array's base pointer (not modelled), and the last record's +0x24 is cleared
+//
+// Meshes (0x12bbd5..0x12c568, `MESH_SIZE` = 0x358):
+//
+//   0x08  the 0x60-stride vertex buffer, nv entries: meshVertex(inverse, v) in the first three floats (the loop at
+//         0x12bf13, which is where 0x12bf83's store sits)
+//   0x10 nv   0x18 the 0x3c-stride triangle array   0x1c nt   0x20 nu   0x24 the 8-byte uv array (meshUV: x*256, -y*256)
+//   0x200 k1 count  0x204 k2 count  0x208 c5  0x20c c6  0x28 the flags dword
+//   0x344 the name (16 bytes, the 16th forced to 0)   0x334 the alternate name when flags & 0x4000 clears the primary
+//   0x354 the mesh's index (word)   0x356 0xffff   0x353 0 and 0x38/0x3c/0x40/0x44/0x48 zeroed   0x4c the next
+//         record (not modelled)
+//   0x168 the 12 file floats as a row-major 4x4 (last column 0,0,0,1); 0x1a8 its inverse (0x13416c); 0x1e8 the
+//         next three floats (the translation); 0x1f4 the three floats that follow the triangle uv array (scale)
+//   0x1ee a word from the 4-byte slot after the flags
+//   0x210 the 0x34-stride position keys, (k1 + 3) slots: slot 0 is a copy of slot 1, the real keys are slots 1..k1, and
+//         the two trailing slots repeat the last key; slot 0's and slot 1's time are 0, the trailing slots' times are
+//         32639.0f (0x477ffe00) and 32640.0f (0x477fff00).  Each slot holds the file's 6 floats at +0, +4, +8, +0xc,
+//         +0x28, +0x2c and its u32 at +0x30; +0x10..+0x24 stay zero.
+//   0x214 the 0x40-stride quaternion keys, (k2 + 3) slots on the same scheme: the file's 8 floats at +0..+0x1c, with
+//         the four at +4..+0x10 normalised (0x134c70) and accumulated; the slot times are the file's first float.
+//
+// The triangles keep four file dwords, a 3 at +0x10, three vertex pointers at +0x30..+0x38 and three uv pointers at
+// +0x24..+0x2c (all the array's base when nu is 0), plus the material's pointer at +0; only the dwords and the 3 are
+// deterministic, so the port returns those and leaves the pointers to a caller with a heap.
+
+import { meshMatrix, meshVertex, meshUV, matrixInverse, normalizeQuat } from '../data/exp.js';
+
+export const MATERIAL_SIZE = 0xb9;
+export const MESH_SIZE = 0x358;
+export const KEY1_STRIDE = 0x34;
+export const KEY2_STRIDE = 0x40;
+export const MATERIAL_CONST = 224.0;             // 0x43600000 at +0x99
+export const KEY_END_TIMES = [65534.0, 65535.0]; // 0x477ffe00, 0x477fff00
+const IDENTITY = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+
+const up = (s) => s.replace(/[a-z]/g, (c) => c.toUpperCase());
+const bytes = (s, n) => { const b = new Uint8Array(n); for (let i = 0; i < n && i < s.length; i++) b[i] = s.charCodeAt(i); return b; };
+
+/** One material record: `{ bytes }`, `MATERIAL_SIZE` long, with `mat` from exp.js's parse (`{name, tex, floats, b94, b6c, b6b, index}`). */
+export function fillMaterial(mat) {
+  const b = new Uint8Array(MATERIAL_SIZE);
+  const dv = new DataView(b.buffer);
+  b.set(bytes(mat.name, 16), 0x34);
+  b.set(bytes(up(mat.tex[0]), 13), 0x44);
+  b.set(bytes(mat.tex[1], 13), 0x51);
+  b.set(bytes(mat.tex[2], 13), 0x5e);
+  b[0x6b] = mat.b6b;
+  b[0x6c] = mat.b6c;
+  b[0x6d] = 0;
+  b[0x6e] = mat.index;
+  for (let k = 0; k < 9; k++) dv.setFloat32(0x70 + 4 * k, mat.floats[k], true);
+  b[0x94] = mat.b94;
+  dv.setFloat32(0x99, MATERIAL_CONST, true);
+  return { bytes: b };
+}
+
+/**
+ * The two key arrays, as the loader leaves them: `(count + 3)` slots of `stride`, from `keys` (the file's key list).
+ * `width` floats are taken from each key's start, then `tail` more are placed at `tailAt` (for the position keys,
+ * whose 6 floats are split across the slot).  The quaternion keys get their four floats at +4 normalised already
+ * by exp.js's parse, which is what 0x134c70 does here.
+ */
+function keyArray(keys, count, stride, width, tail, tailAt) {
+  const dwords = stride / 4, n = count + 3;
+  const out = new Float32Array(n * dwords);
+  const at = (slot) => slot * dwords;
+  for (let j = 0; j < count; j++) {
+    const s = at(j + 1);
+    for (let k = 0; k < width; k++) out[s + k] = keys[j][k];
+    for (let k = 0; k < tail; k++) out[s + tailAt / 4 + k] = keys[j][width + k];
+  }
+  out.copyWithin(at(0), at(1), at(2));                          // slot 0 repeats the first key
+  out.copyWithin(at(count + 1), at(count), at(count + 1));       // the two trailing slots repeat the last
+  out.copyWithin(at(count + 2), at(count), at(count + 1));
+  out[at(0)] = 0;                                               // 0x12c4fc / 0x12c51c
+  out[at(1)] = 0;
+  out[at(count + 1)] = KEY_END_TIMES[0];                        // 0x477ffe00
+  out[at(count + 2)] = KEY_END_TIMES[1];                        // 0x477fff00
+  return out;
+}
+
+/**
+ * One mesh record.  `rec` is exp.js's parse (`name, alt, u16, floats, f3, n, v, uv, tri, k1, k2, inv`).
+ * Returns `{ bytes, verts, uvs, tris, keys1, keys2 }`: the 0x358 record with pointer fields left 0, the nv*6-float
+ * vertex buffer, the nu*2 uv buffer, the triangle dwords (`[i0,i1,i2,i3]` per triangle) and the two key arrays.
+ */
+export function fillMesh(rec, index) {
+  const b = new Uint8Array(MESH_SIZE);
+  const dv = new DataView(b.buffer);
+  const [nv, nt, nu] = rec.n;
+  const k1 = rec.n[3], k2 = rec.n[4];
+
+  b.set(bytes(rec.name, 16), 0x344);           // the 16th byte is forced to 0 (0x12bc11)
+  if (rec.alt) b.set(bytes(rec.alt, 16), 0x334);
+  b[0x353] = 0;
+  dv.setUint32(0x10, nv, true);
+  dv.setUint32(0x1c, nt, true);
+  dv.setUint32(0x20, nu, true);
+  dv.setUint32(0x200, k1, true);
+  dv.setUint32(0x204, k2, true);
+  dv.setUint32(0x208, rec.n[5] >>> 0, true);
+  dv.setUint32(0x20c, rec.n[6] >>> 0, true);
+  dv.setUint32(0x28, rec.flags >>> 0, true);
+  dv.setUint16(0x1ee, rec.u16 & 0xffff, true);
+  dv.setUint16(0x354, index & 0xffff, true);
+  dv.setUint16(0x356, 0xffff, true);
+
+  const m = meshMatrix(rec.floats);
+  for (let k = 0; k < 16; k++) dv.setFloat32(0x168 + 4 * k, m[k], true);
+  // +0x168's inverse is what the vertex pass transforms with (0x12be8a computes it, 0x12bef8 hands it to the loop),
+  // but the record's +0x1a8 does *not* keep it: when the fill ends +0x1a8 is the identity in every mesh of both
+  // captures (32 of 32), and the frame loop keeps writing its own matrices there.  So the inverse stays local here.
+  const inv = rec.inv ?? matrixInverse(m);
+  for (let k = 0; k < 16; k++) dv.setFloat32(0x1a8 + 4 * k, IDENTITY[k], true);
+  for (let k = 0; k < 3; k++) dv.setFloat32(0x1e8 + 4 * k, rec.floats[12 + k], true);
+  for (let k = 0; k < 3; k++) dv.setFloat32(0x1f4 + 4 * k, rec.f3[k], true);
+
+  const verts = new Float32Array(6 * nv);
+  for (let j = 0; j < nv; j++) {
+    const p = meshVertex(inv, rec.v[j]);
+    verts[6 * j] = p[0]; verts[6 * j + 1] = p[1]; verts[6 * j + 2] = p[2];
+  }
+  const uvs = new Float32Array(2 * nu);
+  for (let j = 0; j < nu; j++) {
+    const t = meshUV(rec.uv[j]);
+    uvs[2 * j] = t[0]; uvs[2 * j + 1] = t[1];
+  }
+  const tris = new Uint32Array(4 * nt);
+  for (let j = 0; j < nt; j++) for (let k = 0; k < 4; k++) tris[4 * j + k] = rec.tri[j][k] >>> 0;
+
+  const keys1 = keyArray(rec.k1, k1, KEY1_STRIDE, 4, 2, 0x28);
+  // the quaternion keys are the file's own, normalised per key (0x134c70); the chained form exp.js keeps for the objects
+  // is not what the mesh fill writes
+  const raw = (rec.k2raw ?? rec.k2).map((k) => normalizeQuat(k.slice(), 1));
+  const keys2 = keyArray(raw, k2, KEY2_STRIDE, 8, 0, 0);
+  // the position keys' u32 (the file's 7th field) sits at +0x30 of each slot
+  {
+    const dv1 = new DataView(keys1.buffer);
+    for (let j = 0; j < k1; j++) dv1.setUint32((j + 1) * KEY1_STRIDE + 0x30, rec.k1[j][6] >>> 0, true);
+  }
+  return { bytes: b, verts, uvs, tris, keys1, keys2 };
+}
+
+/** The whole fill: `{ materials, meshes }` from exp.js's parse. */
+export function fillScene(parsed) {
+  return {
+    materials: parsed.materials.map(fillMaterial),
+    meshes: parsed.meshes.map(fillMesh),
+  };
+}

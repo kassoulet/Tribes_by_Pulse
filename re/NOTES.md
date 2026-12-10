@@ -2162,3 +2162,60 @@ row's pre-state.
 
 Still to port for 0x130434: 0x12fbb8 (the per-vertex morph, next), then the routine's own three slerps, the translation
 and the 0x1334dc/0x133b2c/0x1339b0/0x13416c composition.
+
+## Session 58 (2026-12-10) - the morph 0x12fbb8 and the rest of 0x130434
+
+**The morph is dead in the production, twice over.**  `0x12fbb8` is called only from `0x1305b8`, behind
+`if (0x12fa88(this, time) != 0)`, and every 0x358 record the scene builds has a 0-count track, so the search returns 0.
+It also reads each blended mesh's `+0xc` as the 6-float source array, and the loader never writes that field: at
+vt 18.5 all 32 meshes of scene 1 have `+0xc = 0` (dumped in `re/morphref.py`).  So the capture drives the routine
+itself: run the demo to 18.5 s, then call `0x12fbb8` from a scratch stack with `EAX` = a copy of a real mesh record,
+`[0x1a1444]` pointed at two more copies whose `+0xc` points at their own `+0x210` array, and a fabricated 2-record
+track.  `re/morphprobe.py` is the diagnostic that got the call convention right.
+
+**The quirk that cost the most time: the track's stride is 9 bytes, not 9 floats.**  `0x12fbf2` does
+`lea eax,[edx*8]` then `add eax,edx` and uses the result *unscaled* as a byte offset into the record array
+(`0x12fbfb: imul eax,DWORD PTR [edi+eax*1+0x4],0x358`), so the second tag is read at `records + 9*(i+1) + 4`.  With the
+tags 36 bytes apart (the evident intent) the routine read 0 twice, resolved both records to index 0 and blended each
+mesh with itself - the first 48-trial capture showed `dest = A + T` for every `t`, which is what pointed at the
+indexing.  The port takes the two meshes from its caller, so the quirk stays in the track search.
+
+Two smaller facts: the fraction is a **float32** (`0x12fc1a` loads a dword), so the port narrows `t` with `Math.fround`
+- without that, 14 of 10368 values were 1-4 ulp off in the `t = 0.999` trials only; and the arithmetic needs no
+double-double, a plain double per store is exact here (measured with and without dd.js: same values).
+
+Results: `node web/tools/test-morph.mjs /tmp/tribes-agent/morph.json` -> **48 calls, 432 vertices, 10368 values
+bit-exact, 0 differ**.
+
+**0x130434 finished: the slerps, the position and the composition.**  Three things had to be read off the code rather
+than guessed:
+
+- `0x133b2c(eax=?, ebx=?, edx=?)`: the *output is ebx* (`0x133b4f: mov eax,ebx; call 0x133298` zeroes it) and the
+  product is `out = edx * eax`.  Reading it as (a, b, out) made the frame matrices look like outputs; they are inputs
+  (`0x1307d4: at268 = esp * basis`, `0x1307e1: basis = (esp+0x40) * basis`, `0x1307f0: at268 = [+0x1a8] * at268`).
+- `+0x324` - the `1.0` stored at `0x13070e` next to the position - **is** the basis's last element (`+0x2e8 + 0x3c`).
+  Without it the basis's 4th row is zero and a class matrix's row-3 translation never enters the products; with it,
+  `0x1307bd`'s `basis = basis * classMatrix` reproduces the original's `-659.72, -22.82, 16.89` to the bit.
+- The class update (`[slot+0x49]`) **also rewrites the basis's 4th row**: at the new `classupd` stage (0x1307ab) the
+  basis's row 3 holds the record's position (`0.13693, 0.10277, -0.19751, 1` for mesh 0).  It is class code, so it stays
+  a callback; the test feeds the captured post-update basis instead.  The same stage shows the class slot matrix
+  (`[0x1a145c] + cls*0x4d + 5`) after its update, which is what the test uses as the branch's input.
+- `re/classref.py` was widened for this: keys of 28 floats (the second slerp reads `key+0x60..0x6c`, i.e. into the next
+  record), the 52-float `+0x210` array (four 13-float position keys), `+0x1e8`/`+0x1f4`, `+0x352`/`+0x354`, the class
+  slot, `+0x268`/`+0x1a8`/`+0x2a8` at every stage, the stage at 0x1307ab, and the four constants (`[0x191058]` = 2 as a
+  double, `[0x191060]` = 2, `[0x191064]` = 3, `[0x191068]` = -2).
+
+Results: `CTIME=11.2 ~/venv/bin/python -I re/classref.py 18.0 m3.json 17.0 1 6`, then
+`node web/tools/test-meshanim.mjs m3.json` -> **3 records, 188 of 201 values bit-exact**: the three slerp outputs, both
+position slots, the basis and `+0x1a8` are exact in all three, and the 13 differences are all in `+0x2a8` (the inverse,
+`exp.js matrixInverse`), 1-2 ulp, because that port accumulates the cofactors in double while 0x13416c keeps them in the
+x87.  Two probe notes: `mul4` takes **six** arguments, and calling it with five silently writes nothing (it cost an
+hour of looking at all-zero products); and `re/classref.py` still registers the 0x1307ab / 0x130820 hooks twice, which
+shows up as duplicated `classupd`/`end` stages with identical contents - harmless, but do not read the duplicates as two
+calls.
+
+**Still not ported: the scene instancing.**  `0x12bf83` is mid-body: it is one of the six 0x60-stride stores of the
+vertex loop that starts at `0x12bf13` (the transform `exp.js meshVertex` already covers) and continues through the UV
+scaling at `0x12c013`.  What `scene.js` still lacks is the *object list*: the 0x1c0 records the fill loop at
+`0x12b900`..`0x12c568` builds from the scene struct `0x114f64` returns, and their instancing into the 0x358 meshes.
+That is the next piece, and it is not started.

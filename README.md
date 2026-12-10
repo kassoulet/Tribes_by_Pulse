@@ -347,6 +347,33 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   bracket loop is a port of the evident intent - the original's second compare (0x12fb1f) adds the record base pointer
   a second time and reads `rec + 2*recs + 9i + 9` instead of `rec[i+1].time`, and its divisor (0x12fb77) subtracts the
   *bit patterns* of the two key times rather than the times.  Neither path is reached in any capture.
+- `web/js/render/morph.js` + `node web/tools/test-morph.mjs` - **the per-vertex morph 0x12fbb8**: for each of the
+  record's `+0x10` vertices it blends two mesh records' 6-float source arrays (0x18 stride) into the record's `+0x8`
+  buffer at a 0x60-byte stride, `dest.xyz = (A + T) - (A - B)*t` with the record's `+0x1e8..+0x1f0` translation added
+  *before* the blend, and `dest.3/4/5 = A - (A - B)*t` without it.  Nothing in the production reaches it: the caller
+  (0x1305b8) is behind a non-zero track scalar and every record's track has count 0, and the loader never writes the
+  meshes' `+0xc` source pointer (all 32 meshes of scene 1 have `+0xc = 0` at vt 18.5).  So `re/morphref.py` runs the
+  demo to 18.5 s and then calls the original's routine itself from a scratch stack, on copies of two real mesh records
+  whose `+0xc` points at their own `+0x210` array and a fabricated 2-record track; `node web/tools/test-morph.mjs
+  CAPTURE` re-runs the port: **48 calls, 432 vertices, 10368 values (the six written floats of every vertex plus the
+  eighteen untouched ones) bit-exact**.  The capture also measured a quirk worth recording: the second record's tag is
+  read at `records + 9*(i+1) + 4` *bytes* (0x12fbf2 `lea eax,[edx*8]` then `add eax,edx`, unscaled), so the two tags sit
+  9 bytes apart - with them at a 36-byte stride the routine read 0 twice and blended a mesh with itself, which is how
+  the probe found it.  The port takes the two meshes from its caller and leaves that indexing to the track search.
+- `web/js/render/meshanim.js` + `node web/tools/test-meshanim.mjs` - **the whole of 0x130434**, the mesh animation the
+  per-frame loop at 0x1196d4 calls for all 32 meshes and the object phase 0x13110c calls through `[slot+0x49]`: the key
+  search, the three `0x12f180` slerps (`key[i]+0x04..`/`+0x44..`, `+0x30..`/`+0x60..`, then the two results blended by
+  `frac*((1-frac)*2)`), `0x134aa0` into `+0x2e8`, the position track over the 13-float keys at `+0x210` (the same four
+  Hermite terms as `anim.js` `trackPosition`, constants 2 / 3 / -2) into `+0x318..+0x324` and `+0x2c..+0x34`, and the
+  composition `+0x268 = (frame) * basis`, `basis = (frame+0x40) * basis`, `+0x268 = [+0x1a8] * +0x268`, the class slot's
+  copy and `+0x2a8 = inverse(+0x268)`.  Note `+0x324` *is* the basis's last element (+0x2e8+0x3c): that one store is
+  what carries a class matrix's row-3 translation into the products.  Measured on `re/classref.py` captures (widened to
+  28 floats per key, the 52-float `+0x210` array, `+0x1f4`, the class word and its slot, and a stage at 0x1307ab):
+  **3 records, 188 of 201 values bit-exact** (the three slerp outputs, both position slots, the basis and `+0x1a8` are
+  exact in all three); the 13 differences are in `+0x2a8`, the inverse, by 1-2 ulp, because `exp.js` `matrixInverse`
+  accumulates the cofactors in double while the original keeps them in the x87.  The class's own update
+  (`[slot+0x49]`) is not ported - it also rewrites the basis's 4th row with the record's position, so the test feeds the
+  state captured right after it and takes the update as a callback, the same shape as `modelmat.js`'s `tick`.
 - `web/js/render/objshade.js` + `node web/tools/test-shade.mjs` - **0x15a824's plane test and its per-material tails**,
   the half of the object routine that is neither the vertex stage nor the depth.  Before the vertex loop an object whose
   `[ctx+0x6b]` bit 0 is clear takes a plane test on its +0x30 record against the camera at 0x1c61f0..+8; a non-negative

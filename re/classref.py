@@ -48,9 +48,12 @@ def block(this):
     """Everything the routine reads from its own record, plus the key array around the current index."""
     d = {'this': this, 'flag29': raw(this + 0x29, 1)[0],
          'fields': {hex(o): u32(this + o) for o in
-                                  (0x204, 0x210, 0x214, 0x244, 0x248, 0x24c, 0x250, 0x254, 0x258, 0x25c, 0x264)},
+                                  (0x204, 0x210, 0x214, 0x244, 0x248, 0x24c, 0x250, 0x254, 0x258, 0x25c, 0x264,
+                                   0x352, 0x354)},
          'mat0': f32s(this + 0x2e8, MAT), 'at268': f32s(this + 0x268, MAT),
-         'at318': f32s(this + 0x318, 4), 'at2c': f32s(this + 0x2c, 3)}
+         'at318': f32s(this + 0x318, 4), 'at2c': f32s(this + 0x2c, 3),
+         'at1e8': f32s(this + 0x1e8, 3), 'at1f4': f32s(this + 0x1f4, 3),
+         'at2a8': f32s(this + 0x2a8, MAT), 'at1a8': f32s(this + 0x1a8, MAT), 'clsmat': clsmat(this)}
     keys = u32(this + 0x214)
     i = i32(this + 0x248)
     n = i32(this + 0x204)
@@ -61,11 +64,22 @@ def block(this):
                 d['keys'].append(None)
                 continue
             p = keys + 0x40 * k
-            d['keys'].append({'k': k, 'f': f32s(p, 21), 'u': [u32(p + 4 * j) for j in range(21)]})
+            d['keys'].append({'k': k, 'f': f32s(p, 28), 'u': [u32(p + 4 * j) for j in range(28)]})
     d['quats'] = [f32s(this + 0x220, 4), f32s(this + 0x230, 4)]
     a = u32(this + 0x210)
-    d['arr'] = f32s(a, 24) if 0x10000 < a < 0x38000000 else None
+    d['arr'] = f32s(a, 52) if 0x10000 < a < 0x38000000 else None      # four 13-float position keys
     return d
+
+
+def clsmat(this):
+    """The class slot's matrix the routine reads and rewrites ([0x1a145c] + class * 0x4d, +5), when there is one."""
+    c = i32(this + 0x354) >> 16
+    if c == -1:
+        return None
+    base = u32(0x1a145c)
+    if not (0x10000 < base < 0x38000000):
+        return None
+    return f32s(base + c * 0x4d + 5, MAT)
 
 
 tracks = []
@@ -173,7 +187,9 @@ def stage(name):
                             'fields': {hex(o): u32(this + o) for o in (0x248, 0x24c, 0x25c, 0x250, 0x254, 0x258)},
                             'quats': [f32s(this + 0x220, 4), f32s(this + 0x230, 4)],
                             'mat': f32s(this + 0x2e8, MAT), 'at318': f32s(this + 0x318, 4),
-                            'at2c': f32s(this + 0x2c, 3)})
+                            'at2c': f32s(this + 0x2c, 3), 'at268': f32s(this + 0x268, MAT),
+                            'at1a8': f32s(this + 0x1a8, MAT), 'at2a8': f32s(this + 0x2a8, MAT),
+                            'clsmat': clsmat(this)})
     return fn
 
 
@@ -183,6 +199,7 @@ for a, fn in ((0x131137, force), (0x130434, entry),
               (0x1304f4, stage('slerp2')),        # after call 2
               (0x130565, stage('slerp3')),        # after call 3
               (0x130591, stage('quat2mat')),      # after 0x134aa0
+              (0x1307ab, stage('classupd')),      # right after the class slot's own update ([slot+0x49])
               (0x13059f, stage('scalar')),        # after 0x12fa88
               (0x1305d7, stage('scale')),         # after 0x12f90c
               (0x13072d, stage('translation')),   # after the +0x318 stores
@@ -209,7 +226,10 @@ def clean(v):
     return v
 
 
-json.dump(clean({'rows': rows, 'tracks': tracks, 'seekcalls': seekcalls, 'fracs': fracs, 'forced': force_class, 'ctime': CTIME, 'vt': cur[0]}), open(out, 'w'))
+consts = {'k191058': struct.unpack('<d', raw(0x191058, 8))[0], 'c191060': f32(0x191060),
+          'c191064': f32(0x191064), 'c191068': f32(0x191068)}
+json.dump(clean({'rows': rows, 'tracks': tracks, 'seekcalls': seekcalls, 'fracs': fracs, 'forced': force_class,
+                 'ctime': CTIME, 'vt': cur[0], 'consts': consts}), open(out, 'w'))
 print('%d track searches, %d 0x1300f8 calls' % (len(tracks), len(seekcalls)), flush=True)
 print('%d class animations (class %d forced) -> %s' % (len(rows), force_class, out), flush=True)
 for d in rows[:4]:

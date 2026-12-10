@@ -119,18 +119,22 @@ export function accumulateQuats(arr) {
 const END = [0, 0, 0x477ffe00, 0x477fff00];        // float bits: 0.0, 0.0, 65534.0, 65535.0
 export function keyTimeBits(i, n) { return i === 0 || i === 1 ? END[0] : i === n + 1 ? END[2] : i === n + 2 ? END[3] : null; }
 
-// 0x13416c: the mesh matrix's inverse.  The body is the classic adjugate / determinant: for output element k = 4i + j the
-// cofactor C[j][i] (delete row j and column i) is expanded as the six triple products aei + dhc + gbf - gec - dbi - ahf of
-// the remaining 3x3, accumulated in that order and multiplied by the reciprocal determinant (0x134048, then fld1/fdivrp and
-// a float32 store of 1/det at [esp+4]; the cofactor's sign comes from fmul by the negated copy at [esp]).  Element order and
-// pairings were read off the code at 0x13418a..0x1345f6 and checked against the original's +0x1a8 (see test-exp.mjs).
-function cofactorSum(m, r, c) {          // the 3x3 left after deleting row r and column c
+// The 3x3 left after deleting row r and column c, expanded in the order the x87 accumulates it at 0x13418a..: three
+// triple products added, then three subtracted.  Every product here is exact in a double (float32 * float32 * float32
+// needs at most 72 bits, but each pair is 48 and the x87's 64-bit result agrees), and one rounding after the sum matches
+// its float32 store - measured, not assumed: `node web/tools/test-inv.mjs` compares this against 0x13416c itself on
+// every pair the original produces (27 pairs, 432 values, 0 differ), and the fancier variants were all worse.
+function cofactorSum(m, r, c) {
   const R = [0, 1, 2, 3].filter(x => x !== r), C = [0, 1, 2, 3].filter(x => x !== c);
   const g = (a, b) => m[4 * R[a] + C[b]];
   const a = g(0, 0), b = g(0, 1), c2 = g(0, 2), d = g(1, 0), e = g(1, 1), f = g(1, 2),
         h = g(2, 0), i2 = g(2, 1), j = g(2, 2);
   return ((((a * e * j + d * i2 * c2) + h * b * f) - h * e * c2) - d * b * j) - a * i2 * f;
 }
+
+// 0x13416c: the mesh matrix's inverse, `d[4i+j] = C[j][i] * sign / det`, with the reciprocal determinant rounded to
+// float32 first (0x134193..0x1341cc: `fld1 / fdivrp` then `fstp DWORD [esp+4]`, and every element is one multiply by
+// that float32 followed by a float32 store).
 export function matrixInverse(src) {     // src: 16 floats, row-major, last column 0,0,0,1
   const m = src.slice();
   const det = m[0] * (m[5] * m[10] - m[6] * m[9]) - m[1] * (m[4] * m[10] - m[6] * m[8]) +

@@ -370,10 +370,21 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   what carries a class matrix's row-3 translation into the products.  Measured on `re/classref.py` captures (widened to
   28 floats per key, the 52-float `+0x210` array, `+0x1f4`, the class word and its slot, and a stage at 0x1307ab):
   **3 records, 188 of 201 values bit-exact** (the three slerp outputs, both position slots, the basis and `+0x1a8` are
-  exact in all three); the 13 differences are in `+0x2a8`, the inverse, by 1-2 ulp, because `exp.js` `matrixInverse`
-  accumulates the cofactors in double while the original keeps them in the x87.  The class's own update
+  exact in all three); the 13 differences are in `+0x2a8`, the inverse, by 1-2 ulp - and they are *not* the inverse's
+  fault: `matrixInverse` is checked against 0x13416c on its own now (see the `test-inv.mjs` bullet below) and matches it
+  432/432, so the ulp arrives one stage earlier, in the products that build `+0x268` (`mul4` accumulates in float32
+  where the original keeps the x87; the basis itself is 1 ulp out on `basis[1]`: 0.9997876286 against 0.9997875690).  The class's own update
   (`[slot+0x49]`) is not ported - it also rewrites the basis's 4th row with the record's position, so the test feeds the
   state captured right after it and takes the update as a callback, the same shape as `modelmat.js`'s `tick`.
+- `node web/tools/test-inv.mjs` + `re/invref.py` - **0x13416c on its own**, input/output pairs rather than a downstream
+  effect.  The probe hooks the routine's entry (eax = the source matrix) and its `ret` at 0x1345fd (edx still holds the
+  output pointer), runs the demo to 16.5 s past the scene load and records every distinct pair - **27 pairs, and the
+  x87 control word at entry is 0x127f, PC 64** (extended, as everywhere else in this demo).  `exp.js matrixInverse`
+  compares **432/432 values bit-exact**.  That measurement also settled the model: the reciprocal determinant is rounded
+  to float32 before the elements are multiplied (`fstp DWORD [esp+4]` at 0x1341cc) and each element is one float32
+  store, and the variants tried on the way - cofactor sums and determinant in double-double, the cofactor rounded before
+  the multiply, float32 chains - are each *worse* (432 -> 343 / 297 / 258 of 432), so the plain double version is the
+  one that stays.
 - `web/js/data/scenefill.js` + `node web/tools/test-fill.mjs` - **the object fill 0x12b900..0x12c568**: the scene's UEXP
   records as the runtime keeps them - 16 materials of 0xb9 bytes at [0x1a1450] (the name, texture 0 upper-cased by 0x11d487,
   the two more texture names, the three trailing bytes, the nine floats, 224.0 at +0x99, the index at +0x6e) and the 32

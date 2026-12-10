@@ -2263,3 +2263,28 @@ Not done, and the reason the request is only half answered: `scene.js` still tak
 The 0x1c0 object records begin after this range (0x12c56e onward), and the 0x3c records scene.js consumes are produced
 by the per-object instancing (0x12bf13's loop and friends), so the chain from the scene struct to the object list is
 still two ports short.
+
+## Session 60 (2026-12-10) - 0x13416c checked on its own: it was already exact
+
+Session 59's meshanim run left 13 of 201 values 1-2 ulp out, all in +0x2a8, and I read that as `matrixInverse` being
+short of the x87.  It is not.  `re/invref.py` hooks 0x13416c's entry (eax = the source matrix) and its ret at 0x1345fd
+(edx is still the output pointer there, so the sixteen floats it wrote can be read), and dumps every distinct
+(matrix, inverse) pair the demo produces after the scene load: **27 pairs, x87 control word 0x127f (PC 64)**, and
+`node web/tools/test-inv.mjs /tmp/tribes-agent/inv.json` -> **432 of 432 values bit-exact** with the port *as it stood*.
+
+The detour is worth recording because it produced the model and the negative results:
+
+- the routine's reciprocal determinant is `fld1 / fdivrp` then `fstp DWORD [esp+4]` (0x134186..0x1341cc) - rounded to
+  float32 - and each element is one `fmul` by it and one float32 store.  A `fxch` before that `fstp` puts the *cofactor*
+  on top, which first made me model it as "round the cofactor, keep the reciprocal extended"; that scores 297/432.
+- determinant and cofactor sums in double-double: 343/432.  Double determinant with double-double cofactors: 432/432 by
+  value but with 56 signed-zero differences (68 values where the original stores +0 and the dd path -0).  Float32 chains:
+  258/432.  So the plain double version is not a shortcut, it is the right model - the products of float32 values are
+  exact in a double and only the final sum needs one rounding.
+- one real bug on the way: `ddMulD(x, b)` takes a scalar and I passed a double-double for `b`, which returned NaN for
+  every element.  A dd x dd product (`ddMul`) fixed it; both are gone again now that the model is settled.
+
+The 13 values in test-meshanim are therefore upstream: the products that build +0x268 accumulate in float32 in `mul4`
+where the original keeps the x87, and the basis is already 1 ulp out at `basis[1]` (0.9997876286 against 0.9997875690)
+before the inverse is called.  Fixing that means changing `mul4` to extended precision and re-checking everything that
+uses it (classanim, modelmat, meshanim), which is a separate change.

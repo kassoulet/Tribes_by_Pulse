@@ -2315,3 +2315,41 @@ changed here), and `test-modelmat` reports NOTHING CHECKED without a `re/modelre
 What is still not wired: `frame.js` paints from the capture's event list, and 0x13110c's own position track (0x131123,
 which writes +0x14.. and copies to +0xa0..) is not ported - `animationPhases` therefore only runs the object's class
 half, and its caller supplies the position.
+
+## Session 62 (2026-12-10) - the 0x1c0 object records
+
+`0x12c56e..0x12cac6` is the third array the fill builds: [0x1a1474] objects of 0x1c0 bytes at [0x1a1448] - the scene's
+instances, which is what was still missing between the loader and the renderer.  `web/js/data/scenefill.js fillObject`
+plus `fillScene(...).objects`, and `re/fillref.py` now hooks **0x12cac6** (the instruction after the *object* loop)
+instead of the mesh loop's end, so one dump holds all three arrays.
+
+What the record is:
+
+- **+0x04** a 4x4: 0x1334dc writes the identity, then the file's twelve floats fill rows 0-3 columns 0-2, so the stores
+  land at +4/+8/+0xc, +0x14/+0x18/+0x1c, +0x24/..., +0x34/... - one skipped slot per row, and +0x40 stays 1.  (My first
+  attempt packed them contiguously and the capture showed the first row's 4th slot holding a rotation value: the layout
+  is `0x04 + 4k + 4*floor(k/3)`.)
+- **+0x84..+0x98** v1 and v2, six floats running together.
+- **+0x9c / +0xa0** the position and turn key counts.  The file's two leading dwords are stored here first and then
+  overwritten by the counts the arrays are allocated from, so only the later values survive.
+- **+0xa4 / +0xa8** the two key arrays: 0x34 and 0x40 stride, the same `count+3` slot scheme, the same 0/0/65534/65535
+  sentinels as the mesh keys.  The turn keys get 0x134c70 per key (normalise only) - *not* chained - so exp.js now keeps
+  `rec.rotraw` for them exactly as it keeps `rec.k2raw` for the meshes.
+- **+0x1ba / +0x1bc**: the file's u16 is stored at `+0x1ba` **after** `add eax,4` (0x12c614), i.e. at +0x1be; +0x1bc is
+  `meshCount + object index` (0x12c5e4) - the same `count + i` pattern as the mesh record's +0x356, and the word the
+  object phase reads as its class.
+
+Two bugs the comparison caught, both worth recording:
+
+- the u16 offset above (4 bytes out), which the raw dump showed immediately as `obj0+1be: want 255 got 0`;
+- **signed zero in `normalizeQuat`**: `r[0] + r[1]` in the double-double result returns +0 for a -0 product, while the
+  x87 keeps the sign of `0 * inv`.  SCENE1's second object has -0 components in its turn keys, so four values were
+  0x80000000 against 0x00000000.  `c()` now returns `v * inv[0]` when the pair sums to zero, and `test-exp` still
+  reports 20840/20840 mesh k2 floats and 2960/2960 object rotation keys.
+
+Results: `node web/tools/test-fill.mjs /tmp/tribes-agent/fill4.json` -> **16 materials, 32 meshes, 7 objects: 40913
+values, 0 differ**, 4410 bytes of pointer fields skipped (the object's +0x00 / +0xa4 / +0xa8 join the mesh's and the
+material's).  `test-exp` unchanged; `test-meshanim` 188/13 (Session 60); `test-wiring` 14/14.
+
+Still between this and the renderer: the 0x3c records `scene.js` takes are built from these objects by the per-object
+instancing (0x12bf13's loop and the transforms around it), so `scene.js` itself still reads its list from the capture.

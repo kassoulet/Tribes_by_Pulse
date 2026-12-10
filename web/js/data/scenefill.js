@@ -45,6 +45,7 @@ import { meshMatrix, meshVertex, meshUV, matrixInverse, normalizeQuat } from '..
 
 export const MATERIAL_SIZE = 0xb9;
 export const MESH_SIZE = 0x358;
+export const OBJECT_SIZE = 0x1c0;
 export const KEY1_STRIDE = 0x34;
 export const KEY2_STRIDE = 0x40;
 export const MATERIAL_CONST = 224.0;             // 0x43600000 at +0x99
@@ -159,10 +160,50 @@ export function fillMesh(rec, index) {
   return { bytes: b, verts, uvs, tris, keys1, keys2 };
 }
 
-/** The whole fill: `{ materials, meshes }` from exp.js's parse. */
+/**
+ * One 0x1c0 object record (0x12c56e..0x12cac6).  `rec` is exp.js's parse (`m` 12 floats, `v1`, `v2`, `u16`, `rot`,
+ * `pos`), `index` the object's and `meshCount` [0x1a1470].  Returns `{ bytes, rotKeys, posKeys }`.
+ *
+ *   0x04  a 4x4 (0x1334dc's identity first): the 12 file floats fill rows 0-3 columns 0-2, so the last column stays
+ *         0,0,0,1 - the same shape as a mesh's +0x168, just at this record's own base + 4
+ *   0x84  v1[0..2] and v2[0..2], six floats, contiguously
+ *   0x9c  the position-key count, 0xa0 the turn-key count (the file's two dwords land here first and are then
+ *         overwritten by the counts the arrays are allocated from)
+ *   0xa4 / 0xa8  the position and turn key arrays (pointers, not modelled)
+ *   0x1b8 0   0x1ba the file's u16   0x1bc **meshCount + index** (0x12c5e4), the word the object phase reads as its
+ *         class
+ */
+export function fillObject(rec, index, meshCount) {
+  const b = new Uint8Array(OBJECT_SIZE);
+  const dv = new DataView(b.buffer);
+  // 4k + the row's skipped last column: 0x04 0x08 0x0c | 0x14 0x18 0x1c | 0x24 0x28 0x2c | 0x34 0x38 0x3c
+  for (let k = 0; k < 12; k++) dv.setFloat32(0x04 + 4 * k + 4 * Math.floor(k / 3), rec.m[k], true);
+  dv.setFloat32(0x40, 1, true);
+  for (let k = 0; k < 3; k++) dv.setFloat32(0x84 + 4 * k, rec.v1[k], true);
+  for (let k = 0; k < 3; k++) dv.setFloat32(0x90 + 4 * k, rec.v2[k], true);
+  dv.setUint32(0x9c, rec.pos.length, true);
+  dv.setUint32(0xa0, rec.rot.length, true);
+  dv.setUint32(0x1b8, 0, true);
+  dv.setUint16(0x1be, rec.u16 & 0xffff, true);      // the store is +0x1ba *after* eax += 4 (0x12c614, 0x12c632)
+  dv.setUint16(0x1bc, (meshCount + index) & 0xffff, true);
+
+  const rawRot = (rec.rotraw ?? rec.rot).map((k) => normalizeQuat(k.slice(), 1));   // 0x134c70 per key, no chaining
+  const rotKeys = keyArray(rawRot, rec.rot.length, KEY2_STRIDE, 8, 0, 0);
+  const posKeys = keyArray(rec.pos, rec.pos.length, KEY1_STRIDE, 4, 2, 0x28);
+  {
+    // the file's 7th position float goes to +0x30 of the same slot, as a float (the mesh keys put a u32 there)
+    const dv1 = new DataView(posKeys.buffer);
+    for (let j = 0; j < rec.pos.length; j++) dv1.setFloat32((j + 1) * KEY1_STRIDE + 0x30, rec.pos[j][6], true);
+  }
+  return { bytes: b, rotKeys, posKeys };
+}
+
+/** The whole fill: `{ materials, meshes, objects }` from exp.js's parse. */
 export function fillScene(parsed) {
+  const meshCount = parsed.meshes.length;
   return {
     materials: parsed.materials.map(fillMaterial),
     meshes: parsed.meshes.map(fillMesh),
+    objects: parsed.objects.map((o, i) => fillObject(o, i, meshCount)),
   };
 }

@@ -13,10 +13,10 @@
 import fs from 'fs';
 import { Tp7 } from '../js/data/tp7.js';
 import { parseUexp } from '../js/data/exp.js';
-import { fillScene, MATERIAL_SIZE, MESH_SIZE } from '../js/data/scenefill.js';
+import { fillScene, MATERIAL_SIZE, MESH_SIZE, OBJECT_SIZE } from '../js/data/scenefill.js';
 
 const ROOT = new URL('../../', import.meta.url).pathname;
-const CAP = process.argv[2] || '/tmp/tribes-agent/fill3.json';
+const CAP = process.argv[2] || '/tmp/tribes-agent/fill4.json';
 const ref = JSON.parse(fs.readFileSync(CAP, 'utf8'));
 const tp7 = new Tp7(new Uint8Array(fs.readFileSync(ROOT + 'TRIBES.TP7')));
 const parsed = parseUexp(tp7.open('SCENE1.EXP'));
@@ -88,6 +88,19 @@ ref.meshes.forEach((m, i) => {
   if (m.keys2) for (let k = 0; k < m.keys2.length; k++) eq(`mesh${i}.k2[${k}]`, m.keys2[k], mine.meshes[i].keys2[k]);
 });
 
-console.log(`${ref.mats.length} materials, ${ref.meshes.length} meshes: ${pass} pass, ${differ} differ, ${skipped} pointer bytes skipped`);
+// ---- objects (0x1c0, 0x12c56e..0x12cac6): every byte except the three pointers, plus both key arrays
+const OBJ_PTRS = [0x00, 0xa4, 0xa8];
+(ref.objs || []).forEach((o, i) => {
+  const want = Buffer.from(o.raw, 'hex'), got = mine.objects[i].bytes;
+  for (let b = 0; b < OBJECT_SIZE; b++) {
+    if (ptrByte(OBJ_PTRS, b)) { skipped++; continue; }
+    eq(`obj${i}+${b.toString(16)}`, want[b], got[b]);
+  }
+  if (o.rotKeys) for (let k = 0; k < o.rotKeys.length; k++) eq(`obj${i}.rot[${k}]`, o.rotKeys[k], mine.objects[i].rotKeys[k]);
+  if (o.posKeys) for (let k = 0; k < o.posKeys.length; k++) eq(`obj${i}.pos[${k}]`, o.posKeys[k], mine.objects[i].posKeys[k]);
+});
+
+console.log(`${ref.mats.length} materials, ${ref.meshes.length} meshes, ${(ref.objs || []).length} objects: ` +
+  `${pass} pass, ${differ} differ, ${skipped} pointer bytes skipped`);
 for (const n of notes.slice(0, 25)) console.log('  ' + n);
 process.exitCode = differ ? 1 : 0;

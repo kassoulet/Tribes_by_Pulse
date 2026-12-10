@@ -60,8 +60,21 @@ def dump():
         m['keys2'] = f32s(p2, 16 * min(m['k2'] + 3, 5)) if 0x10000 < p2 < 0x38000000 else None
         meshes.append(m)
 
-    json.dump({'vt': cur[0], 'counts': counts, 'arrays': arrays, 'mats': mats, 'meshes': meshes}, open(out, 'w'))
-    print('%d materials, %d meshes -> %s' % (len(mats), len(meshes), out), flush=True)
+    # the 0x1c0 object records: the raw bytes plus the two key arrays at +0xa4 (0x34 stride) and +0xa8 (0x40 stride)
+    objs = []
+    for i in range(min(no, 32)):
+        b = obj + i * 0x1c0
+        o = {'i': i, 'raw': raw(b, 0x1c0).hex(),
+             'rot': i32(b + 0xa0), 'pos': i32(b + 0x9c),
+             'm04': f32s(b + 0x04, 16)}
+        pr, pp = u32(b + 0xa8), u32(b + 0xa4)
+        o['rotKeys'] = f32s(pr, 16 * min(o['rot'] + 3, 6)) if 0x10000 < pr < 0x38000000 else None
+        o['posKeys'] = f32s(pp, 13 * min(o['pos'] + 3, 6)) if 0x10000 < pp < 0x38000000 else None
+        objs.append(o)
+
+    json.dump({'vt': cur[0], 'counts': counts, 'arrays': arrays, 'mats': mats, 'meshes': meshes, 'objs': objs},
+              open(out, 'w'))
+    print('%d materials, %d meshes, %d objects -> %s' % (len(mats), len(meshes), len(objs), out), flush=True)
     for m in meshes[:3]:
         print('  mesh %2d n %d/%d/%d keys %d/%d m168[0..3] %r t %r s %r' %
               (m['i'], m['nv'], m['nt'], m['nu'], m['k1'], m['k2'], m['m168'][:4], m['t1e8'], m['s1f4']), flush=True)
@@ -74,13 +87,22 @@ def on_fill_done(uc, addr, s, u):
     dump()
 
 
+# 0x12cac6 is the instruction after the *object* loop, so hooking it dumps the meshes and the objects together (the
+# mesh loop's own end, 0x12c56e, is before the objects are built).
+def on_objects_done(uc, addr, s, u):
+    if done[0] or u32(0x1a1480) != 16:
+        return
+    done[0] = True
+    dump()
+
+
 def cb(vt, tk):
     cur[0] = vt
     if vt > 1.5 and not sent[0]:
         sent[0] = 1; E.keyq.extend([0x5000] * 10 + [0x1c0d])
 
 
-E.mu.hook_add(UC_HOOK_CODE, on_fill_done, begin=0x12c56e, end=0x12c56e)
+E.mu.hook_add(UC_HOOK_CODE, on_objects_done, begin=0x12cac6, end=0x12cac6)
 T.go(secs, log=20.0, cb=cb)
 if not done[0]:
     print('no fill with 16 materials up to %.1fs' % secs, flush=True)

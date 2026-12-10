@@ -80,7 +80,9 @@ export function normalizeQuat(q, at = 0) {
   s = ddAdd(s, [w * w, 0]);
   s = ddAdd(s, [x * x, 0]);
   const inv = ddRecip(ddSqrt(s));
-  const c = v => { const r = ddMulD(inv, v); return Math.fround(r[0] + r[1]); };
+  // `r[0] + r[1]` turns a -0 product into +0 (the sum of the pair is exact zero), while the x87 keeps the sign of
+  // 0*inv: measure it on a key whose components include -0 (SCENE1's second object) and it is -0x80000000 there.
+  const c = v => { const r = ddMulD(inv, v); const t = r[0] + r[1]; return t === 0 ? v * inv[0] : Math.fround(t); };
   q[at] = c(x); q[at + 1] = c(y); q[at + 2] = c(z); q[at + 3] = c(w);
   return q;
 }
@@ -277,6 +279,7 @@ export function parseUexp(bytes) {
       const a = []; for (let k = 0; k < 8; k++) a.push(dv.getFloat32(p + 4 * k, true));
       rec.rot.push(normalizeQuat(a, 1));
     }
+    rec.rotraw = rec.rot.map((k) => k.slice());   // the file's own keys, normalised but not chained (see scenefill.js)
     accumulateQuats(rec.rot);
     n = dv.getUint32(p, true); p += 4;
     rec.pos = [];

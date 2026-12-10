@@ -398,17 +398,24 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   whose times are 0 / 0 / 65534.0f / 65535.0f.  Reference: `re/fillref.py` hooks **0x12c56e**, the instruction after the
   mesh loop, because the per-frame animation later rewrites the record's +0x1a8 (identity by vt 18), the 0x2c..0x140
   block and the class fields at 0x240..; it dumps both arrays raw plus the buffers they point at, on the first fill with
-  16 materials (SCENE1: 32 meshes, 7 objects, 7 scenes).  `node web/tools/test-fill.mjs CAPTURE` -> **16 materials and
-  32 meshes: 36959 values, 0 differ** (every byte of both records except 4326 bytes of pointer fields, and every vertex,
-  uv, triangle index and key float the dump holds).  Three findings worth recording: the mesh keys are *not* chained -
+  16 materials (SCENE1: 32 meshes, 7 objects, 7 scenes).  `node web/tools/test-fill.mjs CAPTURE` -> **16 materials,
+  32 meshes and 7 objects: 40913 values, 0 differ** (every byte of the three records except 4410 bytes of pointer
+  fields, and every vertex, uv, triangle index and key float the dump holds).  The objects (`fillObject`, the loop
+  0x12c56e..0x12cac6) are records of 0x1c0 bytes: a 4x4 at **+0x04** whose twelve file floats fill rows 0-3 columns 0-2
+  (the last column stays the identity's, so the stores land at +4/+8/+0xc, +0x14/..., i.e. one skipped slot per row),
+  `v1`/`v2` at +0x84..+0x98, the two counts at +0x9c / +0xa0, the position and turn key arrays at +0xa4 / +0xa8 (0x34 /
+  0x40 strides, same slot scheme and 0/0/65534/65535 sentinels as the mesh keys - and the *turn* keys are again only
+  normalised, not chained: `rec.rotraw`), the file's u16 at **+0x1be** (its store is `+0x1ba` *after* `add eax,4`) and
+  +0x1bc = **meshCount + object index**, the word the object phase reads as its class.  The file's two leading dwords
+  are written to +0x9c/+0xa0 first and then overwritten by the counts the arrays are allocated from.  Three findings worth recording: the mesh keys are *not* chained -
   the fill only calls 0x134c70 (normalise) per key, so `exp.js` now keeps `rec.k2raw` and the fill normalises those
   itself; the record's **+0x1a8 is the identity when the fill ends** in all 32 meshes of two captures, even though the
   vertex pass transforms with the 0x168 inverse, so the port keeps the inverse local and writes the identity; and the
   word at **+0x356** is the one value not reproduced - the fill writes 0xffff (0x12bc18) but both captures hold
   0x0020 / 0x0000 / 0x0021 / 0x0003 ... there, and the listing's only other writer is the render phase's 0x147d6e, so it
-  is left out of the comparison rather than guessed.  Not done: this fills the *inputs*; scene.js still takes its object
-  list from the capture, because the 0x1c0 object records (0x12c56e onward) and the per-object instancing that produces
-  the 0x3c records are outside the range ported here.
+  is left out of the comparison rather than guessed.  Not done: `scene.js` still takes its object list from the capture.
+  The instances now exist as data (`fillScene(parseUexp(...)).objects`), but the 0x3c records scene.js consumes are built
+  from them by the per-object instancing (0x12bf13's loop and friends), which is the next port.
 - `web/js/render/objshade.js` + `node web/tools/test-shade.mjs` - **0x15a824's plane test and its per-material tails**,
   the half of the object routine that is neither the vertex stage nor the depth.  Before the vertex loop an object whose
   `[ctx+0x6b]` bit 0 is clear takes a plane test on its +0x30 record against the camera at 0x1c61f0..+8; a non-negative

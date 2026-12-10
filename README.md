@@ -73,12 +73,16 @@ invocations are in `re/NOTES.md`.
   records) still come from the capture. `objectkind.js` ports its decisions, `walk.js` its lights and chains.
 - **No frame is drawn from the archive alone.** `frame.js` composes a captured frame from the ported writers; the
   camera 0x1312d4, the eleven begin-frame resets, the per-object transforms and the flare/sprite leaves are unported.
-- **The camera 0x1312d4 is read, not ported.** `re/camwalk.py` now dumps its interface and record (stamp +0xa4, five
-  13-float Hermite tracks, the position at +0x98..+0xa0, the 4x4 at +0xa8, the normalised axis at +0x128, the focals at
-  +0x38/+0x3c) before and after every call - 40 SCENE1 frames, measured. What it computes is not implemented: the two
-  scalar tracks feed an `fptan` focal curve (x87 `fptan`, for which this repo has no extended-precision helper yet) and
-  the position is a composition the routine does elsewhere (the track's key is `(-56.5, -24, 75.4)` while the result
-  is `(-693.5, -24, 42.5)`), so `re/NOTES.md` session 71 records the facts and no port.
+- **The camera 0x1312d4 is measured, not ported.** `re/camtrack.py` stops at each stage of the routine and
+  `re/camtracks.mjs` checks the four tracks' roles against the dump (SCENE1, 39 calls): track C (13-float keys, record
+  +0x80) **is** the position the routine stores at +0x98..+0xa0 - **39/39 bit-exact**; track D (+0x84) is the look-at
+  target and `unit(D - C)` is the forward axis at +0x128..+0x130 - **39/39 within 2e-6**; track A (+0x88, 28-byte keys)
+  is the field of view, and `160/tan(K/t)` / `133.3333/tan(K/t)` with `K = 15*160*0.5*pi/180` reproduce the focals
+  +0x38/+0x3c **bit-exact on 39/39** calls (an f32 store of a JS `Math.tan`); track B (+0x8c) is the roll at +0x40,
+  0 in every captured call. Not implemented yet: the matrix tail's five helper calls (0x133cd8, 0x133ee4, 0x1339f4,
+  0x13354c, 0x1334dc build it, all already ported and exact on their own) and the per-camera dispatch, so
+  `web/js/render/camera.js` does not exist. A/B's tangent interpolation is untested: their key search returns fraction
+  0 in all 39 calls, so only their key values are exercised.
 - **The chaining pass is ported, but its control quaternions are 1-2 ULP off.** `test-fillkeys` compares every key
   array after the pass against `re/fillkeys.py`: the cumulative products are exact, and 215 of 6288 compared floats
   differ, all of them control quaternion components within 2 ULP. The original evaluates the `+0x20` and `+0x30`
@@ -122,6 +126,8 @@ node web/tools/test-rebuild.mjs /tmp/tribes-agent/objframes.json   # archive alo
 # animation chain on the archive's own scene
 ~/venv/bin/python -I re/tangentref.py 32 /tmp/tribes-agent/tangents.json   # the tangent pass + its constants
 ~/venv/bin/python -I re/camwalk.py 22 /tmp/tribes-agent/camwalk.json 40     # the camera record, before and after each call
+~/venv/bin/python -I re/camtrack.py 22 /tmp/tribes-agent/camtrack.json 40   # the same, plus each track's value as it is computed
+node re/camtracks.mjs                                                     # the tracks' roles vs that dump (needs its file)
 node web/tools/test-classslot.mjs /tmp/tribes-agent/classslot.json
 node web/tools/test-wiring.mjs /tmp/tribes-agent/m2.json
 

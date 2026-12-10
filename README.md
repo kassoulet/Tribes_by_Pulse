@@ -73,6 +73,12 @@ invocations are in `re/NOTES.md`.
   records) still come from the capture. `objectkind.js` ports its decisions, `walk.js` its lights and chains.
 - **No frame is drawn from the archive alone.** `frame.js` composes a captured frame from the ported writers; the
   camera 0x1312d4, the eleven begin-frame resets, the per-object transforms and the flare/sprite leaves are unported.
+- **The camera 0x1312d4 is read, not ported.** `re/camwalk.py` now dumps its interface and record (stamp +0xa4, five
+  13-float Hermite tracks, the position at +0x98..+0xa0, the 4x4 at +0xa8, the normalised axis at +0x128, the focals at
+  +0x38/+0x3c) before and after every call - 40 SCENE1 frames, measured. What it computes is not implemented: the two
+  scalar tracks feed an `fptan` focal curve (x87 `fptan`, for which this repo has no extended-precision helper yet) and
+  the position is a composition the routine does elsewhere (the track's key is `(-56.5, -24, 75.4)` while the result
+  is `(-693.5, -24, 42.5)`), so `re/NOTES.md` session 71 records the facts and no port.
 - **The chaining pass is ported, but its control quaternions are 1-2 ULP off.** `test-fillkeys` compares every key
   array after the pass against `re/fillkeys.py`: the cumulative products are exact, and 215 of 6288 compared floats
   differ, all of them control quaternion components within 2 ULP. The original evaluates the `+0x20` and `+0x30`
@@ -115,6 +121,7 @@ node web/tools/test-rebuild.mjs /tmp/tribes-agent/objframes.json   # archive alo
 
 # animation chain on the archive's own scene
 ~/venv/bin/python -I re/tangentref.py 32 /tmp/tribes-agent/tangents.json   # the tangent pass + its constants
+~/venv/bin/python -I re/camwalk.py 22 /tmp/tribes-agent/camwalk.json 40     # the camera record, before and after each call
 node web/tools/test-classslot.mjs /tmp/tribes-agent/classslot.json
 node web/tools/test-wiring.mjs /tmp/tribes-agent/m2.json
 

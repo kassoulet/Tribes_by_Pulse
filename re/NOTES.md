@@ -2773,3 +2773,54 @@ test-driver ALL EXACT, test-mat ALL EXACT, test-inv 432/0, test-anim 38/38 + 30/
 
 **Not done.**  The scene walk 0x132606 and the camera 0x1312d4 are still unported (the display lists are the capture's),
 and the browser player still does not run a live scene.
+
+## Session 71 (2026-12-10) - the camera 0x1312d4: its interface, its record, and why it is not ported yet
+
+**Interface.** `0x1312d4` is `ret 4` (0x131ad2): eax = the camera record ([0x1a13e8], = [0x1a144c] + 0x138 * cameraIndex)
+and one stack argument, the frame time. The first thing it does is compare the record's `+0xa4` with that argument and
+return (0x1312e7..0x1312f3, `je 0x131aca`), so `+0xa4` is the per-frame stamp, like the mesh's `+0x264` and the
+object's `+0xe4`. `re/camwalk.py` hooks both ends (0x1312d4 and 0x131ad2) and dumps the whole 0x138-byte record before
+and after each call: **40 frames on SCENE1, vt 17.13..**, in `/tmp/tribes-agent/camwalk.json` (regenerable).
+
+**What the record holds, measured from the dump's u32 words** (frame 0 of SCENE1):
+
+| offset | value | what |
+|---|---|---|
+| +0x60 | 4 | the number of tracks the routine walks |
+| +0x64..+0x74 | 2, 1, 1, 1, 1 | the five tracks' counts |
+| +0x78, +0x7c | 0, 0 | two of the tracks' cached key indices (the other three live at +0x70..+0x74, see below) |
+| +0x80..+0x8c | 0x420df80, 0x420e110, 0x420e238, 0x420e2c8 | the four tracks' key arrays |
+| +0x98..+0xa0 | -559.375, -22.752, 14.839 | the camera position the routine writes |
+| +0xa4 | -1 then the time | the stamp |
+| +0xa8..+0xe4 | 16 floats | the view matrix, column-major by output - the same layout the walk's `viewDot` reads |
+| +0x128..+0x130 | -0.9681, 0.01665, 0.2501 | a normalised axis (unit length to 1e-7 in the dump) |
+| +0x38, +0x3c | 248.889, 207.407 | the two focals the walk copies to 0x1a13f4 / 0x1a13f8 |
+
+**The tracks are the same 13-float Hermite records as the position keys.** The three vector tracks are read exactly like
+`anim.js trackPosition`: key i's value at +0x4..+0xc and out tangent at +0x1c..+0x24, key i+1's in tangent at
++0x10..+0x18, with the four weights built from [0x1910b0] = 2, [0x1910b4] = 3, [0x1910b8] = -2 (0x131452..0x1314f3 for
+the second one, 0x131531..0x131666 for the third). The key search is 0x12f90c for the vector tracks (so the index is the
+cached `+0x74` / `+0x70`) and 0x12f9c8 for the two scalar ones, whose value is compared with the double [0x1910a8] =
+0.0001 - a track smaller than that is skipped.
+
+**The focals come from an `fptan` curve** (0x1313d6..0x131413): t = the first scalar track's value, then
+`t^2`, `t^3`, [0x1910b0/b4/b8] as the Hermite weights, `t / [0x1910bc](15.0)`, `[0x1910c4](160.0)`, `[0x1910cc](0.5)`,
+`[0x1910d4](1/180)`, `[0x1910dc](pi)`, `fptan`, `1/tan`, `*[0x1910e4](133.3333)` - i.e. a vertical field of view in
+degrees fed through `160 / tan(fov/2)` with a 4:3 focal pair, but the exact operand order of the eight multiplies is not
+pinned. **x87's `fptan` is not `Math.tan`**, and this project has no double-double `libm` for it yet (the other demos'
+`libm.mjs` has fsin/fcos/fpatan only), so the focal path needs that piece before it can be claimed bit-exact.
+
+**The matrix tail is already-ported code**: 0x131915 calls 0x133cd8, 0x131989 0x133ee4, 0x131995 0x1339f4, 0x1319ad
+0x13354c, 0x1319b8 0x1334dc, all in `matrix.js` and measured bit-exact (the "mat" row of the README). The 3x3 is built
+from the two vector tracks' difference and a cross product with the +0x128 axis (0x1317f6..0x1318f9: the squares, the
+`fsqrt`, the `1/len` scaling and the three stores to +0x128/+0x12c/+0x130).
+
+**Status: read, not ported.** The record, the interface, the five tracks, the focal constants and the matrix tail are
+established above; what is missing is the exact reading of the five tracks' roles (which one is the position, which the
+look-at, which two are the FOV pair - the frame-3 dump shows the first track's key holding (-56.549, -24, 75.406) and
+the second 26.863 while the resulting position is (-693.49, -24.0, 42.5), so the position is a composition the routine
+does elsewhere, not the track value itself) and the `fptan` arithmetic. `test-camwalk.mjs` does not exist for the same
+reason: there is nothing yet to compare that would not be a guess.
+
+**Consequence for the player.** `web/player.js` still paints the verified frames: a live scene draw needs this routine
+*and* the walk's object instantiation, neither of which is done.

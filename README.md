@@ -432,6 +432,16 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   `t = tick * (rate * float32(0.01))` stored **narrowed to float32** at [0x1a122c] (0x119360..0x1193a0), the pending test
   `t < limit - 0.5` (0x119396), and the fade's raw level `trunc(([0x194380] - [0x1c2bc0]) * 2.0)` (0x11952c..0x11954e,
   truncated, not rounded).
+  The two animation phases are wired now: `animationPhases({meshes, objects, time, consts})` runs 0x11946c (every
+  0x358 record through 0x130434, `meshanim.js frameMeshes`) and then 0x11949d (every 0xf4 object through 0x13110c, whose
+  class half is `modelmat.js modelBlock`), in the driver's order, and passes the routine's constant block through - a
+  caller that leaves `consts` out gets `CONSTS`'s zeros, which is why the wiring test failed until it was threaded.
+  `node web/tools/test-wiring.mjs CAPTURE` checks the wiring on a real captured record: the mesh pass updates once and
+  the stamp makes the second call at the same time a no-op (**so the pass may run unconditionally**), the pass produces
+  exactly what a direct `animateRecord` call produces, `modelBlock`'s default tick reaches 0x130434 on the class record
+  (`[slot+0x45]`; all eleven slots point at that one function), an explicit `tick` still wins and leaves the class
+  record alone, class -1 skips the block as every production object does, and a second frame at the same time is free:
+  **14/14 checks**.
   Check: `re/drivref.py` dumps 120 driver frames (tick, rate, limit, the stored float32, the fade's counters and raw
   level): **clock 120/120 bit-exact, pending 120/120, fade 77/77**, 0 differing.  The mirror `if level > 0xff: level =
   0x1fe - level` and the clamp at 0 that the listing shows after the raw level are **not ported**: the original hands

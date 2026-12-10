@@ -62,6 +62,19 @@ export const CONSTS = { k191058: 0, c191060: 0, c191064: 0, c191068: 0 };
  *
  * Returns false when the stamp already holds `time`, otherwise true; `rec.out1/out2/out3` are left for the test.
  */
+/**
+ * 0x11946c..0x11948d: the driver's per-mesh pass - `for (edx = 0; edx < [0x1a1470]; edx++) 0x130434([0x1a1444] +
+ * edx*0x358, [0x1a1488])`.  The routine's own stamp test (0x130442) makes a second call with the same time free, which
+ * is why the pass can run unconditionally.  `k` is the routine's constant block (CONSTS above, which the scene data
+ * fills); a caller that leaves it out gets CONSTS's value, so passing it through here is what keeps one frame's
+ * constants from silently being zero.  Returns how many records actually ran.
+ */
+export function frameMeshes(meshes, time, k = CONSTS) {
+  let updated = 0;
+  for (const m of meshes) if (animateRecord(m, time, k)) updated++;
+  return updated;
+}
+
 export function animateRecord(rec, time, k = CONSTS) {
   if (Math.fround(rec.stamp) === Math.fround(time)) return false;         // 0x130442 (fcomp + je)
 

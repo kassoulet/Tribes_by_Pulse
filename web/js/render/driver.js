@@ -21,8 +21,30 @@
 //              (0x119502..0x119521)
 //   0x119592   0x1154d7([0x1a128c]) - the scene's own update (it decides the next scene)
 //
-// What this module ports is the arithmetic the driver owns: the clock and the pending test, and the fade's level.  The
-// phases it calls are not ported.
+// What this module ports is the arithmetic the driver owns (the clock and the pending test, and the fade's level) plus
+// the two animation phases that no longer need the capture: `animationPhases` runs 0x11946c (every 0x358 record through
+// 0x130434, meshanim.js) and 0x11949d (every 0xf4 object's 0x13110c, whose class half is modelmat.js `modelBlock`).
+// The rest of the phases - the credit setup 0x115496, the particle update 0x1167d8, the walk 0x132608 - are still
+// replayed by frame.js.
+
+import { frameMeshes } from './meshanim.js';
+import { modelBlock } from './modelmat.js';
+
+/**
+ * 0x11946c..0x1194be: the two per-record passes before the walk, in the driver's order.
+ * `frame` is { meshes, objects, time }; each object is modelmat.js's `modelBlock` shape.  The mesh pass always runs (the
+ * stamp test inside 0x130434 decides), the object pass returns null for the class -1 objects the demo actually has, so
+ * `classes` counts only the objects that entered the class block.
+ */
+export function animationPhases(frame) {
+  const meshes = frameMeshes(frame.meshes, frame.time, frame.consts);              // 0x11946c
+  let classes = 0;
+  for (const o of frame.objects) {                                                  // 0x11949d -> 0x13110c
+    if (frame.consts) o.consts = frame.consts;
+    if (modelBlock(o, frame.time)) classes++;
+  }
+  return { meshes, classes };
+}
 
 /** The tick scale ([0x190c11] in this driver, [0x190c2d] in the 0x1195a0 twin): the float32 0.01, not the double. */
 export const TICK_SCALE = Math.fround(0.01);

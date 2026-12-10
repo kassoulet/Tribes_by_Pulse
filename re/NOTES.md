@@ -2288,3 +2288,30 @@ The 13 values in test-meshanim are therefore upstream: the products that build +
 where the original keeps the x87, and the basis is already 1 ulp out at `basis[1]` (0.9997876286 against 0.9997875690)
 before the inverse is called.  Fixing that means changing `mul4` to extended precision and re-checking everything that
 uses it (classanim, modelmat, meshanim), which is a separate change.
+
+## Session 61 (2026-12-10) - meshanim wired into the tick and the frame loop
+
+Three connections, none of them arithmetic:
+
+- **0x11946c..0x11948d** is the driver's per-mesh pass (`for edx < [0x1a1470]: 0x130434([0x1a1444] + edx*0x358,
+  [0x1a1488])`).  `meshanim.js frameMeshes(meshes, time, k)` is that loop; the routine's own stamp test (0x130442) makes
+  it idempotent, so the pass can run every frame unconditionally - both are now measured in
+  `web/tools/test-wiring.mjs`.
+- **0x13115d**: `modelBlock`'s class update.  All eleven class slots point at 0x130434, so the callback that
+  modelmat.js left open has a real default: `classTick(rec, consts)` runs `animateRecord` on the class's own record
+  (`eax = [slot+0x45]`).  `obj.tick` still wins when a caller passes one, and a `classRec` is what enables the default.
+- **driver.js `animationPhases`** runs 0x11946c then 0x11949d in the driver's order.
+
+The one bug the wiring exposed: `frameMeshes` and the default tick used `CONSTS` without a caller able to fill it, so a
+frame would silently animate with zeros for `[0x191058]` / `[0x191060]` / `[0x191064]` / `[0x191068]`.  The constants
+are now threaded through `frameMeshes(meshes, time, k)`, `classTick(rec, consts)` and
+`animationPhases({..., consts})`, and the test compares the pass against a direct `animateRecord(rec, time, cap.consts)`
+call to catch exactly that.
+
+Results: `node web/tools/test-wiring.mjs /tmp/tribes-agent/m3.json` -> **14 pass, 0 fail**.  `test-meshanim` unchanged at
+188/13 (the 13 are the products, see Session 60), `test-driver` still needs its capture path (its own argv[2], not
+changed here), and `test-modelmat` reports NOTHING CHECKED without a `re/modelref.py` capture.
+
+What is still not wired: `frame.js` paints from the capture's event list, and 0x13110c's own position track (0x131123,
+which writes +0x14.. and copies to +0xa0..) is not ported - `animationPhases` therefore only runs the object's class
+half, and its caller supplies the position.

@@ -26,6 +26,16 @@
 // position this module computes with the one the block stored.
 
 import { ddAdd, ddMul, toF32 } from './dd.js';
+import { animateRecord } from './meshanim.js';
+
+/**
+ * 0x13115d..0x13116f: the class's `[slot+0x49]` update, i.e. 0x130434 on the class's own record (`eax = [slot+0x45]`).
+ * All eleven slots point at the same function (0x130434), so "class code" is meshanim.js for this demo - the callback
+ * stays a parameter only because the block is generic in the original.
+ */
+export function classTick(rec, consts) {
+  return (time) => animateRecord(rec, time, consts);
+}
 
 /** 0x131157..0x1_1224: [x, y, z] through the class's 3x4 (`m`, the 14 floats from +0x2e8), rounded once per store. */
 export function modelTransform(position, m) {
@@ -43,11 +53,14 @@ export function modelTransform(position, m) {
 
 /**
  * 0x131157..0x131224 for one object: the class's update, then the transform.  `obj` is
- * { position: [x,y,z], cls, mx: the 14 floats, tick: (time) => void }.  Returns null when the block is skipped
+ * { position: [x,y,z], cls, mx: the 14 floats, tick: (time) => void, classRec }.  `tick` wins when given; otherwise
+ * `classRec` (the class's 0x358 record, the original's `[slot+0x45]`) is driven through 0x130434 - the same function
+ * the frame loop calls, so no caller has to supply the class animation.  Returns null when the block is skipped
  * (class -1) and the object's new position otherwise; the caller stores it back to +0x14/+0x18/+0x1c.
  */
 export function modelBlock(obj, time) {
   if (obj.cls === -1 || obj.cls === -0x10000 || obj.cls === 0xffff) return null;   // 0x131154 ../ 0x131157 je
-  if (obj.tick) obj.tick(time);                                                    // 0x131168../0x13116f
+  const tick = obj.tick || (obj.classRec ? classTick(obj.classRec, obj.consts) : null);
+  if (tick) tick(time);                                                            // 0x131168../0x13116f
   return modelTransform(obj.position, obj.mx);                                       // 0x131187..0x131224
 }

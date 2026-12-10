@@ -370,10 +370,15 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   what carries a class matrix's row-3 translation into the products.  Measured on `re/classref.py` captures (widened to
   28 floats per key, the 52-float `+0x210` array, `+0x1f4`, the class word and its slot, and a stage at 0x1307ab):
   **3 records, 188 of 201 values bit-exact** (the three slerp outputs, both position slots, the basis and `+0x1a8` are
-  exact in all three); the 13 differences are in `+0x2a8`, the inverse, by 1-2 ulp - and they are *not* the inverse's
-  fault: `matrixInverse` is checked against 0x13416c on its own now (see the `test-inv.mjs` bullet below) and matches it
-  432/432, so the ulp arrives one stage earlier, in the products that build `+0x268` (`mul4` accumulates in float32
-  where the original keeps the x87; the basis itself is 1 ulp out on `basis[1]`: 0.9997876286 against 0.9997875690).  The class's own update
+  exact in all three); the 13 are two diagonals of the basis and the `+0x2a8` values derived from them, 1-2 ulp each,
+  and none of them is the inverse's fault: `matrixInverse` is checked against 0x13416c on its own (see the
+  `test-inv.mjs` bullet below) and matches 432/432.  `mul4`'s float32 accumulation is not the cause either - it is the
+  original's, on both of its paths, which round the running sum through the destination or a stack temporary
+  (`fadd [ebx]` / `fstp DWORD [ebx]` at 0x133b9f/0x133ba4, `fadd [esp+ebx]` / `fstp DWORD [esp+ebx]` at
+  0x133c28/0x133c2e) - and `quatToBasis` is exact on the clean `quat2mat` stage (9 of 9 matrix values on each of the
+  three captured rows).  The ulp enters in the class branch: the only row that differs is the one with a class
+  (`[+0x354] >> 16 = 32`), and the class's update function `[slot+0x49]` is not ported.  Left measured, not forced.
+  The class's own update
   (`[slot+0x49]`) is not ported - it also rewrites the basis's 4th row with the record's position, so the test feeds the
   state captured right after it and takes the update as a callback, the same shape as `modelmat.js`'s `tick`.
 - `node web/tools/test-inv.mjs` + `re/invref.py` - **0x13416c on its own**, input/output pairs rather than a downstream
@@ -398,8 +403,14 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   whose times are 0 / 0 / 65534.0f / 65535.0f.  Reference: `re/fillref.py` hooks **0x12c56e**, the instruction after the
   mesh loop, because the per-frame animation later rewrites the record's +0x1a8 (identity by vt 18), the 0x2c..0x140
   block and the class fields at 0x240..; it dumps both arrays raw plus the buffers they point at, on the first fill with
-  16 materials (SCENE1: 32 meshes, 7 objects, 7 scenes).  `node web/tools/test-fill.mjs CAPTURE` -> **16 materials,
-  32 meshes and 7 objects: 40977 values, 0 differ** (every byte of the three records except 4410 bytes of pointer
+  16 materials (SCENE1: 32 meshes, 7 objects, 7 scenes).  The oracle now dumps **every** scene load (one dump per
+  distinct counts tuple, `{'dumps': [...]}`), and the test names each dump's scene by its counts and compares it with
+  that `.EXP`.  `node web/tools/test-fill.mjs /tmp/tribes-agent/fills5.json` -> **SCENE1..SCENE6 (318 materials, 294
+  meshes, 95 objects): 400786 values, 1 differ**, 45205 pointer bytes skipped.  The one difference is a single vertex
+  in SCENE6's mesh 47 (`vert7[0]`: `-1.3566424286e-06` against the capture's `-1.3566423149e-06`, one float32 ulp in a
+  value of that size, produced by the record's inverse and vertex transform) - measured and left as it is.
+  For SCENE1 alone the same test on the single-dump capture gives **16 materials, 32 meshes and 7 objects: 40977
+  values, 0 differ** (every byte of the three records except 4410 bytes of pointer
   fields, and every vertex, uv, triangle index and key float the dump holds).  The objects (`fillObject`, the loop
   0x12c56e..0x12cac6) are records of 0x1c0 bytes: a 4x4 at **+0x04** whose twelve file floats fill rows 0-3 columns 0-2
   (the last column stays the identity's, so the stores land at +4/+8/+0xc, +0x14/..., i.e. one skipped slot per row),

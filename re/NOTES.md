@@ -2386,3 +2386,67 @@ Also worth keeping: the first version of the probe hooked `UC_HOOK_CODE` over th
 which slowed the run so much that 16 s of demo had not finished in four minutes.  Reading `EIP` inside the write hook
 (`E.ireg('EIP')`) is free and the same run then took a little over two minutes - a memory-write hook alone is cheap, a
 per-instruction hook is not.
+
+## Session 64 (2026-12-10) - the last 13 mesh-animation values are not the inverse's
+
+The ask was to make `exp.js matrixInverse` match 0x13416c bit-exactly "to close the last 13".  Measurement says it
+already does, and says where the 13 come from instead.
+
+1. `node web/tools/test-inv.mjs` -> **432 pass, 0 differ**, 27 pairs at control word 0x127f (Session 60).  Nothing to
+   change in `matrixInverse`; every earlier variant was worse (Session 60 lists them), so changing it to chase a
+   downstream symptom would have broken the only direct evidence there is.
+
+2. `mul4`'s float32 accumulation, which the README used to blame, is the original's.  0x133b2c's normal path rounds the
+   running sum *through the destination*: `fld [edx]` / `fmul [eax]` / `fadd [ebx]` / `fstp DWORD [ebx]`
+   (0x133b98..0x133ba4), and its alias path (`cmp eax,ebx` / `cmp edx,ebx` -> 0x133bdc) does the same through a stack
+   temporary: `fadd DWORD [esp+ebx]` / `fstp DWORD [esp+ebx]` (0x133c28/0x133c2e), then copies the temp out (0x1339b0).
+   So `acc = fround(acc + product)` per term is faithful and a double-double version is not; I tried it (106-bit
+   accumulation, one rounding at the store) and it is *wrong*: the capture's `basis[1]` is a float32 value and the
+   f32-rounded accumulation is what reproduces it.
+
+3. `quatToBasis` (0x134aa0) is exact.  The contamination that hid this: my first comparison against the capture's
+   `classupd.mat` showed 10 of 12, but that matrix is *after* the class multiply.  The clean stage is `quat2mat`, the
+   snapshot right after 0x13058c, and `quatToBasis` fed the capture's own quaternion reproduces it **9/9 on all three
+   rows** (the matrix's filled values are +0, +1, +2, +4, +5, +6, +8, +9, +10; the fourth column stays 0,0,0,1).
+
+4. What is left is the class branch.  The single row that differs (`this 0x40f5868`, vt 17.1274) is also the only one
+   with a class (`[+0x354] >> 16 = 32`).  Replaying the branch by hand from the capture's own snapshots scores
+   `quat2mat.mat * classupd.clsmat vs classupd.mat` 7/16 and `m2 * classupd.mat vs end.mat` 7/16, while the whole
+   chain scores 13/16 - the errors cancel in part, which is why the row looks "almost right".  The class's own update
+   (`[slot+0x49]`, a per-class function pointer) rewrites the record's basis before the multiply and is not ported; the
+   test feeds the post-update state and takes the update as a callback, so what is still missing is the exact
+   composition that update leaves behind, not any arithmetic in `exp.js`.
+
+Two claims in the README were corrected accordingly: `mul4` is not "float32 where the original keeps the x87", and the
+13 are in the class branch rather than in the products that build `+0x268`.  No code was changed to make the number
+smaller.
+
+## Session 65 (2026-12-10) - the fill beyond SCENE1: six scenes, one value
+
+Session 62 hooked the end of the object loop but kept only the first fill whose material count is 16, so nothing past
+SCENE1 had ever been compared.  `re/fillref.py` now dumps **every** fill: it keeps one dump per distinct
+(materials, meshes, objects) tuple and rewrites the file after each, into `{'dumps': [...]}`.  One run covers the
+whole demo - `~/venv/bin/python -I re/fillref.py 150.0 /tmp/tribes-agent/fills5.json` (150 s of demo, about 5 minutes
+of wall time; a periodic key press is *not* wanted, pressing keys during the demo is what ends it).
+
+The test names each dump's scene by its counts instead of assuming SCENE1: it parses every `.EXP` in the archive,
+keys them by (materials, meshes, objects) and compares each dump with the one that matches.  Same comparison as
+before, per dump, with the dump's vt as the label.  A single-dump capture (the older format) still works.
+
+    $ node web/tools/test-fill.mjs /tmp/tribes-agent/fills5.json
+    vt 14.928: SCENE1.EXP - 16 materials, 32 meshes, 7 objects
+    vt 44.404: SCENE2.EXP - 20 materials, 31 meshes, 4 objects
+    vt 61.788: SCENE3.EXP - 15 materials, 41 meshes, 3 objects
+    vt 70.980: SCENE4.EXP - 19 materials, 62 meshes, 21 objects
+    vt 87.886: SCENE5.EXP - 47 materials, 64 meshes, 28 objects
+    vt 130.439: SCENE6.EXP - 53 materials, 64 meshes, 32 objects
+    6 dump(s): 400786 pass, 1 differ, 45205 pointer bytes skipped
+      vt 130.439 mesh47.vert7[0]: want -0.0000013566423149313778 got -0.0000013566424286182155
+
+So the fill port holds across six scenes (318 materials, 294 meshes, 95 objects) with one value out.  That value is a
+vertex of SCENE6's mesh 47: the record's own bytes all match, including the +0x168 matrix and the identity at +0x1a8,
+so the 1-ulp difference (-1.4e-13 absolute on a 1.36e-6 result, exactly one float32 ulp there) is in the inverse and
+the vertex multiply, not in the fill.  Left measured; the meshVertex model is not changed on the strength of one value.
+
+Scene order note for later work: the dumps arrive in the demo's own order (SCENE1, SCENE2, SCENE3, SCENE4, SCENE5,
+SCENE6) at vt 14.9 / 44.4 / 61.8 / 71.0 / 87.9 / 130.4, which is also the timeline the seek script will need.

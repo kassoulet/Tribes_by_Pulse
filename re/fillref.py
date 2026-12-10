@@ -28,6 +28,7 @@ i32 = lambda a: struct.unpack('<i', raw(a, 4))[0]
 f32s = lambda a, n: list(struct.unpack('<%df' % n, raw(a, 4 * n)))
 
 cur = [0.0]; sent = [0]; done = [False]
+all_dumps = []
 
 
 def dump():
@@ -72,9 +73,10 @@ def dump():
         o['posKeys'] = f32s(pp, 13 * min(o['pos'] + 3, 6)) if 0x10000 < pp < 0x38000000 else None
         objs.append(o)
 
-    json.dump({'vt': cur[0], 'counts': counts, 'arrays': arrays, 'mats': mats, 'meshes': meshes, 'objs': objs},
-              open(out, 'w'))
-    print('%d materials, %d meshes, %d objects -> %s' % (len(mats), len(meshes), len(objs), out), flush=True)
+    all_dumps.append({'vt': cur[0], 'counts': counts, 'arrays': arrays, 'mats': mats, 'meshes': meshes, 'objs': objs})
+    json.dump({'dumps': all_dumps}, open(out, 'w'))
+    print('%d materials, %d meshes, %d objects (hit %d) -> %s' %
+          (len(mats), len(meshes), len(objs), len(all_dumps), out), flush=True)
     for m in meshes[:3]:
         print('  mesh %2d n %d/%d/%d keys %d/%d m168[0..3] %r t %r s %r' %
               (m['i'], m['nv'], m['nt'], m['nu'], m['k1'], m['k2'], m['m168'][:4], m['t1e8'], m['s1f4']), flush=True)
@@ -89,9 +91,16 @@ def on_fill_done(uc, addr, s, u):
 
 # 0x12cac6 is the instruction after the *object* loop, so hooking it dumps the meshes and the objects together (the
 # mesh loop's own end, 0x12c56e, is before the objects are built).
+seen = set()
+
+
 def on_objects_done(uc, addr, s, u):
-    if done[0] or u32(0x1a1480) != 16:
+    # every scene load runs the fill again, so each hit is a scene: keep one dump per distinct counts tuple.  The keys
+    # below walk past the title screens so the demo reaches more than the first scene.
+    key = (u32(0x1a1480), u32(0x1a1470), u32(0x1a1474))
+    if key in seen:
         return
+    seen.add(key)
     done[0] = True
     dump()
 
@@ -100,6 +109,8 @@ def cb(vt, tk):
     cur[0] = vt
     if vt > 1.5 and not sent[0]:
         sent[0] = 1; E.keyq.extend([0x5000] * 10 + [0x1c0d])
+    # no further input: pressing keys during the demo is what *ends* it, so the run is left alone to walk its scene list
+cb.n = 0
 
 
 E.mu.hook_add(UC_HOOK_CODE, on_objects_done, begin=0x12cac6, end=0x12cac6)

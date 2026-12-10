@@ -33,6 +33,7 @@ Each number is a bit-for-bit comparison against the emulator or a standalone ora
 | `test-rebuild.mjs` | SCENE1 rebuilt from the archive, object phase at every flip's time | **30902 of 33488** matrix floats bit-exact over 300 flips, 2586 within 1..1278 ULP (1251 of them 1 ULP) |
 | `render/anim.js` | 0x12f90c key search, 0x12f180 slerp, 0x134aa0 basis, 0x130fd0 position track | slerp **38/38**, key search **30/30 + 30/30**, basis **11/12** (the 12th is a documented 1-ULP case), track **156/156** + **40/40** forced |
 | `render/matrix.js` | 0x1334dc/0x1339b0/0x133258/0x133298/0x13354c/0x133cd8/0x133ee4/0x133e50 and products 0x133b2c/0x1339f4 | **every case bit-exact**, both products on all 24 aliasing cases |
+| `render/libm.js` | x87 `fptan` (0x1313fe) on a double-double angle, the camera's focal curve | **1200/1200 correctly rounded** against a 70-digit Decimal reference (`Math.tan` 1159/1200), **5002/5009** agreeing with glibc's `tan` (the 7 are glibc's own last-bit cases) and **5009/5009** after the float32 store; the camera's 39 focals **39/39 bit-exact** |
 | `render/project.js` | vertex stage 0x15a894..0x15aa97 | **158/158 vertices**, 0 differing values (5 behind-eye cases forced) |
 | `render/edge.js` | span setup 0x14437e + coefficient block | **50 walks**, all 15 quantities exact (1/w, u/w, v/w, sort, gaps, 1/dy, t, crossing x, 6 coefficients) |
 | `render/rowLoop.js` | row walk 0x14491a..0x1451a5 | **544/544 rows**; vt 30 tie-break frame **57/57** |
@@ -78,7 +79,8 @@ invocations are in `re/NOTES.md`.
   +0x80) **is** the position the routine stores at +0x98..+0xa0 - **39/39 bit-exact**; track D (+0x84) is the look-at
   target and `unit(D - C)` is the forward axis at +0x128..+0x130 - **39/39 within 2e-6**; track A (+0x88, 28-byte keys)
   is the field of view, and `160/tan(K/t)` / `133.3333/tan(K/t)` with `K = 15*160*0.5*pi/180` reproduce the focals
-  +0x38/+0x3c **bit-exact on 39/39** calls (an f32 store of a JS `Math.tan`); track B (+0x8c) is the roll at +0x40,
+  +0x38/+0x3c **bit-exact on 39/39** calls, both through a JS `Math.tan` and through `render/libm.js`'s
+  extended-precision `fptan` on a double-double angle; track B (+0x8c) is the roll at +0x40,
   0 in every captured call. Not implemented yet: the matrix tail's five helper calls (0x133cd8, 0x133ee4, 0x1339f4,
   0x13354c, 0x1334dc build it, all already ported and exact on their own) and the per-camera dispatch, so
   `web/js/render/camera.js` does not exist. A/B's tangent interpolation is untested: their key search returns fraction
@@ -121,6 +123,7 @@ node web/tools/test-data.mjs && node web/tools/test-tex.mjs && node web/tools/te
 node web/tools/test-fill.mjs /tmp/tribes-agent/fills5.json
 node web/tools/test-fillkeys.mjs /tmp/tribes-agent/fillkeys.json   # the chaining pass, after 0x12db5f's hook
 node web/tools/test-tangents.mjs /tmp/tribes-agent/tangents.json   # the tangent pass, right after 0x12d85a
+~/venv/bin/python -I re/fptanref.py /tmp/tribes-agent/fptan-ref.json && node web/tools/test-fptan.mjs  # the x87 fptan
 node web/tools/test-rebuild.mjs /tmp/tribes-agent/objframes.json   # archive alone vs the flips (see "not exact")
 
 # animation chain on the archive's own scene

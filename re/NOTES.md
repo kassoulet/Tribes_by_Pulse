@@ -2829,3 +2829,38 @@ argument wiring of the five calls is not read yet.
 
 **Status: roles established, routine not ported.** `web/js/render/camera.js` does not exist; `web/player.js` still paints
 the verified frames.
+
+## Session 72 (2026-12-10) - the x87 FPTAN, at more than double precision
+
+The camera's focal curve (0x1313fe) is the only transcendental in the ported code so far, and session 71 measured that
+`Math.tan` plus the f32 store already reproduces the 39 captured focals. That is a statement about those 39 arguments,
+not about the instruction: the angle is built by eight multiplies at the x87's 64-bit significand and V8's fdlibm `tan`
+is not correctly rounded (3.4% of random arguments below). So `web/js/render/libm.js` now models the instruction:
+
+- the angle may be a double-double pair (dd.js), reduced by a three-part pi/2 (hi + mid + lo, so k*pi/2 keeps its low
+  bits for |k| <= 1e6), then tan = sin/cos from the double-double series over the reciprocal factorials up to 1/33!
+  (~1e-31 relative, far inside the 53 bits a double keeps), with tan(r + pi/2) = -cos(r)/sin(r) for an odd quarter turn;
+- `fptanF32` narrows the pair with `dd.js`'s `toF32`, one rounding, which is what `fstp DWORD PTR` does;
+- x87's FPTAN also pushes 1.0; the demo's own `fdivrp` makes the 1/tan, so that push is left to the caller.
+
+Reference: `re/fptanref.py` computes 5009 arguments (the whole period, the camera's own range 0.19..0.79, and the
+cotangent branch near 1, 3 and 5 quarter turns) with glibc's `math.tan`, plus a **correctly rounded** tan from a
+70-digit `decimal` reduction + series for 1200 of them, plus the 39 camera cases with their stored focals.
+`web/tools/test-fptan.mjs` reports:
+
+    double   fptan   5002/5009 agree with glibc tan, worst rel 1.99e-16
+    double   Math.tan 4790/5009 agree with glibc tan
+    double   fptan   1200/1200 correctly rounded
+    double   Math.tan 1159/1200 correctly rounded
+    float32  fptan   5009/5009 bit-exact with glibc's tan narrowed
+    float32  Math.tan 5009/5009 bit-exact with glibc's tan narrowed
+    camera   Math.tan on a double angle: +0x38 39/39, +0x3c 39/39 bit-exact
+    camera   fptan on a double-double angle: +0x38 39/39, +0x3c 39/39 bit-exact, worst rel 0.00e+0
+
+So the 7 disagreements with glibc are glibc's own last-bit errors (fptan agrees with the 70-digit reference on every one
+of the 1200 checked). At float32 both paths agree with glibc everywhere, which is why the earlier measurement could not
+tell them apart: the instruction's extra precision only shows in the double, and only matters if a caller ever needs
+`tan` at 53+ bits.
+
+The camera port can now use either; the plan is `fptan` on the double-double angle, since that is what the original
+computes. Note the demo's angle constant is 0x1910dc = 3.1415926536 (ten digits, not pi): the test uses it.

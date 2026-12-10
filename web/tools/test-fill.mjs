@@ -54,10 +54,7 @@ ref.meshes.forEach((m, i) => {
   const want = Buffer.from(m.raw, 'hex'), got = mine.meshes[i].bytes;
   const vb = u32(want, 0x8);
   for (let o = 0; o < MESH_SIZE; o++) {
-    // +0x356: the fill writes 0xffff (0x12bc18) but both captures hold 0x0020 / 0 / 0x0021 / 0x0003 ... there, and the
-    // only other writer in the listing is the render phase's 0x147d6e, so the field is left out of the comparison and
-    // listed in the README as the one value the port does not reproduce.
-    if (ptrByte(MESH_PTRS, o) || o === 0x356 || o === 0x357) { skipped++; continue; }
+    if (ptrByte(MESH_PTRS, o)) { skipped++; continue; }
     eq(`mesh${i}+${o.toString(16)}`, want[o], got[o]);
   }
   // the vertex slots are 0x60 bytes apart and the fill writes the first three floats of each

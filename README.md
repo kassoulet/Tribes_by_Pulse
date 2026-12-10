@@ -399,7 +399,7 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   mesh loop, because the per-frame animation later rewrites the record's +0x1a8 (identity by vt 18), the 0x2c..0x140
   block and the class fields at 0x240..; it dumps both arrays raw plus the buffers they point at, on the first fill with
   16 materials (SCENE1: 32 meshes, 7 objects, 7 scenes).  `node web/tools/test-fill.mjs CAPTURE` -> **16 materials,
-  32 meshes and 7 objects: 40913 values, 0 differ** (every byte of the three records except 4410 bytes of pointer
+  32 meshes and 7 objects: 40977 values, 0 differ** (every byte of the three records except 4410 bytes of pointer
   fields, and every vertex, uv, triangle index and key float the dump holds).  The objects (`fillObject`, the loop
   0x12c56e..0x12cac6) are records of 0x1c0 bytes: a 4x4 at **+0x04** whose twelve file floats fill rows 0-3 columns 0-2
   (the last column stays the identity's, so the stores land at +4/+8/+0xc, +0x14/..., i.e. one skipped slot per row),
@@ -410,10 +410,12 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   are written to +0x9c/+0xa0 first and then overwritten by the counts the arrays are allocated from.  Three findings worth recording: the mesh keys are *not* chained -
   the fill only calls 0x134c70 (normalise) per key, so `exp.js` now keeps `rec.k2raw` and the fill normalises those
   itself; the record's **+0x1a8 is the identity when the fill ends** in all 32 meshes of two captures, even though the
-  vertex pass transforms with the 0x168 inverse, so the port keeps the inverse local and writes the identity; and the
-  word at **+0x356** is the one value not reproduced - the fill writes 0xffff (0x12bc18) but both captures hold
-  0x0020 / 0x0000 / 0x0021 / 0x0003 ... there, and the listing's only other writer is the render phase's 0x147d6e, so it
-  is left out of the comparison rather than guessed.  Not done: `scene.js` still takes its object list from the capture.
+  vertex pass transforms with the 0x168 inverse, so the port keeps the inverse local and writes the identity.  The
+  word at **+0x356** looked like an unreproduced leftover (the fill writes 0xffff at 0x12bc18) but is not: 0x12bd47
+  stores the file's u16 there as `[eax+0x1ee]` with `eax = record + 0x168`, so it is the same instruction that fills the
+  matrix's tail, and a write hook (`re/mesh356.py`) shows it firing for all 32 meshes with nothing else writing the
+  field (the 0x148746 store in the 0x147xxx block never runs here).  Nothing is excluded from the mesh comparison.
+  Not done: `scene.js` still takes its object list from the capture.
   The instances now exist as data (`fillScene(parseUexp(...)).objects`), but the 0x3c records scene.js consumes are built
   from them by the per-object instancing (0x12bf13's loop and friends), which is the next port.
 - `web/js/render/objshade.js` + `node web/tools/test-shade.mjs` - **0x15a824's plane test and its per-material tails**,

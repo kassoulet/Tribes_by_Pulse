@@ -25,11 +25,12 @@
 //   0x10 nv   0x18 the 0x3c-stride triangle array   0x1c nt   0x20 nu   0x24 the 8-byte uv array (meshUV: x*256, -y*256)
 //   0x200 k1 count  0x204 k2 count  0x208 c5  0x20c c6  0x28 the flags dword
 //   0x344 the name (16 bytes, the 16th forced to 0)   0x334 the alternate name when flags & 0x4000 clears the primary
-//   0x354 the mesh's index (word)   0x356 0xffff   0x353 0 and 0x38/0x3c/0x40/0x44/0x48 zeroed   0x4c the next
-//         record (not modelled)
+//   0x354 the mesh's index (word)   0x356 the file's u16   0x353 0 and 0x38/0x3c/0x40/0x44/0x48 zeroed   0x4c the
+//         next record (not modelled).  The 0xffff at 0x12bc18 is only the first half of that field: 0x12bd47 stores the
+//         u16 there as `[eax+0x1ee]` with eax = record + 0x168, so the *same* instruction that fills the matrix's tail
+//         writes 0x356 (see re/mesh356.py), and 32 of 32 meshes agree.
 //   0x168 the 12 file floats as a row-major 4x4 (last column 0,0,0,1); 0x1a8 its inverse (0x13416c); 0x1e8 the
 //         next three floats (the translation); 0x1f4 the three floats that follow the triangle uv array (scale)
-//   0x1ee a word from the 4-byte slot after the flags
 //   0x210 the 0x34-stride position keys, (k1 + 3) slots: slot 0 is a copy of slot 1, the real keys are slots 1..k1, and
 //         the two trailing slots repeat the last key; slot 0's and slot 1's time are 0, the trailing slots' times are
 //         32639.0f (0x477ffe00) and 32640.0f (0x477fff00).  Each slot holds the file's 6 floats at +0, +4, +8, +0xc,
@@ -120,9 +121,8 @@ export function fillMesh(rec, index) {
   dv.setUint32(0x208, rec.n[5] >>> 0, true);
   dv.setUint32(0x20c, rec.n[6] >>> 0, true);
   dv.setUint32(0x28, rec.flags >>> 0, true);
-  dv.setUint16(0x1ee, rec.u16 & 0xffff, true);
   dv.setUint16(0x354, index & 0xffff, true);
-  dv.setUint16(0x356, 0xffff, true);
+  dv.setUint16(0x356, rec.u16 & 0xffff, true);     // 0x12bd47: [record + 0x168 + 0x1ee]
 
   const m = meshMatrix(rec.floats);
   for (let k = 0; k < 16; k++) dv.setFloat32(0x168 + 4 * k, m[k], true);

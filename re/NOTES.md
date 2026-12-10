@@ -2253,11 +2253,9 @@ Results: `node web/tools/test-fill.mjs /tmp/tribes-agent/fill3.json` -> **16 mat
 differ**, 4326 bytes of pointer fields skipped (the records' +0x8 / +0x18 / +0x24 / +0x4c / +0x210 / +0x214, the
 materials' +0x14 / +0x24, the triangles' links).
 
-**One value is not reproduced**: the word at +0x356.  The fill writes 0xffff (0x12bc18), yet both captures hold
-0x0020 for mesh 0, 0x0000 for mesh 1, 0x0021 for mesh 2, 0x0003 for mesh 4 ... and they agree on all 32, at vt 14.93
-and at vt 18.  The listing's only other writer of that offset is 0x147d6e (`mov WORD [edi+0x356], ax`), in the render
-phase, so something outside the fill owns the field and the port writes what the fill's own code writes; it is excluded
-from the comparison and listed in the README.
+**One value seemed not reproduced**: the word at +0x356, which holds 0x0020 for mesh 0, 0x0000 for mesh 1,
+0x0021 for mesh 2, 0x0003 for mesh 4 ... in both captures (agreement on all 32, at vt 14.93 and at vt 18).  Resolved in
+Session 63: 0x12bd47 writes the file's u16 there with `eax = record + 0x168`, so the field *is* the fill's.
 
 Not done, and the reason the request is only half answered: `scene.js` still takes its object list from the capture.
 The 0x1c0 object records begin after this range (0x12c56e onward), and the 0x3c records scene.js consumes are produced
@@ -2353,3 +2351,38 @@ material's).  `test-exp` unchanged; `test-meshanim` 188/13 (Session 60); `test-w
 
 Still between this and the renderer: the 0x3c records `scene.js` takes are built from these objects by the per-object
 instancing (0x12bf13's loop and the transforms around it), so `scene.js` itself still reads its list from the capture.
+
+## Session 63 (2026-12-10) - the +0x356 word: found its writer
+
+Session 59 filed the mesh record's +0x356 as "written 0xffff by the fill (0x12bc18), 0x0020/0x0000/0x0021/... in both
+captures, only other writer 0x147d6e, so unreproduced".  That was wrong twice over.  `re/mesh356.py` hooks every memory
+write that touches a mesh's +0x356 word during a 16 s run and logs the writing instruction, which settles it:
+
+```
+  vt  14.928  pc 0x12bc18  mesh 14  at 0x40f8086  before 0x0000  wrote 0xffff (2 bytes)
+  vt  14.928  pc 0x12bd47  mesh 14  at 0x40f8086  before 0xffff  wrote 0x25 (2 bytes)
+  ...
+32 writes from 0x12bd47 and none from anywhere else: mesh -> value is 0:32 1:0 2:33 3:32 4:3 5:34 6:32 7:6 8:7 9:8
+10:9 11:35 12:11 13:36 14:37 15:14 16:38 17:7 18:17 19:18 20:18 21:17 22:21 23:22, and 24..31 keep the 0xffff that
+0x12bc18 put there (the parse stream's u16 is 0xffff for those).  Those are exactly the values both captures hold.
+```
+
+0x12bd47 is `mov WORD PTR [eax+0x1ee], dx` with `eax` set by `add eax,0x168` at 0x12bd37 - i.e. **record + 0x356**, and
+`dx` is `[edx-4]`, the next u16 of the parse stream: the same file u16 the port was putting at +0x1ee.  Two coincidences
+hid the mistake:
+
+- `+0x1ee` is **not** a field: it is the high half of the float at `+0x1ec` (mesh 0: dword 0xbfdca21b), and the u16 store
+  there is a dead write in the port - `fillMesh` writes `rec.floats[13]` to +0x1ec *after* it, so the byte comparison
+  never noticed;
+- `+0x356` was skipped in `test-fill.mjs`, so writing 0xffff there also compared clean.
+
+Fix: `dv.setUint16(0x356, rec.u16)` and the +0x1ee store and its comment are gone; the test's special case is gone, so
+the word is compared like every other byte.
+
+Result: `node web/tools/test-fill.mjs` -> **16 materials, 32 meshes, 7 objects: 40977 values, 0 differ**, 4346 pointer
+bytes skipped (64 more compared than before: the 32 words × 2 bytes).
+
+Also worth keeping: the first version of the probe hooked `UC_HOOK_CODE` over the whole program just to remember EIP,
+which slowed the run so much that 16 s of demo had not finished in four minutes.  Reading `EIP` inside the write hook
+(`E.ireg('EIP')`) is free and the same run then took a little over two minutes - a memory-write hook alone is cheap, a
+per-instruction hook is not.

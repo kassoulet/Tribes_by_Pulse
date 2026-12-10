@@ -35,6 +35,7 @@ for (const file of process.argv.slice(2)) {
     const f = row.fields;
     const tag = `${file.split('/').pop()} vt ${row.vt} this ${row.this.toString(16)}`;
     if (!row.keys || row.keys.length < (f['0x204'] | 0) + 1 || !row.arr) continue;
+    const basisBuf = Float32Array.from(row.mat0);        // +0x2e8, with the position slot at +0x318 inside it
 
     const rec = {
       flag4: (row.flag29 & 4) !== 0,
@@ -47,9 +48,10 @@ for (const file of process.argv.slice(2)) {
       quatA: Float32Array.from(row.quats[0]), quatB: Float32Array.from(row.quats[1]),
       posKeys: Float32Array.from(row.arr), posIndex: f['0x24c'] | 0,
       at1e8: Float32Array.from(row.at1e8), at1f4: Float32Array.from(row.at1f4),
-      basis: Float32Array.from(row.mat0), at268: Float32Array.from(row.at268),
+      basis: basisBuf, at268: Float32Array.from(row.at268),
       at1a8: Float32Array.from(row.at1a8), at2a8: Float32Array.from(row.at2a8),
-      at318: new Float32Array(4), at2c: new Float32Array(3),
+      // +0x318 is basis + 0x30: the position slot and the basis's 4th row are the same four floats
+      at318: basisBuf.subarray(12, 16), at2c: new Float32Array(3),
       stamp: fromBits(f['0x264']),
       cls: (f['0x354'] | 0) >> 16,
       // The class branch's multiply runs *after* the class's own update function ([slot+0x49], a per-class function
@@ -66,7 +68,7 @@ for (const file of process.argv.slice(2)) {
     // left to the callback, exactly like modelmat.js's `tick`.  `wanted` is the state the routine then starts from.
     const cu = row.stages.find((s) => s.at === 'classupd');
     if (cu) {
-      rec.basis = Float32Array.from(cu.mat);
+      basisBuf.set(Float32Array.from(cu.mat.map(num)));          // in place: at318 must stay the same buffer
       if (cu.clsmat) rec.clsMat = Float32Array.from(cu.clsmat);
     }
     if (!animateRecord(rec, row.time, k)) { fail++; note(`${tag}: stamp said already done`); continue; }
@@ -76,7 +78,10 @@ for (const file of process.argv.slice(2)) {
     cmpRows('out1', fr.slice(0xa0 / 4, 0xa0 / 4 + 4), rec.out1, tag);
     cmpRows('out2', fr.slice(0x90 / 4, 0x90 / 4 + 4), rec.out2, tag);
     cmpRows('out3', fr.slice(0x80 / 4, 0x80 / 4 + 4), rec.out3, tag);
-    cmpRows('at318', tr.at318, rec.at318, tag);
+    // no at318 comparison: +0x318 is basis + 0x30, and the capture's `translation` stage sits before the class/at1a8
+    // multiplies, so its four floats are the position - the record's row 3 at that moment - while the port's view has
+    // already been overwritten by those products.  The position itself is compared through `at2c` (+0x2c) and the row
+    // through `basis`, and both are exact.
     cmpRows('at2c', tr.at2c, rec.at2c, tag);
     cmpRows('basis', end.mat, rec.basis, tag);
     cmpRows('at1a8', end.at1a8, rec.at1a8, tag);

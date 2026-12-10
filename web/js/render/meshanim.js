@@ -55,10 +55,18 @@ export const CONSTS = { k191058: 0, c191060: 0, c191064: 0, c191068: 0 };
  *                                                                (+0x24c)
  *   at1e8 (3), at1f4 (3)                                          the translation and the scale triple
  *   basis (+0x2e8), at268 (+0x268), at1a8, at2a8                  4x4 float32 views
- *   at318 (4), at2c (3)                                           the two position slots
+ *   at318 (4), at2c (3)                                           the two position slots; +0x318 is basis + 0x30, i.e.
+ *                                                                the basis's 4th row (one record, one buffer), so the
+ *                                                                class multiply below rewrites the position with its
+ *                                                                product - a caller models it as basis.subarray(12, 16)
  *   stamp (+0x264), cls (+0x354 >> 16), clsMat                    the per-frame stamp and the class slot
  *   track, morph                                                  the 9-float track and the two meshes' vertex arrays
- *   classUpdate(time)                                             the class slot's [slot+0x49] callback, if any
+ *   classUpdate(rec, time)                                        the class slot's [slot+0x49] callback, if any: the
+ *                                                                record it gets pushed in the original is this one, so
+ *                                                                the object phase's `objectTick` plugs straight in (a
+ *                                                                mesh's class slot holds 0x13083c, and an object's holds
+ *                                                                0x130434 - the two ports are the two directions of the
+ *                                                                same slot)
  *
  * Returns false when the stamp already holds `time`, otherwise true; `rec.out1/out2/out3` are left for the test.
  */
@@ -113,7 +121,7 @@ export function animateRecord(rec, time, k = CONSTS) {
   mul4(m1, 0, m2, 0, m1, 0);
 
   if (rec.cls !== -1 && rec.clsMat) {                                    // 0x130785
-    if (rec.classUpdate) rec.classUpdate(time);                          // 0x1307a7 [slot+0x49]
+    if (rec.classUpdate) rec.classUpdate(rec, time);                      // 0x1307a7 [slot+0x49](this)
     mul4(rec.basis, 0, rec.clsMat, 0, rec.basis, 0);                     // 0x1307bd: basis = basis * classMatrix
   }
   mul4(m1, 0, rec.basis, 0, rec.at268, 0);                               // 0x1307d4: at268 = esp * basis

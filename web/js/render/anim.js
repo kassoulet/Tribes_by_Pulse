@@ -102,14 +102,16 @@ export function slerpQuat(a, ai, b, bi, out, oi, t, phase) {
  *  float32 stack slots and works from those in x87 extended precision while this computes the exact product in double
  *  and rounds once. `node web/tools/test-anim.mjs` prints the count. */
 export function quatToBasis(x, y, z, w, out, o) {
-  // the original squares each component and stores it back as a float32 (0x134ac0..0x134ac8), then works from those;
-  // rounding here too is what keeps the matrices bit-exact.
-  const xx = Math.fround(x * x), yy = Math.fround(y * y), zz = Math.fround(z * z);
-  out[o + 0] = 2 * (xx + yy) - 1;
+  // the original squares y, z and w and stores each back as a float32 (0x134ac0..0x134ac8) - x is only ever used
+  // un-squared in the cross terms - then works from those rounded squares.  Each diagonal is written in the
+  // original's own `1 - 2*(two of them)` form: `2*(x^2+y^2)-1` is the same algebra but rounds differently, which
+  // showed up as a one-float32-ULP gap in the diagonal slots of the object phase's capture.
+  const yy = Math.fround(y * y), zz = Math.fround(z * z), ww = Math.fround(w * w);
+  out[o + 0] = 1 - 2 * (zz + ww);
   out[o + 1] = 2 * (y * z - w * x);
   out[o + 2] = 2 * (x * z + w * y);
   out[o + 4] = 2 * (y * z + w * x);
-  out[o + 5] = 2 * (xx + zz) - 1;
+  out[o + 5] = 1 - 2 * (yy + ww);
   out[o + 6] = -2 * (x * y - w * z);
   out[o + 8] = -2 * (x * z - w * y);
   out[o + 9] = 2 * (x * y + w * z);

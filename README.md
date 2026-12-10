@@ -121,9 +121,12 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   results (`~/venv/bin/python -I re/animref.py /tmp/tribes-agent/anim.json`, seconds); `node web/tools/test-anim.mjs`
   compares against that file. Result 2026-12-07: **slerp 38/38 cases bit-exact in float32** (the 76
   references with a non-zero `phase` argument are dumped but not claimed - no call site passes one), **keySearch 30/30
-  factors and 30/30 indices**, **quatToBasis 2/12 matrices bit-exact, every value within 1e-6 relative** - the three diagonal
-  slots are one float32 ULP out in 5..9 of the 12 cases because the original squares each component into a float32 stack slot
-  and works from that in x87 extended precision, while the port computes the exact product in double and rounds once.
+  factors and 30/30 indices**, **quatToBasis 11/12 matrices bit-exact** as of 2026-12-10 (the twelfth is the test's
+  documented 1-ULP case, every value within 1.19e-7).  It was 2/12 until the diagonals were written the way the original
+  computes them: each is `1 - 2*(two of the rounded squares)` (`1-2*(zz+ww)`, `1-2*(yy+ww)`, `1-2*(yy+zz)`), not the
+  algebraically identical `2*(a^2+b^2)-1`, which rounds one float32 ULP differently in the square and ~128 ULP in the
+  near-zero diagonal.  The first version's note blamed the port for not rounding the squares; the object phase's capture
+  showed the roundings were already right and only the expression's shape was wrong.
   `trackPosition` (0x130fd0) is the position track the object phase 0x13110c runs before its model matrix: key i's
   position at +0x4 and out tangent at +0x1c, key i+1's in tangent at +0x10 and position at +0x4, and four coefficients
   from the factor - with the constants [0x19109c] = 2, [0x1910a0] = 3, [0x1910a4] = -2 the first three are the Hermite
@@ -369,18 +372,44 @@ Nothing is drawn yet: what exists is the archive and its packing, written from t
   copy and `+0x2a8 = inverse(+0x268)`.  Note `+0x324` *is* the basis's last element (+0x2e8+0x3c): that one store is
   what carries a class matrix's row-3 translation into the products.  Measured on `re/classref.py` captures (widened to
   28 floats per key, the 52-float `+0x210` array, `+0x1f4`, the class word and its slot, and a stage at 0x1307ab):
-  **3 records, 188 of 201 values bit-exact** (the three slerp outputs, both position slots, the basis and `+0x1a8` are
-  exact in all three); the 13 are two diagonals of the basis and the `+0x2a8` values derived from them, 1-2 ulp each,
-  and none of them is the inverse's fault: `matrixInverse` is checked against 0x13416c on its own (see the
-  `test-inv.mjs` bullet below) and matches 432/432.  `mul4`'s float32 accumulation is not the cause either - it is the
-  original's, on both of its paths, which round the running sum through the destination or a stack temporary
-  (`fadd [ebx]` / `fstp DWORD [ebx]` at 0x133b9f/0x133ba4, `fadd [esp+ebx]` / `fstp DWORD [esp+ebx]` at
-  0x133c28/0x133c2e) - and `quatToBasis` is exact on the clean `quat2mat` stage (9 of 9 matrix values on each of the
-  three captured rows).  The ulp enters in the class branch: the only row that differs is the one with a class
-  (`[+0x354] >> 16 = 32`), and the class's update function `[slot+0x49]` is not ported.  Left measured, not forced.
-  The class's own update
-  (`[slot+0x49]`) is not ported - it also rewrites the basis's 4th row with the record's position, so the test feeds the
-  state captured right after it and takes the update as a callback, the same shape as `modelmat.js`'s `tick`.
+  **3 records, 189 values, 0 differ** as of 2026-12-10 (the three slerp outputs, both position slots, the basis,
+  `+0x1a8` and `+0x2a8`).  It was 188 of 201 earlier the same day, and both causes of the gap are now fixed rather than
+  explained away: `quatToBasis` built its diagonals as `2*(a^2+b^2)-1` instead of the original's `1-2*(c^2+d^2)` (see
+  the `anim.js` bullet), and **`+0x318` is the basis's 4th row** (`+0x2e8+0x30`), so the class and `+0x1a8` products
+  rewrite the position - a record model with a separate `at318` array leaves the basis's row 3 at whatever the previous
+  frame held, which cost the three translations ~0.1 each.  The count is 189 and not 201 because `+0x318` is no longer
+  compared separately (it is `basis`'s row 3) and `at2c` still is.  `matrixInverse` and `mul4` had already been cleared
+  (`test-inv.mjs` 432/432 against 0x13416c; `mul4`'s accumulation is the original's on both of its paths,
+  `fadd [ebx]`/`fstp DWORD [ebx]` at 0x133b9f/0x133ba4 and `fadd [esp+ebx]`/`fstp DWORD [esp+ebx]` at 0x133c28/0x133c2e).
+  The class's own update (`[slot+0x49]`) is still not ported - it also rewrites the basis's 4th row with the record's
+  position - so the test feeds the state captured right after it and takes the update as a callback: the shape is
+  `rec.classUpdate(rec, time)` (the record pushed at 0x1307a0), which is the same slot the object phase calls, so
+  `objphase.js`'s `objectTick` and `meshClass` are the two directions of it.
+- `web/js/render/objphase.js` + `node web/tools/test-objphase.mjs` - **the object phase, 0x130018 (load) and 0x13083c
+  (pose)**, the 0xdc-byte record the scene fill leaves at +0xa4/+0xa8 and +0x1bc.  `initObject` is the load: key index 1,
+  position index 1, stamp -1, the two cached quaternions (chunk 1's +0x04.. and +0x84..), the key span from chunks 1 and
+  2's times, the orientation reset to the identity, then one pose evaluation at the given time.  `objectPhase` is
+  0x13083c, in the original's order: the stamp test; the quaternion key search 0x130248 (which caches key i's and i+1's
+  quaternions in +0xac/+0xbc, the truncated key times in +0xd8/+0xdc and the factor in +0xe0, with the `[+0x1b9] & 4`
+  `fmod` path for the looping keys); three 0x12f180 slerps (chunk `i*0x40`'s +0x04/+0x44, its +0x30/+0x60, then those
+  two blended by `frac*((1-frac)*2)`); 0x134aa0 into +0x168; the 13-float position search 0x12f90c and the Hermite track
+  into row 3 of +0x168; the scale matrix at esp+0x40; the +0x1bc class's `[slot+0x49]` update and
+  `+0x168 = +0x168 * slotMatrix`; `+0xe8 = +0x44 * +0x168`; `+0x168 = scale * +0x168`; the copy of +0x168 to
+  `[0x1a145c] + ([+0x1ba]>>16)*0x4d + 5` (unconditional - no -1 test); `+0x128 = inverse(+0xe8)`; the stamp.
+  Reference: `re/objphase.py`, which hooks the two entries, the 20-ish stage points, the 0x130248 calls (both ends, with
+  the callee's own argument slots), the nested-call stack at 0x130bc6 and the class call at 0x130b53, and dumps the whole
+  0xdc record at each stage:
+  `cd tribesfi && TIMES=1.3,4.7,9.9,2.5,6.1,11.4 ~/venv/bin/python -I re/objphase.py 18.0 /tmp/tribes-agent/objphase.json 14.0 12 4`
+  (~150 s; `TIMES` forces the time argument of the first calls and clears the stamp so that a capture holds several
+  distinct times per object).  Check: `node web/tools/test-objphase.mjs /tmp/tribes-agent/objphase.json` -> **12 phases
+  (all 16 stages) + 4 loads, 1944 values, 0 differ** on 2026-12-10: the whole record at the `stamp` stage (+0xe4 checked
+  against the time, since that stage sits one instruction before the store), the three slerp outputs, the class matrix,
+  the number of class updates, and the load's own fields.  Two things the capture settled: 0x133b2c's operands are
+  **edx * eax** (its loop multiplies `[edx+0x10k]` by `[eax+4k]`, which the class product's translations proved), and
+  0x130b65 multiplies +0x168 by the class's matrix *after* the class update rewrote it.  What is not ported: the
+  0x130ae1 matrix (`identity(esp)` with row 3 = `-[+0x84..+0x8c]`), which is built and never read - no multiply in the
+  routine takes `esp` - so it is documented and skipped, and the two class halves are one dword (`+0x1ba` is its low
+  word, `+0x1bc` its high word), both read with `sar 0x10`.
 - `node web/tools/test-inv.mjs` + `re/invref.py` - **0x13416c on its own**, input/output pairs rather than a downstream
   effect.  The probe hooks the routine's entry (eax = the source matrix) and its `ret` at 0x1345fd (edx still holds the
   output pointer), runs the demo to 16.5 s past the scene load and records every distinct pair - **27 pairs, and the

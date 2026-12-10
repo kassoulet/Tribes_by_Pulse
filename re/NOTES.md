@@ -2518,3 +2518,88 @@ otherwise; that comparison fed `mul4` the record basis and the *slot* matrix and
 
 Not done, and not claimed: 0x130018 / 0x13083c are not ported.  They are the remaining work for both the per-object
 phase and the "13 mesh-animation values" (the two are the same work, not two).
+
+## Session 67 (2026-12-10) - the object phase 0x130018 / 0x13083c: ported, 1944/1944
+
+Session 66 ended by naming this as the remaining work: 0x13083c (the pose, entered from the load 0x130018) is what the
+class slot holds, and meshanim's `classUpdate` was the right shape for it.  This session ported it, wrote a probe that
+lets it be checked stage by stage, and fixed two real bugs the capture exposed in code that was already "green".
+
+**The probe: `re/objphase.py`.**  Hooks 0x130018's entry and 0x1300ee, 0x13083c's entry, 0x130848 (the frame base),
+0x130bc6 (the leave, with the stack of nested calls), 0x130248's entry and its return at 0x13086d, the class call at
+0x130b53, and sixteen stage points - `0x13086d keys`, `0x1308b9 slerp1`, `0x1308fc slerp2`, `0x130973 slerp3`,
+`0x130999 quat2mat`, `0x1309b3 posseek`, `0x130ae1 hermite`, `0x130b06 ident1`, `0x130b13 ident2`, `0x130b31 scaled`,
+`0x130b6a clsslot`, `0x130b82 e8`, `0x130b8f m168`, `0x130bac clsmat`, `0x130bb9 inverse`, `0x130bc0 stamp` - and at each
+of them dumps the whole 0xdc record, so the test can name the stage where a value first goes wrong.  It also dumps the
+two key arrays the routine walks (312 position-key floats, 128 chunk floats), both class slots with their function and
+argument, the 0x130248 seek's results, every class call, and the first four inits.
+
+The argument order was *not* read off the disassembly, because the three slerps all receive the same four floats in
+these frames and the slots are therefore ambiguous: the probe logs the callee's own stack at entry (`calls`), which is
+unambiguous.  That is how 0x130248's `(object, time)` order (object at [esp+8], time at [esp+4]) and 0x12f180's
+`(a, b, out, t, phase)` with `ret 0x2c` were established.
+
+`TIMES=1.3,4.7,9.9,2.5,6.1,11.4` forces the time argument and clears the stamp for the first calls, so one run holds
+twelve phases at six distinct times over four objects instead of one phase per object.  An earlier `CLS` knob that
+forced the class word was removed: it made the class's own function recurse into the same object.
+
+    cd tribesfi && TIMES=1.3,4.7,9.9,2.5,6.1,11.4 ~/venv/bin/python -I re/objphase.py \
+        18.0 /tmp/tribes-agent/objphase.json 14.0 12 4          # ~150 s, 12 phases + 4 loads, 398 class-call records
+
+**What 0x13083c does** (frame 0xdc), in the original's order: the stamp test; 0x130248, the quaternion key search (the
+`[+0x1b9] & 4` `fmod` path, the guarded walk, the cache of key i's and i+1's quaternions in +0xac/+0xbc, the truncated
+key times in +0xd8/+0xdc, the factor in +0xe0); three 0x12f180 slerps - chunk `i*0x40`'s +0x04/+0x44, its +0x30/+0x60,
+then those two blended with `t3 = frac*((1-frac)*2)` (`[0x19106c]`); 0x134aa0 into +0x168; the 13-float position search
+0x12f90c and the Hermite track with the constants from `[0x191074/78/7c]` = 2/3/-2 into row 3 of +0x168; the scale
+matrix at esp+0x40; the +0x1bc class's `[slot+0x49]([slot+0x45], time)` followed by `+0x168 = +0x168 * slotMatrix`;
+`+0xe8 = +0x44 * +0x168`; `+0x168 = scale * +0x168`; the copy of +0x168 to `[0x1a145c] + ([+0x1ba]>>16)*0x4d + 5`;
+`+0x128 = inverse(+0xe8)`; the stamp.  And 0x130018: key index 1, position index 1, stamp -1, two cached quaternions,
+the key span from chunks 1/2, identity at +0x44, then one 0x13083c at the time it was called with.
+
+Four things the capture settled, three of which contradicted an earlier assumption:
+
+1. **0x133b2c computes `edx * eax`, not `eax * edx`.**  Its loop multiplies `[edx+0x10k]` by `[eax+4k]` into `ebx`, and
+   re/ matref's note says the same.  Here it is measured: the class product's translations only reproduce the capture's
+   when the working matrix is the *left* operand (`+0x168 * slotMatrix`); the other order is 0.3 off at |x| ~ 664.
+2. 0x130b65 multiplies **+0x168**, not +0xe8 (`ebx`/`edi` still hold the third slerp's out pointer there), and by the
+   class matrix **after** the class update rewrote it.
+3. The matrix at 0x130ae1 (`identity(esp)`, row 3 = `-[+0x84..+0x8c]`) is built and never read: no multiply in the
+   routine takes `esp` (0x130b7d takes +0x168, 0x130b8a takes esp+0x40).  Built, documented, not ported.
+4. `+0x1ba` and `+0x1bc` are the two halves of one dword - both `sar 0x10` reads therefore read the low and the high
+   word of `u32[0x1bc]`.  The copy at 0x130ba7 to the class table is unconditional (no -1 test).
+
+**Port: `web/js/render/objphase.js`** (`makeObject`, `seekQuat`, `objectPhase`, `initObject`, `objectTick`,
+`meshClass`), reusing anim.js's `slerpQuat`/`keySearch`/`trackPosition`/`quatToBasis`, matrix.js's `mul4`/`copy4` and
+exp.js's `matrixInverse`.
+
+**Check: `web/tools/test-objphase.mjs`** compares the whole record at the `stamp` stage (+0xe4 against the time, since
+that stage is one instruction before the store), the three slerp outputs, the class matrix, the number of class updates
+and each load's own fields:
+
+    node web/tools/test-objphase.mjs /tmp/tribes-agent/objphase.json
+    -> 12 phases + 4 initialisations, 7 class updates: 1944 pass, 0 differ
+
+**Two bugs in already-green code, found by this capture:**
+
+- `anim.js quatToBasis` built each diagonal as `2*(a^2+b^2) - 1`.  That is the same algebra as the original's
+  `1 - 2*(c^2+d^2)` (the pairs are complementary) but rounds differently: one float32 ULP in the square, ~128 ULP in
+  the near-zero diagonal.  With the original's form the object phase's diagonals are bit-exact, and `test-anim` went
+  from 2/12 to **11/12 matrices bit-exact** (the twelfth is that test's documented 1-ULP case).
+- `+0x318` is `basis + 0x30`: the mesh record's position slot *is* the basis's 4th row, so the class and `+0x1a8`
+  products rewrite it.  `test-meshanim`'s record kept a separate `at318` array, so the port's basis never held the
+  position and the three translations were ~0.1 out.  With the aliasing modelled, `test-meshanim` went from 188/201 to
+  **189 values, 0 differ** (it is 189 not 201 because `+0x318` is no longer compared separately - it is the basis's row
+  3 - while `+0x2c` still is).
+
+**The class callback, both directions.**  `meshanim.js` now calls `rec.classUpdate(rec, time)` - the record pushed at
+0x1307a0 - so the object phase plugs in as `rec.classUpdate = objectTick` (a mesh's class slot holds 0x13083c), and an
+object's class is the mirror: `o.classUpdate = meshClass(consts)`, whose record `basis` is then the matrix 0x130b65
+multiplies by (`o.classSlotMat = rec.basis`).  The class's own update function is still not ported, in either direction.
+
+**Re-run after the changes** (same day): `test-objphase` 1944/0, `test-meshanim` 189/0, `test-anim` 11/12 exact + 1
+documented, `test-mat` ALL EXACT, `test-inv` 432/0, and `test-modelmat` 40/40 positions bit-exact on a fresh
+`re/modelref.py 40 ... 15 40 1` capture (its old /tmp dump was gone; that is the 40 s command).
+
+**Not done:** nothing in `web/` calls the object phase yet - the player's frame loop still does not run objects through
+it, and the per-frame wiring (`re/drivref.py`'s driver order) is the next step.  The class update remains a callback on
+both sides, and the 0x130ae1 matrix stays unported on purpose.

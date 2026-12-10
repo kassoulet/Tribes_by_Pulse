@@ -2450,3 +2450,71 @@ the vertex multiply, not in the fill.  Left measured; the meshVertex model is no
 
 Scene order note for later work: the dumps arrive in the demo's own order (SCENE1, SCENE2, SCENE3, SCENE4, SCENE5,
 SCENE6) at vt 14.9 / 44.4 / 61.8 / 71.0 / 87.9 / 130.4, which is also the timeline the seek script will need.
+
+## Session 66 (2026-12-10) - who writes the 0x3c triangle records, and what [slot+0x49] actually is
+
+Two probes, one question each, both answered by measurement.
+
+### The 0x3c records: built by the fill, stamped per frame
+
+`re/tri3c.py` finds each mesh's triangle array from the words that name it (`[mesh+0x18]` pointer, `[mesh+0x1c]`
+count, both at the fill head 0x12b900 via `[0x1a1444]` / `[0x1a1470]`), watches 32 arrays for scene 1 and logs every
+write that lands inside one with the writing instruction's `EIP`.  `tri3c.py 20.0 /tmp/tribes-agent/tri3c.json` (20 s of
+demo, ~150 s wall) reports **32 arrays, 5968 logged writes into them, 21 distinct writing instructions**.  A Unicorn
+write hook runs *before* the store commits, which is why the first version watched nothing: the `+0x18` store still read
+0 at hook time.  The probe now uses the value the store is about to write (and sweeps the records once at 0x12c56e as a
+backstop).
+
+The writes fall in three groups:
+
+| vt | instruction | field(s) | writes |
+|---|---|---|---|
+| 14.921 | 0x12c0ea | `+0x00` material record pointer | 767 |
+| 14.921 | 0x12c072 | `+0x10` material index | 767 |
+| 14.921 | 0x12c092 / 0x12c0ac / 0x12c0c6 | `+0x30` / `+0x34` / `+0x38`, the three vertex records (0x60 apart) | 767 each |
+| 14.921 | 0x12c19f / 0x12c1a8 / 0x12c1b3 | `+0x24` / `+0x28` / `+0x2c`, one shared uv record | 153 each |
+| 14.928 | 0x12c132 / 0x12c14f / 0x12c170 | `+0x24` / `+0x28` / `+0x2c`, per-triangle uv records | 614 each |
+| 14.928 | 0x13fb63 / 0x13fb6e / 0x13fb76 | `+0x14` / `+0x18` / `+0x1c`, the face normal (normals.js 0x13fa6a) | 767 each |
+| 17.1x | 0x15a891 | `+0x20` the object stage's frame stamp | 24040 |
+| 17.1x | 0x15abc2 | `+0x08` the light sum (the kind-1 tail 0x15ab54) | 5534 |
+| 17.1x | 0x131fd4 / 0x13214e / 0x1322e2 | `+0x04` a flag byte, 0x20 | 7764 / 5492 / 4010 |
+| 17.1x | 0x1423d1 / 0x142860 | `+0x0c` a per-frame scratch pointer (0, then a heap pointer) | 14407 / 2859 |
+
+So the record is built once, at load, by the fill's triangle builder **0x12c060..0x12c1b3** (material pointer and index,
+the three vertex pointers, the uv pointers) plus the normal pass **0x13fa6a..0x13fb7c**; nothing else allocates or
+rebuilds it.  Per frame the object stage only stamps it (`+0x20`), the kind-1 tail writes its light sum (`+0x08`), and
+the drawer sets `+0x04` and `+0x0c`.  The 767 triangles are scene 1's whole triangle count, the same number normals.js
+reports.  That is the routine `scene.js`'s comment calls "the mesh/object loader, 0x12bf83 and friends": for the
+triangle records specifically it is 0x12c060..0x12c1b3, and it is *inside* the fill port's range
+(`re/fillref.py` dumps the triangle bytes, and `web/tools/test-fill.mjs` already compares them 767/767 for SCENE1).
+
+### [slot+0x49] is not a separate routine
+
+`re/classslot.py` (class forced at 0x131137 like `re/classref.py`) logs the call at 0x1307a7 and 0x1307ab:
+`call [[0x1a145c] + class*0x4d + 0x49]([[0x1a145c] + class*0x4d + 0x45], time)`.  **40 class-branch entries: 26 call
+0x130434 and 14 call 0x13083c** - i.e. the pointer resolves to the *animation routines themselves*, never to a third
+piece of code:
+
+- in-range classes (0, 3, 6, ...) give `fn = 0x130434`, `arg1` = the class's own 0x358 record - the callback
+  `modelmat.js` already implements as `classTick` / `meshanim.js` takes as `classUpdate`;
+- the out-of-range class words the capture produces (32, 33, 35, 37) read a slot at `class*0x4d` that lies outside the
+  eleven real slots: there `fn = 0x13083c`, `arg1 = 0x40fb980` - the object phase, called on that object.
+
+Two consequences, both measured:
+
+1. "Port the class slot's update" has no separate code to port.  What is missing is the object phase **0x13083c**
+   (with its 0x130018 entry), and meshanim.js's `classUpdate` callback is the right shape for it.
+2. The callback works on *its own* record, not on the caller: in the 9 rows where the probe kept both snapshots (all
+   `fn = 0x13083c`) the caller's basis and the slot matrix are **bit-identical across the call, 16 of 16 dwords each**.
+   The 26 `fn = 0x130434` rows lost their 0x1307ab snapshot because 0x130434 is entered *again* between 0x1307a7 and
+   0x1307ab (the probe's entry hook then replaces the active row, and the row is logged twice) - the callback is the
+   mesh animation re-entering on its own record.  So the state the class branch multiplies by is whatever that second
+   pass leaves, which is exactly what a port that feeds the captured post-call state cannot supply.
+
+This capture says nothing about the multiply's operand order: the slot matrix is unchanged across the call in every
+row it kept, so `basis * cls` and `cls * basis` are both untested here.  An earlier reading of this same file claimed
+otherwise; that comparison fed `mul4` the record basis and the *slot* matrix and compared them with the slot matrix at
+0x1307ab - a bug in the check, not a measurement, and it is retracted.
+
+Not done, and not claimed: 0x130018 / 0x13083c are not ported.  They are the remaining work for both the per-object
+phase and the "13 mesh-animation values" (the two are the same work, not two).

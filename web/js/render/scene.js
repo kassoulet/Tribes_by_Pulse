@@ -22,9 +22,12 @@
 //
 // So the builder is `buildObjectNodes(objects, frame)`: it clears the 0x400 heads at `frame.arena` and inserts one node
 // per object that survives all four tests, exactly as the frame's own table would hold.  What it does not derive is the
-// object list itself - the world position, the three records with their world xyz and normals, and the material - those
-// come from the scene's instancing (the mesh/object loader, 0x12bf83 and friends), which is not ported; the list is the
-// frame's, and the caller passes it in.  Everything downstream of that list is computed here.
+// object list itself - the world position, the three records with their world xyz and normals, and the material - the
+// caller passes it in.  The records themselves are not a mystery: re/tri3c.py's write hook (Session 66) shows the 0x3c
+// triangle records are built once at load by the fill's triangle builder 0x12c060..0x12c1b3 (material pointer at +0,
+// index at +0x10, the three vertex pointers at +0x30..+0x38, the uv pointers at +0x24..+0x2c) and the normal pass
+// 0x13fa6a..0x13fb7c (+0x14..+0x1c), which data/scenefill.js and normals.js already model.  What is still unported is
+// the per-frame selection and ordering that hands them to 0x15a824 - the object phase 0x130018 / 0x13083c.
 //
 // The check (web/tools/test-scene.mjs, oracle re/tailsref.py) feeds the list the original read at 0x15a82d and compares
 // the resulting bucket table node for node with the original's, plus every object's key.

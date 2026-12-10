@@ -2670,3 +2670,39 @@ slot conversion (a ReferenceError on its first class-update row); it now takes `
 1944/0, `test-classslot` 27/0, `test-objframes` 1800/0 (300 flips), `test-wiring` 14/0, `test-driver` 120/120 + 120/120 +
 77/77, `test-anim` 38/38 + 30/30 + 30/30 + 11/12, `test-mat` ALL EXACT, `test-inv` 432/0, `test-fill` 400786 pass /
 1 differ (the documented SCENE6 vertex ulp).
+
+## Session 69 (2026-12-10) - the fill's quaternion chaining pass, and a rebuilt scene against the flips
+
+**What the pass is, measured from the listing.**  The fill does not stop at 0x12cac6: after the objects it chains the
+mesh quaternion keys (0x12d8d2 calls 0x134894 per key with (slot j, slot j+1), 0x134ce4 copies the result into slot
+j+1) and then gives every key its two control quaternions (0x12d92f..0x12db2f call 0x12f2f0).  0x134894 is the Hamilton
+product (verified against it under Unicorn with identity and single-axis quats: out = a*b, w first, four `fstp dword`
+stores).  0x12f2f0 is a log-space tangent blend: `out = q_b * exp(-(L*dt_next + M*dt_prev)/(2*(dt_prev+dt_next)))`,
+L = log(q_b^-1 q_a), M = log(q_b^-1 q_c), with 0x12f074 the log (axis * half-angle, where the angle is atan2(|v|, w)
+and the scale is angle/|v|).  The three floats a key carries after its quaternion are tension scales: they make the two
+controls diverge (float 5 scales the two tangents against each other, float 6 scales both, float 7 the other pair).
+They are zero in every key of both captured scenes, so that branch is not exercised.  Keys 1 and count+1 are the edge
+cases: (null, key1, key2) and (key1, key_{count+1}, null) - the neighbours are never actually missing, key 2 is the
+trailing sentinel, which is why a one-key array still gets non-zero controls.  The port had that wrong at first (it
+passed c = null for a one-key array) and produced NaN controls, which is how the rebuilt-scene test found it.
+
+**Reference.**  `re/fillkeys.py` hooks 0x12db5f - after the chaining, before the class table - and dumps every mesh's
+quaternion keys and object turn keys, 16 floats per slot.  `node web/tools/test-fillkeys.mjs CAPTURE` rebuilds them
+from the archive: **6288 floats, 6073 exact, 215 differ**, every differing value in fields 8..15, i.e. the two control
+quaternions, within 2 ULP.  The cumulative products and the key times are exact.  The residual is the original's
+arithmetic order: it evaluates the +0x20 and the +0x30 control through two separate paths (in the captured data they
+differ from each other by an ulp), while the port computes one and stores it twice, and the blend rounds to double where
+x87 keeps 64 bits.  `test-fill` now compares the *pre-chaining* arrays (`keys2raw` / `rotKeysraw`) against
+`re/fillref.py`, so it still checks the layout: 400786 values, the one documented SCENE6 ulp.
+
+**A rebuilt scene against the flips.**  `web/tools/test-rebuild.mjs` takes only the archive: SCENE1.EXP -> fill (now
+chained) -> `buildScene` -> the object phase at each flip's own time, compared with the flip's +0x168.  Current state:
+**4188 of 33488 floats exact**.  Three gaps, in the order they show up: (1) objects whose `+0x9c` count is 1 never
+re-seek (the guard at 0x130285 is on `+0x9c`, the *position* count, while the array it searches is the quaternion one at
+`+0xa8` whose count is `+0xa0`), so a fresh record has span 0 and the port produces NaN - the demo's records carry what
+`initObject` left; (2) object 0's rotation matches but its translation is 0.19 out: the position track's tangents
+(+0x10/+0x1c of each 13-float key) are not written by the fill port, and trackPosition multiplies them; (3) the 1-2 ULP
+control difference above.  None of it is claimed as exact.
+
+**Not done.**  The scene walk 0x132606 and the camera 0x1312d4 are still unported (the display lists are the capture's),
+and the browser player still does not run a live scene.

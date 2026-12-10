@@ -99,6 +99,87 @@ function keyArray(keys, count, stride, width, tail, tailAt) {
   return out;
 }
 
+// ---- the chaining pass (0x134894 per key, then 0x12f2f0 per key) ----
+//
+// The file's quaternion keys are increments: the fill multiplies each into the one before it (0x12d8d2: dst = slot j's
+// quaternion, a = slot j, b = slot j+1, out = a*b into slot j+1), which is 0x134894 - the Hamilton product, its four
+// stores narrowed to float32.  After that 0x12f2f0 gives every key its two control quaternions (+0x20 and +0x30),
+// from the neighbours:
+//
+//   out = q_b * exp( -(log(q_b^-1 q_a) * dt_next + log(q_b^-1 q_c) * dt_prev) / (2 * (dt_prev + dt_next)) )
+//
+// with dt_prev/dt_next the key's spacing, log the quaternion log (0x12f074: axis * half-angle) and exp its inverse.
+// Both controls come out equal unless the key's tension floats are set; the three floats after the quaternion (+0x14,
+// +0x18, +0x1c) scale the two tangents against each other, and they are zero in every key of all six scenes, so that
+// branch is not exercised here.  A missing neighbour contributes a zero tangent, which makes the control the key
+// itself.  Checked against `re/fillkeys.py`: see `node web/tools/test-fillkeys.mjs`.
+const f32 = Math.fround;
+
+function quatAt(a, s) { return [a[s], a[s + 1], a[s + 2], a[s + 3]]; }
+
+function quatMul(a, b) {                        // 0x134894, w first, four float32 stores
+  return [
+    f32(a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3]),
+    f32(a[0] * b[1] + a[1] * b[0] + a[2] * b[3] - a[3] * b[2]),
+    f32(a[0] * b[2] - a[1] * b[3] + a[2] * b[0] + a[3] * b[1]),
+    f32(a[0] * b[3] + a[1] * b[2] - a[2] * b[1] + a[3] * b[0]),
+  ];
+}
+
+function quatLog(q) {                           // 0x12f074: (0, axis * half-angle), all four stores float32
+  const w = q[0], v = [q[1], q[2], q[3]];
+  const s = Math.hypot(v[0], v[1], v[2]);
+  if (s === 0) return [0, 0, 0, 0];
+  const k = f32(Math.atan2(s, w) / s);          // the angle is atan2(s, w); one divide, one store
+  return [0, f32(v[0] * k), f32(v[1] * k), f32(v[2] * k)];
+}
+
+function quatExp(t) {                           // exp of a pure quaternion
+  const v = [t[1], t[2], t[3]];
+  const th = Math.hypot(v[0], v[1], v[2]);
+  if (th === 0) return [1, 0, 0, 0];
+  const s = Math.sin(th) / th;
+  return [f32(Math.cos(th)), f32(v[0] * s), f32(v[1] * s), f32(v[2] * s)];
+}
+
+/**
+ * Chain one key array (16 floats per slot, `count + 3` slots) in place: the cumulative products first, then each
+ * key's two control quaternions at +0x20 and +0x30.  Slots 0, count+1 and count+2 are the loader's sentinels and are
+ * not chained (0x12d92f's loop runs over the real keys only).
+ */
+export function chainQuatKeys(keys, count) {
+  const time = (i) => keys[16 * i];
+  const quat = (i) => quatAt(keys, 16 * i + 1);
+  const put = (i, q, at) => { for (let k = 0; k < 4; k++) keys[16 * i + at + k] = q[k]; };
+
+  for (let j = 1; j < count; j++) put(j + 1, quatMul(quat(j), quat(j + 1)), 1);
+
+  const control = (a, b, c) => {                // a/c may be null (no neighbour)
+    const qb = quat(b);
+    const L = a === null ? [0, 0, 0, 0] : quatLog(quatMul([qb[0], -qb[1], -qb[2], -qb[3]], quat(a)));
+    const M = c === null ? [0, 0, 0, 0] : quatLog(quatMul([qb[0], -qb[1], -qb[2], -qb[3]], quat(c)));
+    const dp = time(b) - (a === null ? time(b) : time(a));
+    const dn = (c === null ? time(b) : time(c)) - time(b);
+    const w = 2 * (dp + dn);
+    const t = [0, (L[1] * dn + M[1] * dp) / w, (L[2] * dn + M[2] * dp) / w, (L[3] * dn + M[3] * dp) / w];
+    const r = quatExp([0, -t[1], -t[2], -t[3]]);
+    return quatMul(qb, r);
+  };
+
+  for (let j = 2; j < count; j++) {
+    const q = control(j - 1, j, j + 1);
+    put(j, q, 8); put(j, q, 12);
+  }
+  if (count >= 1) {
+    // key 1 gets (null, key1, key2) - key 2 is the trailing sentinel when the array holds one real key, so the
+    // neighbour is never missing on that side; the last call is (key1, key_{count+1}, null).
+    const q1 = control(null, 1, 2);
+    put(1, q1, 8); put(1, q1, 12);
+    const ql = control(1, count + 1, null);
+    put(count + 1, ql, 8); put(count + 1, ql, 12);
+  }
+}
+
 /**
  * One mesh record.  `rec` is exp.js's parse (`name, alt, u16, floats, f3, n, v, uv, tri, k1, k2, inv`).
  * Returns `{ bytes, verts, uvs, tris, keys1, keys2 }`: the 0x358 record with pointer fields left 0, the nv*6-float
@@ -151,13 +232,17 @@ export function fillMesh(rec, index) {
   // the quaternion keys are the file's own, normalised per key (0x134c70); the chained form exp.js keeps for the objects
   // is not what the mesh fill writes
   const raw = (rec.k2raw ?? rec.k2).map((k) => normalizeQuat(k.slice(), 1));
-  const keys2 = keyArray(raw, k2, KEY2_STRIDE, 8, 0, 0);
+  // `keys2raw` is the array as the record loop leaves it (relative rotations, no chaining); `keys2` is what the
+  // chaining pass 0x12d8d2 / 0x12f2f0 makes of it, which is what the animation reads.
+  const keys2raw = keyArray(raw, k2, KEY2_STRIDE, 8, 0, 0);
+  const keys2 = Float32Array.from(keys2raw);
+  chainQuatKeys(keys2, k2);
   // the position keys' u32 (the file's 7th field) sits at +0x30 of each slot
   {
     const dv1 = new DataView(keys1.buffer);
     for (let j = 0; j < k1; j++) dv1.setUint32((j + 1) * KEY1_STRIDE + 0x30, rec.k1[j][6] >>> 0, true);
   }
-  return { bytes: b, verts, uvs, tris, keys1, keys2 };
+  return { bytes: b, verts, uvs, tris, keys1, keys2, keys2raw };
 }
 
 /**
@@ -187,15 +272,17 @@ export function fillObject(rec, index, meshCount) {
   dv.setUint16(0x1be, rec.u16 & 0xffff, true);      // the store is +0x1ba *after* eax += 4 (0x12c614, 0x12c632)
   dv.setUint16(0x1bc, (meshCount + index) & 0xffff, true);
 
-  const rawRot = (rec.rotraw ?? rec.rot).map((k) => normalizeQuat(k.slice(), 1));   // 0x134c70 per key, no chaining
-  const rotKeys = keyArray(rawRot, rec.rot.length, KEY2_STRIDE, 8, 0, 0);
+  const rawRot = (rec.rotraw ?? rec.rot).map((k) => normalizeQuat(k.slice(), 1));   // 0x134c70 per key
+  const rotKeysraw = keyArray(rawRot, rec.rot.length, KEY2_STRIDE, 8, 0, 0);
+  const rotKeys = Float32Array.from(rotKeysraw);
+  chainQuatKeys(rotKeys, rec.rot.length);
   const posKeys = keyArray(rec.pos, rec.pos.length, KEY1_STRIDE, 4, 2, 0x28);
   {
     // the file's 7th position float goes to +0x30 of the same slot, as a float (the mesh keys put a u32 there)
     const dv1 = new DataView(posKeys.buffer);
     for (let j = 0; j < rec.pos.length; j++) dv1.setFloat32((j + 1) * KEY1_STRIDE + 0x30, rec.pos[j][6], true);
   }
-  return { bytes: b, rotKeys, posKeys };
+  return { bytes: b, rotKeys, rotKeysraw, posKeys };
 }
 
 /** The whole fill: `{ materials, meshes, objects }` from exp.js's parse. */

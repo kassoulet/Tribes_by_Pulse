@@ -27,6 +27,7 @@ Each number is a bit-for-bit comparison against the emulator or a standalone ora
 | `data/jpeg.js`, `png.js` | the texture decoders (IJG libjpeg 6a, libpng/zlib paths) | **63/63 textures exact in RGB**, 0 bytes differ |
 | `data/exp.js` | UEXP parser 0x12b7a0 and the loader transforms | **14/14 EXP entries exact**; matrices 10480/10480, vertices 94338/94338, UVs 59616/59616, turn keys 20840/20840, object rot/pos keys 2960/2960 and 1536/1536 |
 | `data/scenefill.js` | the object fill 0x12b900..0x12c568 | SCENE1 40977 values, **0 differ**; SCENE1..6 400786 values, **1 differ** (SCENE6 mesh 47 `vert7[0]`, one float32 ulp) |
+| `data/scenefill.js` chaining | 0x134894 cumulative products + 0x12f2f0 control quaternions | 6288 key floats: **6073 exact**, 215 differ - every one a control (+0x20/+0x30) within 2 ULP; the chained quaternions and the key times are exact |
 | `render/anim.js` | 0x12f90c key search, 0x12f180 slerp, 0x134aa0 basis, 0x130fd0 position track | slerp **38/38**, key search **30/30 + 30/30**, basis **11/12** (the 12th is a documented 1-ULP case), track **156/156** + **40/40** forced |
 | `render/matrix.js` | 0x1334dc/0x1339b0/0x133258/0x133298/0x13354c/0x133cd8/0x133ee4/0x133e50 and products 0x133b2c/0x1339f4 | **every case bit-exact**, both products on all 24 aliasing cases |
 | `render/project.js` | vertex stage 0x15a894..0x15aa97 | **158/158 vertices**, 0 differing values (5 behind-eye cases forced) |
@@ -69,11 +70,16 @@ invocations are in `re/NOTES.md`.
   records) still come from the capture. `objectkind.js` ports its decisions, `walk.js` its lights and chains.
 - **No frame is drawn from the archive alone.** `frame.js` composes a captured frame from the ported writers; the
   camera 0x1312d4, the eleven begin-frame resets, the per-object transforms and the flare/sprite leaves are unported.
-- **The fill's quaternion chaining pass 0x12d967..0x12db34 (0x12f2f0) is not ported.** The fill port writes the file's
-  8 floats per key and leaves the second quaternion pair (+0x20/+0x30) zero; the live demo fills it. `test-fill` dumps
-  before that pass, which is why it is green. Consequence: a scene rebuilt from the archive has `out2 = 0` in the object
-  phase, so **no rebuilt-scene pose is claimed to match the emulator** - the phase is checked against the capture's own
-  key arrays and against the flips' closed relations instead.
+- **The chaining pass is ported, but its control quaternions are 1-2 ULP off.** `test-fillkeys` compares every key
+  array after the pass against `re/fillkeys.py`: the cumulative products are exact, and 215 of 6288 compared floats
+  differ, all of them control quaternion components within 2 ULP. The original evaluates the `+0x20` and `+0x30`
+  controls through two separate code paths (they differ from each other by an ULP in the captured data); the port
+  computes one and stores it in both, and its log/exp blend rounds once where x87 keeps 64 bits.
+- **A rebuilt scene's poses do not match the flips yet.** `test-rebuild` builds SCENE1 from the archive alone and runs
+  the object phase at each flip's time: **4188 of 33488** matrix floats are exact. Object 0's rotation matches and its
+  translation is 0.19 off (the position track's tangents at +0x10/+0x1c are not written by the fill port), and objects
+  whose quat-key count guard (`+0x9c`) is 1 never re-seek, so they come out NaN from a fresh record - the demo's own
+  records carry the seek state `initObject` left. Measure it with `node web/tools/test-rebuild.mjs CAPTURE`.
 - `exp.js` leaves out the three floats at +0x10..+0x18 of each object position key (525 floats; no rule found), and the
   scene tracks' values and light keys' floats are not compared (counts only).
 - `classanim.js`'s `trackSearch` second path is a port of the evident intent and **unmeasured** (every class track has
@@ -97,6 +103,8 @@ invocations are in `re/NOTES.md`.
 # archive + decoders, textures, scenes, fill (no demo boot for the first three)
 node web/tools/test-data.mjs && node web/tools/test-tex.mjs && node web/tools/test-exp.mjs
 node web/tools/test-fill.mjs /tmp/tribes-agent/fills5.json
+node web/tools/test-fillkeys.mjs /tmp/tribes-agent/fillkeys.json   # the chaining pass, after 0x12db5f's hook
+node web/tools/test-rebuild.mjs /tmp/tribes-agent/objframes.json   # archive alone vs the flips (see "not exact")
 
 # animation chain on the archive's own scene
 node web/tools/test-classslot.mjs /tmp/tribes-agent/classslot.json

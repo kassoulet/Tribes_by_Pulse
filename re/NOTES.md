@@ -3106,3 +3106,78 @@ Commands:
     node web/tools/test-instancing.mjs /tmp/tribes-agent/inst3.json
     ~/venv/bin/python -I re/scenetrackref.py 22.0 /tmp/tribes-agent/scenetracks.json 40   # ~3 min
     node web/tools/test-camera-archive.mjs /tmp/tribes-agent/scenetracks.json
+
+## Session 77 (2026-12-11): the tangent routines read, 0x14c718's mask, the eleven begin-frame resets
+
+**The last tangent float.** The residue noted last session (record 6, track 2, slot 2, float 3) was a *modelling* error,
+not x87 noise. 0x130ec0, the 7-float tracks' routine, does this (0x130f22..0x130fc5, i >= 1; `eax` = &slot[i], `edx` =
+&slot[i-1] after its own pointer arithmetic, `ebx` = &slot[i+1]):
+
+    st0 = t[i+1] - t[i];  st1 = t[i+1] - t[i-1];  st0 = 1;  fdivrp st(1),st      -> R = 1 / (t[i+1] - t[i-1])
+    st0 = p[i] - p[i-1]                                                             (the "previous" chord)
+    ... the three KB weights: (1-T), (1-Bias)(1-T), (1+Bias)(1-T), (1+Co), (1-Co)
+    ...
+
+and then, with the three weights (tension/bias/continuity, the key's own f4/f5/f6) at zero, the two tangents are one
+product each:
+
+    in  = ((p[i] - p[i-1]) + (p[i+1] - p[i])) * ((t[i] - t[i-1]) * R)      -> *st0, stored at 0x130f9f
+    out = ((1+Co)(1+Bias)(1-T)(p[i] - p[i-1]) + (p[i+1] - p[i])(1-Bias)(1-T)(1-Co)) * (R * (t[i+1] - t[i]))
+                                                                          -> stored at 0x130fc5
+
+So the chord is the central one (p[i+1] - p[i-1], the two terms add to it) and the *whole* product stays in the x87
+register until the `fstp DWORD` - the segment ratio is never narrowed. That is the difference from the port's earlier
+form, which stored `f32((t[i]-t[i-1])/(span))` and multiplied afterwards: one float came out 1 ULP high. With
+double-double for the 64-bit register (dd.js) and `toF32` for the single store, all 1085 array floats match. One more
+detail: a zero product keeps its sign from the operands, and a double-double tail can carry the wrong zero (-0 where the
+x87 stores +0); `narrow` in scenekeys.js recovers it from the naive product. The symbolic replay used to read the
+expression off the listing is /tmp/tangent_model.py's shape (a stack machine over the instruction sequence).
+
+0x130bd8, the 13-float tracks' routine, is the interleaved variant: it does narrow each component's weight
+(`fstp DWORD [esp+0x5c]`, `[esp+0x58]`, `[esp+0x54]`, ... and the constants 0x191080..0x191090), and the simpler
+`f32(chord * f32(segment/span))` form is already exact there - so the port keeps the two forms apart, keyed on the slot
+stride, and both are measured on the demo's own arrays.
+
+**0x14c718, the single-point projection with the clipper's mask.** The clipper's twin of 0x14c940, on one point:
+
+    0x14c71f  ax = vx * [0x1a13f4], ay = vy * [0x1a13f8]        (each `fstp DWORD [esp+..]`)
+    0x14c740  `fcomp [0x1a1404]` (the near plane) + `ja`: in front only
+    0x14c752  sx = ax * (1/w) + [0x1a1400], sy = ay * (1/w) + [0x1a13fc]   (stored +0x20 / +0x24)
+    0x14c74b  behind: bx = 0x10 and skip the two stores
+    0x14c77d  [esp+4] = f32(w * [0x1a1400]), [esp+0xc] = f32(w * [0x1a13fc])
+    0x14c7a4  `fcomp [esp+4]` + `jbe`  -> bit 1 when ax > w*centreX        (ordered `>`: NaN takes nothing)
+    0x14c7b4  bit 4 when ay > w*centreY
+    0x14c7b9  ax = -ax, ay = -ay (`fchs`, re-stored float32), then bit 2 and bit 8 the same way
+    0x14c7f1  [rec+0x3c] = bx
+
+It is *not* the same routine as the vertex pass 0x15a894: that one compares with `>=` (0x15a9xx) and has its own behind
+test, so a point exactly on a plane can come out differently in the two. `walk.js`'s `project` is now this one (it used
+to answer the 0x10 bit alone) and `lightNode` tests `behind` as before.
+
+Measured with `re/cull718ref.py` (hooks 0x14c718's entry, 0x14c7f1 and 0x13274b): **188/188 masks, 188/188 sx, 188/188
+sy bit-exact**. No captured point was behind the eye, so the 0x10 path is read, not measured.
+
+**The eleven begin-frame resets** (0x132690..0x132746) are the simplest code in the walk: each call is
+
+    mov eax,[ctx+0x2c] / add eax,eax / call <family>      and the family is `mov [global],eax / ret`
+
+with the eleven globals 0x1962e0 (0x144378), 0x196028 (0x1414d8), 0x196430 (0x145380), 0x19615c (0x142870), 0x1964dc
+(0x145ee4), 0x196294 (0x1438d4), 0x1961e8 (0x142e2c), 0x1965c4 (0x149fa0), 0x196678 (0x14ac7c), 0x19672c (0x14b6e0) and
+0x196578 (0x1494dc). Four of them (0x145380, 0x142870, 0x14ac7c, 0x14b6e0) are preceded by a pad byte, so ndisasm at the
+call target decodes `00 a3 ..` instead of `a3 ..` and the address does not appear in re/rc/code.dis at all; the bytes are
+`a3 <global> 19 00` one byte in (`re/disrange.py` walks the listing, the globals were read out with a small scan).
+`walk.js`'s `beginFrame(ctx)` returns `2 * [ctx+0x2c]` and the eleven cells in call order: **44/44 globals over 4
+frames** equal.
+
+**Material/texture binding: read, not ported.** 0x132118's head shows the split the material drives: `test BYTE
+[material+0x6b],0x10` (0x132181) picks the family 0x14437e (set) or 0x145386 (clear) for the whole polygon list, and the
+k-th u/v pair at [list+0x24+4k] is copied into the k-th vertex record's +0x2c/+0x30 (0x13212c..0x132140). The texture and
+palette bases are patched into the span loop's immediates per span (0x143d4d..0x143dd3 -> 0x144348 / 0x14434e / ...), and
+they come from the material's three 13-byte texture names - the loader resolves those to texture objects, which is the
+piece a live draw still needs. Not attempted this session.
+
+Commands:
+
+    ~/venv/bin/python -I re/cull718ref.py 22.0 /tmp/tribes-agent/cull718.json 400 4     # ~3 min
+    node web/tools/test-cull718.mjs /tmp/tribes-agent/cull718.json
+    node web/tools/test-camera-archive.mjs /tmp/tribes-agent/scenetracks.json

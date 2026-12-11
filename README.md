@@ -35,14 +35,14 @@ Each number is a bit-for-bit comparison against the emulator or a standalone ora
 | `render/matrix.js` | 0x1334dc/0x1339b0/0x133258/0x133298/0x13354c/0x133cd8/0x133ee4/0x133e50 and products 0x133b2c/0x1339f4 | **every case bit-exact**, both products on all 24 aliasing cases |
 | `render/camera.js` | 0x1312d4: the four key tracks, the focals, the roll and the view matrix | **every stage bit-exact**: key search **39/39**; focals +0x38/+0x3c **18/18** and roll +0x40 **18/18** on the calls that run those blocks (21 of 39 have fraction <= 1e-4, the original's own guard); position +0x98 **39/39**; axis +0x128 **39/39**; matrix +0xa8 **39/39 calls 16/16, 624/624 floats, 0 ULP**, and the same with the captured pose fed to the tail alone |
 | `render/instancing.js` | 0x14c3d0: the camera in the mesh's frame, the global view matrix 0x1c61b0, the cull 0x1414a4, the light chain, the object handoff | **60 captured calls: 58 staged, 2 culled, 0 differing**. Camera in mesh frame **180/180 floats**, view matrix **960/960**, cull corners 0x141288 **1440/1440**, the box they span **360/360**, the eight 0x14c940 masks **480/480**, the ANDed mask **60/60**, the cull decision **60/60** (the original reached 0x15a824 exactly on the 58 the port keeps), lights +0x20..+0x28 **348/348** |
-| `data/scenekeys.js` | the scene records' four key tracks, 0x12cafe + the tangent pass 0x12d72f (0x130bd8 / 0x130ec0) | SCENE1's **28 expanded arrays: 1084/1085 floats bit-exact**, 1 float 1 ULP out (a 7-float track's out tangent); the 224 floats of the two slots the pass never visits are allocator residue and not compared |
+| `data/scenekeys.js` | the scene records' four key tracks, 0x12cafe + the tangent pass 0x12d72f (0x130bd8 / 0x130ec0) | SCENE1's **28 expanded arrays: 1085/1085 floats bit-exact** - every key, every tangent, both routine shapes; the 224 floats of the two slots the pass never visits are allocator residue and not compared |
 | `render/libm.js` | x87 `fptan` (0x1313fe) on a double-double angle, the camera's focal curve | **1200/1200 correctly rounded** against a 70-digit Decimal reference (`Math.tan` 1159/1200), **5002/5009** agreeing with glibc's `tan` (the 7 are glibc's own last-bit cases) and **5009/5009** after the float32 store; the camera's 39 focals **39/39 bit-exact** |
 | `render/project.js` | vertex stage 0x15a894..0x15aa97 | **158/158 vertices**, 0 differing values (5 behind-eye cases forced) |
 | `render/edge.js` | span setup 0x14437e + coefficient block | **50 walks**, all 15 quantities exact (1/w, u/w, v/w, sort, gaps, 1/dy, t, crossing x, 6 coefficients) |
 | `render/rowLoop.js` | row walk 0x14491a..0x1451a5 | **544/544 rows**; vt 30 tie-break frame **57/57** |
 | `render/span.js` | pixel loops 0x145276 / 0x145308 / 0x145364 / 0x145eb7 | pixels 92750/92750, addresses 92750/92750, accumulators 88310/88310 |
 | `render/frame.js` | whole frame in capture order | **64000/64000 pixels**, 0 differing |
-| `render/walk.js` | projection constants, row table, light loop, 0x14c5b8 split, chain merge | lights **94/94**; 3 frames **1309 / 1307 / 1307 visits** in the same order; **1024/1024 chains** identical |
+| `render/walk.js` | projection constants, row table, the single-point projection 0x14c718, the eleven begin-frame resets, light loop, 0x14c5b8 split, chain merge | lights **94/94**; 3 frames **1309 / 1307 / 1307 visits** in the same order; **1024/1024 chains** identical; 0x14c718 **188/188 masks** and **188/188 + 188/188** screen floats; the resets **44/44 globals** over 4 frames |
 | `render/billboard.js` | 0x116ae4 | 3 frames, 9569 vertices, **8154 / 8154 / 8199 blits** identical |
 | `render/objtable.js` | 0x15a824's depth/key/insert | 1200/1200 w, 400/400 depths and keys |
 | `render/scene.js`, `objshade.js` | 0x15a824 + the material tails | kind 1 **174/174**, kind 3 **226/226**, forced kind 4 **120/120**, kind 2 **120/120**; the per-frame pass 0 keys and 0 chains differ |
@@ -82,15 +82,32 @@ invocations are in `re/NOTES.md`.
   tangent pass 0x12d72f over slots 1..count+1. Two details the capture settled: the 7-float tracks' leading two times
   are *not* zeroed (only the 13-float ones are), and only the A track's value is converted by 2400/(v*180/pi) - the B
   track's value is stored as it sits in the file, so `data/exp.js` now keeps track 3 raw. Against
-  `re/scenetrackref.py`'s dump of the demo's own arrays, **1084 of 1085 floats are bit-exact**; the residue is one out
-  tangent 1 ULP away (the x87 keeps a float32 segment ratio and the chain rounds the other way), the same shape of
-  residue as the object keys above. The two slots the tangent pass does not visit keep whatever the allocator left in
-  their tangent fields (the loader only writes those fields on the keys it visits), so they are not comparable.
+  `re/scenetrackref.py`'s dump of the demo's own arrays, **1085 of 1085 floats are bit-exact**, tangents included. That
+  last float took reading the two tangent routines instead of reducing them by eye: 0x130ec0 keeps 1/(t[i+1]-t[i-1])
+  in the x87 register (0x130f3a), multiplies by the segment and then by the *central* chord (p[i+1]-p[i-1]) and stores
+  once, so the whole product is rounded once; the "obvious" form that narrows the time ratio to float32 first is a
+  different number and leaves one out tangent 1 ULP out. 0x130bd8, the 13-float tracks' routine, does narrow its three
+  weights (`fstp DWORD [esp+0x5c]` and friends) and is exact in that form. The two slots the tangent pass does not
+  visit keep whatever the allocator left in their tangent fields (the loader only writes those fields on the keys it
+  visits), so they are not comparable.
   Driving `updateCamera` from the archive's SCENE1 records gives **39/39 calls bit-exact** - position +0x98, axis
   +0x128 and the matrix **624/624 floats** - with the key search **39/39**: the search starts at the record's cached
   key index, which the loader never initialises (only the camera writes it), so the test feeds the capture's value
-  (1,1,0,0 at these calls). All 39 calls are at scene time 0, where the fraction is 0 and the tangents are multiplied
-  by zero, so an in-between-keys call would inherit that 1-ULP tangent - not measured.
+  (1,1,0,0 at these calls). All 39 calls are at scene time 0, where the fraction is 0; the tangents now being exact,
+  the only input left untested between keys is the Hermite path itself.
+- **The single-point projection 0x14c718 is ported with its full mask, and so are the eleven begin-frame resets.**
+  0x14c718 is the twin of the mesh cull's 0x14c940: a view-space point (+0x18/+0x1c/+0x28) in, the screen position
+  (+0x20/+0x24) and a six-bit mask (+0x3c) out - 0x10 behind, 1/2/4/8 right/left/bottom/top, from strict ordered
+  compares against `w*centreX` / `w*centreY` (both products narrowed to float32 first, and the left/top bits taken on
+  the negated ax/ay). `walk.js`'s `project` now returns that mask; the light loop used to test the 0x10 bit alone.
+  Against `re/cull718ref.py`'s capture, **188/188 masks and 188/188 + 188/188 screen floats are bit-exact** (none of
+  the 188 captured points was behind the eye, so the 0x10 branch is read, not measured). Note the compare is `>` here
+  and `>=` in 0x15a894's vertex pass (project.js), so a point exactly on a plane really does differ between the two.
+  The eleven begin-frame calls (0x132690..0x132746) are one `mov [global],eax; ret` each - eax = 2*[ctx+0x2c], the
+  frame's row stride in bytes - into 0x1962e0, 0x196028, 0x196430, 0x19615c, 0x1964dc, 0x196294, 0x1961e8, 0x1965c4,
+  0x196678, 0x19672c, 0x196578 in call order; `walk.js`'s `beginFrame` returns them and the test compares **44/44
+  globals over 4 frames**. Four of the eleven sit one byte after a `ret` behind a pad, which is why a listing started
+  at the call target looks desynced there (`re/disrange.py` reads them off).
 - **No frame is drawn from the archive alone, but the chain is now complete down to the last transform.**
   `render/instancing.js` ports 0x14c3d0, the per-mesh stage the walk calls once per 0x358 record: the camera moved into
   the mesh's frame (its 4x3 at +0x2a8, rows + translation, summed in double-double), the global view matrix at 0x1c61b0
@@ -102,7 +119,10 @@ invocations are in `re/NOTES.md`.
   `re/instref.py`'s 60 captured calls, 58 are staged and 2 culled, and every number above matches bit for bit, the
   decision included; the box is the one thing the old reading had wrong - 0x141288 leaves it on the caller's 0x78-byte
   stack buffer at +0x60..+0x78, it is not written into the mesh record at all. What is still missing before a drawn
-  frame: the **material/texture binding** and the eleven begin-frame resets. The player therefore still paints the
+  frame: the **material/texture binding** - 0x13217f's `test BYTE [material+0x6b],0x10` picks between the two
+  textured families 0x14437e and 0x145386 and is ported (`dispatch.js`, 935/935 entry choices), but the per-span
+  texture and palette bases that 0x143d4d..0x143dd3 patches into the span loop are still the capture's, and so is the
+  scene loop that would hand the stage an object list. The player therefore still paints the
   frames the port has proved exact; the camera is exact and the per-mesh transforms are too, but nothing calls them
   from the player yet.
 - **The camera 0x1312d4 is ported and bit-exact.** `render/camera.js` evaluates the four tracks (A +0x88 / B +0x8c on
@@ -175,6 +195,8 @@ node web/tools/test-camera.mjs                                            # the 
 node web/tools/test-instancing.mjs /tmp/tribes-agent/inst3.json            # the per-mesh stage and the cull vs that dump
 ~/venv/bin/python -I re/scenetrackref.py 22 /tmp/tribes-agent/scenetracks.json 40  # the scene records' key arrays + the calls
 node web/tools/test-camera-archive.mjs                                    # the expansion and the camera driven from the archive
+~/venv/bin/python -I re/cull718ref.py 22 /tmp/tribes-agent/cull718.json 400 4     # 0x14c718's mask + the eleven resets
+node web/tools/test-cull718.mjs /tmp/tribes-agent/cull718.json             # both vs that dump
 node web/tools/test-classslot.mjs /tmp/tribes-agent/classslot.json
 node web/tools/test-wiring.mjs /tmp/tribes-agent/m2.json
 

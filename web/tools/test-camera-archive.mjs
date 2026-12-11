@@ -45,7 +45,7 @@ console.log(`scene                     ${expName}, ${parsed.scenes.length} recor
 // ---- 1. the expanded arrays against the demo's own memory ------------------------------------------------------
 const cams = parsed.scenes.map((rec) => sceneCamera(rec));
 const seen = new Set();
-let arrSlots = 0, arrSlotsOk = 0, arrCount = 0, arrBad = 0, arrWorst = 0, uninit = 0, arrClose = 0;
+let arrSlots = 0, arrSlotsOk = 0, arrCount = 0, arrBad = 0, arrWorst = 0, uninit = 0;
 const ulp = (a, b) => {
   if (same(a, b)) return 0;
   const ia = bits(a), ib = bits(b);
@@ -82,13 +82,8 @@ for (const fr of frames) {
         else {
           const d = ulp(got, want.slots[i][j]);
           arrWorst = Math.max(arrWorst, d);
-          // one tangent float of the 1085 is 1 ulp out (the x87's chain rounds it the other way); anything wider is a
-          // regression, and every time, position and value float must still be exact.
-          const tangent = (strides[k] === 13 ? j >= 4 && j <= 9 : j === 2 || j === 3);
-          if (d > 1 || !tangent) {
-            if (arrBad < 8) { arrBad++; bad.push(`${fr.vt}s record ${fr.index} track ${k} slot ${i} float ${j}: ` +
-              `got ${got} want ${want.slots[i][j]} (${d} ulp)`); }
-          } else arrClose++;
+          if (arrBad < 8) { arrBad++; bad.push(`${fr.vt}s record ${fr.index} track ${k} slot ${i} float ${j}: ` +
+            `got ${got} want ${want.slots[i][j]} (${d} ulp)`); }
         }
       }
     }
@@ -132,8 +127,8 @@ for (const fr of frames) {
   else bad.push(`key search ${fr.vt}s: got ${got} want ${want}`);
 }
 
-console.log(`arrays                    ${arrCount} expanded records, ${pct(arrSlotsOk, arrSlots)} floats bit-exact, ` +
-  `${arrClose} within 1 ulp (worst ${arrWorst}), ${uninit} uninitialised slots skipped`);
+console.log(`arrays                    ${arrCount} expanded records, ${pct(arrSlotsOk, arrSlots)} floats bit-exact` +
+  ` (worst ${arrWorst} ulp, ${uninit} uninitialised slots skipped)`);
 console.log(`calls                     ${n} computed, ${skipped} skipped (stamp == time, 0x1312e7)`);
 console.log(`key search                ${pct(idxOk, n)}`);
 console.log(`position (+0x98)          ${pct(posOk, n)} bit-exact`);
@@ -142,6 +137,6 @@ console.log(`matrix (+0xa8)            ${pct(matCellsOk, matCells)} floats bit-e
 console.log(`focals (+0x38/+0x3c)      ${pct(fovOk, fovN)} on the calls that run the block (${n - fovN} skip it)`);
 console.log(`roll (+0x40)              ${pct(rollOk, rollN)} on the calls that run the block`);
 if (bad.length) console.log(bad.slice(0, 12).join('\n'));
-const okAll = arrBad === 0 && arrWorst <= 1 && posOk === n && axisOk === n && matCellsOk === matCells &&
+const okAll = arrSlotsOk === arrSlots && posOk === n && axisOk === n && matCellsOk === matCells &&
   fovOk === fovN && rollOk === rollN && idxOk === n;
 process.exit(okAll ? 0 : 1);

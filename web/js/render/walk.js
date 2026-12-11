@@ -92,23 +92,68 @@ export function viewDot(x, y, z, m, o) {
 export const LIGHT = { pos: 0x14, x: 0x44, y: 0x48, rx: 0x4c, ry: 0x50, colour: 0x38, level: 0x2c };
 
 /**
- * 0x14c718, the projection that fills a record's +0x20 / +0x24 (screen) and +0x3c (flags) from its view-space
- * +0x18 / +0x1c / +0x28.  Returns `{ sx, sy, behind }` and leaves the record's own fields to the caller.
+ * 0x14c718, the single-point projection: a record's view-space +0x18 / +0x1c / +0x28 in, its screen position +0x20 /
+ * +0x24 and its six-bit mask +0x3c out.  The light loop 0x1328e5 tests the mask's 0x10 bit and drops the light; the
+ * clipper reads the other four.
  *
  *   ax = vx * focalX, ay = vy * focalY            (each stored float32, 0x14c71f..0x14c73c)
- *   w > [0x1a1404]  ->  sx = ax/w + 0x1a1400, sy = ay/w + 0x1a13fc   (0x14c752..0x14c77a)
- *   else            ->  behind the eye: +0x20 / +0x24 keep their old values, flags start at 0x10 (0x14c74b)
+ *   w > [0x1a1404]  ->  sx = ax*(1/w) + 0x1a1400, sy = ay*(1/w) + 0x1a13fc   (0x14c752..0x14c77a)
+ *   else            ->  behind: +0x20 / +0x24 keep their old values, and the mask starts at 0x10 (0x14c74b)
+ *   then, behind or not, the four plane bits (0x14c77d..0x14c7f1) against `w * centreX` and `w * centreY` - both
+ *   products stored float32 first (0x14c795 / 0x14c799) - with strict ordered `>` compares (`jbe` skips the `or`), and
+ *   the last two on the *negated* ax / ay (0x14c7c1 / 0x14c7c5).
  *
- * The remainder of that function (0x14c77d..0x14c7f1) is the clipper's four plane flags, which only the polygon path
- * reads; the light path and this port test the 0x10 bit alone.
+ * The mask's bits are the mesh cull's own (0x14c940): 1 right, 2 left, 4 bottom, 8 top, 0x10 behind.  These compares are
+ * `>` where 0x15a894's vertex pass (project.js) uses `>=`, so a point exactly on a plane differs between the two
+ * routines - which is why the port keeps both instead of sharing one.
  */
 export function project(rec, constants, near = NEAR_320x200) {
   const ax = Math.fround(rec.vx * constants.focalX);
   const ay = Math.fround(rec.vy * constants.focalY);
-  if (!(rec.w > near)) return { sx: 0, sy: 0, behind: true };
-  const invW = 1 / rec.w;
-  return { sx: Math.fround(invW * ax + constants.centreX), sy: Math.fround(invW * ay + constants.centreY),
-           behind: false };
+  const w = rec.w;
+  let sx = 0, sy = 0;
+  const front = w > near;                                  // 0x14c740 `fcomp` + `ja`
+  if (front) {
+    const invW = 1 / w;
+    sx = Math.fround(invW * ax + constants.centreX);        // 0x14c75a..0x14c777
+    sy = Math.fround(invW * ay + constants.centreY);
+  }
+  const cx = Math.fround(w * constants.centreX);             // 0x14c77d..0x14c799, stored float32
+  const cy = Math.fround(w * constants.centreY);
+  let mask = front ? 0 : 0x10;
+  if (ax > cx) mask |= 0x1;                                 // 0x14c7a4
+  if (ay > cy) mask |= 0x4;                                 // 0x14c7b4
+  if (-ax > cx) mask |= 0x2;                                // 0x14c7dc (fchs at 0x14c7c1)
+  if (-ay > cy) mask |= 0x8;                                // 0x14c7ec (fchs at 0x14c7c5)
+  return { sx, sy, behind: !front, mask };
+}
+
+/**
+ * The walk's eleven begin-frame resets (0x132690..0x132746): one `mov [global],eax; ret` per rasteriser family, each
+ * given `eax = 2 * [ctx+0x2c]` - the frame's row stride in bytes.  The family is the routine that receives it and the
+ * global is the cell it lands in; four of the eleven sit behind a one-byte pad, which is why a listing split at the
+ * call target shows them misaligned (see re/disrange.py).
+ */
+export const FRAME_RESETS = [
+  { family: 0x144378, global: 0x1962e0 },
+  { family: 0x1414d8, global: 0x196028 },
+  { family: 0x145380, global: 0x196430 },
+  { family: 0x142870, global: 0x19615c },
+  { family: 0x145ee4, global: 0x1964dc },
+  { family: 0x1438d4, global: 0x196294 },
+  { family: 0x142e2c, global: 0x1961e8 },
+  { family: 0x149fa0, global: 0x1965c4 },
+  { family: 0x14ac7c, global: 0x196678 },
+  { family: 0x14b6e0, global: 0x19672c },
+  { family: 0x1494dc, global: 0x196578 },
+];
+
+/** 0x132690..0x132746: the eleven resets, in call order.  `globals` is what a check can compare with the original's own
+ *  cells; the port's span loops already take the stride as an argument, so this object is the frame state they would
+ *  read in the original. */
+export function beginFrame(ctx) {
+  const stride = 2 * (ctx.stride | 0);                     // 0x132697..0x13269a, `add eax,eax`
+  return { stride, globals: FRAME_RESETS.map(() => stride) };
 }
 
 /** 0x132946..0x13297e: the depth key.  `v` is the float the loop builds, `bits` its dword, and the original turns the

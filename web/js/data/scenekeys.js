@@ -23,14 +23,27 @@
 //     0x130bd8 (in tangent at floats 4..6, out at 7..9), the 7-float ones with 0x130ec0 (in at float 2, out at 3).
 //
 // Both tangent routines are Kochanek-Bartels with the three floats a key carries after its position as tension, bias
-// and continuity; for the scene tracks those are the file's f4/f5/f6, zero in every key of every scene here, and with
-// them zero the routine is the chord's central difference scaled by the segment's own time:
+// and continuity; for the scene tracks those are the file's f4/f5/f6, zero in every key of every scene here.  With them
+// zero both routines reduce to one expression each, and the shape of that expression is what makes the result exact:
 //
-//   slope = (p[i+1] - p[i-1]) / (t[i+1] - t[i-1])
-//   in    = slope * (t[i]   - t[i-1])          out = slope * (t[i+1] - t[i])
+//   in  = f32( (p[i+1] - p[i-1]) * ((t[i]   - t[i-1]) * (1 / (t[i+1] - t[i-1]))) )
+//   out = f32( (p[i+1] - p[i-1]) * ((1 / (t[i+1] - t[i-1])) * (t[i+1] - t[i])) )
+//
+// The two interesting parts, both read off the listing: the chord is the *central* one (the next key's value minus the
+// previous key's, not the segment's own), and the whole product is evaluated in the x87's 64-bit register and rounded
+// to float32 once, at the store.  Narrowing the time ratio to float32 first - the obvious transcription - is a
+// different number: that form leaves one of the demo's tangent floats 1 ulp out (see the test for the count).
 //
 // `node web/tools/test-camera-archive.mjs` compares the arrays this builds against the demo's own (re/scenetrackref.py).
 import { sceneValue } from './exp.js';
+import { ddMul, ddDiv, toF32 } from '../render/dd.js';
+
+/** The product narrowed once, keeping the original's sign when it is a zero: a double-double's tail can carry the
+ *  opposite sign of zero out of 0 * w, while the x87's product has the sign of its operands (want +0, not -0). */
+function narrow(chord, w) {
+  const v = toF32(ddMul([chord, 0], w));
+  return v === 0 ? f32(chord * w[0]) : v;
+}
 
 export const VECTOR_STRIDE = 13;                 // track C/D slot, in floats
 export const SCALAR_STRIDE = 7;                  // track A/B slot
@@ -42,11 +55,11 @@ const f32 = Math.fround;
  * The zero-tension Kochanek-Bartels pass over slots 1..count+1: the in tangent at `inAt + 1..3` and the out tangent
  * at `outAt + 1..3` of each slot (the three offsets are in floats; each track's own 1..3 are its position or value).
  *
- * The chord and both segments are differences of two float32 values, exact in double.  What the routine keeps as a
- * float32 is the segment ratio - `(t[i] - t[i-1]) / (t[i+1] - t[i-1])` and its out counterpart - and the tangent is
- * the chord scaled by it and narrowed once: `web/tools/test-camera-archive.mjs` measures 309 of the demo's 310
- * tangent floats this way (the one residue is a single out tangent 1 ulp away, on the 7-float track whose keys have
- * the 65534/65535 sentinels as their neighbour).
+ * The chord and both segments are differences of two float32 values, exact in double.  1/span is a quotient the
+ * routine keeps at the x87's 64 bits (0x130f3a `fdivrp`), multiplies by the segment (0x130f94/0x130f98 for the in
+ * tangent, 0x130fb7..0x130fc3 for the out), multiplies by the chord and stores once (`fstp DWORD`): double-double
+ * carries more than 64 bits, and `toF32` rounds the whole product the way that one store does.  Narrowing the ratio
+ * to float32 first instead leaves one of the demo's tangent floats 1 ulp out (measured, 1084/1085).
  *
  * `comps` is the number of position/value components the key carries: 3 for the 13-float tracks, 1 for the 7-float
  * ones (their value is a single float, and only floats 2 and 3 of a slot are the two tangents).
@@ -56,12 +69,21 @@ export function splineTangents(keys, count, stride, inAt, outAt, comps = 3) {
   for (let i = 1; i <= count + 1; i++) {
     const p = at(i - 1), c = at(i), q = at(i + 1);
     const span = keys[q] - keys[p];
-    const win = f32((keys[c] - keys[p]) / span);
-    const wout = f32((keys[q] - keys[c]) / span);
+    const invSpan = ddDiv([1, 0], [span, 0]);                        // 0x130f3a: 1 / (t[i+1] - t[i-1])
+    // The two routines differ in where they narrow.  0x130bd8 keeps each component's weight as a float32
+    // (`fstp DWORD [esp+0x5c]` and friends) and multiplies the narrowed value by the chord, which is the ratio form;
+    // 0x130ec0 keeps 1/span in the x87 register and never narrows the product until the tangent's own store.
+    const win = comps === 3 ? f32((keys[c] - keys[p]) / span) : ddMul([keys[c] - keys[p], 0], invSpan);
+    const wout = comps === 3 ? f32((keys[q] - keys[c]) / span) : ddMul(invSpan, [keys[q] - keys[c], 0]);
     for (let k = 1; k <= comps; k++) {
-      const chord = keys[q + k] - keys[p + k];
-      keys[c + inAt + k] = f32(chord * win);
-      keys[c + outAt + k] = f32(chord * wout);
+      const chord = keys[q + k] - keys[p + k];                      // exact: a difference of two float32
+      if (comps === 3) {
+        keys[c + inAt + k] = f32(chord * win);
+        keys[c + outAt + k] = f32(chord * wout);
+      } else {
+        keys[c + inAt + k] = narrow(chord, win);
+        keys[c + outAt + k] = narrow(chord, wout);
+      }
     }
   }
 }

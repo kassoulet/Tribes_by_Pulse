@@ -24,7 +24,9 @@
 //   calls all have the flag clear, 45 of 45); the position track evaluation at 0x1309b3..0x130ae1 that fills
 //   [rec+0x198..0x1a4] and calls 0x12f90c/0x1334dc; the matrix stores at +0xe8 / +0x128 (0x130b6a..0x130bc6, which go
 //   through 0x1334dc and 0x133b2c) and the class-method call at 0x130b53.
-import { slerpQuat, quatToBasis } from './anim.js';
+import { slerpQuat, quatToBasis, keySearch } from './anim.js';
+import { mul4 } from './matrix.js';
+import { matrixInverse } from '../data/exp.js';
 
 /** A key record: 0x40 bytes = 16 floats (time, quaternion A at +0x04, quaternion B at +0x30). */
 export const KEY_STRIDE = 16;
@@ -99,12 +101,69 @@ export function keyCursor(state, keys, time) {
   return { index: state.index, t: state.t, quatA, quatB };
 }
 
+// ---- the tail (0x1309b3..0x130bc6) ----
+
+/** The constants the position ladder is built from: 0x191074 = 2.0f, 0x191078 = 3.0f, 0x19107c = -2.0f. */
+export const TAIL_C = 2, TAIL_A0 = 3, TAIL_A4 = -2;
+
 /**
- * The rest of 0x13083c (0x1309b3..0x130bc6) on the record's own fields.
- *
- * The rest of 0x13083c (0x1309b3..0x130bc6) is **not ported**: see re/NOTES.md Session 81 for what was measured
- * and why it is not trusted yet.
+ * The four Hermite coefficients, as the original stores them at [esp+0xcc..0xd8] (float32):
+ *   key i's position      1 + c t^3 - a0 t^2
+ *   key i+1's position    a0 t^2 + a4 t^3
+ *   key i's out tangent   t + t^3 - c t^2
+ *   key i+1's in tangent  t^3 - t^2
  */
+export function tailWeights(t) {
+  const t2 = Math.fround(t * t), t3 = Math.fround(t2 * t);
+  return [Math.fround(1 + TAIL_C * t3 - TAIL_A0 * t2), Math.fround(TAIL_A0 * t2 + TAIL_A4 * t3),
+          Math.fround(t + t3 - TAIL_C * t2), Math.fround(t3 - t2)];
+}
+
+/**
+ * The position itself (0x130a4c..0x130adb): the three coordinates are evaluated one after another from the same four
+ * coefficients and the same four fields, in this order - key i's position (+0x04), key i+1's position (+0x34), key i's
+ * out tangent (+0x1c), key i+1's in tangent (+0x10) - each sum narrowed to float32 at the store.  `keys` is the track
+ * array, `i` the search's index, `t` its factor; the coefficients are float32 and the sums run in double, which is
+ * what the original's x87 does at its 53-bit precision.  The four loads were logged with their effective addresses
+ * (re/objstack.py): [eax+0x4], [esi+0x10], [esi+0x8], [eax+0x20].  Verified 40/40 captured calls, bit-exact.
+ */
+export function tailPosition(keys, i, t) {
+  const w = tailWeights(t);
+  const p0 = i * 13, p1 = (i + 1) * 13;
+  const out = new Float32Array(3);
+  for (let c = 0; c < 3; c++) {
+    out[c] = Math.fround(((keys[p1 + 1 + c] * w[1] + keys[p0 + 1 + c] * w[0]) +
+                          keys[p0 + 7 + c] * w[2]) + keys[p1 + 4 + c] * w[3]);
+  }
+  return out;
+}
+
+/**
+ * The matrices: [rec+0x168] is a row-major 4x4 whose last row is the position the position block stores into
+ * [rec+0x198..0x1a4] - the two overlap, the store at 0x130a73 *is* the matrix's translation.
+ *   0x130b0e  0x1334dc(esp+0x40) then [rec+0x90] / [rec+0x94] / [rec+0x98] on the diagonal: the object's scale.
+ *   0x130b8a  [rec+0x168] = scale * [rec+0x168]      (0x133b2c: eax = A, edx = B, out = B * A)
+ *   0x130b7d  [rec+0xe8]  = [rec+0x44] * [rec+0x168]
+ *   0x130bb4  [rec+0x128] = inverse([rec+0xe8])      (0x13416c)
+ *   0x130ba7  0x1339b0 copies [rec+0x168] into the class table at [0x1a145c] + ([rec+0x1ba] >> 16) * 0x4d + 5; the
+ *             record is not written back (measured: +0x168 is unchanged across that call).
+ * Verified bit-exact on the 7 captured records that have no class call ([rec+0x1bc] >> 16 == -1).  The other 33 go
+ * through the vtable call at 0x130b53 first, which supplies the transform there and is not ported.
+ */
+export function tailMatrices(rec) {
+  const basis = rec.m168;
+  for (let k = 0; k < 3; k++) basis[12 + k] = rec.position[k];          // 0x130a73 writes the last row
+  basis[15] = 1;
+  const scale = new Float32Array(16);
+  scale[0] = rec.s90; scale[5] = rec.s94; scale[10] = rec.s98; scale[15] = 1;   // 0x130ae1..0x130b2d
+  const m168 = new Float32Array(16);
+  mul4(scale, 0, basis, 0, m168, 0);                                     // 0x130b8a
+  const e8 = new Float32Array(16);
+  mul4(rec.m44, 0, m168, 0, e8, 0);                                      // 0x130b7d
+  return { m168, e8, m128: Float32Array.from(matrixInverse(e8)),
+           classOffset: rec.classIndex >= 0 ? rec.classIndex * 0x4d + 5 : -1 };   // 0x130ba7
+}
+
 /**
  * The stamp test at 0x13084a: `fld [rec+0xe4]`, `fcomp [esp+0xf8]` (the pushed argument) and `je 0x130bc6`, so a record
  * whose stamp equals this frame's argument is left untouched.  The stamp is a float ([rec+0xe4] starts at -1.0f).

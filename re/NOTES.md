@@ -3478,3 +3478,30 @@ table.
     node web/tools/test-objinst.mjs /tmp/tribes-agent/objstack.json
     ~/venv/bin/python -I re/flatref.py 48 /tmp/tribes-agent/flat48.json
     node web/tools/test-flat.mjs /tmp/tribes-agent/flat48.json
+
+### Session 82, continued - the tail is ported (plain path)
+
+The probe that settled it: log the four loads with their effective addresses (hooks at 0x130a4c / 0x130a6e /
+0x130a82 / 0x130a9c) and read the stores back at 0x130a79 (x, right after its store) and 0x130ae1 (all three). Result:
+
+* the pairing was right after all - key i's position x, key i+1's in tangent x, key i+1's position y, key i's out
+  tangent y - and `tailPosition` is **40/40 records, all three coordinates bit-exact** at the stores. The earlier
+  "y = -22.953 where the original stored -22.817" was an artifact of comparing against the record's `+0x198` at the
+  *0x130bc6 epilogue*, where it has already been overwritten (below);
+* `[rec+0x168]` is a row-major 4x4 **whose last row is the position**: `[rec+0x198]` *is* `+0x168 + 0x30`, and
+  `[rec+0x1a4] = 1.0f` closes it. So the position store is also the matrix's translation store, the scale product
+  leaves it alone (scale's last row is 0,0,0,1) and zeroes row 2 when `[rec+0x98] = 0` - the "slot 10 = 0" puzzle
+  from last session was a record with z scale 0;
+* 0x1339b0 leaves the record alone: `+0x168` measured identical across the call in 40/40, so the copy is record ->
+  class table, as matref.py says;
+* the class path is flagged by the vtable call itself (hook at 0x130b53), not by `[rec+0x1bc] >> 16`: that field is read
+  at 0x130b31, late in the call, and 33 of the 55 records take the call. On the 7 records that do not, `tailMatrices`
+  reproduces **+0x168, +0xe8 and +0x128 bit-exactly, all 16 floats each (7/7)**.
+
+Ported: `tailWeights`, `tailPosition`, `tailMatrices` in `web/js/render/objectinst.js`; `test-objinst.mjs` checks them
+(position on every record, the matrices on the class-free ones). Also written: `WRITEUP-asm.md` - the coefficient
+ladder, the overlapping last row, the sentinel key search and the inverse - and `WRITEUP-effects.md` updated to match.
+
+    ~/venv/bin/python -I re/objstack.py 24 /tmp/tribes-agent/objstack.json 60 4
+    node web/tools/test-objinst.mjs /tmp/tribes-agent/objstack.json
+    -> tail position 40/40, matrices +0x168 7/7, +0xe8 7/7, +0x128 7/7

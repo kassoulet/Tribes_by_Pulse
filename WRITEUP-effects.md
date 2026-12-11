@@ -74,7 +74,7 @@ so `quatToBasis` in `anim.js` reproduces the nine slots bit for bit on all 40 ca
 
 ### Step 4 — the position and the matrices (0x1309b3..0x130bc6)
 
-This step is **not ported**; the write-up records what has been measured so the next session can finish it.
+This step is ported for the records that have no class call, and not modelled for the rest.
 
 * The position track's search (0x12f90c) fills `[rec+0xd0]` and leaves its factor on the stack. The evaluation then
   builds four coefficients from that factor; the routine itself stores them at `[esp+0xcc..0xd8]` and dumping them at
@@ -91,10 +91,19 @@ This step is **not ported**; the write-up records what has been measured so the 
   `[0x1a145c] + ([rec+0x1ba] >> 16) * 0x4d + 5` (index 32 on every captured record); 0x13416c writes
   `[rec+0x128] = inverse([rec+0xe8])`; and `[rec+0xe4]` gets the frame stamp, which is also the early-out test at
   0x13085a (a second call in the same frame returns immediately).
-* Why it is not in `web/`: nine of the twenty-four floats of the first basis are reproduced, but with the measured
-  weights applied to the two key records the position still differs from the original's store by up to 0.3 units and
-  the captured matrices disagree in their third row, so the field pairing of the evaluation is not settled yet. The
-  next probe is to log the four loads at 0x130a4c / 0x130a6e / 0x130a82 / 0x130a9c with their addresses.
+* The coefficients and the field pairing are confirmed by logging the four loads with their effective addresses
+  (`re/objstack.py`, hooks at 0x130a4c / 0x130a6e / 0x130a82 / 0x130a9c): key i's position x, key i+1's in tangent x,
+  key i+1's position y and key i's out tangent y, exactly the pairing above. `tailPosition` reproduces all three
+  coordinates of all 40 captured calls bit-exactly, read back at the stores (0x130a79 for x, 0x130ae1 for all three).
+* **The matrix's last row is the position.** `[rec+0x168]` is a row-major 4x4 whose last row is written by the position
+  store at 0x130a73 into `[rec+0x198]` — the two fields are the same memory. The scale product then leaves that row
+  alone (the scale's last row is 0,0,0,1) and zeroes row 2 whenever `[rec+0x98]` is 0, which is why some captured
+  matrices have a zero third row. `tailMatrices` reproduces +0x168, +0xe8 and +0x128 bit-exactly (all 16 floats) on
+  the 7 captured records with no class call.
+* **Not modelled:** the vtable call at 0x130b53. It runs for 33 of the 55 captured records - the class method's result
+  is what those records carry afterwards, and their matrices differ from the plain path by the parent transform. Its
+  flag is the call itself; the `[rec+0x1bc]` test at 0x130b3a reads that field late in the call and can already have
+  been changed by the instancing stage.
 
 ## What is exact, and what is not
 
@@ -103,7 +112,9 @@ This step is **not ported**; the write-up records what has been measured so the 
 | 0x130248 cursor (index, factor, span stores) | 45/45 captured calls bit-exact (`re/objstack.py`, `web/tools/test-objinst.mjs`) |
 | the three slerps, the blend weight, the blended quaternion | 40/40 bit-exact each |
 | 0x134aa0 basis | 40/40 calls, nine written slots bit-exact |
-| position track, +0xe8 / +0x168 / +0x128, class copy | measured, **not ported** (see above) |
+| tail position 0x1309b3..0x130adb | **40/40** captured records, all three coordinates bit-exact at the stores |
+| +0x168 / +0xe8 / +0x128 | **7/7** records with no class call, 16 floats each, bit-exact |
+| the vtable call at 0x130b53 (class transform) | 33 of the 55 captured records, **not modelled** |
 | `[rec+0x1b9]` bit-4 warp of 0x130248 | never taken in the captured calls, not ported |
 
 The frame that uses these values is not drawn by the port yet; the numbers above come from the original running under

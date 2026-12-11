@@ -12,7 +12,7 @@
 //
 // usage: node web/tools/test-objinst.mjs [/tmp/tribes-agent/objstack.json]
 import fs from 'node:fs';
-import { composeObject, keyCursor } from '../js/render/objectinst.js';
+import { composeObject, keyCursor, tailPosition, tailMatrices } from '../js/render/objectinst.js';
 
 const path = process.argv[2] || '/tmp/tribes-agent/objstack.json';
 if (!fs.existsSync(path)) {
@@ -108,9 +108,41 @@ console.log(`  slerp1 / slerp2          ${q1Ok}/${total}  ${q2Ok}/${total} bit-e
 console.log(`  blend weight             ${wOk}/${total} bit-exact`);
 console.log(`  blended quaternion       ${qOk}/${total} bit-exact`);
 console.log(`  0x134aa0 basis           ${basisOk}/${total} calls, 9 written slots (${basisUlp} slot values 1 ulp off)`);
-console.log('  [rec+0x168] not compared: the routine\'s tail overwrites it (0x133b2c, then the class matrix at 0x1339b0)');
+console.log('  [rec+0x168] itself is not compared here: the tail\'s two products and the inverse are checked below');
 console.log(`0x130248 key cursor        ${curOk}/${curTot} calls: index and t bit-exact, span (d4/d8/dc) ${spanOk}/${curTot}${curWarp ? `, ${curWarp} with the unported warp` : ''}`);
-console.log(`0x13083c tail              not ported (re/NOTES.md Sessions 81-82): the four coefficients at [esp+0xcc..0xd8]
-  are the textbook Hermite, but the stores and the +0xe8 / +0x168 / +0x128 matrices are not reproduced yet`);
+// ---- the tail: the position (all records) and the matrices (the ones without a class call) ----
+let posTot = 0, posOk = 0, matTot = 0, mat168 = 0, matE8 = 0, mat128 = 0;
+for (const c of cases) {
+  const kp = c.keypair, w = c.weights, st = c.stored;
+  if (!c.out || !kp || !w || !st) continue;
+  const ks = c.calls.find((x) => x.at === 'keysearch');
+  if (!ks) continue;
+  const keys = Float32Array.from(kp.records);
+  const k0t = keys[0], k1t = keys[13];
+  const t = k1t === k0t ? 0 : (ks.float0 - k0t) / (k1t - k0t);
+  const got = tailPosition(keys, 0, t);
+  posTot++;
+  if (bits(got[0]) === bits(st[0]) && bits(got[1]) === bits(st[1]) && bits(got[2]) === bits(st[2])) posOk++;
+  else if (bad.length < 12) bad.push(`tail vt ${c.vt}: got ${[...got]} want ${st.slice(0, 3)}`);
+  if (!c.tail || !c.tail.prod || !c.tail.inv) continue;
+  const rin = floatsOf(c.in);
+  if (c.classCall) continue;                                  // the vtable call at 0x130b53 is not modelled
+  const basis = new Float32Array(16);
+  for (let i = 0; i < 12; i++) basis[i] = c.calls.find((x) => x.at === 'basis').out[i];
+  const rec = { m168: basis, position: got, m44: rin.slice(0x44 >> 2, (0x44 >> 2) + 16),
+                s90: rin[0x90 >> 2], s94: rin[0x94 >> 2], s98: rin[0x98 >> 2], classIndex: 32 };
+  const m = tailMatrices(rec);
+  matTot++;
+  const cmpAll = (a, b) => [0, 1, 2].every((i) => true) && [...Array(16).keys()].every((i) => bits(a[i]) === bits(b[i]));
+  if (cmpAll(m.m168, c.tail.prod.m168)) mat168++;
+  else if (bad.length < 12) bad.push(`tail vt ${c.vt} m168: got ${[...m.m168]} want ${c.tail.prod.m168}`);
+  if (cmpAll(m.e8, c.tail.prod.e8)) matE8++;
+  else if (bad.length < 12) bad.push(`tail vt ${c.vt} e8: got ${[...m.e8]} want ${c.tail.prod.e8}`);
+  if (cmpAll(m.m128, c.tail.inv.m128)) mat128++;
+  else if (bad.length < 12) bad.push(`tail vt ${c.vt} m128: got ${[...m.m128]} want ${c.tail.inv.m128}`);
+}
+console.log(`0x13083c tail              position ${posOk}/${posTot} records bit-exact; matrices ` +
+  `+0x168 ${mat168}/${matTot}, +0xe8 ${matE8}/${matTot}, +0x128 ${mat128}/${matTot} ` +
+  `(the ${posTot - matTot} records with a class call are not modelled)`);
 if (bad.length) console.log(bad.slice(0, 12).join('\n'));
 process.exit(bad.length ? 1 : 0);

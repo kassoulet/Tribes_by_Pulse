@@ -116,7 +116,7 @@ def on_keypair(uc, a, s, u):
     esi = E.ireg('ESI')
     if ok(eax) and ok(esi):
         c['keypair'] = {'i': raw(eax, 0x34).hex(), 'i1': raw(esi, 0x34).hex(),
-                        'records': f32s(eax, 13) + f32s(esi, 13)}
+                        'addr': [eax, esi], 'records': f32s(eax, 13) + f32s(esi, 13)}
 
 
 def on_weights(uc, a, s, u):
@@ -127,6 +127,58 @@ def on_weights(uc, a, s, u):
         return
     esp = E.ireg('ESP')
     c['weights'] = f32s(esp + 0xcc, 4)
+
+
+# The four loads the position evaluation opens each coordinate group with, with the register and displacement the
+# instruction uses: 0x130a4c `fmul [eax+0x4]`, 0x130a6e `fmul [esi+0x10]`, 0x130a82 `fmul [esi+0x8]`,
+# 0x130a9c `fmul [eax+0x20]`.  Logging base, effective address and value shows which key and which field each tap is.
+LOAD_SITES = [(0x130a4c, 'EAX', 0x4), (0x130a6e, 'ESI', 0x10), (0x130a82, 'ESI', 0x8), (0x130a9c, 'EAX', 0x20)]
+
+
+def mk_load(addr, reg, off):
+    def hook(uc, a, s, u):
+        c = CUR[0]
+        if c is None:
+            return
+        base = E.ireg(reg)
+        ea = base + off
+        val = struct.unpack('<f', raw(ea, 4))[0] if ok(ea) else None
+        c.setdefault('loads', []).append({'at': addr, 'reg': reg, 'base': base, 'ea': ea, 'val': val})
+
+    return hook
+
+
+def on_store(uc, a, s, u):
+    """0x130a79, the instruction after `fstp [ecx+0x198]`: the x the routine actually stored, before anything else can
+    touch the record."""
+    c = CUR[0]
+    if c is None:
+        return
+    rec = E.ireg('ECX')
+    if ok(rec):
+        c['stored'] = f32s(rec + 0x198, 3)
+
+
+def on_class(uc, a, s, u):
+    """0x130b53, the vtable call: its presence in a call is the reliable "this record has a class" flag, since the
+    `cmp eax,0xffffffff` at 0x130b3a reads [rec+0x1bc]>>16 after the instancing stage may have changed it."""
+    c = CUR[0]
+    if c is not None:
+        c['classCall'] = True
+
+
+def on_tail(uc, a, s, u):
+    """The tail's stores: 0x130b8f (after both 0x133b2c products) dumps +0xe8 and +0x168, 0x130bb9 (after
+    0x13416c) dumps +0x128, and 0x130bac (after the 0x1339b0 copy) dumps +0x168 again - if it changed, the class
+    matrix was copied *onto* the record and not the other way round."""
+    c = CUR[0]
+    if c is None:
+        return
+    rec = E.ireg('ECX')
+    if not ok(rec):
+        return
+    c.setdefault('tail', {})[{0x130b8f: 'prod', 0x130bac: 'copy', 0x130bb9: 'inv'}[a]] = {
+        'e8': f32s(rec + 0xe8, 16), 'm168': f32s(rec + 0x168, 16), 'm128': f32s(rec + 0x128, 16)}
 
 
 def mk(site):
@@ -175,6 +227,13 @@ E.mu.hook_add(UC_HOOK_CODE, on_entry, begin=0x13083c, end=0x13083c)
 E.mu.hook_add(UC_HOOK_CODE, on_exit, begin=0x130bc6, end=0x130bc6)
 E.mu.hook_add(UC_HOOK_CODE, on_keypair, begin=0x130a45, end=0x130a45)
 E.mu.hook_add(UC_HOOK_CODE, on_weights, begin=0x130a73, end=0x130a73)
+E.mu.hook_add(UC_HOOK_CODE, on_store, begin=0x130a79, end=0x130a79)
+E.mu.hook_add(UC_HOOK_CODE, on_store, begin=0x130ae1, end=0x130ae1)   # x, y and z are all stored by now
+E.mu.hook_add(UC_HOOK_CODE, on_class, begin=0x130b53, end=0x130b53)
+for _a in (0x130b8f, 0x130bac, 0x130bb9):
+    E.mu.hook_add(UC_HOOK_CODE, on_tail, begin=_a, end=_a)
+for _addr, _reg, _off in LOAD_SITES:
+    E.mu.hook_add(UC_HOOK_CODE, mk_load(_addr, _reg, _off), begin=_addr, end=_addr)
 for site in SITES:
     E.mu.hook_add(UC_HOOK_CODE, mk(site), begin=site[0], end=site[0])
 

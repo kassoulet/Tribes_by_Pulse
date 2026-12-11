@@ -33,7 +33,7 @@ Each number is a bit-for-bit comparison against the emulator or a standalone ora
 | `test-rebuild.mjs` | SCENE1 rebuilt from the archive, object phase at every flip's time | **30902 of 33488** matrix floats bit-exact over 300 flips, 2586 within 1..1278 ULP (1251 of them 1 ULP) |
 | `render/anim.js` | 0x12f90c key search, 0x12f180 slerp, 0x134aa0 basis, 0x130fd0 position track | slerp **38/38**, key search **30/30 + 30/30**, basis **11/12** (the 12th is a documented 1-ULP case), track **156/156** + **40/40** forced |
 | `render/matrix.js` | 0x1334dc/0x1339b0/0x133258/0x133298/0x13354c/0x133cd8/0x133ee4/0x133e50 and products 0x133b2c/0x1339f4 | **every case bit-exact**, both products on all 24 aliasing cases |
-| `render/camera.js` | 0x1312d4: the four key tracks, the focals, the roll and the view matrix | key search **39/39**; focals +0x38/+0x3c **18/18 bit-exact** and roll +0x40 **18/18** on the calls that run those blocks (21 of 39 have fraction <= 1e-4, the original's own guard); position +0x98 **28/39**, axis +0x128 **27/39**, matrix +0xa8 **27/39 calls 16/16** - the rest is 1 float32 ULP in the vector track (worst 22 ULP on a cell that inherits it). Fed the captured pose instead of its own, the matrix tail is **38/39 calls 16/16, 620/624 floats** |
+| `render/camera.js` | 0x1312d4: the four key tracks, the focals, the roll and the view matrix | **every stage bit-exact**: key search **39/39**; focals +0x38/+0x3c **18/18** and roll +0x40 **18/18** on the calls that run those blocks (21 of 39 have fraction <= 1e-4, the original's own guard); position +0x98 **39/39**; axis +0x128 **39/39**; matrix +0xa8 **39/39 calls 16/16, 624/624 floats, 0 ULP**, and the same with the captured pose fed to the tail alone |
 | `render/libm.js` | x87 `fptan` (0x1313fe) on a double-double angle, the camera's focal curve | **1200/1200 correctly rounded** against a 70-digit Decimal reference (`Math.tan` 1159/1200), **5002/5009** agreeing with glibc's `tan` (the 7 are glibc's own last-bit cases) and **5009/5009** after the float32 store; the camera's 39 focals **39/39 bit-exact** |
 | `render/project.js` | vertex stage 0x15a894..0x15aa97 | **158/158 vertices**, 0 differing values (5 behind-eye cases forced) |
 | `render/edge.js` | span setup 0x14437e + coefficient block | **50 walks**, all 15 quantities exact (1/w, u/w, v/w, sort, gaps, 1/dy, t, crossing x, 6 coefficients) |
@@ -73,25 +73,27 @@ invocations are in `re/NOTES.md`.
 
 - **The scene walk 0x132606** that feeds the dispatch is not ported: the display lists (which objects, their vertex
   records) still come from the capture. `objectkind.js` ports its decisions, `walk.js` its lights and chains.
-- **No frame is drawn from the archive alone.** `frame.js` composes a captured frame from the ported writers; the
-  eleven begin-frame resets, the per-object transforms and the flare/sprite leaves are unported (the camera is ported
-  but nothing calls it yet).
-- **The camera 0x1312d4 is ported, and its vector tracks are one float32 ULP off on 11 of 39 calls.**
-  `render/camera.js` evaluates the four tracks (A +0x88 / B +0x8c on 7-float keys, C +0x80 / D +0x84 on 13-float keys,
-  all of them the same Hermite with constants 2 / 3 / -2), turns A into the focals with `libm.js`'s `fptan` on a
-  double-double angle, B into the roll, and composes the 16-float matrix at +0xa8 as
-  `T . (Rz.Rx) . Mz . Rroll` with matrix.js's own routines. Against `re/cameraref.py`'s dump of 39 SCENE1 calls: the key
-  search lands on the same pair **39/39**; the focals and the roll are **bit-exact whenever their block runs** (18 of
-  39; the other 21 have a fraction at or below 1e-4 and the original leaves both fields alone - the port does the same);
-  the position is **28/39** bit-exact and the 11 others are one ULP; the axis is **27/39** and the matrix **27/39 calls
-  16/16**. The residue is the vector tracks' evaluation: the C block builds its four weights in its own arrangement
-  (0x131509..0x13162d) and accumulates the three components in its own order, and the port's exact double-double sum
-  still narrows one float32 ULP differently on those calls - a camera position of ~-950 has an ULP of 6e-5, and the
-  axis divides by a difference of a few units, so the error grows there. Fed the pose the original itself stored, the
-  matrix tail is **38/39 calls 16/16** (620/624 floats, one cell 2 ULP), which is what says the composition and the
-  four matrix helpers are right. A/B's Hermite is checked only at the keys: their fraction is 0 on every captured call,
-  so the interpolation between keys is not measured. The per-camera dispatch (five 0x138-byte records per scene frame)
-  is not wired into the player yet.
+- **No frame is drawn from the archive alone.** `frame.js` composes a captured frame from the ported writers. The stage
+  still missing is 0x14c3d0, the per-mesh instancing that builds each object's display list (and the material/texture
+  binding that follows it); the eleven begin-frame resets and the flare/sprite leaves are unported too. Until it exists
+  the player paints the frames the port has proved exact, and the camera - exact, but with no scene draw to feed - is
+  not called from the player.
+- **The camera 0x1312d4 is ported and bit-exact.** `render/camera.js` evaluates the four tracks (A +0x88 / B +0x8c on
+  7-float keys, C +0x80 / D +0x84 on 13-float keys), turns A into the focals with `libm.js`'s `fptan` on a
+  double-double angle, B into the roll, and composes the 16-float matrix at +0xa8 as `T . (Rz.Rx) . Mz . Rroll` with
+  matrix.js's own routines. Against `re/cameraref.py`'s dump of 39 SCENE1 calls, everything matches: the key search
+  **39/39**, the focals and the roll **18/18 bit-exact whenever their block runs** (the other 21 have a fraction at or
+  below 1e-4 and the original leaves both fields alone), the position **39/39**, the axis **39/39** and the matrix
+  **39/39 calls 16/16, 624/624 floats**; feeding the matrix tail the captured pose instead of the port's own gives the
+  same 39/39, so the two halves are checked separately too. Three things the capture settled and the listing alone did
+  not: the scalar tracks search with 0x12f9c8 (fraction 0 for a one-key track) but the vector tracks with 0x12f90c,
+  which has no count and always interpolates - the position tracks are one key plus the closing sentinel, and treating
+  their fraction as 0 held the camera still; the C/D block stores each Hermite weight with `fst`, so the first
+  component multiplies by the 64-bit weight while the other two reload the narrowed one (visible as x-only 1-ULP
+  differences); and the axis is `float32(d) * (1/len)` with the length built from `d * float32(d)` terms. The
+  interpolated A/B Hermite is still only checked at the keys (their fraction is 0 on every captured call, so the
+  between-keys path is not measured). The per-camera dispatch (five 0x138-byte records per scene frame) is not wired
+  into the player yet.
 - **The chaining pass is ported, but its control quaternions are 1-2 ULP off.** `test-fillkeys` compares every key
   array after the pass against `re/fillkeys.py`: the cumulative products are exact, and 215 of 6288 compared floats
   differ, all of them control quaternion components within 2 ULP. The original evaluates the `+0x20` and `+0x30`
@@ -141,6 +143,7 @@ node re/camtracks.mjs                                                     # the 
 ~/venv/bin/python -I re/cameraref.py 22 /tmp/tribes-agent/camref.json 40    # the four tracks' key pairs + the record after each call
 node web/tools/test-camera.mjs                                            # the port vs that dump (needs its file)
 ~/venv/bin/python -I re/cammat.py 19 /tmp/tribes-agent/cammat.json 4        # the matrix tail stage by stage (axis, 3x3s, 3 products)
+~/venv/bin/python -I re/camweights.py 18.6 /tmp/tribes-agent/camw5.json 40  # the C/D weights, sums and keys, read after their stores
 node web/tools/test-classslot.mjs /tmp/tribes-agent/classslot.json
 node web/tools/test-wiring.mjs /tmp/tribes-agent/m2.json
 
@@ -168,7 +171,8 @@ Reference captures and snapshots are regenerable from the `re/` scripts and are 
 
 ## Layout
 
-`web/` is the shipped port (`js/data/` decoders, `js/render/` the effects, `js/player.js`, `tools/test-*.mjs`).
+`web/` is the shipped port (`js/data/` decoders, `js/render/` the effects, `js/player.js`, `tools/test-*.mjs`) plus the
+site (`index.html` player, `porting.html` the porting overview and the camera's measured exactness).
 `re/` holds the analysers and oracles (Unicorn, `~/venv`) and the notes: `re/NOTES.md` is the session log, one entry per
 session, and is where the derivations behind each number live. `re/rc/` is the static recompile (offline reference only;
 `grep -rE 'gen.mjs|x86rt' web/` must stay empty).

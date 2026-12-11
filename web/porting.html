@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tribes (Melon Dezign &amp; Pulse, 1997) - how it was ported</title>
+<meta name="description" content="How Tribes was unpacked, emulated under Unicorn, and rewritten as readable JavaScript - and how the camera 0x1312d4 was made bit-exact, x87 and all.">
+<style>
+  html, body { margin: 0; background: #07090b; color: #b9c6c4; font: 15px/1.65 system-ui, sans-serif; }
+  nav { display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: baseline; padding: 14px 22px;
+        border-bottom: 1px solid #1b2429; background: #0a0e11; }
+  nav .brand { color: #eaf2f0; font-weight: 600; letter-spacing: .04em; margin-right: 10px; }
+  nav a { color: #7fa8a0; text-decoration: none; }
+  nav a:hover, nav a.on { color: #eaf2f0; }
+  main { max-width: 860px; margin: 0 auto; padding: 30px 22px 70px; }
+  h1 { color: #eaf2f0; font-size: 1.9rem; line-height: 1.2; margin: 0 0 .4em; }
+  h2 { color: #d7e6e3; font-size: 1.25rem; margin: 2.2em 0 .5em; padding-top: .6em; border-top: 1px solid #1b2429; }
+  h3 { color: #c9dad7; font-size: 1.02rem; margin: 1.5em 0 .3em; }
+  p.lead { font-size: 1.08rem; color: #cfe0dd; }
+  a { color: #82b9ae; }
+  code, pre { font-family: ui-monospace, "SFMono-Regular", monospace; font-size: .88em; }
+  code { background: #10171a; border: 1px solid #1b2429; border-radius: 3px; padding: 0 .28em; }
+  pre { background: #0d1316; border: 1px solid #1b2429; border-radius: 4px; padding: 12px 14px; overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; font-size: .92rem; }
+  th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid #1b2429; vertical-align: top; }
+  th { color: #d7e6e3; font-weight: 600; }
+  .ok { color: #8fd6a8; }
+  .warn { color: #e0b779; }
+  ul { padding-left: 1.2em; }
+  li { margin: .35em 0; }
+</style>
+</head>
+<body>
+<nav>
+  <span class="brand">Tribes</span>
+  <a href="index.html">Player</a>
+  <a class="on" href="porting.html">How it was ported</a>
+  <a href="https://github.com/kassoulet/Tribes_by_Pulse">Source</a>
+</nav>
+<main>
+<h1>How it was ported</h1>
+<p class="lead">Every effect is rewritten as readable JavaScript, one module per stage, and each module is checked against the
+original running in an emulator. The original machine code stays offline, as a reference to diff against.</p>
+
+<p>This page is the overview. The long-form log - every command, every dead end, every measured number - is
+<code>re/NOTES.md</code> in the repository, and the browser player's status and exactness table are in the README.</p>
+
+<h2 id="unpack">1. Unpacking and emulating</h2>
+<p><code>TRIBES.EXE</code> is a DOS4GW (Watcom) program; <code>TRIBES.TP7</code> is its archive. The extender's own stub is run
+under <a href="https://www.unicorn-engine.org/">Unicorn</a> with enough DOS/DPMI, VGA/VBE and MIDAS (no-sound device) emulated to
+reach the demo, and the archive is then decoded with the same decoders the port uses (PK-style entries, LZSS
+<code>0x11db00</code>, an arithmetic coder <code>0x11dc41</code>, IJG libjpeg and libpng for the textures).</p>
+<p>Golden frames are what the port must reproduce. They are <b>flip-locked</b>: all the timer ticks of a frame are delivered at
+one point in the frame's wait loop, so they are one valid run of the demo and not what a real PC interleaves. The port
+is checked against those, never against a guessed schedule.</p>
+
+<h2 id="structure">2. The readable port, stage by stage</h2>
+<p>Each stage of the original is a module of its own, named after the routine it replaces, with the original's addresses in
+the comments:</p>
+<table>
+<tr><th>module</th><th>original</th><th>what it does</th></tr>
+<tr><td><code>data/tp7.js</code>, <code>lz.js</code>, <code>arith.js</code></td><td>archive chain</td><td>read the archive, decode its 95 entries</td></tr>
+<tr><td><code>data/exp.js</code>, <code>scenefill.js</code></td><td><code>0x12b7a0</code>, <code>0x12b900</code></td><td>scene files, the loader's transforms, the object fill</td></tr>
+<tr><td><code>render/matrix.js</code></td><td><code>0x133cd8</code>, <code>0x133ee4</code>, <code>0x133b2c</code>...</td><td>the 3x3/4x4 helpers every stage composes with</td></tr>
+<tr><td><code>render/anim.js</code>, <code>meshanim.js</code>, <code>objphase.js</code></td><td><code>0x12f180</code>, <code>0x130434</code>, <code>0x130018</code></td><td>key tracks, slerps, the object phase</td></tr>
+<tr><td><code>render/camera.js</code></td><td><code>0x1312d4</code></td><td>the four key tracks, the focals, the roll, the view matrix</td></tr>
+<tr><td><code>render/clip.js</code>, <code>dispatch.js</code>, <code>builder.js</code></td><td><code>0x142370</code>, <code>0x131f80</code>...</td><td>clipper, the ten drawing entries, the u/v prep and fan</td></tr>
+<tr><td><code>render/edge.js</code>, <code>rowLoop.js</code>, <code>span.js</code></td><td><code>0x14437e</code>...</td><td>span setup, the row walk, the four pixel loops</td></tr>
+<tr><td><code>render/walk.js</code></td><td><code>0x132606</code></td><td>frame constants, lights, the depth buckets, the chain order</td></tr>
+</table>
+<p>The maths follows the original's own arithmetic: float32 stores stay float32, and where the x87 keeps 64 bits between
+stores the port uses double-double pairs and narrows once, in the same place. That is what makes results bit-exact rather
+than close.</p>
+
+<h2 id="camera">3. The camera <code>0x1312d4</code>, made bit-exact</h2>
+<p>The camera is one call per scene frame. It evaluates four key tracks at the frame's time and turns them into the view:</p>
+<ul>
+<li>track A (+0x88, 7-float keys) is the field of view in degrees, which drives the two focals +0x38 = 160/tan and
++0x3c = 133.3333/tan, through the x87's <code>fptan</code>;</li>
+<li>track B (+0x8c, same keys) is the roll angle +0x40;</li>
+<li>track C (+0x80, 13-float keys) is the camera position +0x98..+0xa0;</li>
+<li>track D (+0x84) is the look-at target, used only to build the forward axis +0x128 = unit(D - C).</li>
+</ul>
+<p>The 4x4 at +0xa8 is composed as <code>T . (Rz . Rx) . Mz . Rroll</code>: translate by -C, turn to the ground direction
+(u, v) of the axis, pitch by the axis' height, apply the fixed -90&deg; world-to-view turn about X, then roll.</p>
+
+<h3>What the emulator showed that the listing alone does not</h3>
+<ul>
+<li><b>Two different key searches.</b> The scalar tracks call <code>0x12f9c8</code>, which returns a fraction of 0 for a
+one-key track; the vector tracks call <code>0x12f90c</code>, which takes no count and always interpolates. The camera's
+position tracks have exactly one key plus the closing sentinel, so treating their fraction as 0 held the camera still -
+one float32 ULP away, on 11 of the 39 captured calls.</li>
+<li><b>The x component of the vector tracks used the unrounded weights.</b> Each Hermite weight is stored with
+<code>fst</code>, not <code>fstp</code>: the float32 goes to the stack slot and the 64-bit value stays in the x87
+register, so the <i>first</i> component multiplies by the 64-bit weight while the second and third reload the narrowed
+one. That asymmetry is visible as x-only, one-ULP differences.</li>
+<li><b>The normalisation uses the narrowed differences.</b> The axis is <code>float32(d) * (1/len)</code> with the length
+built from <code>d * float32(d)</code> terms - not the extended differences - and the ground length then divides with
+one more single-precision store.</li>
+</ul>
+
+<h3>Measured exactness</h3>
+<p>39 camera calls captured from SCENE1 (one is skipped by the routine's own stamp test), compared stage by stage
+(<code>node web/tools/test-camera.mjs</code>):</p>
+<table>
+<tr><th>stage</th><th>result</th></tr>
+<tr><td>key search (the pair each track lands on)</td><td class="ok">39/39</td></tr>
+<tr><td>focals +0x38 / +0x3c</td><td class="ok">18/18 bit-exact on the calls whose fraction runs the block</td></tr>
+<tr><td>roll +0x40</td><td class="ok">18/18 bit-exact on the same calls</td></tr>
+<tr><td>position +0x98</td><td class="ok">39/39 bit-exact</td></tr>
+<tr><td>axis +0x128</td><td class="ok">39/39 bit-exact</td></tr>
+<tr><td>view matrix +0xa8</td><td class="ok">39/39 calls 16/16, 624/624 floats, 0 ULP</td></tr>
+</table>
+<p>The 21 calls that skip the focal and the roll blocks do so because their fraction is at or below 1e-4, the original's own
+guard (<code>0x131320</code>, <code>0x13143d</code>); the port leaves the same fields alone. A second pass feeds the
+matrix tail the pose the original itself stored, so the track evaluation and the matrix composition are checked
+separately as well as together.</p>
+
+<h2 id="status">4. What is exact, and what is still missing</h2>
+<p>Exactness is claimed only where it was measured, module by module, against the emulator; the README's table lists every
+number and the command behind it. Today that includes the archive decoders and texture decoders, the scene fill, the
+animation chain, the object phase, the camera, the frame constants, the lights and depth buckets, the clipper, the
+dispatch and the pixel loops, and whole-frame composition from a captured list.</p>
+<p>What is <b>not</b> done yet: the per-object instancing <code>0x14c3d0</code> that builds each mesh's display list, and the
+material/texture binding that follows it. That is the last stage between "a scene loaded from the archive" and "a frame
+drawn from the archive", so the player still paints the frames the port has proved exact, and its label shows the
+demo's own script position for the current time.</p>
+</main>
+</body>
+</html>

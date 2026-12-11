@@ -23,13 +23,14 @@
 // points (the key search's fraction at [esp+0x1d0], the weights at [esp+0x184..0x1c8]); the intermediate sums stay in
 // double.  `node web/tools/test-camera.mjs` reports how many of the captured calls that reproduces bit for bit.
 //
-// The A and B tracks are only interpolated - not evaluated - when the frame time falls between two keys; the capture
-// this was checked against lands on a key every time (fraction 0), so their Hermite weights are the same code path as
-// the position tracks but are measured only at the keys themselves.
+// The four tracks are searched by two different routines: the scalars (A and B) by 0x12f9c8, which returns a factor of
+// 0 for a one-key track, and the vectors (C and D) by 0x12f90c, which has no count and always interpolates.  The
+// scalars' Hermite weights are only ever evaluated at the keys themselves in the capture this was checked against
+// (A and B both have a real key pair only on the calls whose fraction is above 1e-4), so they are measured at the keys;
+// the vectors' weights follow the C block's own narrowed build, and `node web/tools/test-camera.mjs` reports them.
 
-import { trackWeights } from './anim.js';
 import { fptan } from './libm.js';
-import { ddAdd, ddDiv, ddMul, ddSqrt, toF32 } from './dd.js';
+import { ddAdd, ddDiv, ddMul, ddSqrt, ddSub, toF32 } from './dd.js';
 import { identity4, rotXFromSinCos, rotZFromSinCos, rotFromAngle4, embed3to4, mul3, mul4 } from './matrix.js';
 
 /** The record's size, and the five records per scene frame (0x138 bytes apart, measured). */
@@ -94,21 +95,68 @@ export function scalarTrackValue(keys, i, time, stride = SCALAR_STRIDE) {
 }
 
 /**
- * The vector tracks' evaluation (the C block 0x131501..0x13166f, the D block 0x131684..0x1317ef): the same Hermite
- * weights, applied to a 13-float key's position (fields 1..3), out tangent (fields 7..9) and the next key's in
- * tangent (fields 4..6) and position.  The four products are exact in double (both factors are float32) and the sum
- * is kept in double-double before the one float32 store, which is what the x87's 64-bit accumulator does - anim.js's
- * trackPosition rounds the sum in double instead, and that lands one float32 ULP away on 1 walk in 4.
+ * 0x12f90c: the search the two vector tracks use.  Unlike 0x12f9c8 it takes no count, so a one-key track is
+ * interpolated like any other (its pair is key 0 and the 65534 closing sentinel) - the camera's position tracks are
+ * exactly that, and treating their fraction as 0 leaves the position one float32 ULP out on 11 of the 39 captured
+ * calls.  The quotient stays 64-bit in st0; only its float32 copy is stored ([esp+0x188]), so the weight build below
+ * multiplies the extended value by the narrowed one.
  */
-export function vectorTrackValue(keys, i, time) {
+export function vectorKeySearch(keys, stride, index, time) {
+  let i = index | 0;
+  if (keys[i * stride] > time) {
+    while (i > 0 && keys[i * stride] > time) i--;
+  }
+  while (keys[i * stride] < time && keys[(i + 1) * stride] < time) i++;
+  const t0 = keys[i * stride], t1 = keys[(i + 1) * stride];
+  const ext = ddDiv(ddSub([time, 0], [t0, 0]), ddSub([t1, 0], [t0, 0]));
+  return { index: i, factor: toF32(ext), ext };
+}
+
+/**
+ * The C/D blocks' Hermite weights - 0x131509..0x131549 (t, t^2, t^3), 0x13155b..0x131583 (h0), 0x1315a8..0x1315b9
+ * (h1), 0x1315cf..0x1315f2 (h2) and 0x13161f..0x13162d (h3).
+ *
+ * The original builds them from the *narrowed* powers, not from the extended ones: t^2 is stored float32 at
+ * [esp+0x178] and t^3 at [esp+0x174] (both kept 64-bit in st0, stored at 0x13151d and 0x131549), and every weight
+ * adds the float32 copies, so the coefficients are f32(-2*t3f + 3*t2f), f32((2*t3f - 3*t2f) + 1),
+ * f32((t3f - 2*t2f) + t) and f32(t3f - t2f).  `t` itself is the 64-bit quotient and `tf` its float32 copy, and the
+ * two squares are the 64-bit product of each, so t^2 = t*tf and t^3 = t^2*tf.
+ *
+ * Each store is an `fst`, not an `fstp`: the float32 goes to the stack slot and the 64-bit value stays in st0, so the
+ * *first* component (x) multiplies by the unrounded weight while y and z reload the narrowed one.  That asymmetry is
+ * visible in the capture - eleven of its 64 C evaluations differ from the correctly rounded sum in x alone, by one
+ * float32 ULP - so both forms are returned.
+ */
+export function vectorWeights(ext, tf) {
+  const t2 = ddMul(ext, [tf, 0]);
+  const t2f = toF32(t2);
+  const t3 = ddMul(t2, [tf, 0]);
+  const t3f = toF32(t3);
+  const wide = [HA4 * t3f + HA0 * t2f,                  // st0 kept past the store at 0x131583
+                (HC * t3f - HA0 * t2f) + 1,            // 0x1315b9
+                (t3f - HC * t2f) + tf,                 // 0x1315f2
+                t3f - t2f];                            // 0x13162d
+  return { wide, narrow: wide.map((h) => Math.fround(h)) };
+}
+
+/**
+ * The vector tracks' evaluation (the C block 0x131501..0x13166f, the D block 0x131684..0x1317ef): the four weights
+ * applied in register order - key i+1's position (fields 1..3) with h0, key i's position with h1, key i's out tangent
+ * (fields 7..9) with h2, key i+1's in tangent (fields 4..6) with h3 - summed left to right and narrowed once.
+ * The x term uses the 64-bit weights (st0 was never popped at the stores), y and z the float32 ones.  The products are
+ * exact and the sum is kept in double-double before the one float32 store, which is what the x87's 64-bit accumulator
+ * does - anim.js's trackPosition rounds the sum in double instead, and that lands one float32 ULP away on 1 walk in 4.
+ */
+export function vectorTrackValue(keys, i, ext, tf) {
   const p0 = i * VECTOR_STRIDE, p1 = (i + 1) * VECTOR_STRIDE;
-  const [h0, h1, h2, h3] = trackWeights(keys, i, time, HC, HA0, HA4).weights;
+  const { wide, narrow } = vectorWeights(ext, tf);
   const out = [0, 0, 0];
   for (let k = 0; k < 3; k++) {
-    let s = ddMul([keys[p1 + 1 + k], 0], [h0, 0]);
-    s = ddAdd(s, ddMul([keys[p0 + 1 + k], 0], [h1, 0]));
-    s = ddAdd(s, ddMul([keys[p0 + 7 + k], 0], [h2, 0]));
-    s = ddAdd(s, ddMul([keys[p1 + 4 + k], 0], [h3, 0]));
+    const h = k === 0 ? wide : narrow;
+    let s = ddMul([keys[p1 + 1 + k], 0], [h[0], 0]);
+    s = ddAdd(s, ddMul([keys[p0 + 1 + k], 0], [h[1], 0]));
+    s = ddAdd(s, ddMul([keys[p0 + 7 + k], 0], [h[2], 0]));
+    s = ddAdd(s, ddMul([keys[p1 + 4 + k], 0], [h[3], 0]));
     out[k] = toF32(s);
   }
   return out;
@@ -145,8 +193,10 @@ export function cameraMatrix(position, target, roll, out = new Float32Array(16))
   const xf = Math.fround(dx), yf = Math.fround(dy), zf = Math.fround(dz);
   const len2 = ddAdd(ddAdd(ddMul([dx, 0], [xf, 0]), ddMul([dy, 0], [yf, 0])), ddMul([zf, 0], [zf, 0]));
   const inv = ddDiv([1, 0], ddSqrt(len2));
-  // the axis, normalized and narrowed (0x131877..0x1318f2)
-  const nx = ddMul([dx, 0], inv), ny = ddMul([dy, 0], inv), nz = ddMul([dz, 0], inv);
+  // the axis, normalized and narrowed (0x131877..0x1318f2): each component is the *float32* difference times the
+  // reciprocal - 0x13187f reloads [esp+0x1b4] (the narrowed dx), not the extended one - and the reciprocal itself is
+  // one division, 1/len, used for all three.
+  const nx = ddMul([xf, 0], inv), ny = ddMul([yf, 0], inv), nz = ddMul([zf, 0], inv);
   const nxF = toF32(nx), nyF = toF32(ny), nzF = toF32(nz);
   // the ground-plane length of the axis, then the horizontal direction (0x1318de..0x131948)
   const ground = toF32(ddSqrt(ddAdd(ddMul([nxF, 0], nx), ddMul([nyF, 0], ny))));
@@ -202,13 +252,13 @@ export function updateCamera(cam, time, out = cam) {
   const b = camKeySearch(cam.roll.keys, SCALAR_STRIDE, cam.roll.index, stamp, cam.roll.count);
   cam.roll.index = b.index;
   if (b.factor > FOCAL_EPS) out.rollAngle = scalarTrackValue(cam.roll.keys, b.index, stamp);
-  // tracks C and D: the position and the look-at point
-  const c = camKeySearch(cam.pos.keys, VECTOR_STRIDE, cam.pos.index, stamp, cam.pos.count);
+  // tracks C and D: the position and the look-at point (0x12f90c, no count)
+  const c = vectorKeySearch(cam.pos.keys, VECTOR_STRIDE, cam.pos.index, stamp);
   cam.pos.index = c.index;
-  const position = vectorTrackValue(cam.pos.keys, c.index, stamp);
-  const d = camKeySearch(cam.aim.keys, VECTOR_STRIDE, cam.aim.index, stamp, cam.aim.count);
+  const position = vectorTrackValue(cam.pos.keys, c.index, c.ext, c.factor);
+  const d = vectorKeySearch(cam.aim.keys, VECTOR_STRIDE, cam.aim.index, stamp);
   cam.aim.index = d.index;
-  const target = vectorTrackValue(cam.aim.keys, d.index, stamp);
+  const target = vectorTrackValue(cam.aim.keys, d.index, d.ext, d.factor);
   const m = cameraMatrix(position, target, cam.rollAngle || 0, out.matrix || (out.matrix = new Float32Array(16)));
   out.position = position;
   out.axis = m.axis;

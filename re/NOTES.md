@@ -2938,3 +2938,53 @@ Commands:
     node web/tools/test-camera.mjs
     ~/venv/bin/python -I re/cammat.py 19 /tmp/tribes-agent/cammat.json 4        # the tail stage by stage
     ~/venv/bin/python -I re/cammat.py 18.6 /tmp/tribes-agent/camw.json 3        # the C block's four weights
+
+## Session 74 (2026-12-11): the camera is bit-exact
+
+The session-73 residue is closed. `node web/tools/test-camera.mjs`, against the 40 captured SCENE1 calls:
+
+    calls                     39 computed, 1 skipped (stamp == time, 0x1312e7)
+    key search                39/39
+    position (+0x98)          39/39 bit-exact, worst 0 ulp
+    axis (+0x128)             39/39 bit-exact, worst 0 ulp
+    matrix (+0xa8)            39/39 calls 16/16, 624/624 floats, worst 0 ulp
+    matrix from captured pose 39/39 calls 16/16, 624/624 floats, worst 0 ulp
+    focals (+0x38/+0x3c)      18/18 bit-exact on the calls that run the block, worst 0 ulp
+    roll (+0x40)              18/18 bit-exact on the calls that run the block, worst 0 ulp
+
+Three findings, each measured before it was ported:
+
+1. **Two key searches.** The A/B blocks call 0x12f9c8 (which takes a count and returns a factor of 0 for a one-key
+   track: 0x12f9e0 `cmp edi,1` / 0x12f9e5 `xor edx,edx`). The C/D blocks call 0x12f90c (0x131504, 0x131684), which has
+   no count argument and always divides - and the camera's position tracks are key 0 plus the 65534 closing sentinel,
+   so their fraction is (time - 0)/(65534 - 0), not 0. The port had been reusing the A/B routine, which kept the
+   position at key 0: 28/39 bit-exact, one ULP out on the rest. `camera.js` now has `vectorKeySearch` (0x12f90c).
+   The stored fraction is the float32 copy of a 64-bit quotient ([esp+0x188], 0x131509 `fst`), and the weight build
+   multiplies the 64-bit value by that copy.
+
+2. **The x component multiplies by the unrounded weights.** Each weight store is `fst` (0x131583, 0x1315b9, 0x1315f2,
+   0x13162d), so st0 keeps the 64-bit value and the next `fmul` uses it - the first component (key field 1) - while the
+   y and z products reload the narrowed float32 from the stack slot. The weights themselves are built from the narrowed
+   powers: t^2 at [esp+0x178], t^3 at [esp+0x174], so h0 = f32(-2*t3f + 3*t2f), h1 = f32((2*t3f - 3*t2f) + 1),
+   h2 = f32((t3f - 2*t2f) + t), h3 = f32(t3f - t2f). With that, the position is 39/39.
+
+3. **The axis uses the narrowed differences.** 0x13187f reloads [esp+0x1b4] before dividing, so nx/ny/nz =
+   float32(d) * (1/len), while the length is sqrt(dx*dxf + dy*dyf + dzf*dzf) (0x13181d, 0x13182d, 0x131866). The port had
+   multiplied the extended differences by the reciprocal; one call (17.1346 s) was one ULP out in the axis and 2 ULP in
+   matrix cell 13. With the narrowed operands the tail is 39/39 as well, and the record's +0x128..+0x130 are finally
+   written at 0x131a9a from [0x1b4]/[0x1b8]/[0x1b0] (the stores at 0x131850 are the temporary ones).
+
+`re/cammat.py`'s weights hook sits on the store instruction, and UC_HOOK_CODE runs *before* it, so it reads the previous
+block's values; `re/camweights.py` hooks the instruction after each block's last store (0x131676 / 0x1317f6) and dumps
+t, t^2, t^3, the four weights, the three sums and the key pair the block actually multiplied. That is what showed the
+sums and keys agree and sent the search to the weights: 53 of 64 C evaluations matched a plain double sum, and the 11
+that did not were x-only, one ULP - the signature of finding 2.
+
+Rejected on the way: modelling the x87's 64-bit rounding of the accumulate (the exact sum of the four products sits
+2^-36 away from the float32 midpoint, far outside any 64-bit rounding error), and narrowing t^2/t^3 differently (the
+exact and narrowed powers give the same float32 here).
+
+Commands:
+
+    ~/venv/bin/python -I re/camweights.py 18.6 /tmp/tribes-agent/camw5.json 40   # weights + sums + keys, after the stores
+    node web/tools/test-camera.mjs                                               # now demands 0 ULP everywhere

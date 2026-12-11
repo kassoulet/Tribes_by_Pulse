@@ -14,8 +14,8 @@
 // Calls whose stamp already equals the time are the routine's early return (0x1312e7): they write nothing, and the
 // capture then reads back the previous camera, so they are counted and skipped.
 //
-// The test passes when everything is within one float32 ULP, and the focal and roll blocks are exact whenever they
-// run; the counts printed below are the measured state (see README's exactness table).
+// The test passes when every stage is bit-exact on every captured call (the state measured on 2026-12-11, see
+// README's exactness table).
 //
 // usage: node web/tools/test-camera.mjs [/tmp/tribes-agent/camref.json]
 import fs from 'node:fs';
@@ -142,12 +142,11 @@ console.log(`roll (+0x40)              ${pct(rollOk, rollN)} bit-exact on the ca
   `worst ${worstRoll} ulp`);
 if (bad.length) console.log(bad.slice(0, 12).join('\n'));
 
-// The measured state (2026-12-10, the 40 calls re/cameraref.py dumps): the focal and roll blocks and the key search
-// are exact; the residue is one float32 ULP in the vector tracks' evaluation, which the axis and then the matrix
-// inherit (a camera position of ~-950 floats one ULP = 6e-5, and the axis divides by a difference of a few units).
-// A run that is worse than this is a regression; a run that is better should tighten the numbers here.
-const RECORDED = { posWorst: 1, axisWorst: 15, matWorst: 22, tailOk: 38, tailCellsOk: 620 };
-const okAll = idxOk === n && fovOk === fovN && rollOk === rollN &&
-  worstPos <= RECORDED.posWorst && worstAxis <= RECORDED.axisWorst && worstMat <= RECORDED.matWorst &&
-  tailOk >= RECORDED.tailOk && tailCellsOk >= RECORDED.tailCellsOk;
+// The measured state (2026-12-11, the 40 calls re/cameraref.py dumps): every stage is bit-exact - the key search,
+// the two vector tracks' weights and sums (x from the 64-bit weights the `fst` stores leave in st0, y and z from the
+// narrowed ones), the normalization and the matrix tail.  Nothing here is allowed to drift: a single differing
+// float32 is a regression.
+const okAll = idxOk === n && fovOk === fovN && rollOk === rollN && posOk === n && axisOk === n &&
+  matCellsOk === matCells && tailCellsOk === tailCells && tailOk === tailN &&
+  worstPos === 0 && worstAxis === 0 && worstMat === 0 && worstTail === 0;
 process.exit(okAll ? 0 : 1);

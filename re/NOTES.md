@@ -3236,3 +3236,41 @@ Commands:
     node web/tools/test-meshloop.mjs /tmp/tribes-agent/meshloop.json
     ~/venv/bin/python -I re/tex555ref.py /tmp/tribes-agent/tex555.json
     node web/tools/test-mattex.mjs /tmp/tribes-agent/tex555.json
+
+## Session 79: the per-object instancing read and captured (port not written)
+
+**The two routines.** 0x130018 is the caller-side init: it fills the object's two quaternions from the record at
+[rec+0xa8] (mesh+0x44..+0x50 and +0x84..+0x90), sets [rec+0xcc] = [rec+0xd0] = 1, [rec+0xe4] = -1.0f, derives the key
+cursor's span, and then pushes 0 and calls 0x13083c - which is also the class method the demo installs at 0x12dc1e
+(`mov DWORD PTR [eax+0x49], 0x13083c`, the 0x4d-byte class records at [0x1a145c]) and one of 0x117b7f / 0x1180a4 /
+0x1183ea / 0x119ccb calls. New probe `re/objinstref.py` (entry 0x130018, entry + epilogue 0x130bc6 of 0x13083c, the key
+array at [rec+0xa8], the position track at [rec+0xa4]).
+
+**Measured with 120 calls over 6 frames (`objinstref.py 24 ... 120 6`):**
+- The stamp rule is `[rec+0xe4] == arg -> return`: in the capture the argument is 0 for every call, 99 records ran and 21
+  were already stamped 0 (the same frame staged them, or an earlier caller), and only those 99 change at all.
+- Object record 0x1c0 bytes; [rec+0x9c] keys of **0x40 bytes** at [rec+0xa8]: float 0 is the key time, one quaternion at
+  +0x04..+0x10 and a **second** at +0x30..+0x3c. The position track at [rec+0xa4] is 0x34-byte records - the shape
+  anim.js already ports (0x12f90c / 0x130fd0).
+- 0x13083c's two 0x12f180 calls slerp key `i` against key `i+1`: the second operand is read at +0x44/+0x48/+0x4c/+0x50
+  (i.e. key i+1's +0x04 vector) for the first quaternion and +0x70..+0x7c (key i+1's +0x30) for the second. 0x12f180's
+  argument order is fixed by re/animref.py's verified calls: a[4], b[4], out, t, phase, so these calls pass
+  a = key[i]+0x04 / +0x30, b = key[i+1]+0x04 / +0x30, t = [rec+0xe0], phase = 0.
+- A **third** slerp (0x1308fc..0x130968) blends those two results with weight `t * (2 * (1 - t))` (fld1 / fsub / fmul
+  the double 2.0 at 0x19106c), then 0x134aa0 turns the blend into the basis matrix at [rec+0x168].
+- The writes cover +0xe4..+0x1a7: the matrices at +0xe8, +0x128 and +0x168 and the +0x198..+0x1a4 vector. At this
+  capture's times the cursor fields (+0xcc, +0xd4, +0xd8, +0xdc, +0xe0) do not move: the key index stays 1 and the
+  fraction 0, because [rec+0xe4] only advances once per frame and the scene time at those frames is still the key time.
+- No class record was live ([rec+0x1bc] >> 16 = -1, so the vtable call at 0x130b31 is skipped), while [rec+0x1ba] >> 16 =
+  32 is used for the 0x1339b0 matrix copy from the class table.
+
+**Why there is no port in this session.** The rest of the arithmetic needs the exact stack slots of three call sites
+(0x130910's third slerp, 0x130973's 0x134aa0, 0x130999's 0x12f90c) plus the float constants 0x191074 (2.0f), 0x191078
+(3.0f), 0x19107c (2.0f) and the +0x198..+0x1a4 blend, and the x87 stack there is shuffled so heavily (`fxch` ladders)
+that reading it off the listing alone is not good enough. The next step is one more probe pass that dumps those three
+calls' arguments (`esp+4..`) instead of guessing: with the slots known, 0x13083c is a line-by-line port over anim.js's
+slerpQuat/keySearch and matrix.js's products, and the 99 measured runs become the check.
+
+Commands:
+
+    ~/venv/bin/python -I re/objinstref.py 24 /tmp/tribes-agent/objinst.json 120 6

@@ -71,6 +71,7 @@ export function meshRecord(m, index) {
   return {
     ord: index, bytes, f32, u32, i32,
     count, keys: openRows(keys, 16),
+    flags28: flags,                              // [mesh+0x28], instancing.js's 0x14c3d4 skip test
     flag4: (flags & 0x400) !== 0,                // byte +0x29, bit 2
     index: i32[0x248 >> 2],
     span: f32[0x250 >> 2],
@@ -79,6 +80,8 @@ export function meshRecord(m, index) {
     quatB: f32.subarray(0x230 >> 2, (0x230 >> 2) + 4),
     posKeys,                                     // flat: keySearch and trackPosition index it by 13-float record
     posIndex: i32[0x24c >> 2],
+    at50: f32.subarray(0x50 >> 2, (0x50 >> 2) + 24),   // the eight box corners 0x141288 transforms (instancing.js)
+
     at1e8: f32.subarray(0x1e8 >> 2, (0x1e8 >> 2) + 3),
     at1f4: f32.subarray(0x1f4 >> 2, (0x1f4 >> 2) + 3),
     basis,

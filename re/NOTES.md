@@ -3577,3 +3577,47 @@ frame-side fields (+0x8 light sum, the tail's +0x2c/+0x30/+0x44/+0x48) start at 
 
 What this does not settle: which meshes a frame stages (the cull decides that, instancing.js), the light sum the tail
 computes into +0x8, and the per-span texture/palette binding - still the capture's.
+
+## Session 85 - a frame drawn from the archive: render/sceneframe.js, 62950/62950 lit pixels covered
+
+Goal: wire the ported object stage into a first test scene, so a frame is drawn from the archive instead of from a
+capture. `web/js/render/sceneframe.js` now runs the original's frame in its order and `web/tools/sceneframe.mjs` writes
+the result as a PNG.
+
+**The wiring the captures settled.** The chain node's payload is the 0x3c object record; the walk's switch reads the
+*material* through it: `0x132af8 mov ebx,[eax]` (payload), `0x132afa mov dl,[ebx+0x6c]` (kind), and the two words the
+kind cases test are `[material]` (texture base, 0x132b29 / 0x132b43) and `[material+0x10]` (palette pointer, 0x132b56).
+`re/dispref.py` dumps exactly those (`ctxp = [eax]`, `type = u8(ctxp+0x6c)`, `w0 = u32(ctxp)`, `w10 = u32(ctxp+0x10)`),
+which is why `entryFor(kind, base?, palette?)` is the correct call for kind 3: a textured material takes 0x1322ac
+(affine) and an untextured one 0x132118 (perspective).
+
+**What the frame runs.** mesh animation 0x130434 -> camera 0x1312d4 -> per mesh 0x14c3d0 (view matrix, cull, lights) ->
+0x15a824 over each mesh's 0x3c list -> 0x14c5b8 split -> 0x132a73 walk -> the drawing entry -> the rasteriser. The
+records handed to the entries are the 0x3c objects' own vertex records projected by `projectVertex` (the entry's clipper
+reads vx/vy/w, and the rasterisers read +0x20/+0x24/+0x2c/+0x30, exactly the fields the vertex pass and the fill write).
+
+**Measured** (`node web/tools/test-sceneframe.mjs`, reference `re/fbwr.py 5 /tmp/tribes-agent/fb12.json 22`): scene 1 at
+t = 5.351 (vt 22.0056 - 16.6546, the scene's start from the camera probe's vt 17.1346 = time 0). 32 meshes, 25 staged /
+7 culled, 489 triangle records, 254 nodes; entries 95 perspective (0x132118) + 95 flat (0x131f80) + 64 affine
+(0x1322ac); 0 draws fall into an unported rasteriser. Against the demo's frame: **62950 of 62950 lit pixels covered, 0
+missed**, 1050 pixels painted that the reference leaves black, **5282/64000 bit-identical**.
+
+**Negative results worth keeping.**
+
+* The camera record cannot be derived yet: seven records, current-shot state 0x1154d7 not ported. The tool draws each:
+  records 0, 3, 4, 5 miss 62k pixels (close-ups of one object), 1 and 2 miss ~6.2k, record 6 misses none. Record 6 is
+  the default on that evidence, not on a derived rule.
+* The fov track of every scene-1 record is one key, so `updateCamera`'s focal block (guarded by factor > 1e-4) never
+  runs and +0x38/+0x3c stay at their frame-context values. The frame therefore uses the 320x200 pair project.js
+  documents (238.532 / 198.778); without it every projection is NaN and the frame is empty (observed: 0 rows).
+* Seeding the mesh's +0x1a8 with its fill matrix (or with T(+0x1e8)*M) and re-running drops the frame to 2 pixels: the
+  identity the fill leaves is what the frame's own sequence expects, so the missing piece is not that matrix but the
+  0xf4 object pass 0x13110c, whose records the scene setup 0x115496 builds (the EXP's `counts.extra` is 0, so the
+  archive does not carry them).
+* UV: the fill's 0x3c record has no uv index (0x12c060 writes the three vertex pointers and the material only), so the
+  record's u/v come from the uv array at the vertex's own index; forcing u = v = 0 collapses the frame to 57 identical
+  pixels and 12 colours against 5282 and 1577, which supports that mapping.
+* `+0x6d` (the mode byte the entries branch on) is never written by the loader and the material array is calloc'd, so 0.
+
+The colour difference is not chased further here: the rebuilt scene's vertices already drift 1-2 ULP (Session 82,
+`test-rebuild`), which moves every textured sample, and 0x115496's picture setup plus the 0x11952c fade are not applied.

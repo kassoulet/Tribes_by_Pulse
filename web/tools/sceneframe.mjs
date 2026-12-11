@@ -1,0 +1,87 @@
+// tribesfi -- draw one scene-1 frame from the archive alone and write it out as a PNG.
+//
+//   node web/tools/sceneframe.mjs [TIME] [OUT.png] [CAMERA_RECORD]
+//
+// TIME is the scene clock (scene 1 starts at vt 16.6546; the demo's frame at vt 22.0056 is t = 5.351), OUT defaults to
+// /tmp/tribes-agent/sceneframe.png, CAMERA_RECORD to 6.  The EXP carries seven camera records (one per shot of the
+// sequence); which of them a given frame uses is the scene's own current-shot state (0x1154d7, not ported), so the
+// record is an argument here.  Record 6 is the one whose frame covers every pixel the demo's own frame at the same
+// time lights (web/tools/test-sceneframe.mjs measures that); records 0 and 3..5 are close-ups of one object.  Everything
+// else the frame is made of comes from TRIBES.TP7: the mesh records and their 0x3c triangle lists, the camera's key
+// tracks, the materials and their textures.  No capture is read.
+//
+// The report prints the per-stage counts (meshes staged/culled, objects inserted, nodes walked, entries used, rows and
+// pixels painted) and how many draw calls fell into a rasteriser that is not ported.  The PNG is the frame itself; the
+// README says what is and is not exact about it.
+import fs from 'node:fs';
+import path from 'node:path';
+import { Tp7 } from '../js/data/tp7.js';
+import { parseUexp } from '../js/data/exp.js';
+import { fillScene } from '../js/data/scenefill.js';
+import { sceneCamera } from '../js/data/scenekeys.js';
+import { TextureCache, bindMaterials } from '../js/data/mattex.js';
+import { buildScene } from '../js/render/scenebuild.js';
+import { CONSTS } from '../js/render/meshanim.js';
+import { updateCamera } from '../js/render/camera.js';
+import { renderSceneFrame } from '../js/render/sceneframe.js';
+import { encodePng } from './png.mjs';
+
+const ROOT = path.resolve(import.meta.dirname, '..', '..');
+const time = process.argv[2] !== undefined ? Number(process.argv[2]) : 5.351;
+const outPath = process.argv[3] || '/tmp/tribes-agent/sceneframe.png';
+const camIndex = process.argv[4] !== undefined ? Number(process.argv[4]) : 6;
+
+const tp7 = new Tp7(new Uint8Array(fs.readFileSync(path.join(ROOT, 'TRIBES.TP7'))));
+const parsed = parseUexp(tp7.open('SCENE1.EXP'));
+const fill = fillScene(parsed);
+const scene = buildScene(fill, CONSTS, 0);
+const cache = new TextureCache(tp7);
+const materials = bindMaterials(parsed.materials, cache);
+for (const b of materials) {
+  // +0x6d is never written by the loader (0x12b91b stores +0x6c and +0x6b only) and the material array comes from a
+  // calloc'd arena, so the mode byte the entries read there is 0; a material bound through a branch mattex.js does not
+  // model has no table, and the draw is counted as unsupported instead.
+  b.mode6d = 0;
+}
+
+if (camIndex < 0 || camIndex >= parsed.scenes.length) throw new Error(`camera record ${camIndex} out of range`);
+const cam = sceneCamera(parsed.scenes[camIndex]);
+updateCamera(cam, time);
+
+const out = new Uint16Array(320 * 200);
+const stats = renderSceneFrame(out, scene, cam, materials, { time, stamp: 4, normalScale: 127, normalBias: 128,
+                                                             clear: 0 });
+
+console.log(`scene 1 at t=${time}, camera record ${camIndex}: ${scene.meshes.length} meshes, ${fill.materials.length} materials`);
+console.log(`  staged ${stats.staged}, culled ${stats.culled}; ${stats.objects} triangle records, ${stats.inserted} inserted`);
+console.log(`  nodes walked ${stats.walked}, objects drawn ${stats.drawn}; arena ${stats.arena} bytes`);
+console.log(`  entries ${JSON.stringify(stats.entries)}; unsupported calls ${stats.unsupported}`);
+console.log(`  rows ${stats.rows}, pixels ${stats.pixels}, widest row ${stats.maxWidth}; ` +
+            `affine setup paths ${JSON.stringify(stats.paths)}`);
+
+// coverage and a coarse silhouette, so the frame can be checked without opening the PNG
+let lit = 0;
+const grid = Array.from({ length: 20 }, () => Array(40).fill(' '));
+for (let y = 0; y < 200; y++) {
+  for (let x = 0; x < 320; x++) {
+    const p = out[y * 320 + x];
+    if (!p) continue;
+    lit++;
+    const l = ((p >> 11) & 0x1f) * 2 + ((p >> 5) & 0x3f) + (p & 0x1f) * 2;
+    grid[(y / 10) | 0][(x / 8) | 0] = l > 40 ? '#' : l > 16 ? '+' : l > 4 ? '.' : ' ';
+  }
+}
+console.log(`  non-background pixels ${lit} of 64000 (${(100 * lit / 64000).toFixed(1)}%)`);
+for (const row of grid) console.log('  |' + row.join('') + '|');
+
+const rgba = new Uint8Array(64000 * 4);
+for (let i = 0; i < 64000; i++) {
+  const p = out[i];
+  rgba[4 * i] = (((p >> 11) & 0x1f) << 3) | (((p >> 11) & 0x1f) >> 2);
+  rgba[4 * i + 1] = (((p >> 5) & 0x3f) << 2) | (((p >> 5) & 0x3f) >> 4);
+  rgba[4 * i + 2] = ((p & 0x1f) << 3) | ((p & 0x1f) >> 2);
+  rgba[4 * i + 3] = 255;
+}
+fs.mkdirSync(path.dirname(outPath), { recursive: true });
+fs.writeFileSync(outPath, encodePng(320, 200, rgba));
+console.log(`wrote ${outPath}`);

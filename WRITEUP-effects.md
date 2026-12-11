@@ -123,6 +123,22 @@ Each record either takes the class call at the start of this step or skips it; b
 | the class product at 0x130b65 (0x130b53's call, then `+0x168 * [slot+5]`) | **38/38** bit-exact; the slot's fn is 0x130434 on every captured call, the update itself being `slotCall`'s |
 | `[rec+0x1b9]` bit-4 warp of 0x130248 | never taken in the captured calls, not ported |
 
-The frame that uses these values is not drawn by the port yet; the numbers above come from the original running under
-Unicorn (`re/objstack.py 24 …`), whose replay delivers the timer ticks at a fixed point in the frame-wait loop, so the
-captured times are one valid schedule of the demo rather than what a real PC interleaves.
+## The frame those values feed (0x119338..0x132b7a)
+
+The port now composes a whole frame from the archive (`render/sceneframe.js`): the mesh animation 0x130434, the camera
+0x1312d4, per mesh 0x14c3d0 (the view matrix mesh . camera, the eight-corner cull, the light chain moved into the mesh's
+frame), the object pass 0x15a824 over each mesh's own 0x3c triangle list, the 0x14c5b8 bucket split and the 0x132a73
+chain walk. What each node then draws is decided by the material the 0x3c record points at: `[material+0x6c]` is the
+kind, `[material]` the texture base and `[material+0x10]` the palette, so a kind-3 object with a texture takes the
+affine entry 0x1322ac (raster 0x1438da), one without takes the perspective entry 0x132118 (0x145386), and a kind-1
+object with no texture takes the flat fill 0x131f80 (0x142876). Scene 1 at scene time 5.351 stages 25 of its 32 meshes,
+inserts 254 objects and draws 95 + 95 + 64 of those three cases with no unported rasteriser. Against the demo's own
+frame at that time, all **62950 lit reference pixels are covered (0 missed)**, 1050 pixels are painted that the
+reference leaves black, and **5282 of the 64000 pixels are bit-identical** - the rest differ because the rebuilt
+scene's vertices drift 1-2 ULP (moving every textured sample) and because the driver's picture setup 0x115496 and fade
+0x11952c are not applied. The camera record is an input, not a derivation: seven are in the scene and the current-shot
+state 0x1154d7 is not ported, so record 6 was picked because it misses no reference pixel.
+
+The numbers above come from the original running under Unicorn (`re/objstack.py 24 …`), whose replay delivers the timer
+ticks at a fixed point in the frame-wait loop, so the captured times are one valid schedule of the demo rather than
+what a real PC interleaves.

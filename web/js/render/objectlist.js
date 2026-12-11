@@ -55,14 +55,21 @@ export function meshObjectList(mesh, materials, firstId = 0) {
   const tri = new Array(nt);
   for (let t = 0; t < nt; t++) tri[t] = [mesh.tris[4 * t], mesh.tris[4 * t + 1], mesh.tris[4 * t + 2], mesh.tris[4 * t + 3]];
   const vn = computeVertexNormals(V, tri);
+  const uvs = mesh.uvs;
 
   const out = new Array(nt);
   for (let t = 0; t < nt; t++) {
     const [i0, i1, i2, matIndex] = tri[t];
     const m = materialView(materials[matIndex]);
-    const rec = (off, i) => ({ off, xyz: V[i], normal: vn[i], at2c: 0, at30: 0, at44: 0, stamp48: 0 });
+    // the vertex record's texture coordinate comes from the fill's uv array at the vertex's own index: the fill's
+    // triangle record has no uv index of its own (0x12c060 writes the three vertex pointers and the material only,
+    // and the uv pointers at +0x24..+0x2c stay at the array base - see the listing window above)
+    const uv = (i) => [uvs && uvs[2 * i] !== undefined ? uvs[2 * i] : 0, uvs && uvs[2 * i] !== undefined ? uvs[2 * i + 1] : 0];
+    const rec = (off, i) => ({ off, xyz: V[i], normal: vn[i], u: uv(i),
+                               at2c: 0, at30: 0, at44: 0, stamp48: 0 });
     out[t] = {
       ptr: firstId + t,
+      mat: matIndex,                 // the material record the drawing entry reads through [obj]
       b6b: m.b6b,
       kind: m.b6c & 0xf,
       config: { c99: m.c99, c9d: m.c9d, ca1: m.ca1, ca5: m.ca5 },

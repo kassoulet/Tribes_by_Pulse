@@ -3181,3 +3181,58 @@ Commands:
     ~/venv/bin/python -I re/cull718ref.py 22.0 /tmp/tribes-agent/cull718.json 400 4     # ~3 min
     node web/tools/test-cull718.mjs /tmp/tribes-agent/cull718.json
     node web/tools/test-camera-archive.mjs /tmp/tribes-agent/scenetracks.json
+
+## Session 78: the behind-the-eye branch measured, the mesh loop, and the material binding
+
+**0x14c718's 0x10 branch is now measured, not read.** A natural run never calls the routine on a point at or behind the
+near plane (the light loop drops such a light, the clipper never hands one over), so `re/cull718ref.py` gained an optional
+fifth argument: a comma-separated list of w values. Before the routine runs, the call's `[rec+0x28]` is replaced by the next
+value in rotation, and at 0x14c7f1 - after the last read of w (the compare at 0x14c7e5) - the original w is written back,
+so the run stays the demo's own. Only values at or below `[0x1a1404]` are useful: a forced w above it would make the
+routine overwrite +0x20/+0x24 with a screen position the frame did not have.
+
+Run: `re/cull718ref.py 24 .../cull718f.json 800 4 "-4,-1,-1e-07,0,1e-09,0.25,0.5"` -> 248 calls over 4 frames, all 248
+forced and all 248 behind the eye, in three mask values (0x16: 88, 0x17: 36, 0x19: 124 - 0x10 plus bottom/left, all four,
+and top/right). `test-cull718.mjs`: **mask 248/248 equal**, **+0x20/+0x24 untouched 248/248** (the probe compares them
+with the values read at entry), plus the 4 frames' **44/44** begin-frame globals. So both halves of the routine - the two
+stores in front and the mask's five bits - are now checked against the original.
+
+**The mesh loop 0x1327ce..0x13282d is ported.** This is the walk's scene loop: for each of the [0x1a1470] 0x358 records at
+[0x1a1444] it loads +0x1e8 / +0x1ec / +0x1f0, negates all three (`fchs`) and stores them into 0x1c5d00 / 0x1c5d04 /
+0x1c5d08, then calls the per-mesh stage 0x14c3d0 (instancing.js), whose 0x14c58d handoff is the object list 0x15a824
+walks. New probe `re/meshloopref.py` (0x1327ce frame head, 0x13281a the call, 0x13282f the loop's end) and
+`test-meshloop.mjs`: 4 frames, 128 meshes, **[0x1a1470] 4/4**, **128/128 corner triples bit-exact**. The first version of
+the port had the triple reversed and 76/128 matched - the x87 stack's fxch/fchs sequence stores
+0x1c5d00 = -[+0x1f0], 0x1c5d04 = -[+0x1ec], 0x1c5d08 = -[+0x1e8], i.e. the reverse of the load order; the probe decided it.
+
+**Material texture binding 0x12e40e: ported for the branches the demo takes.** The routine walks the material array
+([0x1a1480] records of 0xb9 bytes at [0x1a1450]) at scene load, resolving each material's first 13-byte name through the
+texture cache 0x115de4 and writing [material+0] (the texel table the span loops sample) and [material+0x10] (the palette
+table). The record shapes come from the loader: a 'j' entry is decoded by libjpeg, converted row by row to 16-bit by
+0x136728 (called from 0x11d522) and stored with +0x10 = 2, +0x8 = 0; a 'p' entry keeps its 0x300-byte palette at +0x8,
+its indices at +4 and +0x10 = 1. The 256x256 shortcut at 0x12e684 is `[mat+0] = [tex+4]`; the palette is 0x116148(name, 2),
+whose table entry i is `((r>>1)<<11) | (g<<5) | (b>>1)` - g not narrowed to 5 bits - over the record's 3-byte colours.
+`web/js/data/mattex.js` is that, with `TextureCache` built on the port's own decoders.
+
+Measured (`test-mattex.mjs`, TRIBES.TP7, all 14 scenes): the converter 0x136728 against direct calls of the original
+routine (`re/tex555ref.py`, six rows of 1/2/3/5/16/64 random pixels) - **91/91 pixels bit-exact**; the factor [0x19101c]
+read out of the loaded program = 0x3f70000000000000 = 1/256. The 266 materials split into exactly two paths: **82 type 1
+with an empty name** (0x12e8ec: base 0, a 0x200-byte table at +0x14, +0x95 = 16, +0x99 = 224, +0xa5 = 254, dims 0) and
+**184 type 3 with a name** (0x12e614: 24 palette tables, 160 direct 16-bit bases because every one of the 51 names is
+256x256 - 34 JPEG, 17 PNG - and all fields 184/184 by the branch's rules). **No material has [mat+0x6b] bit 4**, so the mip
+chain never runs; no material has a second or third name.
+
+**Not ported, deliberately:** 0x1163f0 (the 8-bit pool packer, only for a texture that is not 256x256), 0x12e2a0 +
+0x116364 (mips), 0x140270 (the flat path's table builder), 0x13fde0 (the type 1/2-with-name path's 0x20000-byte table),
+the name2 / name1 branches, and 0x115de4's archive load. The oracle still cannot run 0x12e40e (its texture path decodes
+through the C++ stream that the harness cannot feed), so **nothing in the binding half has been compared with the binary** -
+only the 0x136728 converter is measured; the rest is the listing plus the archive's own invariants, stated as such.
+
+Commands:
+
+    ~/venv/bin/python -I re/cull718ref.py 24 /tmp/tribes-agent/cull718f.json 800 4 "-4,-1,-1e-07,0,1e-09,0.25,0.5"
+    node web/tools/test-cull718.mjs /tmp/tribes-agent/cull718f.json
+    ~/venv/bin/python -I re/meshloopref.py 24 /tmp/tribes-agent/meshloop.json 4
+    node web/tools/test-meshloop.mjs /tmp/tribes-agent/meshloop.json
+    ~/venv/bin/python -I re/tex555ref.py /tmp/tribes-agent/tex555.json
+    node web/tools/test-mattex.mjs /tmp/tribes-agent/tex555.json

@@ -17,7 +17,13 @@
 #   globals        the eleven globals the calls store into (0x1962e0, 0x196028, 0x196430, 0x19615c, 0x1964dc,
 #                  0x196294, 0x1961e8, 0x1965c4, 0x196678, 0x19672c, 0x196578), in call order
 #
-# usage: cull718ref.py SECONDS OUT.json [MAX_CASES] [MAX_FRAMES]
+# Forcing the behind branch: the walk only calls 0x14c718 on lights and clipped points that are in front, so a natural run
+# never reaches w <= the near plane.  With a fifth argument (a comma-separated list of floats) every call has its record's
+# +0x28 replaced, in rotation, by one of those values before the routine runs; the routine's own reads and stores are the
+# original's, and +0x28 is put back at 0x14c7f1 (its last read is the compare at 0x14c7e5).  Only values <= [0x1a1404]
+# are useful: a forced w above the near plane would rewrite +0x20/+0x24 with a screen position the demo did not have.
+#
+# usage: cull718ref.py SECONDS OUT.json [MAX_CASES] [MAX_FRAMES] [FORCED_W,...]
 import sys, os, json, struct
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import tick as T, emucore as E
@@ -27,6 +33,7 @@ from unicorn.x86_const import *
 secs = float(sys.argv[1]); out = sys.argv[2]
 MAX = int(sys.argv[3]) if len(sys.argv) > 3 else 400
 MAXF = int(sys.argv[4]) if len(sys.argv) > 4 else 4
+FORCE = [float(x) for x in sys.argv[5].split(',')] if len(sys.argv) > 5 and sys.argv[5] else []
 
 raw = lambda a, n: bytes(E.mu.mem_read(a, n))
 u32 = lambda a: struct.unpack('<I', raw(a, 4))[0]
@@ -55,6 +62,10 @@ def on_entry(uc, a, s, u):
         return
     CUR[0] = {'rec': eax, 'vx': f32(eax + 0x18), 'vy': f32(eax + 0x1c), 'w': f32(eax + 0x28),
               'pre20': f32(eax + 0x20), 'pre24': f32(eax + 0x24), 'clip': clip()}
+    if FORCE:
+        fw = FORCE[len(cases) % len(FORCE)]
+        CUR[0]['forcedW'] = fw
+        E.mu.mem_write(eax + 0x28, struct.pack('<f', fw))
     cases.append(CUR[0])
 
 
@@ -66,6 +77,9 @@ def on_mask(uc, a, s, u):
     c['sx'] = f32(c['rec'] + 0x20)
     c['sy'] = f32(c['rec'] + 0x24)
     c['mask'] = E.ireg('EBX')
+    c['wroteXY'] = c['sx'] != c['pre20'] or c['sy'] != c['pre24']
+    if 'forcedW' in c:
+        E.mu.mem_write(c['rec'] + 0x28, struct.pack('<f', c['w']))     # restore: the routine is done with w here
     CUR[0] = None
 
 

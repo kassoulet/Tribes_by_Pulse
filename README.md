@@ -42,7 +42,8 @@ Each number is a bit-for-bit comparison against the emulator or a standalone ora
 | `render/rowLoop.js` | row walk 0x14491a..0x1451a5 | **544/544 rows**; vt 30 tie-break frame **57/57** |
 | `render/span.js` | pixel loops 0x145276 / 0x145308 / 0x145364 / 0x145eb7 | pixels 92750/92750, addresses 92750/92750, accumulators 88310/88310 |
 | `render/frame.js` | whole frame in capture order | **64000/64000 pixels**, 0 differing |
-| `render/walk.js` | projection constants, row table, the single-point projection 0x14c718, the eleven begin-frame resets, light loop, 0x14c5b8 split, chain merge | lights **94/94**; 3 frames **1309 / 1307 / 1307 visits** in the same order; **1024/1024 chains** identical; 0x14c718 **188/188 masks** and **188/188 + 188/188** screen floats; the resets **44/44 globals** over 4 frames |
+| `render/walk.js` | projection constants, row table, the single-point projection 0x14c718, the mesh loop 0x1327ce, the eleven begin-frame resets, light loop, 0x14c5b8 split, chain merge | lights **94/94**; 3 frames **1309 / 1307 / 1307 visits** in the same order; **1024/1024 chains** identical; 0x14c718 **188/188 masks** and **188/188 + 188/188** screen floats, plus a forced run of **248/248 behind-the-eye masks** (3 distinct values) with +0x20/+0x24 left untouched **248/248**; the mesh loop 4/4 counts and **128/128** corner triples bit-exact; the resets **44/44 globals** over 4 frames |
+| `data/mattex.js` | the material texture binding 0x12e40e: names -> [mat+0] / [mat+0x10], the palette builder 0x116148(edx=2), the 24->16-bit converter 0x136728 | the converter **91/91 pixels bit-exact** against the original routine (6 rows, `re/tex555ref.py`); the binding over all **266 materials of the 14 scenes**: 82 type 1 empty-name (flat) and 184 type 3 named (textured), **82/82 and 184/184 field sets exact to the code's own rules**, 51 names all 256x256 (34 JPEG, 17 PNG), 160 16-bit texel tables + 24 palette tables (6144 entries). 0x12e40e itself is not run by the oracle (see below) |
 | `render/billboard.js` | 0x116ae4 | 3 frames, 9569 vertices, **8154 / 8154 / 8199 blits** identical |
 | `render/objtable.js` | 0x15a824's depth/key/insert | 1200/1200 w, 400/400 depths and keys |
 | `render/scene.js`, `objshade.js` | 0x15a824 + the material tails | kind 1 **174/174**, kind 3 **226/226**, forced kind 4 **120/120**, kind 2 **120/120**; the per-frame pass 0 keys and 0 chains differ |
@@ -100,14 +101,31 @@ invocations are in `re/NOTES.md`.
   (+0x20/+0x24) and a six-bit mask (+0x3c) out - 0x10 behind, 1/2/4/8 right/left/bottom/top, from strict ordered
   compares against `w*centreX` / `w*centreY` (both products narrowed to float32 first, and the left/top bits taken on
   the negated ax/ay). `walk.js`'s `project` now returns that mask; the light loop used to test the 0x10 bit alone.
-  Against `re/cull718ref.py`'s capture, **188/188 masks and 188/188 + 188/188 screen floats are bit-exact** (none of
-  the 188 captured points was behind the eye, so the 0x10 branch is read, not measured). Note the compare is `>` here
+  Against `re/cull718ref.py`'s capture, **188/188 masks and 188/188 + 188/188 screen floats are bit-exact**. The
+  0x10 branch is now measured too: the probe's fifth argument replaces each call's w with a value at or below the near
+  plane (restored at 0x14c7f1, after the routine's last read), and **248/248 masks match** over three distinct values
+  (0x16, 0x17, 0x19), with +0x20/+0x24 left untouched **248/248**. Note the compare is `>` here
   and `>=` in 0x15a894's vertex pass (project.js), so a point exactly on a plane really does differ between the two.
   The eleven begin-frame calls (0x132690..0x132746) are one `mov [global],eax; ret` each - eax = 2*[ctx+0x2c], the
   frame's row stride in bytes - into 0x1962e0, 0x196028, 0x196430, 0x19615c, 0x1964dc, 0x196294, 0x1961e8, 0x1965c4,
   0x196678, 0x19672c, 0x196578 in call order; `walk.js`'s `beginFrame` returns them and the test compares **44/44
   globals over 4 frames**. Four of the eleven sit one byte after a `ret` behind a pad, which is why a listing started
   at the call target looks desynced there (`re/disrange.py` reads them off).
+- **The material texture binding 0x12e40e is ported for the branches the demo takes, and only those.** The routine
+  walks the material array once per scene load: name0 -> a texture record (0x115de4's cache), then [material+0] is the
+  record's texel table and [material+0x10] its palette table. Over all 14 scenes (266 materials, `test-mattex.mjs`) the
+  demo takes exactly two paths: **82 type 1 materials with an empty name** (0x12e8ec: no texture, a 0x200-byte table at
+  +0x14, colour keys +0x95 = 16, +0x99 = 224, +0xa5 = 254) and **184 type 3 materials with a name** (0x12e614: the palette
+  table 0x116148(name, 2) into +0x10, the size fields +0xa9/+0xad and the 1/256 scales +0xb1/+0xb5, and the base
+  [material+0] = [tex+4] because every name resolves to a 256x256 entry - 34 JPEG, 17 PNG, 51 names). The 24->16-bit
+  converter the loader runs on every JPEG row (0x136728, called from 0x11d522) is checked against the original routine,
+  **91/91 pixels**; the 1/256 factor was read out of the loaded program (0x19101c = 0x3f70000000000000).  **Not ported:**
+  0x1163f0 (the 8-bit pool packer, only for a non-256 texture - none in the demo), the mip chain 0x12e2a0/0x116364 (no
+  material has [mat+0x6b] bit 4), 0x140270 (the flat path's table builder), 0x13fde0 (the 0x20000-byte table of the type
+  1/2-with-name path), the second/third-name branches (both names are empty in every material), and 0x115de4's archive
+  load (the port's own decoders stand in). 0x12e40e itself is **not** run by the oracle - its texture path still cannot
+  decode under the harness - so no base pointer or palette entry has been compared with the binary; the one measured
+  piece is the 0x136728 converter, and the rest is code reading plus the archive's own invariants.
 - **No frame is drawn from the archive alone, but the chain is now complete down to the last transform.**
   `render/instancing.js` ports 0x14c3d0, the per-mesh stage the walk calls once per 0x358 record: the camera moved into
   the mesh's frame (its 4x3 at +0x2a8, rows + translation, summed in double-double), the global view matrix at 0x1c61b0
@@ -118,6 +136,9 @@ invocations are in `re/NOTES.md`.
   0x14c5b5 before the counter, the lights and the object handoff. `[0x1a12a4]` only switches a trace print on. Against
   `re/instref.py`'s 60 captured calls, 58 are staged and 2 culled, and every number above matches bit for bit, the
   decision included; the box is the one thing the old reading had wrong - 0x141288 leaves it on the caller's 0x78-byte
+  (the scene loop that feeds it, 0x1327ce, is `walk.js`'s `meshLoop`: 4/4 mesh counts and **128/128** negated +0x1e8
+  triples bit-exact against `re/meshloopref.py`, including the store order the x87 stack forces: 0x1c5d00 = -[+0x1f0],
+  0x1c5d04 = -[+0x1ec], 0x1c5d08 = -[+0x1e8]).
   stack buffer at +0x60..+0x78, it is not written into the mesh record at all. What is still missing before a drawn
   frame: the **material/texture binding** - 0x13217f's `test BYTE [material+0x6b],0x10` picks between the two
   textured families 0x14437e and 0x145386 and is ported (`dispatch.js`, 935/935 entry choices), but the per-span
@@ -197,6 +218,12 @@ node web/tools/test-instancing.mjs /tmp/tribes-agent/inst3.json            # the
 node web/tools/test-camera-archive.mjs                                    # the expansion and the camera driven from the archive
 ~/venv/bin/python -I re/cull718ref.py 22 /tmp/tribes-agent/cull718.json 400 4     # 0x14c718's mask + the eleven resets
 node web/tools/test-cull718.mjs /tmp/tribes-agent/cull718.json             # both vs that dump
+~/venv/bin/python -I re/cull718ref.py 24 /tmp/tribes-agent/cull718f.json 800 4 "-4,-1,-1e-07,0,1e-09,0.25,0.5"
+node web/tools/test-cull718.mjs /tmp/tribes-agent/cull718f.json            # the forced behind-the-eye run
+~/venv/bin/python -I re/meshloopref.py 24 /tmp/tribes-agent/meshloop.json 4       # 0x1327ce: the mesh loop's corners
+node web/tools/test-meshloop.mjs /tmp/tribes-agent/meshloop.json
+~/venv/bin/python -I re/tex555ref.py /tmp/tribes-agent/tex555.json               # 0x136728, the 24->16-bit row
+node web/tools/test-mattex.mjs /tmp/tribes-agent/tex555.json                     # the converter + the 14 scenes' materials
 node web/tools/test-classslot.mjs /tmp/tribes-agent/classslot.json
 node web/tools/test-wiring.mjs /tmp/tribes-agent/m2.json
 

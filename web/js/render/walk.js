@@ -24,10 +24,13 @@
 // height, +0x2c the row stride in pixels, +0x38 / +0x3c the focal lengths, +0xa8.. a 3x4 view matrix in column-major
 // by output (the same layout project.js's viewDot takes).
 //
-// Not ported here, and therefore still replayed from the capture in frame.js: the camera 0x1312d4, the scene loop that
-// builds the object list 0x15a824 walks (the instancing functions such as 0x119338, the lighting 0x14c3d0 and the
-// per-object init 0x13128c), the particle node path (0x116ae4), the flare draw 0x129808, and the eleven begin-frame
-// resets.  The object list -> 0x1c2c30 table half of that stage is scene.js: `buildObjectNodes` runs 0x15a824 over a
+// The scene loop that feeds the object list (0x1327ce..0x13282d) is `meshLoop` below: it stores each mesh's negated
+// +0x1e8 triple and calls the per-mesh stage, whose 0x14c58d handoff is the two pointers 0x15a824 walks.  What it does
+// not derive is the mesh records themselves (their animation and instancing, 0x119338 / 0x130018 / 0x13083c).
+//
+// Not ported here, and therefore still replayed from the capture in frame.js: the camera 0x1312d4, the per-object
+// instancing that fills the mesh records (0x119338, 0x130018 / 0x13083c), the lighting 0x14c3d0, the particle node path
+// (0x116ae4), the flare draw 0x129808, and the eleven begin-frame resets.  The object list -> 0x1c2c30 table half of that stage is scene.js: `buildObjectNodes` runs 0x15a824 over a
 // list (plane test, vertex pass, tail, depth, key, insert) and this walk's split then reads the table it leaves.  So a
 // frame is not yet built from the scene alone - the list still comes from the capture - but both node producers (the
 // lights here and the objects in scene.js) and the frame constants every draw uses are now computed.
@@ -154,6 +157,34 @@ export const FRAME_RESETS = [
 export function beginFrame(ctx) {
   const stride = 2 * (ctx.stride | 0);                     // 0x132697..0x13269a, `add eax,eax`
   return { stride, globals: FRAME_RESETS.map(() => stride) };
+}
+
+/**
+ * 0x1327ce..0x13282d: the walk's mesh loop - the scene loop whose per-mesh stage (0x14c3d0, instancing.js `meshStage`)
+ * is what hands the object records to 0x15a824.
+ *
+ * For each of the [0x1a1470] 0x358 records at [0x1a1444] (`meshes`):
+ *
+ *   0x1327e4..0x132814  the record's +0x1e8 / +0x1ec / +0x1f0 loaded, each negated with `fchs`, and stored in the
+ *                       order the x87 stack forces - the reverse of the load order: 0x1c5d00 = -[+0x1f0],
+ *                       0x1c5d04 = -[+0x1ec], 0x1c5d08 = -[+0x1e8] (measured, re/meshloopref.py: 128/128)
+ *   0x13281a            the mesh stage, eax = the record; edx already holds the camera from 0x1327dc
+ *   0x132825            edi += 0x358, esi += 1, `cmp esi,[0x1a1470]` (re-read every iteration) and `jl`
+ *
+ * The three globals are the mesh's translation for the frame: 0x11a7c2 and 0x134670 read them while the stage builds the
+ * transforms, so the port passes the triple to the stage rather than writing a global.  A mesh the stage culls still has
+ * its corner stored and its stage called - the cull is inside 0x14c3d0, not in this loop.
+ *
+ * Returns one `{ mesh, corner, stage }` per record in call order; `corner` is the stored triple and `stage` the stage's
+ * own result.
+ */
+export function meshLoop(meshes, stage) {
+  const out = [];
+  for (const mesh of meshes) {
+    const corner = [-mesh.at1e8[2], -mesh.at1e8[1], -mesh.at1e8[0]];   // 0x1327e4..0x132814, address order
+    out.push({ mesh, corner, stage: stage(mesh, corner) });
+  }
+  return out;
 }
 
 /** 0x132946..0x13297e: the depth key.  `v` is the float the loop builds, `bits` its dword, and the original turns the

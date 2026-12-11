@@ -34,7 +34,8 @@ Each number is a bit-for-bit comparison against the emulator or a standalone ora
 | `render/anim.js` | 0x12f90c key search, 0x12f180 slerp, 0x134aa0 basis, 0x130fd0 position track | slerp **38/38**, key search **30/30 + 30/30**, basis **11/12** (the 12th is a documented 1-ULP case), track **156/156** + **40/40** forced |
 | `render/matrix.js` | 0x1334dc/0x1339b0/0x133258/0x133298/0x13354c/0x133cd8/0x133ee4/0x133e50 and products 0x133b2c/0x1339f4 | **every case bit-exact**, both products on all 24 aliasing cases |
 | `render/camera.js` | 0x1312d4: the four key tracks, the focals, the roll and the view matrix | **every stage bit-exact**: key search **39/39**; focals +0x38/+0x3c **18/18** and roll +0x40 **18/18** on the calls that run those blocks (21 of 39 have fraction <= 1e-4, the original's own guard); position +0x98 **39/39**; axis +0x128 **39/39**; matrix +0xa8 **39/39 calls 16/16, 624/624 floats, 0 ULP**, and the same with the captured pose fed to the tail alone |
-| `render/instancing.js` | 0x14c3d0: the camera in the mesh's frame, the global view matrix 0x1c61b0, the light chain, the object handoff | **39 staged calls bit-exact**: camera in mesh frame **117/117 floats**, view matrix **624/624**, lights +0x20..+0x28 **234/234**; the cull 0x1414a4 is identified but not modelled (it drops 1 of the 40 captured calls, reported separately) |
+| `render/instancing.js` | 0x14c3d0: the camera in the mesh's frame, the global view matrix 0x1c61b0, the cull 0x1414a4, the light chain, the object handoff | **60 captured calls: 58 staged, 2 culled, 0 differing**. Camera in mesh frame **180/180 floats**, view matrix **960/960**, cull corners 0x141288 **1440/1440**, the box they span **360/360**, the eight 0x14c940 masks **480/480**, the ANDed mask **60/60**, the cull decision **60/60** (the original reached 0x15a824 exactly on the 58 the port keeps), lights +0x20..+0x28 **348/348** |
+| `data/scenekeys.js` | the scene records' four key tracks, 0x12cafe + the tangent pass 0x12d72f (0x130bd8 / 0x130ec0) | SCENE1's **28 expanded arrays: 1084/1085 floats bit-exact**, 1 float 1 ULP out (a 7-float track's out tangent); the 224 floats of the two slots the pass never visits are allocator residue and not compared |
 | `render/libm.js` | x87 `fptan` (0x1313fe) on a double-double angle, the camera's focal curve | **1200/1200 correctly rounded** against a 70-digit Decimal reference (`Math.tan` 1159/1200), **5002/5009** agreeing with glibc's `tan` (the 7 are glibc's own last-bit cases) and **5009/5009** after the float32 store; the camera's 39 focals **39/39 bit-exact** |
 | `render/project.js` | vertex stage 0x15a894..0x15aa97 | **158/158 vertices**, 0 differing values (5 behind-eye cases forced) |
 | `render/edge.js` | span setup 0x14437e + coefficient block | **50 walks**, all 15 quantities exact (1/w, u/w, v/w, sort, gaps, 1/dy, t, crossing x, 6 coefficients) |
@@ -74,17 +75,36 @@ invocations are in `re/NOTES.md`.
 
 - **The scene walk 0x132606** that feeds the dispatch is not ported: the display lists (which objects, their vertex
   records) still come from the capture. `objectkind.js` ports its decisions, `walk.js` its lights and chains.
+- **The scene records' four key tracks are expanded from the EXP file, and the camera that reads them is exact.**
+  `data/scenekeys.js` does what 0x12cafe does: keeps the file's 7-float keys at slot floats 0..3 and 10..12 of the two
+  13-float position tracks (C +0x80, D +0x84) and the 2-float keys at 0/1 of the two 7-float ones (A +0x88, B +0x8c),
+  copies the first key into slot 0 and the last into the two after it with times 0 / 65534 / 65535, and runs the
+  tangent pass 0x12d72f over slots 1..count+1. Two details the capture settled: the 7-float tracks' leading two times
+  are *not* zeroed (only the 13-float ones are), and only the A track's value is converted by 2400/(v*180/pi) - the B
+  track's value is stored as it sits in the file, so `data/exp.js` now keeps track 3 raw. Against
+  `re/scenetrackref.py`'s dump of the demo's own arrays, **1084 of 1085 floats are bit-exact**; the residue is one out
+  tangent 1 ULP away (the x87 keeps a float32 segment ratio and the chain rounds the other way), the same shape of
+  residue as the object keys above. The two slots the tangent pass does not visit keep whatever the allocator left in
+  their tangent fields (the loader only writes those fields on the keys it visits), so they are not comparable.
+  Driving `updateCamera` from the archive's SCENE1 records gives **39/39 calls bit-exact** - position +0x98, axis
+  +0x128 and the matrix **624/624 floats** - with the key search **39/39**: the search starts at the record's cached
+  key index, which the loader never initialises (only the camera writes it), so the test feeds the capture's value
+  (1,1,0,0 at these calls). All 39 calls are at scene time 0, where the fraction is 0 and the tangents are multiplied
+  by zero, so an in-between-keys call would inherit that 1-ULP tangent - not measured.
 - **No frame is drawn from the archive alone, but the chain is now complete down to the last transform.**
   `render/instancing.js` ports 0x14c3d0, the per-mesh stage the walk calls once per 0x358 record: the camera moved into
   the mesh's frame (its 4x3 at +0x2a8, rows + translation, summed in double-double), the global view matrix at 0x1c61b0
   (mesh+0x268 . camera+0xa8), the light chain re-transformed to +0x20..+0x28, and the handoff to the object stage
-  0x15a824 (base +0x18, end = base + 60*count, bias to 0x196c8c). Against `re/instref.py`'s 40 captured calls, the 39 that
-  reach the object stage are bit-exact in all three outputs. What is still missing before a drawn frame: the **cull
-  0x1414a4** (it transforms the mesh's eight +0x50 box corners with 0x11a75c, keeps the min/max at +0xb0..+0xc4 and ANDs
-  0x14c940's screen test over the eight, dropping the mesh when all eight fail - read, not ported, and one of the 40
-  captured calls is dropped by it), the **material/texture binding** and the eleven begin-frame resets. The player
-  therefore still paints the frames the port has proved exact; the camera is exact and the per-mesh transforms are too,
-  but nothing calls them from the player yet.
+  0x15a824 (base +0x18, end = base + 60*count, bias to 0x196c8c), and the **cull 0x1414a4**: the mesh's eight +0x50 box
+  corners through the view matrix (0x11a75c, the same 4x3), the box they span, and 0x14c940's six-bit screen test on
+  each - ANDed, so a non-zero result means all eight corners are outside the same plane and the mesh is dropped at
+  0x14c5b5 before the counter, the lights and the object handoff. `[0x1a12a4]` only switches a trace print on. Against
+  `re/instref.py`'s 60 captured calls, 58 are staged and 2 culled, and every number above matches bit for bit, the
+  decision included; the box is the one thing the old reading had wrong - 0x141288 leaves it on the caller's 0x78-byte
+  stack buffer at +0x60..+0x78, it is not written into the mesh record at all. What is still missing before a drawn
+  frame: the **material/texture binding** and the eleven begin-frame resets. The player therefore still paints the
+  frames the port has proved exact; the camera is exact and the per-mesh transforms are too, but nothing calls them
+  from the player yet.
 - **The camera 0x1312d4 is ported and bit-exact.** `render/camera.js` evaluates the four tracks (A +0x88 / B +0x8c on
   7-float keys, C +0x80 / D +0x84 on 13-float keys), turns A into the focals with `libm.js`'s `fptan` on a
   double-double angle, B into the roll, and composes the 16-float matrix at +0xa8 as `T . (Rz.Rx) . Mz . Rroll` with
@@ -151,8 +171,10 @@ node re/camtracks.mjs                                                     # the 
 node web/tools/test-camera.mjs                                            # the port vs that dump (needs its file)
 ~/venv/bin/python -I re/cammat.py 19 /tmp/tribes-agent/cammat.json 4        # the matrix tail stage by stage (axis, 3x3s, 3 products)
 ~/venv/bin/python -I re/camweights.py 18.6 /tmp/tribes-agent/camw5.json 40  # the C/D weights, sums and keys, read after their stores
-~/venv/bin/python -I re/instref.py 24 /tmp/tribes-agent/inst2.json 40       # 0x14c3d0 in and out, per mesh
-node web/tools/test-instancing.mjs /tmp/tribes-agent/inst2.json            # the per-mesh stage vs that dump
+~/venv/bin/python -I re/instref.py 24 /tmp/tribes-agent/inst3.json 60       # 0x14c3d0 in and out, per mesh, plus the cull
+node web/tools/test-instancing.mjs /tmp/tribes-agent/inst3.json            # the per-mesh stage and the cull vs that dump
+~/venv/bin/python -I re/scenetrackref.py 22 /tmp/tribes-agent/scenetracks.json 40  # the scene records' key arrays + the calls
+node web/tools/test-camera-archive.mjs                                    # the expansion and the camera driven from the archive
 node web/tools/test-classslot.mjs /tmp/tribes-agent/classslot.json
 node web/tools/test-wiring.mjs /tmp/tribes-agent/m2.json
 

@@ -3043,3 +3043,66 @@ Commands:
 
     ~/venv/bin/python -I re/instref.py 24.0 /tmp/tribes-agent/inst2.json 40    # ~3 min
     node web/tools/test-instancing.mjs /tmp/tribes-agent/inst2.json
+
+## Session 76 (2026-12-11): the cull 0x1414a4 ported, and the scene records' tracks expanded
+
+**The cull** (0x1414a4, called from 0x14c4ac with `eax = mesh+0x50`, `edx = 0x1c61b0`) is three routines:
+
+- **0x141288** allocates 0x1c bytes and transforms the mesh's **eight inline +0x50 triples** (0x60 bytes) with
+  0x11a75c into its own 0x78-byte stack buffer (the caller's `sub esp,0x78`). 0x11a75c is the same row-major 4x3 as
+  the camera transform, `out[i] = v[0]*M[i] + v[1]*M[4+i] + v[2]*M[8+i] + M[12+i]`, so `transform4x3` is reused with
+  an offset. The min/max over the eight transformed float32s start at the float bits 0x7f7d87d7 / 0xff7d87d7 and are
+  kept with `fcomp` + `sahf`: the min slots take a value when it is *not* `>=` the current one (so an unordered NaN
+  lands there), the max slots only when it is `>`.
+- **The box is NOT written into the mesh record.** The old note said +0xb0..+0xc4; the capture says otherwise - at
+  0x1414b4 the buffer holds the 24 corner floats at +0, and the six box floats at +0x60..+0x78, all on the stack. The
+  probe read `mesh+0xb0` first and got the mesh's own data (0/360); reading `esp+0x60` gives 360/360.
+- **0x14c940**, once per corner: `dx = x*focalX` (0x1a13f4), `dy = y*focalY` (0x1a13f8), then bit 0x10 when
+  `!(z > [0x1a1404])` (a `jbe`, so unordered takes it), 0x01 when `dx > z*[0x1a1400]`, 0x04 when `dy > z*[0x1a13fc]`,
+  0x02 when `-dx` clears the same plane, 0x08 when `-dy` does. Every product is narrowed by its `fstp DWORD PTR [esp]`
+  before the compare; the `ja`s are the ordered `>`.
+- The eight masks are ANDed (`ebx = 0xffffffff`, `and ebx,eax`) and a non-zero result returns at 0x14c5b5 - before the
+  stage counter, the lights and the object handoff. `[0x1a12a4]` is only a trace-print switch: set, the culled path
+  prints 0x192850 and the kept path 0x192868 through 0x11aef8, and both still stage/cull the same way.
+
+**Result** (`re/instref.py 24.0 ... 60` -> `test-instancing.mjs`): 60 calls, 58 staged, 2 culled, everything exact -
+camera-in-mesh 180/180 floats, view 960/960, corners 1440/1440, box 360/360, corner masks 480/480, ANDed mask 60/60,
+the decision 60/60 (the original reached 0x15a824 exactly on the 58 the port keeps), lights 348/348.
+
+**The scene records' key tracks** (0x12cafe) are what 0x1312d4 reads, so the next step was to build them from the
+EXP file instead of from a captured record (`web/js/data/scenekeys.js`):
+
+- Track 0 -> +0x80 (C) and track 1 -> +0x84 (D): 7 floats per key, stored at slot floats 0..3 and **10..12**
+  (0x12cb72..0x12cbfa: +0, +4, +8, +0xc, then +0x28, +0x2c, +0x30 after `ebx += 0x34`); 13-float slots, `(count+3)`
+  of them.
+- Track 2 -> +0x88 (A) and track 3 -> +0x8c (B): 2 floats per key at slot floats 0 and 1, 7-float slots, malloc'd
+  (0x1136cc) - so the two slots the tangent pass does not visit keep allocator residue (the capture shows
+  -3.7e28 in `[2]`/`[3]` of slots 0 and count+2 for one array, 0 for the 13-float ones).
+- Only **track 2** is converted, `2400/(v*180*(1/pi))` at 0x12ceaa; the B track's two dwords are moved straight from
+  the file (0x12d10a/0x12d114), so `exp.js` now keeps track 3 raw - it was applying sceneValue to both, which turns a
+  roll value of 0 into +Inf.
+- Sentinels: slot 0 = copy of slot 1, slot count+1 and count+2 = copies of slot count, times 65534/65535. The 13-float
+  tracks also zero the times of slots 0 **and 1** (0x12cc84/0x12cc96); the 7-float ones do **not** (0x12cf41 has only
+  the copies and the two trailing times), which the capture confirms (record 6's A track keeps 290 in slot 0).
+- The tangent pass 0x12d72f calls 0x130bd8 for the 13-float tracks (in at 4..6, out at 7..9) and 0x130ec0 for the
+  7-float ones (in at 2, out at 3) - and the scalar variant takes one component, not three. With the three Kochanek-
+  Bartels parameters zero (they are the file's f4/f5/f6, zero everywhere here) both reduce to the chord scaled by the
+  float32 segment ratio: `slope_w = f32((t[i]-t[i-1]) / (t[i+1]-t[i-1]))`, `tangent = f32(chord * slope_w)`. Measured
+  against the demo's 310 tangent floats, that form is 309/310; the exact fraction (double-double) is 294/310, the
+  float32 reciprocal 295/310, `f32(chord/span)*segment` 292/310. The one residue is record 6's second key out tangent
+  (1 ULP) - the x87 chain the routine actually runs (0x130d58..0x130eb6 interleaves three components and stores
+  several weights to float32 slots) is not modelled beyond this reduction.
+
+**Driving the camera from the archive** (`test-camera-archive.mjs`): the four tracks of the record each call reads,
+expanded from SCENE1.EXP, give 1084/1085 floats bit-exact and **39/39 camera calls bit-exact** - position, axis,
+matrix 624/624 and the key pair - provided the probe's cached key indexes (the record's +0x74/+0x70/+0x78/+0x7c) are
+fed in: the loader never writes them, only the camera's own search does, and at these calls they are 1,1,0,0. All 39
+calls are at scene time 0 (the scene's clock has not started), where the fraction is 0, so the tangents are multiplied
+by zero and the 1-ULP residue above does not reach the pose. A call between keys would inherit it; not measured.
+
+Commands:
+
+    ~/venv/bin/python -I re/instref.py 24.0 /tmp/tribes-agent/inst3.json 60        # ~3 min
+    node web/tools/test-instancing.mjs /tmp/tribes-agent/inst3.json
+    ~/venv/bin/python -I re/scenetrackref.py 22.0 /tmp/tribes-agent/scenetracks.json 40   # ~3 min
+    node web/tools/test-camera-archive.mjs /tmp/tribes-agent/scenetracks.json

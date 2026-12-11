@@ -15,8 +15,9 @@
 //   0 / 0 / 65534 / 65535 (the loader holds the animation at time 0 at the ends).
 // Scene record in memory (0x138 bytes, read at 0x12cafe): four key tracks:
 //   +0x80/+0x60 and +0x84/+0x64  position tracks: 7 floats per key, element i at (i+1)*0x34;
-//   +0x88/+0x68 and +0x8c/+0x6c  value tracks: 2 floats per key in the file, element i at (i+1)*0x1c, the second value
-//   stored as 2400 / (v * 180 * (1/pi)) (0x12ceaa, constants at 0x190fbb/0x190fc3/0x190fd3).
+//   +0x88/+0x68 and +0x8c/+0x6c  value tracks: 2 floats per key in the file, element i at (i+1)*0x1c.  Only the first
+//   of the two is converted, to 2400 / (v * 180 * (1/pi)) (0x12ceaa, constants at 0x190fbb/0x190fc3/0x190fd3); the
+//   second is stored as it sits in the file (0x12d10a: both dwords of the key are moved straight from the buffer).
 // Keyframe (light) lists: 16-byte name, colour, three floats, key count and seven values per key.  The loader turns each
 //   list into the 0xf4-byte light record the scene walk 0x132606 iterates (0x12d283); see lightRecord / lightStores
 //   below for the in-memory layout and the order it writes it.
@@ -309,7 +310,7 @@ export function parseUexp(bytes) {
           rec.tracks[k].push(a);
         } else {
           const t = dv.getFloat32(p, true), v = dv.getFloat32(p + 4, true); p += 8;
-          rec.tracks[k].push([t, sceneValue(v)]);
+          rec.tracks[k].push([t, k === 2 ? sceneValue(v) : v]);   // track 3 keeps the file's value
         }
       }
     }

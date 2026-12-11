@@ -1,0 +1,200 @@
+{
+ "width": 320,
+ "height": 200,
+ "aspect": "4:3",
+ "note": "frames copied from the emulator (gold2.py): one per second of the demo, not the port's renderer",
+ "frames": [
+  {
+   "t": 2.087,
+   "file": "00000.png",
+   "order": 0,
+   "row": 0
+  },
+  {
+   "t": 18.063,
+   "file": "00025.png",
+   "order": 0,
+   "row": 26
+  },
+  {
+   "t": 19.192,
+   "file": "00050.png",
+   "order": 0,
+   "row": 36
+  },
+  {
+   "t": 20.82,
+   "file": "00075.png",
+   "order": 0,
+   "row": 47
+  },
+  {
+   "t": 22.434,
+   "file": "00100.png",
+   "order": 1,
+   "row": 3
+  },
+  {
+   "t": 24.077,
+   "file": "00125.png",
+   "order": 1,
+   "row": 15
+  },
+  {
+   "t": 25.72,
+   "file": "00150.png",
+   "order": 1,
+   "row": 27
+  },
+  {
+   "t": 27.334,
+   "file": "00175.png",
+   "order": 1,
+   "row": 38
+  },
+  {
+   "t": 28.891,
+   "file": "00200.png",
+   "order": 1,
+   "row": 50
+  },
+  {
+   "t": 30.476,
+   "file": "00225.png",
+   "order": 1,
+   "row": 61
+  },
+  {
+   "t": 32.112,
+   "file": "00250.png",
+   "order": 2,
+   "row": 9
+  },
+  {
+   "t": 33.576,
+   "file": "00275.png",
+   "order": 2,
+   "row": 19
+  },
+  {
+   "t": 34.962,
+   "file": "00300.png",
+   "order": 2,
+   "row": 29
+  },
+  {
+   "t": 36.797,
+   "file": "00325.png",
+   "order": 2,
+   "row": 42
+  },
+  {
+   "t": 38.804,
+   "file": "00350.png",
+   "order": 2,
+   "row": 57
+  },
+  {
+   "t": 40.847,
+   "file": "00375.png",
+   "order": 3,
+   "row": 8
+  },
+  {
+   "t": 42.275,
+   "file": "00400.png",
+   "order": 3,
+   "row": 18
+  },
+  {
+   "t": 42.89,
+   "file": "00425.png",
+   "order": 3,
+   "row": 22
+  },
+  {
+   "t": 43.475,
+   "file": "00450.png",
+   "order": 3,
+   "row": 27
+  },
+  {
+   "t": 44.068,
+   "file": "00475.png",
+   "order": 3,
+   "row": 31
+  },
+  {
+   "t": 46.082,
+   "file": "00500.png",
+   "order": 4,
+   "row": 13
+  },
+  {
+   "t": 47.282,
+   "file": "00525.png",
+   "order": 4,
+   "row": 22
+  },
+  {
+   "t": 48.403,
+   "file": "00550.png",
+   "order": 4,
+   "row": 30
+  },
+  {
+   "t": 49.553,
+   "file": "00575.png",
+   "order": 4,
+   "row": 38
+  },
+  {
+   "t": 50.732,
+   "file": "00600.png",
+   "order": 4,
+   "row": 47
+  },
+  {
+   "t": 51.989,
+   "file": "00625.png",
+   "order": 4,
+   "row": 56
+  },
+  {
+   "t": 53.36,
+   "file": "00650.png",
+   "order": 5,
+   "row": 2
+  },
+  {
+   "t": 54.881,
+   "file": "00675.png",
+   "order": 5,
+   "row": 13
+  },
+  {
+   "t": 56.367,
+   "file": "00700.png",
+   "order": 5,
+   "row": 23
+  },
+  {
+   "t": 57.66,
+   "file": "00725.png",
+   "order": 5,
+   "row": 33
+  },
+  {
+   "t": 58.838,
+   "file": "00750.png",
+   "order": 5,
+   "row": 41
+  },
+  {
+   "t": 59.967,
+   "file": "00775.png",
+   "order": 5,
+   "row": 49
+  }
+ ]
+}

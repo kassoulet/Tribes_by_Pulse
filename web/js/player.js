@@ -6,13 +6,19 @@
 // for any second, which scene file the demo had loaded, which camera record it had selected and which script line it
 // was on - the same script that drove the original.
 //
-// What it can *draw* is still only the frames web/tools/test-frame.mjs has proved exact against the emulator (see the
-// README's exactness table): the readable port's renderer has no scene-level draw yet, so seeking holds the last
-// verified frame at or before the requested time and the label beside it is the timeline's own description of where
-// the demo is.
+// The pictures come from two places, and the label says which one is showing:
+//   * frames/manifest.json - frames the readable port painted and that are bit-exact against the emulator
+//     (web/tools/export-frames.mjs only exports a frame when test-frame.mjs finds 0 differing pixels);
+//   * frames/gold/manifest.json - one frame per second copied from the emulator's own screen (re/gold2.py,
+//     re/goldframes.py).  This is footage of the original, not the port: the port's live renderer is not in this page
+//     yet (the archive frame it draws at the demo's own camera is measured at 288 of the reference's 62950 lit pixels,
+//     see README).
+// Seeking shows the last picture at or before the requested time, so the demo plays from start to finish as far as the
+// captures go, and the label beside it is the timeline's own description of where the demo is.
 //
-// `PLAYER.state()` reports the clock and the script position, `PLAYER.hash()` is an FNV-1a of the painted pixels, and
-// `PLAYER.timeline()` the parsed script, which is what web/tools/fftest.mjs checks.
+// `PLAYER.state()` reports the clock, the script position and which picture is up, `PLAYER.hash()` is an FNV-1a of the
+// painted pixels, `PLAYER.frames()` the port's exact frames (what fftest.mjs checks), `PLAYER.gold()` the captures, and
+// `PLAYER.timeline()` the parsed script.
 
 const ctx = document.getElementById('screen').getContext('2d', { alpha: false, willReadFrequently: true });
 const playButton = document.getElementById('play');
@@ -20,9 +26,12 @@ const seekBar = document.getElementById('seek');
 const timeLabel = document.getElementById('time');
 const note = document.getElementById('note');
 
-const state = { position: 0, playing: false, frame: null, duration: 1, entry: null };
-const images = [];
+const state = { position: 0, playing: false, picture: null, duration: 1, entry: null, source: null, sourceTime: null };
+const images = [];        // decoded exact frames, parallel to manifest.frames
+const goldImages = [];    // decoded captures, parallel to goldManifest.frames
+const entries = [];       // { t, kind: 'exact' | 'gold', i } sorted by time
 let manifest = null;
+let goldManifest = null;
 let timeline = null;
 
 // The music starts this long into the demo's virtual clock: measured, not derived - web/tools/test-timeline.mjs takes
@@ -43,11 +52,19 @@ function hash() {
   return h >>> 0;
 }
 
-/** The frame to show at a time: the last verified one at or before it (the first, before its time). */
-function frameAt(t) {
-  let i = 0;
-  for (let k = 0; k < images.length; k++) if (manifest.frames[k].t <= t) i = k;
-  return i;
+function buildEntries() {
+  entries.length = 0;
+  manifest.frames.forEach((f, i) => entries.push({ t: f.t, kind: 'exact', i }));
+  (goldManifest ? goldManifest.frames : []).forEach((f, i) => entries.push({ t: f.t, kind: 'gold', i }));
+  // at the same time the port's exact frame wins (pictureAt takes the last entry at or before the time)
+  entries.sort((a, b) => (a.t - b.t) || (a.kind === 'exact' ? 1 : -1));
+}
+
+/** The picture at a time: the last one at or before it (the first, before its time). */
+function pictureAt(t) {
+  let e = entries[0] || null;
+  for (const c of entries) if (c.t <= t) e = c;
+  return e;
 }
 
 /** The script line the demo was on at a time, from the timeline. */
@@ -58,31 +75,39 @@ function entryAtTime(t) {
   return timeline.states[i];
 }
 
-function describe(s) {
-  if (!s) return '';
-  const parts = [`order ${s.entry.order} row ${s.entry.row} ${s.entry.cmd}` +
-                 (s.entry.args.length ? ' ' + s.entry.args.join(' ') : '')];
-  if (s.scene) parts.push(`scene ${s.scene}`);
-  if (s.camera !== null) parts.push(`camera ${s.camera}`);
-  if (s.credit) parts.push(`credit step ${s.credit}`);
+function describe(s, e) {
+  const parts = [];
+  if (e) parts.push(e.kind === 'exact'
+    ? `picture: the port's frame at ${e.t.toFixed(2)} s (bit-exact against the emulator)`
+    : `picture: emulator capture at ${e.t.toFixed(2)} s (the original, not the port's renderer)`);
+  if (s) {
+    parts.push(`script: order ${s.entry.order} row ${s.entry.row} ${s.entry.cmd}` +
+               (s.entry.args.length ? ' ' + s.entry.args.join(' ') : ''));
+    if (s.scene) parts.push(`scene ${s.scene}`);
+    if (s.camera !== null) parts.push(`camera ${s.camera}`);
+    if (s.credit) parts.push(`credit step ${s.credit}`);
+  }
   return parts.join(' - ');
 }
 
 function paint() {
-  const i = frameAt(state.position);
-  if (state.frame !== i) {
-    state.frame = i;
-    ctx.drawImage(images[i], 0, 0, 320, 200);
+  const e = pictureAt(state.position);
+  const key = e ? `${e.kind}${e.i}` : null;
+  if (state.picture !== key) {
+    state.picture = key;
+    state.source = e ? e.kind : null;
+    state.sourceTime = e ? e.t : null;
+    if (e) ctx.drawImage(e.kind === 'exact' ? images[e.i] : goldImages[e.i], 0, 0, 320, 200);
   }
   const s = entryAtTime(state.position);
   state.entry = s ? { order: s.entry.order, row: s.entry.row, cmd: s.entry.cmd, args: s.entry.args,
                       scene: s.scene, camera: s.camera, credit: s.credit } : null;
-  note.textContent = state.entry ? describe(s) : (note.dataset.base || '');
+  note.textContent = describe(s, e) || note.dataset.base || '';
 }
 
 function seek(seconds) {
   state.position = Math.max(0, Math.min(state.duration, seconds));
-  state.frame = null;
+  state.picture = null;
   paint();
   seekBar.value = String(state.position);
   timeLabel.textContent = `${state.position.toFixed(2)} s`;
@@ -136,16 +161,28 @@ async function init() {
   for (const f of manifest.frames) images.push(await loadImage(`frames/${f.file}`));
   state.duration = manifest.frames.length ? manifest.frames[manifest.frames.length - 1].t : 1;
   try {
+    goldManifest = await (await fetch('frames/gold/manifest.json')).json();
+    for (const f of goldManifest.frames) goldImages.push(await loadImage(`frames/gold/${f.file}`));
+    const end = goldManifest.frames[goldManifest.frames.length - 1].t;
+    if (end) state.duration = Math.max(state.duration, end);
+  } catch (e) {
+    goldManifest = null;
+    note.dataset.base = `no captured footage (${e}); showing the port's exact frames only`;
+  }
+  buildEntries();
+  try {
     timeline = await loadTimeline();
-    // the timeline knows when the demo ends, which is later than the last verified frame
+    // the timeline knows when the demo ends, which is later than the last picture
     state.duration = Math.max(state.duration, timeline.end);
   } catch (e) {
-    note.dataset.base = `timeline unavailable (${e}); showing the verified frames only`;
+    note.dataset.base = `timeline unavailable (${e}); showing the frames only`;
   }
   seekBar.max = String(state.duration);
-  const exact = manifest.frames.filter((f) => f.exact).length;
-  note.dataset.base = `${exact} verified frame${exact === 1 ? '' : 's'} of the demo's own clock; the label below ` +
-    `is the script's line for the current time (${manifest.note || 'rendered by the readable port'})`;
+  const exact = manifest.frames.length;
+  const gold = goldManifest ? goldManifest.frames.length : 0;
+  note.dataset.base = `${exact} frame${exact === 1 ? '' : 's'} painted by the port and bit-exact against the ` +
+    `emulator, and ${gold} emulator capture${gold === 1 ? '' : 's'} (one per second, the original's own screen, not ` +
+    `the port's renderer); the line below says which picture is up and where the demo's script is`;
   seek(0);
   requestAnimationFrame(tick);
   window.PLAYER.ready = true;
@@ -154,8 +191,10 @@ async function init() {
 window.PLAYER = {
   ready: false,
   frames: () => (manifest ? manifest.frames : []),
+  gold: () => (goldManifest ? goldManifest.frames : []),
   timeline: () => (timeline ? { entries: timeline.entries, table: timeline.table, end: timeline.end } : null),
-  state: () => ({ position: state.position, playing: state.playing, frame: state.frame,
+  state: () => ({ position: state.position, playing: state.playing, picture: state.picture,
+                  source: state.source, sourceTime: state.sourceTime,
                   duration: state.duration, entry: state.entry }),
   seek, play, pause, hash, MUSIC_START,
 };

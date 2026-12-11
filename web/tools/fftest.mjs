@@ -93,6 +93,16 @@ check(at.entry && at.entry.cmd === 'titleparticles' && at.entry.scene === 'scene
       `${at.entry ? at.entry.cmd : '-'} in ${at.entry ? at.entry.scene : '-'}`);
 
 // pause and play
+// a time with no exact frame must show the emulator capture, and an exact frame must win where there is one
+await ev('PLAYER.seek(35.60)');
+const gs = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
+check(gs.source === 'gold' && Math.abs(gs.sourceTime - 35.6) < 2,
+      `35.60 s shows a captured frame (${gs.source} at ${gs.sourceTime} s)`);
+await ev('PLAYER.seek(22.10)');
+const xs = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
+check(xs.source === 'exact' && Math.abs(xs.sourceTime - 22.006) < 0.01,
+      `22.10 s shows the port's exact frame (${xs.source} at ${xs.sourceTime} s)`);
+
 await ev(`PLAYER.seek(${frames[0].t})`);
 await ev('PLAYER.pause()');
 const a1 = (await ev('JSON.stringify(PLAYER.state())'));

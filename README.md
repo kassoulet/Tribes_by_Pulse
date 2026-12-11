@@ -5,7 +5,9 @@
 > per effect.
 
 DOS4GW (Watcom) demo, 320x200 16-bit, USS XM player, 3D scenes driven by `SCRIPT.UNR` (XM order/row timeline).
-Originals (`Tribes.exe`, `TRIBES.TP7`, NFOs) are untouched and git-ignored. The player shows 4:3, pause, seek.
+Originals (`Tribes.exe`, `TRIBES.TP7`, NFOs) are untouched and git-ignored. The player shows 4:3, pause, seek, 4
+bit-exact port frames and 32 one-per-second emulator captures of the first 60 s of the demo, and says which of the two is
+on screen.
 
 ## Status
 
@@ -56,9 +58,11 @@ missing, with what is measured about each:
 6. **The fill's unmodelled records.** A mesh with a scalar track ([mesh+0x20c] != 0) makes `scenebuild.js` throw rather
    than guess; scene 1 has none. The fill's pointer fields (+0x210/+0x214 and the object record's +0xa4/+0xa8) are kept
    as arrays, not addresses.
-7. **The player.** `web/index.html` plays a manifest of frames the port has proved exact; it does not call the renderer.
-   The live loop needs the renderer behind pause/seek, and each frame inside the 40 ms budget - only the span loops are
-   timed so far (`tools/perf-span.mjs`, 0.8-1.05 ms), not the whole scene frame.
+7. **The player.** `web/index.html` plays two sets of pictures and says which is up: the 4 frames the port has proved
+   exact, and 32 one-per-second emulator captures covering the demo's first 60 s (`frames/gold/`, from `re/gold2.py` +
+   `re/goldframes.py`). It does not call the renderer. The live loop needs the renderer behind pause/seek, and each
+   frame inside the 40 ms budget - only the span loops are timed so far (`tools/perf-span.mjs`, 0.8-1.05 ms), not the
+   whole scene frame. Past 60 s the last capture stays up, since nothing has been captured beyond it.
 8. **Seek.** The pose and the mesh animation keep cursor state (key index, fraction) and the class slots keep matrices,
    so a frame is not a pure function of time from a fresh scene; whether a fresh evaluation at a late time reproduces
    the demo's frame has not been tested, and no checkpoint path exists yet - replay from scene load is the only route.
@@ -109,6 +113,7 @@ Each number is a bit-for-bit comparison against the emulator or a standalone ora
 | `render/classslot.js` | class table 0x12db5f + dispatch | **27/27** on SCENE1 |
 | `test-objframes.mjs` | the object phase on the demo's flips | **1800 values, 0 differ** over **300 flips** (17.16..34.96 s) |
 | `render/driver.js` | clock 0x119360, pending 0x119396, fade 0x11952c, the two passes | clock **120/120**, pending **120/120**, fade **77/77**, wiring **14/14** |
+| `js/player.js` | the page's player: the port's exact frames plus one-per-second emulator captures, the script/XM clock, pause and seek | headless Firefox (`web/tools/fftest.mjs`): canvas 320x200 laid out 1056x792 = 4:3, **4/4 exact frames paint the pixels the port rendered in node**, 22.10 s shows the exact frame at 22.006 s, 35.60 s shows the capture at 34.962 s, pause freezes the clock, play advances it, seek clamps at the timeline's end (252.01 s), 0 console errors |
 | `test-objrecord.mjs` | every dword of the 0x1c0 object record 0x13083c reads or writes, rebuilt from the archive | 300 flips, 2093 poses: **all cursor/scalar fields exact** (+0xac, +0xbc, +0xcc, +0xd0, +0xd4, +0xd8, +0xdc, +0xe0, +0xe4, +0x1ba, +0x1bc, and the read fields +0x44, +0x84.., +0x90..); the matrices inherit the rebuilt scene's drift (+0x168 30902/33488, worst 1278 ULP; +0xe8 30876/33488, worst 1022; +0x128 29350/33488, worst 4974; the position row 8008/8372, worst 8); the only non-reproduced words are the pointer fields +0xa4/+0xa8 (kept as arrays) and +0x0 (a heap pointer); **every other dword identical** |
 | `render/dispatch.js` | 10 drawing entries + insert 0x1325b4 | **11 frames, 0 differing** (the five unreachable entries forced) |
 | `render/clip.js` | clipper 0x142370, 0x15a6f0, 0x14c7fc | 3 frames: 1452 lists, **0 differing** (records and rasteriser links) |
@@ -231,8 +236,8 @@ invocations are in `re/NOTES.md`.
   the last bit, yet the frame is missing almost all of the demo's geometry: at this shot 24 of 32 meshes are staged
   (30 with record 6) and the 231 drawn nodes cover 95 rows. That is the next thing to explain; the gaps listed before
   (vertex drift, 0x115496 / 0x11952c, lights, `pack`/`mips` materials, `+0x6d`) are all second-order next to it. The
-  player still paints the frames the port has proved exact; the object stage and the new frame are tooling
-  (`node web/tools/sceneframe.mjs`) until those gaps are closed.
+  player still paints the frames the port has proved exact (plus the emulator captures, labelled as such); the object
+  stage and the new frame are tooling (`node web/tools/sceneframe.mjs`) until those gaps are closed.
 - **The camera 0x1312d4 is ported and bit-exact.** `render/camera.js` evaluates the four tracks (A +0x88 / B +0x8c on
   7-float keys, C +0x80 / D +0x84 on 13-float keys), turns A into the focals with `libm.js`'s `fptan` on a
   double-double angle, B into the roll, and composes the 16-float matrix at +0xa8 as `T . (Rz.Rx) . Mz . Rroll` with
@@ -273,7 +278,9 @@ invocations are in `re/NOTES.md`.
 - `driver.js`'s fade mirror (`0x1fe - level`) and clamp are **not** ported: the original hands 0x132e82 for captured
   frames above 0xff, which the listing's arithmetic does not produce; that tail is read, not measured.
 - `objphase.py`'s flip dump is capped (128 meshes / 64 objects / 128 slots). Only scene 1's frames were captured.
-- **The browser player still paints the verified frames only.** It does not run the live frame loop: it has neither the
+- **The browser player paints pictures, not the port's renderer.** Most of what it shows is emulator capture: 32 frames,
+  one per second from 2.1 s to 60.0 s, alongside the 4 bit-exact port frames. Past 60 s it holds the last capture, and
+  the demo runs to 252 s. It does not run the live frame loop: it has neither the
   scene's tick origin (the driver's `t = tick*(rate*0.01)`) nor a scene draw. The loop is wired in `driver.js` and run
   on the archive's scene 1 by `test-classslot.mjs`/`test-wiring.mjs`.
 - Audio, the title/credits sequences' own draws, and Chrome were never run; headless checks use snap Firefox over

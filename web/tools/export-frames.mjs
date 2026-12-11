@@ -40,7 +40,7 @@ const frames = [];
 for (const f of fs.readdirSync(framesDir).filter((f) => f.endsWith('.json') && f !== 'manifest.json')) {
   const rec = JSON.parse(fs.readFileSync(path.join(framesDir, f), 'utf8'));
   if (!rec.exact) { fs.rmSync(path.join(framesDir, f)); fs.rmSync(path.join(framesDir, rec.file), { force: true }); continue; }
-  frames.push({ t: rec.t, file: rec.file, hash: rec.hash });
+  frames.push({ t: rec.t, file: rec.file, hash: rec.hash, exact: true });
 }
 frames.sort((a, b) => a.t - b.t);
 fs.writeFileSync(path.join(framesDir, 'manifest.json'), JSON.stringify({

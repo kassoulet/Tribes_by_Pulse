@@ -3696,3 +3696,25 @@ almost nothing of the demo's shot reaches the rasteriser, so the drift / fade / 
 record 6 stages 30 meshes and paints 64000 pixels): the mesh world placement (0xf4 objects / 0x13110c records built by
 0x115496) is the standing suspect, but nothing is measured about it yet. The camera's orientation was not compared field
 by field either - only its position was checked against the capture.
+
+## Session 88 - the player now shows footage: 32 emulator captures beside the 4 exact port frames
+
+The page had 4 bit-exact frames (vt 22.0 / 25.6 / 30.0 / 46.5) and nothing else: for the first 22 s it showed the frame
+that belongs at 22 s, and past 46.5 s it held that last picture while the clock ran to 252 s. The port's own renderer
+cannot fill the gap yet (at the demo's measured camera it paints 288 of the reference's 62950 lit pixels, Session 87), so
+the page now carries the original's own screen as a fallback, labelled as such:
+
+* `re/gold2.py 60` (60 s, 776 flips, 31 full frames + 1 boot frame) then `re/goldframes.py` -> `web/frames/gold/`:
+  32 PNGs at 320x200 (the 640x480 mode is the same page doubled: nearest-halved, no palette quantisation, 1.4 MB total)
+  with a manifest of flip times and the USS order/row at each. The captures run from vt 2.087 to 59.967, one per second.
+* `web/js/player.js` merges the two sets: the exact port frame wins when both cover a time, the capture is used
+  otherwise, and the line under the canvas says which it is (`the port's frame at X s (bit-exact)` or
+  `emulator capture at X s (the original, not the port's renderer)`) plus the script position. The old note counted
+  `manifest.frames.filter(f => f.exact)` and therefore said **"0 verified frames"** - the manifest entries now carry
+  `exact: true` (and `export-frames.mjs` writes it), and the note states both counts.
+* `web/tools/fftest.mjs` gains two checks: 35.60 s -> the capture at 34.962 s, 22.10 s -> the exact frame at 22.006 s.
+  Full run: `ALL CHECKS PASSED`, 0 console errors, canvas 320x200 laid out 4:3.
+
+Limits, for the README: this is footage of the original, not the port's renderer; it stops at 60 s (the demo runs to
+252 s) and past 60 s the last capture stays up; there is no audio. A longer capture needs one `gold2.py` run per 60 s of
+demo (~2.5 min each at ~3.2x real time on this machine: the 47 s run took 519 flips/21 frames, the 60 s run 776/32).

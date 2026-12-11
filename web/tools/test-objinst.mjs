@@ -45,6 +45,7 @@ for (const c of cases) {
   const s1 = tag('slerp1'), s2 = tag('slerp2'), s3 = tag('slerp3'), s4 = tag('basis');
   // `out` is only dumped when the pushed pointer looks like one; a case missing it cannot be checked
   if (!s1 || !s2 || !s3 || !s4 || !s1.out || !s2.out || !s3.out || !s4.out || s1.cc === undefined) { skipped++; continue; }
+  if (!c.keys || !c.track) { skipped++; continue; }     // the record's key arrays did not look like arrays
   const keys = floatsOf(c.keys);
   if ((s1.cc + 1) * 16 + 16 > keys.length) { skipped++; continue; }
   used++;
@@ -89,9 +90,10 @@ for (const c of cases) {
     if (!e.out) continue;
     curTot++;
     if (e.flag & 4) { curWarp++; continue; }        // the warp 0x140c42 is not ported; no captured call sets it
+    if (!c.keys) continue;                          // the rotation key array did not look like an array
     const state = { index: e.cc, count: 0, d4: e.d4, d8: e.d8, dc: e.dc };
     // count comes from the dumped key array: (n + 2) records of 0x40 bytes
-    state.count = (c.keys ? c.keys.length / 2 / 0x40 : 0) - 2;
+    state.count = (c.keys.length / 2 / 0x40) - 2;
     const keys = floatsOf(c.keys);
     const got = keyCursor(state, keys, e.time);
     let ok = got.index === e.out.cc && bits(got.t) === bits(e.out.e0);
@@ -108,7 +110,7 @@ console.log(`  blended quaternion       ${qOk}/${total} bit-exact`);
 console.log(`  0x134aa0 basis           ${basisOk}/${total} calls, 9 written slots (${basisUlp} slot values 1 ulp off)`);
 console.log('  [rec+0x168] not compared: the routine\'s tail overwrites it (0x133b2c, then the class matrix at 0x1339b0)');
 console.log(`0x130248 key cursor        ${curOk}/${curTot} calls: index and t bit-exact, span (d4/d8/dc) ${spanOk}/${curTot}${curWarp ? `, ${curWarp} with the unported warp` : ''}`);
-console.log(`0x13083c tail              not ported (see re/NOTES.md Session 81): position 7/40 reproduced from the
-  captured track dump, +0xe8 / +0x128 / +0x168 not reproduced - the record carried a position-less matrix`);
+console.log(`0x13083c tail              not ported (re/NOTES.md Sessions 81-82): the four coefficients at [esp+0xcc..0xd8]
+  are the textbook Hermite, but the stores and the +0xe8 / +0x168 / +0x128 matrices are not reproduced yet`);
 if (bad.length) console.log(bad.slice(0, 12).join('\n'));
 process.exit(bad.length ? 1 : 0);

@@ -3437,3 +3437,44 @@ rather than the array at entry.
 
     node web/tools/test-objinst.mjs /tmp/tribes-agent/objstack.json   # composition 40/40, cursor 45/45, tail 7/40 reported
     grep -rE 'gen.mjs|x86rt' web/                                     # empty
+
+## Session 82 - the tail's key records and its coefficients, measured; more flat calls; the effects write-up
+
+**The record is still `eax`.** 0x13083c's prologue is `mov ecx,eax` at 0x130848, so the body's `[ecx+0x198]` writes go
+to the *eax* record; a probe that read ECX at 0x13083c instead (it holds the caller's value until 0x130848 runs) got
+no usable key arrays at all - every case skipped - and was reverted. The 60-record capture stands: 55 with output, 40
+with all five call sites, 45 cursor calls.
+
+**The two key records the position reads, and the coefficients.** Hooks added at 0x130a45 (right after `add eax,ebx`:
+eax = &key[i], esi = &key[i+1], both 13 floats dumped) and at 0x130a73 (the routine's own coefficient slots
+[esp+0xcc..0xd8]). Measured on the first captured call (t = 0.48 over keys with times 0 and 10, so the factor is
+0.048):
+
+    w = 0.993308, 0.0066908, 0.0435026, -0.00219341
+
+which is the textbook Hermite basis `1+2t^3-3t^2`, `3t^2-2t^3`, `t+t^3-2t^2`, `t^3-t^2` to every printed digit -
+constants 0x191074 = 2.0f, 0x191078 = 3.0f, 0x19107c = -2.0f, the same ladder 0x130fd0 uses. So the coefficient
+construction is settled; what is not is the pairing of the four weights with the four field groups: applying them to
+the captured records (key i position at +0x04, key i+1 position, key i out tangent at +0x1c, key i+1 in tangent at
++0x10) gives a y of -22.953 where the original stored -22.817, and an x 0.3 away. Since the weights sum to 1 and both
+keys carry the same y, no permutation of the four taps explains that y, so one of the *loads* is not the field it was
+read as. Next probe: log the four loads (0x130a4c `fmul [eax+0x4]`, 0x130a6e `fmul [esi+0x10]`, 0x130a82 `fmul
+[esi+0x8]`, 0x130a9c `fmul [eax+0x20]`) with their effective addresses.
+
+**The first basis is a 12-float 3x4.** `[rec+0x168] .. [rec+0x17f]` is the matrix; the floats at +0x180.. (the ones a
+16-float read calls slots 12..15) are `[rec+0x198..0x1a4]`, the position and its 1.0 - not a translation row. That
+clears up last session's "the matrices carry the position in slots 12..14": they do not, the read was simply 4 floats
+too long.
+
+**Flat tables, widened:** `re/flatref.py 48 /tmp/tribes-agent/flat48.json` captures 13 flat materials and
+`web/tools/test-flat.mjs` matches all of them, 3328/3328 words bit-exact (the probe still dies after writing its JSON
+on the stale `f[11]` print - the file is complete).
+
+**Write-up:** `WRITEUP-effects.md` now exists with "the per-object animation stage (0x13083c)" - record layout, the
+0x130248 cursor, the three slerps and the blend, the basis, and the measured-but-unported tail - plus the exact/not
+table.
+
+    ~/venv/bin/python -I re/objstack.py 24 /tmp/tribes-agent/objstack.json 60 4
+    node web/tools/test-objinst.mjs /tmp/tribes-agent/objstack.json
+    ~/venv/bin/python -I re/flatref.py 48 /tmp/tribes-agent/flat48.json
+    node web/tools/test-flat.mjs /tmp/tribes-agent/flat48.json

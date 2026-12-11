@@ -72,12 +72,15 @@ def on_entry(uc, a, s, u):
     if len(cases) >= MAX or CUR[0] is not None:
         CUR[0] = None
         return
+    # The record arrives in eax and the prologue copies it to ecx at 0x130848 (`mov ecx,eax`), so reading eax at the
+    # entry point is right; ecx still holds the caller's value there.
     rec = E.ireg('EAX')
     if not ok(rec):
         CUR[0] = None
         return
     esp = E.ireg('ESP')
-    c = {'vt': round(cur[0], 4), 'rec': rec, 'arg': struct.unpack('<i', raw(esp + 4, 4))[0],
+    c = {'vt': round(cur[0], 4), 'rec': rec, 'eax': E.ireg('EAX'),
+         'arg': struct.unpack('<i', raw(esp + 4, 4))[0],
          'in': raw(rec, 0x1c0).hex(), 'calls': []}
     n = u32(rec + 0x9c)
     kb = u32(rec + 0xa8)
@@ -101,6 +104,29 @@ def on_exit(uc, a, s, u):
     if ok(tb2):
         c['track2'] = raw(tb2, 64 * 0x34).hex()
     CUR[0] = None
+
+
+def on_keypair(uc, a, s, u):
+    """0x130a45, right after `add eax,ebx`: eax = &key[i] and esi = &key[i+1] are the two 13-float records the
+    position Hermite is about to read (0x130a4c `fmul [eax+0x4]`, 0x130a6e `fmul [esi+0x10]`)."""
+    c = CUR[0]
+    if c is None:
+        return
+    eax = E.ireg('EAX')
+    esi = E.ireg('ESI')
+    if ok(eax) and ok(esi):
+        c['keypair'] = {'i': raw(eax, 0x34).hex(), 'i1': raw(esi, 0x34).hex(),
+                        'records': f32s(eax, 13) + f32s(esi, 13)}
+
+
+def on_weights(uc, a, s, u):
+    """0x130a73, just before the x store: the four coefficients the ladder left in [esp+0xcc..0xd8] are the ones it
+    used (0xcc = key i's weight, 0xd0 = key i+1's, 0xd4 = key i's out tangent, 0xd8 = key i+1's in tangent)."""
+    c = CUR[0]
+    if c is None:
+        return
+    esp = E.ireg('ESP')
+    c['weights'] = f32s(esp + 0xcc, 4)
 
 
 def mk(site):
@@ -147,6 +173,8 @@ E.mu.hook_add(UC_HOOK_CODE, on_cursor, begin=0x130248, end=0x130248)
 E.mu.hook_add(UC_HOOK_CODE, on_cursor_exit, begin=0x1303af, end=0x1303af)
 E.mu.hook_add(UC_HOOK_CODE, on_entry, begin=0x13083c, end=0x13083c)
 E.mu.hook_add(UC_HOOK_CODE, on_exit, begin=0x130bc6, end=0x130bc6)
+E.mu.hook_add(UC_HOOK_CODE, on_keypair, begin=0x130a45, end=0x130a45)
+E.mu.hook_add(UC_HOOK_CODE, on_weights, begin=0x130a73, end=0x130a73)
 for site in SITES:
     E.mu.hook_add(UC_HOOK_CODE, mk(site), begin=site[0], end=site[0])
 

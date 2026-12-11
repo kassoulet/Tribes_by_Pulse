@@ -1,0 +1,111 @@
+# Tribes — how the effects work
+
+This file explains each effect of the original and how the readable port reproduces it. It starts with the object
+animation stage, which is the part of the renderer ported so far; the other effects are still being ported and are
+listed at the end.
+
+Addresses are the original's, in the unpacked program (the listing is `re/rc/code.dis`); every number below was
+measured from the original, not guessed, and the file names are the port's.
+
+## The per-object animation stage (0x13083c)
+
+Every animated object is a 0x1c0-byte record that the scene walk hands to 0x13083c once per frame, with the frame's
+time as its only argument. The routine turns "this object is between two keyframes" into a position, a 3x4 rotation
+basis, a model-to-world matrix and its inverse. The port splits the four steps over `web/js/render/objectinst.js`
+(this file), `web/js/render/anim.js` (the maths the original shares with the camera path), `web/js/render/matrix.js`
+(0x1334dc / 0x133b2c / 0x1339b0 and friends) and `web/js/data/exp.js` (0x13416c).
+
+### Key records
+
+A key track is an array of 13-float (0x34-byte) records:
+
+| offset | meaning |
+|---|---|
+| +0x00 | time (float32 seconds) |
+| +0x04 | position x, +0x08 y, +0x0c z |
+| +0x10 | in tangent x, +0x14 y, +0x18 z |
+| +0x1c | out tangent x, +0x20 y, +0x24 z |
+
+The record holds two arrays: the rotation keys at `[rec+0xa8]` (count in `[rec+0x9c]`) whose records are 0x40 bytes
+with the quaternion at +0x10, and the position keys at `[rec+0xa4]`. Each array opens with a sentinel copy of key 0
+and closes with two sentinels whose times are 65534 and 65535, so the search free-runs.
+
+### Step 1 — the cursor (0x130248)
+
+Before any interpolation the routine asks where the object sits on its rotation track. 0x130248 takes the frame time
+and the record and:
+
+1. searches the key array from `[rec+0xd0]` (the object's own cursor, so consecutive frames cost nothing): step back
+   while `key[i].time > time`, step forward while `key[i].time < time && key[i+1].time < time` (0x12f90c);
+2. remembers the pair: `[rec+0xd8] = trunc(key[i+1].time)`, `[rec+0xdc] = trunc(key[i].time)` — both narrowed by
+   0x11338e, an `frndint` under control word 0x1f3f, i.e. truncation — then `[rec+0xd4] = (d8 - dc)` and
+   `[rec+0xe0] = (time - dc) / d4`, both float32;
+3. stores the new index back into `[rec+0xd0]` and into the global 0x1c3c98, which is how the routine's callers read
+   it: the search returns its factor on the x87 stack and leaves the index in memory.
+
+There is a second path: if bit 4 of `[rec+0x1b9]` is set, 0x140c42 wraps the factor with a `fprem` loop. It never
+fired in the 45 captured calls (the flag was 0 in all of them), so the port does not guess at it.
+
+`keyCursor(state, keys, time)` in `objectinst.js` is the port; the test compares the index and the factor bit for bit
+on those 45 calls, plus the three span stores.
+
+### Step 2 — the rotation: two slerps and a blend (0x1308b9..0x130973)
+
+The record's quaternion is not simply read from a key; four keys are involved. Writing `i` for the cursor's index and
+`t = [rec+0xe0]`:
+
+* 0x12f180(key i's quaternion, key i+1's quaternion, t) → A (0x1308b9);
+* the same pair with `t = [rec+0xe0]` over the *next* span, i.e. keys i+1 and i+2 → B (0x1308fc);
+* a third slerp between A and B with the blend weight `t*(2-2t)` (0x130973), which is symmetric about the middle of
+  the span and so keeps the quaternion continuous across key boundaries.
+
+0x12f180 is a shortest-arc slerp: it flips one quaternion into the other's hemisphere when the dot product is
+negative, then interpolates with `sin`/`cos` (0x12f180 calls into the Watcom maths wrappers). Closely dot products
+where `sin` underflows are clamped. `anim.js`'s `slerpQuat` is the port; the reference dump checks 40 calls of each
+of the three slerps, the blend weight separately.
+
+### Step 3 — quaternion to 3x4 basis (0x134aa0)
+
+The blended quaternion goes through 0x134aa0, which writes a 12-float basis (three rows of four, the fourth column
+being zero) at `[rec+0x168]`: `0x1334dc` first clears it to the identity and the routine then overwrites the nine
+rotation slots. The arithmetic runs in x87 double-extended precision and the products are subtracted in a fixed order,
+so `quatToBasis` in `anim.js` reproduces the nine slots bit for bit on all 40 captured calls (a separate test of the
+0x130fd0 track evaluation pinned the same routine's constants).
+
+### Step 4 — the position and the matrices (0x1309b3..0x130bc6)
+
+This step is **not ported**; the write-up records what has been measured so the next session can finish it.
+
+* The position track's search (0x12f90c) fills `[rec+0xd0]` and leaves its factor on the stack. The evaluation then
+  builds four coefficients from that factor; the routine itself stores them at `[esp+0xcc..0xd8]` and dumping them at
+  0x130a73 measured them directly: **at t = 0.048 the four are 0.99331, 0.00669, 0.0435 and -0.00219**, which is the
+  textbook Hermite basis `1 + 2t³ - 3t²`, `3t² - 2t³`, `t + t³ - 2t²`, `t³ - t²`. The constants that build it are
+  0x191074 = 2.0f, 0x191078 = 3.0f and 0x19107c = −2.0f.
+* The four keys are key i's position (+0x04), key i+1's position, key i's out tangent (+0x1c) and key i+1's in tangent
+  (+0x10), weighted in that order; the stores narrow to float32. `anim.js`'s `trackPosition(keys, i, time, 2, 3, -2)`
+  is the same shape of evaluation, used by the object phase (0x130fd0) where it is verified.
+* After the position, two 0x1334dc identities are built on the stack: one with `-[rec+0x84..0x8c]` in its translation
+  slot, one with `[rec+0x90]`, `[rec+0x94]`, `[rec+0x98]` on its diagonal (the object's scale). Then 0x133b2c
+  (`out = B * A`, eax = A, edx = B, ebx = out) computes `[rec+0xe8] = [rec+0x44] * [rec+0x168]` and
+  `[rec+0x168] = scale * [rec+0x168]`; 0x1339b0 copies the record's basis into the class table at
+  `[0x1a145c] + ([rec+0x1ba] >> 16) * 0x4d + 5` (index 32 on every captured record); 0x13416c writes
+  `[rec+0x128] = inverse([rec+0xe8])`; and `[rec+0xe4]` gets the frame stamp, which is also the early-out test at
+  0x13085a (a second call in the same frame returns immediately).
+* Why it is not in `web/`: nine of the twenty-four floats of the first basis are reproduced, but with the measured
+  weights applied to the two key records the position still differs from the original's store by up to 0.3 units and
+  the captured matrices disagree in their third row, so the field pairing of the evaluation is not settled yet. The
+  next probe is to log the four loads at 0x130a4c / 0x130a6e / 0x130a82 / 0x130a9c with their addresses.
+
+## What is exact, and what is not
+
+| piece | status |
+|---|---|
+| 0x130248 cursor (index, factor, span stores) | 45/45 captured calls bit-exact (`re/objstack.py`, `web/tools/test-objinst.mjs`) |
+| the three slerps, the blend weight, the blended quaternion | 40/40 bit-exact each |
+| 0x134aa0 basis | 40/40 calls, nine written slots bit-exact |
+| position track, +0xe8 / +0x168 / +0x128, class copy | measured, **not ported** (see above) |
+| `[rec+0x1b9]` bit-4 warp of 0x130248 | never taken in the captured calls, not ported |
+
+The frame that uses these values is not drawn by the port yet; the numbers above come from the original running under
+Unicorn (`re/objstack.py 24 …`), whose replay delivers the timer ticks at a fixed point in the frame-wait loop, so the
+captured times are one valid schedule of the demo rather than what a real PC interleaves.

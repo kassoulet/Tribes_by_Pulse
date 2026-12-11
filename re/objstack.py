@@ -1,0 +1,120 @@
+# 0x13083c's five call sites, with their stack slots dumped instead of read off the `fxch` ladders.
+#
+#   0x1308b9  after 0x12f180 (slerp)  11 args: a[4], b[4], out, t, phase
+#   0x1308fc  after the second 0x12f180
+#   0x130973  after the third 0x12f180 - the blend of the first two, weight t*(2-2t) at [esp+0xbc]
+#   0x130999  after 0x134aa0 (quaternion -> 3x4 basis)  5 args: x, y, z, w, out
+#   0x1309b3  after 0x12f90c (position key search)      3 args: time, index, track
+#
+# cdecl: each callee's `ret n` leaves its arguments in place below esp, so at the instruction after the call the n
+# argument dwords are at [esp-n*4 .. esp-4], arg0 at [esp-n*4].  The out buffer is dumped too (arg2 for 0x12f180,
+# arg4 for 0x134aa0).  Each dump is attached to the 0x13083c invocation it belongs to, whose record bytes are in/out
+# as in objinstref.py.
+#
+# usage: objstack.py SECONDS OUT.json [MAX_CALLS] [MAX_FRAMES]
+import sys, os, json, struct
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import tick as T, emucore as E
+from unicorn import *
+from unicorn.x86_const import *
+
+secs = float(sys.argv[1]); out = sys.argv[2]
+MAX = int(sys.argv[3]) if len(sys.argv) > 3 else 60
+MAXF = int(sys.argv[4]) if len(sys.argv) > 4 else 4
+
+raw = lambda a, n: bytes(E.mu.mem_read(a, n))
+u32 = lambda a: struct.unpack('<I', raw(a, 4))[0]
+ok = lambda p: 0x10000 < p < 0x38000000
+f32s = lambda a, n: list(struct.unpack('<%df' % n, raw(a, 4 * n)))
+
+cur = [0.0]; sent = [0]
+cases = []; CUR = [None]; FRAME = [None]
+
+# (post-call address, tag, argument count, index of the out pointer or -1, bytes of output)
+# For 0x12f180 the first eight arguments are floats by value, so the out pointer is argument 8; for 0x134aa0 the four
+# quaternion components are arguments 0..3 and the out pointer is argument 4.
+SITES = [(0x1308b9, 'slerp1', 11, 8, 16), (0x1308fc, 'slerp2', 11, 8, 16),
+         (0x130973, 'slerp3', 11, 8, 16), (0x130999, 'basis', 5, 4, 0x30),
+         (0x1309b3, 'keysearch', 3, -1, 0)]
+
+
+def on_entry(uc, a, s, u):
+    if len(cases) >= MAX or CUR[0] is not None:
+        CUR[0] = None
+        return
+    rec = E.ireg('EAX')
+    if not ok(rec):
+        CUR[0] = None
+        return
+    esp = E.ireg('ESP')
+    c = {'vt': round(cur[0], 4), 'rec': rec, 'arg': struct.unpack('<i', raw(esp + 4, 4))[0],
+         'in': raw(rec, 0x1c0).hex(), 'calls': []}
+    n = u32(rec + 0x9c)
+    kb = u32(rec + 0xa8)
+    if ok(kb) and 0 < n <= 64:
+        c["keys"] = raw(kb, (n + 2) * 0x40).hex()
+    tb = u32(rec + 0xa4)
+    if ok(tb) and 0 < n <= 64:
+        c['track'] = raw(tb, (n + 2) * 0x34).hex()
+    cases.append(c)
+    CUR[0] = c
+
+
+def on_exit(uc, a, s, u):
+    c = CUR[0]
+    if c is None:
+        return
+    c['out'] = raw(c['rec'], 0x1c0).hex()
+    CUR[0] = None
+
+
+def mk(site):
+    addr, tag, nargs, outidx, outlen = site
+
+    def hook(uc, a, s, u):
+        c = CUR[0]
+        if c is None:
+            return
+        esp = E.ireg('ESP')
+        args = list(struct.unpack('<%dI' % nargs, raw(esp - 4 * nargs, 4 * nargs)))
+        d = {'at': tag, 'args': args}
+        if tag.startswith('slerp'):
+            d['floats'] = [struct.unpack('<f', struct.pack('<I', v))[0] for v in args[:8]]
+            d['weight'] = struct.unpack('<f', struct.pack('<I', args[9]))[0]
+            if tag == 'slerp1':
+                # the record's state as 0x130248 (called at 0x130868, before the slerps) left it
+                rec = c['rec']
+                d['cc'] = u32(rec + 0xcc)
+                d['e0'] = struct.unpack('<f', raw(rec + 0xe0, 4))[0]
+                d['d4'] = struct.unpack('<f', raw(rec + 0xd4, 4))[0]
+                d['flag'] = raw(rec + 0x1b9, 1)[0]
+        elif tag == 'basis':
+            d['floats'] = [struct.unpack('<f', struct.pack('<I', v))[0] for v in args[:4]]
+        else:
+            d['float0'] = struct.unpack('<f', struct.pack('<I', args[0]))[0]
+        if outidx >= 0 and ok(args[outidx]):
+            d['out'] = f32s(args[outidx], outlen // 4)
+        if tag == 'keysearch':
+            d['cursor'] = u32(0x1c3c98)
+        c['calls'].append(d)
+
+    return hook
+
+
+def cb(vt, tk):
+    cur[0] = vt
+    if vt > 1.5 and not sent[0]:
+        sent[0] = 1
+        E.keyq.extend([0x5000] * 10 + [0x1c0d])
+
+
+E.mu.hook_add(UC_HOOK_CODE, on_entry, begin=0x13083c, end=0x13083c)
+E.mu.hook_add(UC_HOOK_CODE, on_exit, begin=0x130bc6, end=0x130bc6)
+for site in SITES:
+    E.mu.hook_add(UC_HOOK_CODE, mk(site), begin=site[0], end=site[0])
+
+T.go(secs, log=20.0, cb=cb)
+json.dump({'cases': cases}, open(out, 'w'))
+print('cases %d (%d with output), %d with all five call sites' %
+      (len(cases), sum(1 for c in cases if 'out' in c),
+       sum(1 for c in cases if len(c['calls']) >= 5)), flush=True)

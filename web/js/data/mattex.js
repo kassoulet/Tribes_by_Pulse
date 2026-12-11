@@ -34,10 +34,11 @@
 // mip chain, or either extra-name branch; those are marked `unsupported` rather than guessed at.
 //
 // Not ported, and why: 0x1163f0 (pool packer, only for a non-256 texture), 0x12e2a0/0x116364 (mips, never enabled),
-// 0x140270 (the flat path's 0x200-byte table - the span family it feeds is the flat one), 0x13fde0 (the 0x20000-byte
-// 16-bit table the type 1/2-with-name path builds), and 0x115de4's archive load itself (the port's decoders stand in).
+// 0x13fde0 (the 0x20000-byte 16-bit table the type 1/2-with-name path builds), and 0x115de4's archive load itself (the
+// port's decoders stand in).  The flat path's table (0x140270) is ported in data/ramp.js - see re/NOTES.md.
 import { decodeJpeg } from './jpeg.js';
 import { decodePng } from './png.js';
+import { shadeTable } from './ramp.js';
 
 /** 0x19101c as a double: the reciprocal of the texture size the +0xb1 / +0xb5 scales normalise by. */
 export const SIZE_SCALE = 1 / 256;
@@ -156,11 +157,16 @@ export function bindMaterial(mat, cache) {
     if (type === 1) {
       out.path = 'flat';                                     // 0x12e90e..0x12e9d8
       out.base = null;
-      out.scratch = new Uint8Array(0x200);                    // 0x12e91d, 0x1136ac(0x200)
       out.c95 = 16; out.c99 = 224; out.ca5 = 254;             // +0x95, +0x99, +0xa5
       out.w = 0; out.h = 0;                                   // +0xa9 / +0xad
-      // 0x12e947..0x12e60a: 0x140270 turns the material's own floats into the 0x200-byte table - not ported.
-      out.table = '0x140270 not ported';
+      // 0x12e924 allocates the 0x200 bytes at +0x14, then 0x12e9bd calls 0x140270 on them with the material's nine
+      // floats (+0x70..+0x90) and the byte at +0x94 as the exponent (see data/ramp.js).  The add colours come from
+      // [material+0x2c]+0x38 when that pointer is set (0x12e947..0x12e96b); exp.js does not model it, and no material
+      // in the demo's scenes has it non-zero.
+      const base = mat.floats.slice(0, 3), add = mat.floats.slice(3, 6), mul = mat.floats.slice(6, 9);
+      out.table = new Uint16Array(256);
+      shadeTable(out.table, 16, 224, base, add, mul, mat.b94);
+      out.scratch = new Uint8Array(out.table.buffer);
     } else if (type >= 2 && type <= 4) {
       out.path = 'unsupported'; out.table = '0x12ea8f (global texture) not ported';
     }

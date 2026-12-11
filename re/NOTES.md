@@ -3302,3 +3302,81 @@ in-range entries match the formula above, the out-of-range ones are unexplained,
 Commands:
 
     ~/venv/bin/python -I re/rampref.py /tmp/tribes-agent/ramp.json        # 8 argument sets, 256 words each
+
+## Session 80: the shade table finished, the composition ported, synthetic textures at 0x115de4
+
+### 0x140270 and 0x115242 above 1.0 - the zeros were the probe's fault
+
+The 12th argument of 0x140270 (`[esp+0x480]`) is **not a float**.  The flat call site (0x12e9ae..0x12e9bd, the last push
+before `call`) pushes `mov al,[ebp+0x94]`, a one-byte count, and the fld loop hands it to 0x11a8fc in eax, which does
+`shr eax,1` / `test CF` / `fmul` / `fmul st,st` - integer exponentiation by squaring, no fractional part at all.  Feeding
+it `1.0f` (as `re/rampref.py` did) means an exponent of 0x3f800000: every ramp value past t = 1 becomes Infinity, an
+Infinity ramp with a zero multiplier is NaN, and `NaN + 3*2^46` keeps a quiet NaN whose **low dword is 0**, which the
+unsigned compare leaves alone.  That is the whole out-of-range story: `[rec+...]` 0xffff for the entries that saturate
+and 0 for the entries whose colour became NaN, not a hidden clamp.
+
+The pack 0x115242 turns out to be plain RGB565, and the channel that is 6 bits wide is **green**, not blue:
+
+    fadd [0x194750]  r, 3*2^46 -> low dword = round(r*32)        clamp 0x1f, << 11
+    fadd [0x194754]  g, 3*2^45 -> low dword = round(g*64)        clamp 0x3f, << 5
+    fadd [0x194750]  b                                          clamp 0x1f, << 0
+
+so `word = (r5 << 11) | (g6 << 5) | b5`, which also explains why `paletteTable`'s `g << 5` runs into the red field for a
+full byte.  The fstp order (0x11525a..0x115266) is what fixes the mapping: [0x194734] = r, [0x194744] = b, [0x19473c] = g,
+and eax/ebx/ecx are loaded from those.
+
+`web/js/data/ramp.js` ports 0x11a8fc, 0x115242 and 0x140270 (the two loops, the float32 stores between the three partial
+sums, and the pack).  Measured with nine argument sets x 256 entries (`re/rampdeep.py`, colours and ramp read out of the
+original's own frame at 0x14048f): **2304/2304 words and 2304/2304 ramp values bit-exact**; the intermediate colours are
+6761/6912 bit-exact, 147 one ulp and 4 two ulps out - x87 64-then-53 rounding where JavaScript rounds once.  Note that
+0x11a8fc squares once more than the textbook loop, so n = 1 returns x^3; the ramp count confirms it (0/2304 differ).
+
+The flat path of `data/mattex.js` now builds its 0x200-byte table with `shadeTable(16, 224, floats[0..8], b94)` instead
+of leaving it marked unported.
+
+### 0x13083c: the five call sites, and the composition
+
+`re/objstack.py` dumps the argument dwords below esp at the instruction after each call (all five callees are cdecl with
+`ret 0x2c` / `ret 0x14` / `ret 0xc`, so the arguments are still there) plus each callee's own out buffer:
+
+    0x1308b9  slerp(key[i].qA, key[i+1].qA, out1, t, 0)       key[.] = [rec+0xa8] + i*0x40, qA at +0x04
+    0x1308fc  slerp(key[i].qB, key[i+1].qB, out2, t, 0)       qB at +0x30
+    0x130973  slerp(out1, out2, out3, w, 0)                   w = f32(t * (2 * (1 - t)))
+    0x130999  0x134aa0(out3.xyzw, rec+0x168)
+    0x1309b3  0x12f90c(time, index, [rec+0xa4])               leaves its index at 0x1c3c98
+
+`web/js/render/objectinst.js` implements `composeObject(keys, index, t)`: two slerps over anim.js's `slerpQuat`, the
+blend weight above, the third slerp and anim.js's `quatToBasis`.  From the cursor state the capture shows at the first
+site ([rec+0xcc], [rec+0xe0] - written by 0x130248, which is not ported), **40/40 calls reproduce slerp1, slerp2, the
+weight, the blended quaternion and the basis bit for bit** (9 written slots; the two "mismatches" the first run showed
+were -0 vs +0).
+
+[rec+0x168] is *not* the composition's output by the end of the routine: 0x133b2c at 0x130b7d multiplies rec+0x44 into
+rec+0xe8, 0x133b2c at 0x130b8a multiplies a local matrix into rec+0x168, 0x1339b0 at 0x130ba7 copies the class record's
+matrix (index `[rec+0x1ba] >> 16` = 32) over rec+0x168, 0x13416c inverts rec+0xe8 into rec+0x128, and 0x130bc0 stores
+the float argument as the stamp [rec+0xe4].  Those are the tail, unported.
+
+### The synthetic texture harness
+
+`re/synthtex.py` serves records at 0x115de4 without the archive: 0x115de4 walks [0x194970], compares [rec+0] as the name
+string (0x11a1d0), filters on `[rec+0x10] & mask`, and returns the record itself (0x116136) after `inc [rec+0x14]`.  The
+*cache node and the texture record are the same struct*: name at +0, texels +4, colours +8, palette +0xc, format +0x10,
+refcount +0x14, width +0x18, height +0x1c, next +0x20.  The harness links two such records, stubs 0x1136ac (size in
+eax, pointer out, plain `ret`) so the flat scratch and the palette table come from a bump allocator, clears the
+0x1a1400..0x1a1500 globals, sets the material array [0x1a1450] / count [0x1a1480], and calls **0x12e40c** - two bytes
+before the 0x12e40e the listing starts at, which is where `push ebx; push ecx` really is (calling 0x12e40e skews esp by
+8 and returns into the GDT).
+
+Four materials: flat type 1 with nine floats and +0x94 = 2; type 3 -> a 16-bit 256x256 record; type 3 -> an 8-bit
+256x256 record with a colour table; type 7 with no name.  Results, checked by `web/tools/test-synthtex.mjs` against
+`bindMaterial`: the flat material's **256 words exact**, both textured materials' base / +0xa9 / +0xad / +0xb1 / +0xb5
+exact, the 8-bit record's **0x400 palette table exact**, and the type 7 material untouched.
+
+Commands:
+
+    ~/venv/bin/python -I re/rampdeep.py /tmp/tribes-agent/rampdeep.json
+    node web/tools/test-ramp.mjs /tmp/tribes-agent/rampdeep.json
+    ~/venv/bin/python -I re/objstack.py 24 /tmp/tribes-agent/objstack.json 60 4
+    node web/tools/test-objinst.mjs /tmp/tribes-agent/objstack.json
+    ~/venv/bin/python -I re/synthtex.py /tmp/tribes-agent/synthtex.json
+    node web/tools/test-synthtex.mjs /tmp/tribes-agent/synthtex.json

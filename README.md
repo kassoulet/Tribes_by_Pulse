@@ -43,7 +43,9 @@ Each number is a bit-for-bit comparison against the emulator or a standalone ora
 | `render/span.js` | pixel loops 0x145276 / 0x145308 / 0x145364 / 0x145eb7 | pixels 92750/92750, addresses 92750/92750, accumulators 88310/88310 |
 | `render/frame.js` | whole frame in capture order | **64000/64000 pixels**, 0 differing |
 | `render/walk.js` | projection constants, row table, the single-point projection 0x14c718, the mesh loop 0x1327ce, the eleven begin-frame resets, light loop, 0x14c5b8 split, chain merge | lights **94/94**; 3 frames **1309 / 1307 / 1307 visits** in the same order; **1024/1024 chains** identical; 0x14c718 **188/188 masks** and **188/188 + 188/188** screen floats, plus a forced run of **248/248 behind-the-eye masks** (3 distinct values) with +0x20/+0x24 left untouched **248/248**; the mesh loop 4/4 counts and **128/128** corner triples bit-exact; the resets **44/44 globals** over 4 frames |
-| `data/mattex.js` | the material texture binding 0x12e40e: names -> [mat+0] / [mat+0x10], the palette builder 0x116148(edx=2), the 24->16-bit converter 0x136728 | the converter **91/91 pixels bit-exact** against the original routine (6 rows, `re/tex555ref.py`); the binding over all **266 materials of the 14 scenes**: 82 type 1 empty-name (flat) and 184 type 3 named (textured), **82/82 and 184/184 field sets exact to the code's own rules**, 51 names all 256x256 (34 JPEG, 17 PNG), 160 16-bit texel tables + 24 palette tables (6144 entries). 0x12e40e itself is not run by the oracle (see below) |
+| `data/mattex.js` | the material texture binding 0x12e40e: names -> [mat+0] / [mat+0x10], the palette builder 0x116148(edx=2), the 24->16-bit converter 0x136728 | the converter **91/91 pixels bit-exact** against the original routine (6 rows, `re/tex555ref.py`); the binding over all **266 materials of the 14 scenes**: 82 type 1 empty-name (flat) and 184 type 3 named (textured), **82/82 and 184/184 field sets exact to the code's own rules**, 51 names all 256x256 (34 JPEG, 17 PNG), 160 16-bit texel tables + 24 palette tables (6144 entries). **The routine itself is now run** on synthetic records (`re/synthtex.py`, 4 materials): the in-place base, +0xa9/+0xad/+0xb1/+0xb5, the palette table and the flat table all match |
+| `data/ramp.js` | 0x140270 (the flat material's 0x200-byte shade table), 0x115242 (float -> 16-bit word) and 0x11a8fc (integer power by squaring) | **9 argument sets x 256 entries: 2304/2304 words and 2304/2304 ramp factors bit-exact** (`re/rampdeep.py`, each entry's colours read out of the original's own frame at the pack call); the float32 colours are 6761/6912 bit-exact, 147 within 1 ulp and 4 within 2 ulps (x87 rounds 64 bits then 53, a double rounds once). Through 0x12e40e on a synthetic flat material: **256/256 words** |
+| `render/objectinst.js` | 0x13083c's composition: the two per-key slerps, the `t*(2-2t)` blend and 0x134aa0's basis | **40 captured calls** with all five call sites dumped (`re/objstack.py`): slerp1 **40/40**, slerp2 **40/40**, the blend weight **40/40**, the blended quaternion **40/40**, the basis **40/40** (9 written slots), bit-exact |
 | `render/billboard.js` | 0x116ae4 | 3 frames, 9569 vertices, **8154 / 8154 / 8199 blits** identical |
 | `render/objtable.js` | 0x15a824's depth/key/insert | 1200/1200 w, 400/400 depths and keys |
 | `render/scene.js`, `objshade.js` | 0x15a824 + the material tails | kind 1 **174/174**, kind 3 **226/226**, forced kind 4 **120/120**, kind 2 **120/120**; the per-frame pass 0 keys and 0 chains differ |
@@ -121,11 +123,20 @@ invocations are in `re/NOTES.md`.
   converter the loader runs on every JPEG row (0x136728, called from 0x11d522) is checked against the original routine,
   **91/91 pixels**; the 1/256 factor was read out of the loaded program (0x19101c = 0x3f70000000000000).  **Not ported:**
   0x1163f0 (the 8-bit pool packer, only for a non-256 texture - none in the demo), the mip chain 0x12e2a0/0x116364 (no
-  material has [mat+0x6b] bit 4), 0x140270 (the flat path's table builder), 0x13fde0 (the 0x20000-byte table of the type
+  material has [mat+0x6b] bit 4), 0x13fde0 (the 0x20000-byte table of the type
   1/2-with-name path), the second/third-name branches (both names are empty in every material), and 0x115de4's archive
-  load (the port's own decoders stand in). 0x12e40e itself is **not** run by the oracle - its texture path still cannot
-  decode under the harness - so no base pointer or palette entry has been compared with the binary; the one measured
-  piece is the 0x136728 converter, and the rest is code reading plus the archive's own invariants.
+  load (the port's own decoders stand in; the routine's own cache walk is exercised by `re/synthtex.py`, which serves
+  synthetic records through it). The flat path's table 0x140270 **is** ported (`data/ramp.js`), and the routine is run
+  end to end by `re/synthtex.py`; what a synthetic record cannot show is which of the demo's own files land in which
+  branch - that part is still code reading plus the archive's invariants, not a byte comparison.
+- **0x13083c is ported up to the orientation basis; its cursor and its tail are not.** `render/objectinst.js` composes
+  the two per-key slerps, the `t*(2-2t)` blend and 0x134aa0's basis, checked bit for bit on 40 captured calls.  **Not
+  ported:** 0x130248 (the key cursor - the binary search plus the `[rec+0x1b9]` bit-4 warp - which produces the
+  [rec+0xcc] and [rec+0xe0] the port takes as input), the position track 0x1309b3..0x130ae1 that fills
+  [rec+0x198..0x1a4], the matrix stores at +0xe8/+0x128 (0x1334dc and the two 0x133b2c products at 0x130b7d / 0x130b8a),
+  0x13416c at 0x130bb4, and the class-method call at 0x130b53. Because of that tail the base the port computes is not
+  what ends up in [rec+0x168]: 0x1339b0 at 0x130ba7 copies a class matrix over it, which is also why the captured
+  [rec+0x168] is not compared.
 - **No frame is drawn from the archive alone, but the chain is now complete down to the last transform.**
   `render/instancing.js` ports 0x14c3d0, the per-mesh stage the walk calls once per 0x358 record: the camera moved into
   the mesh's frame (its 4x3 at +0x2a8, rows + translation, summed in double-double), the global view matrix at 0x1c61b0
@@ -224,6 +235,12 @@ node web/tools/test-cull718.mjs /tmp/tribes-agent/cull718f.json            # the
 node web/tools/test-meshloop.mjs /tmp/tribes-agent/meshloop.json
 ~/venv/bin/python -I re/tex555ref.py /tmp/tribes-agent/tex555.json               # 0x136728, the 24->16-bit row
 node web/tools/test-mattex.mjs /tmp/tribes-agent/tex555.json                     # the converter + the 14 scenes' materials
+~/venv/bin/python -I re/rampdeep.py /tmp/tribes-agent/rampdeep.json             # 0x140270 per entry, integer exponents
+node web/tools/test-ramp.mjs /tmp/tribes-agent/rampdeep.json                     # the flat shade table vs that dump
+~/venv/bin/python -I re/synthtex.py /tmp/tribes-agent/synthtex.json              # 0x12e40e on synthetic texture records
+node web/tools/test-synthtex.mjs /tmp/tribes-agent/synthtex.json                 # binder + flat table vs that dump
+~/venv/bin/python -I re/objstack.py 24 /tmp/tribes-agent/objstack.json 60 4     # 0x13083c's five call sites
+node web/tools/test-objinst.mjs /tmp/tribes-agent/objstack.json                 # the composition vs that dump
 node web/tools/test-classslot.mjs /tmp/tribes-agent/classslot.json
 node web/tools/test-wiring.mjs /tmp/tribes-agent/m2.json
 

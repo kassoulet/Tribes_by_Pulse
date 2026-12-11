@@ -3542,3 +3542,38 @@ before the two 0x133b2c products; the class update itself stays `slotCall`'s job
 Nothing is skipped any more except 0x130248's `[rec+0x1b9]` bit-4 warp, which has never fired. Docs updated:
 README's objectinst row and prose, the class-call section of `WRITEUP-effects.md`, and `WRITEUP-asm.md` now carries
 the 0x130b31..0x130b8a ladder with the two traps (post-call slot, e8 before the scale).
+
+## Session 84 - the display list from the archive: 0x12c060's 0x3c records, 226/226 objects
+
+The last input the object stage still took from the capture was the list 0x15a824 walks: the mesh's 0x3c-byte records,
+base at [mesh+0x18] and count at [mesh+0x1c]. Their builder is 0x12c060..0x12c1b3 (called from the fill), and reading
+it against the archive settles every field:
+
+* `0x12c072` stores `3` at `[obj+0x10]`;
+* `0x12c080..0x12c0c6` turns the triangle quad's first three dwords into pointers: `[obj+0x30/0x34/0x38]` =
+  vertex buffer + index * 0x60;
+* `0x12c0d0` is the material: `imul esi,[ecx-4],0xb9`, the *fourth* dword of the quad, and `[obj+0]` = the material
+  array (0x1a1450) + index * 0xb9.
+
+So the list is fully derivable. **Measured before writing anything** (`re/tailsref.py`'s dump of 0x15a824, the objects
+it read at 0x15a82d): all 226 kind-3 objects of scene 1 were found among the archive's 767 triangles by their three
+vertex positions - no ambiguity, every triple unique - with the record order +0x38, +0x34, +0x30 equal to file vertex
+2, 1, 0; **all 678 vertex coordinates and all 678 vertex normals bit-exact**, and the object's own face normal
+(+0x14/+0x18/+0x1c, the normal pass's value) **226/226**. The material's index from the fourth dword gives the right
+kind nibble on every row (the older dumps have no +0x6b).
+
+**Ported:** `web/js/render/objectlist.js` (`meshObjectList`, `sceneObjectLists`) builds the records from the fill's own
+`verts`/`tris` and the materials' bytes; `scenebuild.js` attaches them to the scene as `mesh.triangles`. The list's
+frame-side fields (+0x8 light sum, the tail's +0x2c/+0x30/+0x44/+0x48) start at zero, as the fill leaves them.
+
+**Check:** `web/tools/test-objectlist.mjs` (new) redoes the comparison:
+
+    node web/tools/test-objectlist.mjs /tmp/tribes-agent/objframes.json /tmp/tribes-agent/tails1.json
+    -> 32 meshes / 7 objects from the archive: 767 triangle records
+       captured kind-3 objects 226, found 226; positions 2034/2034, vertex normals 2034/2034,
+       face normals 226/226; material 0/0 (the capture dumps no b6b)
+
+(tails2/tails4 are later scenes; the test is per scene by construction.)
+
+What this does not settle: which meshes a frame stages (the cull decides that, instancing.js), the light sum the tail
+computes into +0x8, and the per-span texture/palette binding - still the capture's.

@@ -14,9 +14,9 @@ packing, textures, UEXP scenes, fill), the renderer from a polygon list down to 
 walk, all four pixel loops, flat fill, colour pass), the whole-frame composition, the timeline/player, and the animation
 chain (class table 0x12db5f, mesh animation 0x130434, object phase 0x130018 / 0x13083c) with the original's
 function-pointer dispatch, and the fill is complete: the quaternion chaining (0x12f2f0) and the position keys' spline
-tangents (0x130bd8) are ported too, and so is the camera 0x1312d4. What is still missing: the scene walk 0x132606's
-per-object transforms and lights (the display lists are still the capture's) and the rest of the scene build that would
-let a frame be drawn from the archive alone.
+tangents (0x130bd8) are ported too, and so is the camera 0x1312d4, and each mesh's display list is now built from the
+archive (`render/objectlist.js`: the 0x3c triangle records 0x12c060 writes, 226/226 objects of scene 1 bit-exact). What
+is still missing: the per-span texture and palette binding (still the capture's) and the player's live frame loop.
 
 ## What is exact (measured, never extrapolated)
 
@@ -34,6 +34,7 @@ Each number is a bit-for-bit comparison against the emulator or a standalone ora
 | `render/anim.js` | 0x12f90c key search, 0x12f180 slerp, 0x134aa0 basis, 0x130fd0 position track | slerp **38/38**, key search **30/30 + 30/30**, basis **11/12** (the 12th is a documented 1-ULP case), track **156/156** + **40/40** forced |
 | `render/matrix.js` | 0x1334dc/0x1339b0/0x133258/0x133298/0x13354c/0x133cd8/0x133ee4/0x133e50 and products 0x133b2c/0x1339f4 | **every case bit-exact**, both products on all 24 aliasing cases |
 | `render/camera.js` | 0x1312d4: the four key tracks, the focals, the roll and the view matrix | **every stage bit-exact**: key search **39/39**; focals +0x38/+0x3c **18/18** and roll +0x40 **18/18** on the calls that run those blocks (21 of 39 have fraction <= 1e-4, the original's own guard); position +0x98 **39/39**; axis +0x128 **39/39**; matrix +0xa8 **39/39 calls 16/16, 624/624 floats, 0 ULP**, and the same with the captured pose fed to the tail alone |
+| `render/objectlist.js` | the 0x3c triangle records 0x12c060..0x12c1b3 builds, from the fill's own triangles | re/tailsref.py's 226 kind-3 objects of SCENE1, each found by its three vertices among the archive's 767: **678/678 vertex coordinates, 678/678 vertex normals and 226/226 face normals bit-exact**; the material is the triangle's 4th dword (`imul esi,[ecx-4],0xb9` -> `[obj+0]`) and the kind nibble agrees on every row that dumps it |
 | `render/instancing.js` | 0x14c3d0: the camera in the mesh's frame, the global view matrix 0x1c61b0, the cull 0x1414a4, the light chain, the object handoff | **60 captured calls: 58 staged, 2 culled, 0 differing**. Camera in mesh frame **180/180 floats**, view matrix **960/960**, cull corners 0x141288 **1440/1440**, the box they span **360/360**, the eight 0x14c940 masks **480/480**, the ANDed mask **60/60**, the cull decision **60/60** (the original reached 0x15a824 exactly on the 58 the port keeps), lights +0x20..+0x28 **348/348** |
 | `data/scenekeys.js` | the scene records' four key tracks, 0x12cafe + the tangent pass 0x12d72f (0x130bd8 / 0x130ec0) | SCENE1's **28 expanded arrays: 1085/1085 floats bit-exact** - every key, every tangent, both routine shapes; the 224 floats of the two slots the pass never visits are allocator residue and not compared |
 | `render/libm.js` | x87 `fptan` (0x1313fe) on a double-double angle, the camera's focal curve | **1200/1200 correctly rounded** against a 70-digit Decimal reference (`Math.tan` 1159/1200), **5002/5009** agreeing with glibc's `tan` (the 7 are glibc's own last-bit cases) and **5009/5009** after the float32 store; the camera's 39 focals **39/39 bit-exact** |
@@ -165,8 +166,9 @@ invocations are in `re/NOTES.md`.
   stack buffer at +0x60..+0x78, it is not written into the mesh record at all. What is still missing before a drawn
   frame: the **material/texture binding** - 0x13217f's `test BYTE [material+0x6b],0x10` picks between the two
   textured families 0x14437e and 0x145386 and is ported (`dispatch.js`, 935/935 entry choices), but the per-span
-  texture and palette bases that 0x143d4d..0x143dd3 patches into the span loop are still the capture's, and so is the
-  scene loop that would hand the stage an object list. The player therefore still paints the
+  texture and palette bases that 0x143d4d..0x143dd3 patches into the span loop are still the capture's. The object
+  list it would walk is no longer missing: `render/objectlist.js` derives every mesh's 0x3c records from the archive
+  and `scenebuild.js` attaches them as `mesh.triangles` (see the table above). The player therefore still paints the
   frames the port has proved exact; the camera is exact and the per-mesh transforms are too, but nothing calls them
   from the player yet.
 - **The camera 0x1312d4 is ported and bit-exact.** `render/camera.js` evaluates the four tracks (A +0x88 / B +0x8c on

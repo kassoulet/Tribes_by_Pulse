@@ -5,7 +5,9 @@
 //
 //   1. the fill (0x12b900..0x12cac6, data/scenefill.js) leaves 0x358 mesh records and 0x1c0 object records; this module
 //      exposes them as the named views meshanim.js (0x130434) and objphase.js (0x13083c) read, over the very same
-//      bytes the fill wrote, so every store the original makes lands where the port reads it.
+//      bytes the fill wrote, so every store the original makes lands where the port reads it.  Each mesh also gets its
+//      0x3c triangle records (`triangles`, render/objectlist.js, the 0x12c060 builder): measured against re/tailsref.py,
+//      the 226 kind-3 objects of scene 1 match bit for bit in every vertex, normal and face normal.
 //   2. 0x12db5f builds the class table (classslot.js `buildClassTable`), then each record's two class entries are
 //      wired: the class it calls (`clsSlot`) and the slot it publishes its own matrix into (`ownSlot`).  The class
 //      words are read exactly as the routines read them - `sar 0x10` of a dword - which is why a mesh's call class and
@@ -29,6 +31,7 @@
 
 import { makeObject, initObject } from './objphase.js';
 import { buildClassTable, slotAt } from './classslot.js';
+import { sceneObjectLists } from './objectlist.js';
 
 /** A Float32Array of `n`-float rows over `arr` (the key arrays are flat in the record's own layout). */
 function rows(arr, n) {
@@ -114,6 +117,9 @@ export function objectRecord(o) {
 export function buildScene(fill, consts, time = 0) {
   const meshes = fill.meshes.map(meshRecord);
   const objects = fill.objects.map(objectRecord);
+  // the 0x3c triangle records 0x15a824 walks, per mesh, derived from the fill's own triangles (objectlist.js)
+  const lists = sceneObjectLists(fill);
+  for (let i = 0; i < meshes.length; i++) meshes[i].triangles = lists[i];
   const classes = buildClassTable(meshes, objects);                    // 0x12db5f
   for (const m of meshes) {
     m.clsSlot = slotAt(classes, m.cls);

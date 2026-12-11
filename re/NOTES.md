@@ -3274,3 +3274,31 @@ slerpQuat/keySearch and matrix.js's products, and the 99 measured runs become th
 Commands:
 
     ~/venv/bin/python -I re/objinstref.py 24 /tmp/tribes-agent/objinst.json 120 6
+
+### Session 79 (continued): direct calls of 0x140270
+
+`re/rampref.py` calls 0x140270 on fixed 12-argument sets (eax = destination, `ret 0x30`) with the demo's own x87 control
+word 0x127f, and dumps the 0x200 bytes.  Running it as a *trace* (`/tmp/tribes-agent/rampgrid.py`, hooking the loop head
+0x14035b and the pack call 0x140496) fixed the argument roles:
+
+- arg0/arg1 = the key range (c95, c99); the demo's flat path passes 16.0 / 224.0 (0x12e933 / 0x12e93d).
+- arg2/arg3/arg4 = the base colour, arg5/arg6/arg7 = the per-key add colour.  The flat path's call at 0x12e9bd passes
+  the material's floats: base = +0x70/+0x74/+0x78 (floats[0..2]), add = +0x7c/+0x80/+0x84 (floats[3..5]) on the branch
+  taken when its [ebp+0x2c] pointer is null, else three floats at [ptr+0x38].
+- arg8/arg9/arg10 (material +0x88/+0x8c/+0x90) and arg11 (the byte at +0x94, the exponent for 0x11a8fc) are **dead**:
+  mul 0 and mul (5,6,7) give byte-identical tables.  The 0x100-float ramp the routine builds at [esp..esp+0x400] with
+  0x11a8fc is multiplied into the colour and then overwritten by the fxch ladder before the pack - the table is only
+  base + add * f.
+- The pack 0x115242 scales r and b by 32 and g by 64 (the double magic constants at 0x194750 / 0x194754) and **rounds**
+  to nearest: with base 0 and add (1, 0.5, 0.25), entry 127 reads r=16, g=16, b=4 and entry 255 r=31 (clamped), g=32,
+  b=8 - i.e. 15.87 -> 16, not 15.
+
+What is **not** fitted yet: once an entry's colour passes 1.0 the table saturates to 0xffff for a few entries and then
+writes 0 for the rest (`c95=12, c99=137, base 0.004, add 0.9` saturates at 150 and is 0 from 151; `c95=0, c99=1,
+base 0.25, add 0` is 0 from entry 2) - the accumulator is not simply `base + add*f` for those, and 0x115242's behaviour
+out of range is not the plain 0..31 / 0..63 clamp.  Until that is measured the flat path stays marked not ported: the
+in-range entries match the formula above, the out-of-range ones are unexplained, so no JS is written.
+
+Commands:
+
+    ~/venv/bin/python -I re/rampref.py /tmp/tribes-agent/ramp.json        # 8 argument sets, 256 words each

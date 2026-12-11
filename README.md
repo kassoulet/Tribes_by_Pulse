@@ -20,7 +20,47 @@ chain (class table 0x12db5f, mesh animation 0x130434, object phase 0x130018 / 0x
 function-pointer dispatch, and the fill is complete: the quaternion chaining (0x12f2f0) and the position keys' spline
 tangents (0x130bd8) are ported too, and so is the camera 0x1312d4, and each mesh's display list is now built from the
 archive (`render/objectlist.js`: the 0x3c triangle records 0x12c060 writes, 226/226 objects of scene 1 bit-exact). What
-is still missing: the per-span texture and palette binding (still the capture's) and the player's live frame loop.
+is still missing for playback is itemised in its own section below; the short version is the 0xf4 scene objects, the
+scene-cycling driver, the light/particle streams, audio, and wiring the renderer into the player instead of the frame
+manifest.
+
+## What is left for playback
+
+The renderer draws a scene frame from the archive; between that and the demo playing, these are the pieces still
+missing, with what is measured about each:
+
+1. **The scene's own objects (the 0xf4 records).** The per-object pass 0x13110c (`render/modelmat.js`) is ported and
+   measured on a forced-class capture, but its input records are built by the picture/scene setup 0x115496, which is
+   not ported. Without them there is no per-object motion and no light chain. (All 732 f4-object phases measured in
+   the unforced production run had class -1, so the class half of 0x13110c never ran there - `render/modelmat.js` says
+   so, and its test forces the word to exercise it.)
+2. **The driver 0x119338.** Clock, the pending test and the fade level are ported (`render/driver.js`,
+   `render/creditFade.js`, `render/colour.js`), and so are the two animation passes; the picture setup 0x115496, the
+   particle update 0x1167d8 and the scene update 0x1154d7 - which picks the next scene and the camera record - are not.
+   The script + XM timeline (`data/script.js`, `data/xmtiming.js`, `js/player.js`) gives the script line for any second,
+   but nothing yet turns that into "scene 1 at scene time t with camera record r"; the frame tool takes t and r as
+   arguments.
+3. **Lights, particles and flares.** `walk.js lightNode` (0x13284f) and `render/billboard.js` (0x116ae4) are ported,
+   but the light chain (0x1193f0) and the particle list are not built from the archive, so `sceneframe.js` passes both
+   in empty. The flare draw 0x129808 is not ported.
+4. **Sound.** No audio is modelled or played. The project rule is the original module through libopenmpt, not the
+   original MIDAS player, and that is not wired into the player yet.
+5. **Texture-binding branches.** `data/mattex.js` models the 14 scenes' 82 flat and 184 named materials; the 8-bit
+   packer 0x1163f0, the mips 0x12e2a0 / 0x116364, the global texture 0x12ea8f and the second/third-name paths are read
+   but not ported. Scene 1 uses none of them (16/16 bind `textured`), which is why the measured frame is unaffected;
+   the other 13 scenes are unchecked.
+6. **The fill's unmodelled records.** A mesh with a scalar track ([mesh+0x20c] != 0) makes `scenebuild.js` throw rather
+   than guess; scene 1 has none. The fill's pointer fields (+0x210/+0x214 and the object record's +0xa4/+0xa8) are kept
+   as arrays, not addresses.
+7. **The player.** `web/index.html` plays a manifest of frames the port has proved exact; it does not call the renderer.
+   The live loop needs the renderer behind pause/seek, and each frame inside the 40 ms budget - only the span loops are
+   timed so far (`tools/perf-span.mjs`, 0.8-1.05 ms), not the whole scene frame.
+8. **Seek.** The pose and the mesh animation keep cursor state (key index, fraction) and the class slots keep matrices,
+   so a frame is not a pure function of time from a fresh scene; whether a fresh evaluation at a late time reproduces
+   the demo's frame has not been tested, and no checkpoint path exists yet - replay from scene load is the only route.
+9. **Exactness over a run.** One frame is measured (coverage exact, 5282/64000 pixels identical). The remaining
+   difference is the rebuilt scene's 1-2 ULP drift (vertices, and the matrices `test-objrecord.mjs` bounds) plus the
+   unapplied 0x115496 / 0x11952c passes; nothing has been compared across a whole run yet.
 
 ## What is exact (measured, never extrapolated)
 
@@ -51,7 +91,7 @@ Each number is a bit-for-bit comparison against the emulator or a standalone ora
 | `render/walk.js` | projection constants, row table, the single-point projection 0x14c718, the mesh loop 0x1327ce, the eleven begin-frame resets, light loop, 0x14c5b8 split, chain merge | lights **94/94**; 3 frames **1309 / 1307 / 1307 visits** in the same order; **1024/1024 chains** identical; 0x14c718 **188/188 masks** and **188/188 + 188/188** screen floats, plus a forced run of **248/248 behind-the-eye masks** (3 distinct values) with +0x20/+0x24 left untouched **248/248**; the mesh loop 4/4 counts and **128/128** corner triples bit-exact; the resets **44/44 globals** over 4 frames |
 | `data/mattex.js` | the material texture binding 0x12e40e: names -> [mat+0] / [mat+0x10], the palette builder 0x116148(edx=2), the 24->16-bit converter 0x136728 | the converter **91/91 pixels bit-exact** against the original routine (6 rows, `re/tex555ref.py`); the binding over all **266 materials of the 14 scenes**: 82 type 1 empty-name (flat) and 184 type 3 named (textured), **82/82 and 184/184 field sets exact to the code's own rules**, 51 names all 256x256 (34 JPEG, 17 PNG), 160 16-bit texel tables + 24 palette tables (6144 entries). **The routine itself is now run** on synthetic records (`re/synthtex.py`, 4 materials): the in-place base, +0xa9/+0xad/+0xb1/+0xb5, the palette table and the flat table all match |
 | `data/ramp.js` | 0x140270 (the flat material's 0x200-byte shade table), 0x115242 (float -> 16-bit word) and 0x11a8fc (integer power by squaring) | **9 argument sets x 256 entries: 2304/2304 words and 2304/2304 ramp factors bit-exact** (`re/rampdeep.py`, each entry's colours read out of the original's own frame at the pack call); the float32 colours are 6761/6912 bit-exact, 147 within 1 ulp and 4 within 2 ulps (x87 rounds 64 bits then 53, a double rounds once). Through 0x12e40e on a synthetic flat material: **256/256 words** |
-| `render/objectinst.js` | 0x13083c's composition (the two per-key slerps, the `t*(2-2t)` blend and 0x134aa0's basis), 0x130248 (the per-object key cursor), the tail's Hermite position and the +0xe8/+0x168/+0x128 matrices | **45 captured calls** with all five call sites dumped (`re/objstack.py`): slerp1 **45/45**, slerp2 **45/45**, the blend weight **45/45**, the blended quaternion **45/45**, the basis **45/45** (9 written slots), bit-exact. Cursor (`keyCursor`), **45/45** captured calls: the index and the factor bit-exact, and the span it stores ([rec+0xd4/+0xd8/+0xdc]) **45/45**; the `[rec+0x1b9]` bit-4 warp never fired in the 45 (flag 0), so it is not ported. Position (`tailPosition`): **45/45**, all three coordinates read back at the stores (0x130a79 and 0x130ae1). Matrices (`tailMatrices`): **45/45 records**, +0x168, +0xe8 and +0x128 bit-exact, all 16 floats each - 7 with no class call and **38 through the vtable call at 0x130b53**, where `+0x168 = +0x168 * [slot+5]` (the slot matrix read after the call, rewritten by the update in 5 of the 38) reproduces the store at 0x130b6a bit-exactly. The wider capture also exposed an order bug: +0xe8 is the +0x44 product of the matrix *before* the scale product (0x130b7d precedes 0x130b8a), which the unit-scale class-free records had hidden |
+| `render/objectinst.js` | 0x13083c's composition (the two per-key slerps, the `t*(2-2t)` blend and 0x134aa0's basis), 0x130248 (the per-object key cursor), the tail's Hermite position and the +0xe8/+0x168/+0x128 matrices | **45 captured calls** with all five call sites dumped (`re/objstack.py`): slerp1 **45/45**, slerp2 **45/45**, the blend weight **45/45**, the blended quaternion **45/45**, the basis **45/45** (9 written slots), bit-exact. Cursor (`keyCursor`), **45/45** captured calls: the index and the factor bit-exact, and the span it stores ([rec+0xd4/+0xd8/+0xdc]) **45/45**; the `[rec+0x1b9]` bit-4 warp is ported from the listing (objphase.js `seekQuat`) but has never fired - flag 0 in all 45 captured calls and in all 2093 poses of `test-objrecord.mjs` - so its arithmetic is untested. `objectinst.js` (the mesh-side cursor, used only by its own test) still lacks it. Position (`tailPosition`): **45/45**, all three coordinates read back at the stores (0x130a79 and 0x130ae1). Matrices (`tailMatrices`): **45/45 records**, +0x168, +0xe8 and +0x128 bit-exact, all 16 floats each - 7 with no class call and **38 through the vtable call at 0x130b53**, where `+0x168 = +0x168 * [slot+5]` (the slot matrix read after the call, rewritten by the update in 5 of the 38) reproduces the store at 0x130b6a bit-exactly. The wider capture also exposed an order bug: +0xe8 is the +0x44 product of the matrix *before* the scale product (0x130b7d precedes 0x130b8a), which the unit-scale class-free records had hidden |
 | `data/mattex.js` (flat tables over the real archive) | 0x140270 / 0x115242 driven with the demo's own materials | `re/flatref.py` captures every 0x12e40e call whose material is flat; the port rebuilds the same eight arguments from the archive and the whole table matches: **13/13 captured calls, 3328/3328 words bit-exact** over the 48 s run (`re/flatref.py 48`, 24 s sees 4 calls), 13 of the archive's 82 flat materials in 14 scenes |
 | `render/billboard.js` | 0x116ae4 | 3 frames, 9569 vertices, **8154 / 8154 / 8199 blits** identical |
 | `render/objtable.js` | 0x15a824's depth/key/insert | 1200/1200 w, 400/400 depths and keys |
@@ -64,6 +104,7 @@ Each number is a bit-for-bit comparison against the emulator or a standalone ora
 | `render/classslot.js` | class table 0x12db5f + dispatch | **27/27** on SCENE1 |
 | `test-objframes.mjs` | the object phase on the demo's flips | **1800 values, 0 differ** over **300 flips** (17.16..34.96 s) |
 | `render/driver.js` | clock 0x119360, pending 0x119396, fade 0x11952c, the two passes | clock **120/120**, pending **120/120**, fade **77/77**, wiring **14/14** |
+| `test-objrecord.mjs` | every dword of the 0x1c0 object record 0x13083c reads or writes, rebuilt from the archive | 300 flips, 2093 poses: **all cursor/scalar fields exact** (+0xac, +0xbc, +0xcc, +0xd0, +0xd4, +0xd8, +0xdc, +0xe0, +0xe4, +0x1ba, +0x1bc, and the read fields +0x44, +0x84.., +0x90..); the matrices inherit the rebuilt scene's drift (+0x168 30902/33488, worst 1278 ULP; +0xe8 30876/33488, worst 1022; +0x128 29350/33488, worst 4974; the position row 8008/8372, worst 8); the only non-reproduced words are the pointer fields +0xa4/+0xa8 (kept as arrays) and +0x0 (a heap pointer); **every other dword identical** |
 | `render/dispatch.js` | 10 drawing entries + insert 0x1325b4 | **11 frames, 0 differing** (the five unreachable entries forced) |
 | `render/clip.js` | clipper 0x142370, 0x15a6f0, 0x14c7fc | 3 frames: 1452 lists, **0 differing** (records and rasteriser links) |
 | `render/builder.js` | polygon dispatch 0x131f00, fan 0x142ddc, prep 0x131b00 | u/v **284/284**, fan **50/50** |
@@ -154,8 +195,8 @@ invocations are in `re/NOTES.md`.
   matches the store at 0x130b6a **38/38** bit-exactly with the slot matrix read *after* the call returns (the update
   rewrote it in 5 of the 38). The call's flag is the call itself, not the `[rec+0x1bc]` test: that field is read late
   and can already have changed. The class update is `slotCall`'s to run (0x130434 is already ported); `tailMatrices`
-  takes its result as `rec.classMatrix`. **Still not ported:** 0x130248's `[rec+0x1b9]` bit-4 warp (never taken in the
-  45 calls). The stage is described effect by effect, with these numbers, in `WRITEUP-effects.md`, and its assembly
+  takes its result as `rec.classMatrix`.   The `[rec+0x1b9]` bit-4 warp is ported from the listing but never taken in the
+  45 calls (nor in the 2093 poses of the record audit), so it is untested rather than missing. The stage is described effect by effect, with these numbers, in `WRITEUP-effects.md`, and its assembly
   in `WRITEUP-asm.md`.
 - **No frame is drawn from the archive alone, but the chain is now complete down to the last transform.**
   `render/instancing.js` ports 0x14c3d0, the per-mesh stage the walk calls once per 0x358 record: the camera moved into
@@ -240,7 +281,8 @@ node web/tools/test-fill.mjs /tmp/tribes-agent/fills5.json
 node web/tools/test-fillkeys.mjs /tmp/tribes-agent/fillkeys.json   # the chaining pass, after 0x12db5f's hook
 node web/tools/test-tangents.mjs /tmp/tribes-agent/tangents.json   # the tangent pass, right after 0x12d85a
 ~/venv/bin/python -I re/fptanref.py /tmp/tribes-agent/fptan-ref.json && node web/tools/test-fptan.mjs  # the x87 fptan
-node web/tools/test-rebuild.mjs /tmp/tribes-agent/objframes.json   # archive alone vs the flips (see "not exact")
+node web/tools/test-rebuild.mjs /tmp/tribes-agent/objframes.json      # archive alone vs the flips (see "not exact")
+node web/tools/test-objrecord.mjs /tmp/tribes-agent/objframes.json   # every dword of the 0x1c0 object record
 
 # animation chain on the archive's own scene
 ~/venv/bin/python -I re/tangentref.py 32 /tmp/tribes-agent/tangents.json   # the tangent pass + its constants

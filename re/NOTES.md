@@ -3621,3 +3621,41 @@ missed**, 1050 pixels painted that the reference leaves black, **5282/64000 bit-
 
 The colour difference is not chased further here: the rebuilt scene's vertices already drift 1-2 ULP (Session 82,
 `test-rebuild`), which moves every textured sample, and 0x115496's picture setup plus the 0x11952c fade are not applied.
+
+## Session 86 - the 0x1c0 record audited word by word, and what is left for playback
+
+Goal: check the fields 0x13083c touches that the port still ignores, then say what stands between the drawn frame and
+playback. New tool: `web/tools/test-objrecord.mjs` (the objphase capture, rebuilt from the archive, 300 flips / 2093
+poses; every dword of the 0x1c0 record compared, not just +0x168 like test-rebuild).
+
+**The fields, from the listing (`[ecx+..]` operands of 0x13083c..0x130c0f).** Reads: +0x44 (m44), +0x84/+0x88/+0x8c
+(only to build a matrix no multiply ever takes - the dead store), +0x90/+0x94/+0x98 (scale), +0xa4/+0xa8 (the two key
+array pointers), +0xcc (key index), +0xd0 (position index), +0xe0 (fraction), +0xe4 (stamp), +0x1ba/+0x1bc (the two
+class words). Writes: +0xac, +0xbc (the cached quaternion pair), +0xcc, +0xd0, +0xd4, +0xd8, +0xdc, +0xe0, +0xe4,
++0xe8..+0x127 (the pose), +0x128..+0x167 (its inverse), +0x168..+0x1a7 (the working matrix incl. the position row
++0x198..+0x1a4) and the slot matrix at 0x130ba7.
+
+**Measured** (`node web/tools/test-objrecord.mjs /tmp/tribes-agent/objframes.json`, exit 0):
+
+    0xac, 0xbc, 0xcc, 0xd0, 0xd4, 0xd8, 0xdc, 0xe0, 0xe4, 0x1ba, 0x1bc   2093/2093 exact
+    read fields 0x44, 0x84..0x8c, 0x90..0x98                            2093/2093, 6279/6279, 6279/6279 exact
+    0x168 30902/33488 (worst 1278 ULP), 0xe8 30876/33488 (1022), 0x128 29350/33488 (4974),
+    position row 8008/8372 (8) - the rebuilt scene's documented drift, bounded in the tool
+    0xa4 / 0xa8 0/2093 - pointer fields, the port keeps the arrays by reference
+    0x0 299/2093 - a heap pointer the loader writes, not modelled
+    every other dword of the record identical to the capture
+
+**Findings.** (1) The two *ignored* fields are exactly the pointer fields (+0xa4/+0xa8, and +0x0 which 0x13083c does
+not read at all) - every scalar and quaternion the routine reads or writes is bit-exact, and every matrix differs only
+by the drift the port already documents. (2) The README claimed the `[rec+0x1b9]` bit-4 warp was "not ported": it *is*
+in `objphase.js seekQuat` (since the first object-phase commit), it simply never fires - bit 4 is clear on all 2093
+poses here and all 45 objstack calls. The doc now says ported-but-unmeasured; `objectinst.js`'s own cursor still lacks
+it. (3) The dead +0x84..+0x8c matrix is not built by the port; the dwords are untouched, so they still match.
+
+**What is left for playback** (README section of the same name, each item backed by the code/measurements): the 0xf4
+scene objects and 0x115496 that builds them; the driver's picture setup 0x115496 / particle update 0x1167d8 / scene
+update 0x1154d7 (camera-record selection lives there); the light chain 0x1193f0 and particle list (billboard 0x116ae4 is
+ported, flare 0x129808 is not); audio (module via libopenmpt, none wired); the texture-binding branches scene 1 does not
+use; the fill's scalar-track records (scenebuild throws); the player's live loop and the whole-frame budget (only span
+loops are timed: 0.8-1.05 ms); seek (cursor state, no checkpoints); and whole-run pixel comparison (one frame measured,
+5282/64000 identical).

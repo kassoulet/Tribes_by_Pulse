@@ -2988,3 +2988,58 @@ Commands:
 
     ~/venv/bin/python -I re/camweights.py 18.6 /tmp/tribes-agent/camw5.json 40   # weights + sums + keys, after the stores
     node web/tools/test-camera.mjs                                               # now demands 0 ULP everywhere
+
+## Session 75 (2026-12-11): where the camera's tracks come from, and 0x14c3d0 ported
+
+**The camera record is an EXP scene record.** The archive has no camera entry (the 95 entries include only
+`SCENE1.EXP`..`SCENE9.EXP`), and the record the camera routine reads is a 0x138-byte *scene* record: `SetCam` (0x111ef0)
+appends a script entry, and its start function 0x1100c8 sets `[0x1a13e8] = [0x1a144c] + 0x138 * [0x19efe0 + 4i]`
+(session 18's finding). The four key arrays at +0x80..+0x8c are built by the scene loader 0x12cafe from the file's four
+tracks - two of 7-float keys and two of 2-float keys - which `web/js/data/exp.js` already parses as `scenes[].tracks`.
+
+The identification is exact, not inferred: SCENE1's scene record 5 has `tracks[0] = [[0, -957.9636840820312,
+-20.785621643066406, 17.58386993408203, 0, 0, 0], [150, -692.77001953125, -22.400714874267578, 9.170159339904785,
+0, 0, 0]]`, which is exactly the C key pair captured at 17.32 s, and camera record 0 (counts 4, 2, 1, 1) is the one the
+17.13 s calls read. So:
+
+| record | file track | memory |
+|---|---|---|
+| C (+0x80, index +0x74) | track 0, 7-float keys `[time, x, y, z, 0, 0, 0]` | 13-float keys, position at +4..+0xc, tangents at +0x10..+0x18 / +0x1c..+0x24 filled by the loader's tangent pass |
+| D (+0x84, index +0x70) | track 1, same layout | the same |
+| A (+0x88, index +0x78, count +0x68) | track 2, 2-float keys `[time, value]` | 7-float keys, the value at +4 (35.4479 for record 5, 26.8629 for record 3 - the same value the capture holds) |
+| B (+0x8c, index +0x7c, count +0x6c) | track 3, 2-float keys | the 7-float form; session 16's `2400/(v*180*(1/pi))` conversion is in the loader, and the captured B keys are 0 |
+
+Which record is current changes with the script (the 17.13 s calls read record 0, the 17.32 s calls record 5), so driving
+the camera from the archive means replaying `SetCam`'s index and expanding the selected record's four tracks - the
+expansion's sentinels (0/0/65534/65535) and its spline tangents are the unported half (the captured C key pair shows
+key 0's out-tangent = `p1 - p0` exactly, so the pass can be checked against them).
+
+**0x14c3d0, the per-mesh stage, is ported** (`web/js/render/instancing.js`, checked by `node web/tools/test-instancing.mjs`
+against `re/instref.py`'s 40 calls, 39 of which reach the object stage):
+
+    calls                     40 captured, 39 staged, 0 skipped (0x14c3d4), 1 culled (0x1414a4, not modelled)
+    camera in mesh frame      117/117 floats bit-exact
+    view matrix 0x1c61b0      624/624 floats bit-exact
+    lights +0x20..+0x28       234/234 floats bit-exact
+
+What it does, in the listing's order: skip when `[mesh+0x28]` bit 4 is set (0x14c3d4); put the camera position
+(+0x98..+0xa0) through the mesh's 4x3 at +0x2a8 (rows +0x2a8/+0x2b8/+0x2c8, translation +0x2d8) into 0x1c61f0..8
+(0x14c3de..0x14c48d); build the global view matrix 0x1c61b0 = `mesh+0x268 . camera+0xa8` with 0x133b2c (0x14c49f); cull
+(0x1414a4); `[0x1a12b4] += 1`; transform every light of the chain at 0x1a1460 into +0x20..+0x28 (0x14c50e..0x14c58b); set
+`[0x196c8c] = [0x1a1498] + [mesh+0x00]` and call 0x15a824 with `eax = [mesh+0x18]`, `edx = base + 60 * [mesh+0x1c]`.
+
+Both 4x3 transforms are the same row-major form, `out[i] = v[0]*M[i] + v[1]*M[4+i] + v[2]*M[8+i] + M[12+i]`, and need
+the double-double sum: in plain double the float32 store lands one ULP out (e.g. 72.7710375 vs the original's
+72.7710342). The 3x3 order for the camera is the *rows* against the position; the lights use the same form, not the
+transpose.
+
+The cull is read but not ported: 0x1414a4 calls 0x141288 (the mesh's eight +0x50 corners through 0x11a75c, min/max into
+the mesh's +0xb0..+0xc4) and then ANDs 0x14c940's screen test over the eight transformed corners; a non-zero result
+returns at 0x14c5b5 when `[0x1a12a4]` is 0. 0x14c940 itself is small and read: `dx = x*focalX`, `dy = y*focalY`, bit
+0x10 when `z <= near`, then bits 1/2/4/8 when `±dx > z*centreX` / `±dy > z*centreY`. The probe reports whether each
+captured call reached 0x15a824, which is why the test counts the culled mesh separately instead of pretending.
+
+Commands:
+
+    ~/venv/bin/python -I re/instref.py 24.0 /tmp/tribes-agent/inst2.json 40    # ~3 min
+    node web/tools/test-instancing.mjs /tmp/tribes-agent/inst2.json

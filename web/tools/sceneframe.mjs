@@ -2,13 +2,16 @@
 //
 //   node web/tools/sceneframe.mjs [TIME] [OUT.png] [CAMERA_RECORD]
 //
-// TIME is the scene clock (scene 1 starts at vt 16.6546; the demo's frame at vt 22.0056 is t = 5.351), OUT defaults to
-// /tmp/tribes-agent/sceneframe.png, CAMERA_RECORD to 6.  The EXP carries seven camera records (one per shot of the
-// sequence); which of them a given frame uses is the scene's own current-shot state (0x1154d7, not ported), so the
-// record is an argument here.  Record 6 is the one whose frame covers every pixel the demo's own frame at the same
-// time lights (web/tools/test-sceneframe.mjs measures that); records 0 and 3..5 are close-ups of one object.  Everything
-// else the frame is made of comes from TRIBES.TP7: the mesh records and their 0x3c triangle lists, the camera's key
-// tracks, the materials and their textures.  No capture is read.
+// TIME is the scene clock in the demo's own units, 12.0 per second: the camera time of the call before the reference
+// flip is 58.2, and that is the default (re/camwalk.py measured 12 * (vt - 17.1346); vt 17.1346 is where the camera's
+// time argument is 0).  OUT defaults to /tmp/tribes-agent/sceneframe.png, CAMERA_RECORD to 5, which is the record the
+// demo's pointer [0x1a13e8] held at that flip (re/camref.py: 0x40fcbf8 = [0x1a144c] + 0x138 * 5).  Everything else the
+// frame is made of comes from TRIBES.TP7: the mesh records and their 0x3c triangle lists, the camera's key tracks, the
+// materials and their textures.  No capture is read.
+//
+// The drawn frame is not the demo's yet: at the demo's own shot it paints 288 pixels of the reference's 62950 lit ones
+// (`web/tools/test-sceneframe.mjs`).  Drawing with record 6 at this time paints the whole screen, but that is a
+// different shot (its key track starts at t = 290, so it clamps to its first key), not evidence of a match.
 //
 // The report prints the per-stage counts (meshes staged/culled, objects inserted, nodes walked, entries used, rows and
 // pixels painted) and how many draw calls fell into a rasteriser that is not ported.  The PNG is the frame itself; the
@@ -27,9 +30,9 @@ import { renderSceneFrame } from '../js/render/sceneframe.js';
 import { encodePng } from './png.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
-const time = process.argv[2] !== undefined ? Number(process.argv[2]) : 5.351;
+const time = process.argv[2] !== undefined ? Number(process.argv[2]) : 58.2;
 const outPath = process.argv[3] || '/tmp/tribes-agent/sceneframe.png';
-const camIndex = process.argv[4] !== undefined ? Number(process.argv[4]) : 6;
+const camIndex = process.argv[4] !== undefined ? Number(process.argv[4]) : 5;
 
 const tp7 = new Tp7(new Uint8Array(fs.readFileSync(path.join(ROOT, 'TRIBES.TP7'))));
 const parsed = parseUexp(tp7.open('SCENE1.EXP'));

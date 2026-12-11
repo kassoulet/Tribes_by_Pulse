@@ -3659,3 +3659,40 @@ ported, flare 0x129808 is not); audio (module via libopenmpt, none wired); the t
 use; the fill's scalar-track records (scenebuild throws); the player's live loop and the whole-frame budget (only span
 loops are timed: 0.8-1.05 ms); seek (cursor state, no checkpoints); and whole-run pixel comparison (one frame measured,
 5282/64000 identical).
+
+## Session 87 - the demo's own camera for the reference flip: record 5 at time 58.2, not record 6 at 5.351
+
+Goal: turn the camera record from an argument into something measured, the last free input of the archive frame.
+
+**What the demo itself did at the reference flip (vt 22.0056).**
+
+    ~/venv/bin/python -I re/camref.py 23.0 /tmp/tribes-agent/cam24      # [0x1a13e8], [0x1a144c], the stride
+    ~/venv/bin/python -I re/camwalk.py 23.0 /tmp/tribes-agent/cw22.json 400   # every 0x1312d4 call: ptr, time, record
+
+`camref` shows the pointer switching from record 0 (`0x40fc5e0`) to `0x40fcbf8` at vt 17.142 and staying there, and
+`(0x40fcbf8 - 0x40fc5e0) / 0x138 = 5`. The captured records agree with the archive's by count too: `cam_05.bin` holds
+counts 2/1/1/1, which is SCENE1.EXP's scene record 5, and its A-track first value 35.4479 is the file's - so memory
+index 5 *is* `parsed.scenes[5]`.
+
+`camwalk` gives the time argument of each camera call: 0 at vt 17.1346, 57.48 at vt 21.9199, 58.2 at 21.9842, 59.04 at
+22.0485. So the scene clock runs at **12.0 units per second** and starts at vt 17.1346 - the `speed` field camref logs
+is 12.0f, and 12*(21.9842-17.1346) = 58.2 to the second decimal. The flip at 22.0056 was therefore drawn with the call
+at 21.9842: **record 5, camera time 58.2**. The port's `updateCamera` at that record and time reproduces the demo's
+camera position exactly: -832.3772583007812, -21.550474166870117, 13.599431037902832.
+
+**What that does to the frame measurement.** `test-sceneframe.mjs` now draws at 58.2 and asserts record 5:
+
+    record 5: equal 1172/64000, ours 288, covered 288/62950, added 0, missed 62662, unported draws 0
+    record 6: equal 5541/64000, ours 64000, covered 62950/62950, added 1050, missed 0
+
+with 24 of 32 meshes staged for record 5 (30 for record 6), 487 triangle records, 231 nodes, entries 78 perspective /
+93 flat / 60 affine, 95 rows painted. So the old headline ("62950/62950 covered, 5282 identical, record 6") was measured
+on a shot the demo never used: record 6's key track starts at t=290, so at 58.2 the search clamps to its first key and
+gives a wide view that fills the screen. The reference frame *is* the desert plus the giant "Alex" lettering and the
+kid; under the demo's own camera the port paints only the kid. **The frame is missing geometry, not just colour** -
+almost nothing of the demo's shot reaches the rasteriser, so the drift / fade / lights explanations were second-order.
+
+**Open, next.** Why 8 meshes are culled and the 231 drawn nodes cover 95 rows at the demo's shot (the same scene at
+record 6 stages 30 meshes and paints 64000 pixels): the mesh world placement (0xf4 objects / 0x13110c records built by
+0x115496) is the standing suspect, but nothing is measured about it yet. The camera's orientation was not compared field
+by field either - only its position was checked against the capture.

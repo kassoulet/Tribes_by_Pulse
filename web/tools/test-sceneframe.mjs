@@ -1,14 +1,15 @@
 // tribesfi -- the archive frame (render/sceneframe.js) against the demo's own frame.
 //
-// re/frameprobe.py's capture at vt 22.0056 holds the 320x200 drawing buffer the demo flipped.  Scene 1 starts at
-// vt 16.6546 (the camera probe's own frame at vt 17.1346 is scene time 0), so that flip is scene time 5.351 and the
-// whole scene can be rebuilt at the same instant from SCENE1.EXP alone.
+// re/frameprobe.py's capture at vt 22.0056 holds the 320x200 drawing buffer the demo flipped, and re/camref.py /
+// re/camwalk.py say what the demo itself drew it with: the camera pointer [0x1a13e8] is 0x40fcbf8 = [0x1a144c] +
+// 0x138 * 5 (record 5, the pointer the SetCam at vt 17.142 installed), and the last camera call before the flip
+// (vt 21.9842) received time 58.2.  That time is the scene clock, 12.0 units per second from vt 17.1346, not seconds:
+// 12 * (21.9842 - 17.1346) = 58.2.  The two rows the tool asserts on are therefore record 5 at t = 58.2.
 //
-// The camera record is the one thing the archive cannot say on its own: the scene carries seven records and the
-// demo's current-shot state (0x1154d7) is not ported.  This tool therefore draws the frame with every record and
-// reports, for each, how many pixels of the reference it covers, how many it adds, and how many of the 64000 pixels
-// are bit-identical.  Record 6 is the one that leaves no reference pixel unpainted; that is the evidence the frame is
-// the same shot, and it is the record the tool defaults to.
+// History, kept because it was wrong: this tool used to draw at t = 5.351 and pick record 6 because that frame covered
+// all 62950 lit pixels of the reference.  The camera probe showed the demo used neither that record nor that time, and
+// record 6's key track starts at t = 290, so at 58.2 it clamps to its first key -- a different, wider shot that paints
+// the whole screen.  The per-record table below is still printed as a diagnostic.
 //
 // usage: node web/tools/test-sceneframe.mjs [/tmp/tribes-agent/fb12.json]
 import fs from 'node:fs';
@@ -25,7 +26,7 @@ import { renderSceneFrame } from '../js/render/sceneframe.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const capPath = process.argv[2] || '/tmp/tribes-agent/fb12.json';
-const TIME = 5.351;                      // vt 22.0056 - 16.6546
+const TIME = 58.2;                       // 12 * (21.9842 - 17.1346): the demo's own camera time for the flip
 
 if (!fs.existsSync(capPath)) {
   console.error(`missing ${capPath} - run: ~/venv/bin/python -I re/frameprobe.py 22.0 ${capPath}`);
@@ -64,14 +65,15 @@ for (let i = 0; i < parsed.scenes.length; i++) {
               `missed ${refOnly}, unported draws ${s.unsupported}`);
 }
 
-const best = rows.find((r) => r.rec === 6);
-if (!best) { console.log('FAIL: no record 6'); fail++; }
+const best = rows.find((r) => r.rec === 5);
+if (!best) { console.log('FAIL: no record 5'); fail++; }
 else {
-  if (best.both !== refLit) { console.log(`FAIL: record 6 covers ${best.both} of the reference's ${refLit} lit pixels`); fail++; }
-  if (best.refOnly !== 0) { console.log(`FAIL: record 6 leaves ${best.refOnly} reference pixels unpainted`); fail++; }
-  if (best.unsupported !== 0) { console.log(`FAIL: record 6 had ${best.unsupported} draws with no ported rasteriser`); fail++; }
-  // the exact number the port reproduces; a change here is a change in what this frame is
-  if (best.equal !== 5282) { console.log(`FAIL: ${best.equal} pixels bit-identical, the port measured 5282`); fail++; }
+  if (best.unsupported !== 0) { console.log(`FAIL: record 5 had ${best.unsupported} draws with no ported rasteriser`); fail++; }
+  // the demo's shot under the port: a 288-pixel island against the reference's 62950 lit pixels.  These numbers are
+  // the baseline, not a pass mark - the frame the demo drew is mostly not being drawn yet.
+  if (best.ours !== 288) { console.log(`FAIL: record 5 paints ${best.ours} pixels, the port measured 288`); fail++; }
+  if (best.equal !== 1172) { console.log(`FAIL: ${best.equal} pixels bit-identical, the port measured 1172`); fail++; }
+  if (best.both !== 288) { console.log(`FAIL: record 5 covers ${best.both} of the reference's ${refLit} lit pixels, the port measured 288`); fail++; }
 }
-console.log(fail ? `${fail} check(s) failed` : 'archive frame: coverage and the 5282 identical pixels reproduce');
+console.log(fail ? `${fail} check(s) failed` : 'archive frame at the demo\'s own shot: 288 painted, 1172 identical (the baseline, not a match)');
 process.exit(fail ? 1 : 0);

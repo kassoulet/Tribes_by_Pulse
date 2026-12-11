@@ -11,9 +11,11 @@ Originals (`Tribes.exe`, `TRIBES.TP7`, NFOs) are untouched and git-ignored. The 
 
 Not playable yet, but the renderer now draws a scene frame from the archive alone (`node web/tools/sceneframe.mjs`:
 `render/sceneframe.js` runs the animation, the camera, the per-mesh stage and cull, the object pass, the walk and the
-drawing entries over the archive's own triangle lists, and paints through all three ported rasteriser families). At
-scene time 5.351 that frame covers all 62950 lit pixels of the demo's own frame at the same time with none missed and
-5282 of the 64000 pixels bit-identical; the colour difference and its causes are listed under "What is not exact". The readable port has the data layer (archive,
+drawing entries over the archive's own triangle lists, and paints through all three ported rasteriser families). With
+the camera the demo actually used for the reference flip (record 5 at camera time 58.2, both measured from the
+emulator's own state - see below), that frame paints 288 of the reference's 62950 lit pixels; 1172 of the 64000 pixels
+are bit-identical. The frame is thus far from reproduced, and the gap is not drift: the demo's shot is mostly not being
+drawn yet. The readable port has the data layer (archive,
 packing, textures, UEXP scenes, fill), the renderer from a polygon list down to the pixels (clip, dispatch, fan, row
 walk, all four pixel loops, flat fill, colour pass), the whole-frame composition, the timeline/player, and the animation
 chain (class table 0x12db5f, mesh animation 0x130434, object phase 0x130018 / 0x13083c) with the original's
@@ -39,7 +41,9 @@ missing, with what is measured about each:
    particle update 0x1167d8 and the scene update 0x1154d7 - which picks the next scene and the camera record - are not.
    The script + XM timeline (`data/script.js`, `data/xmtiming.js`, `js/player.js`) gives the script line for any second,
    but nothing yet turns that into "scene 1 at scene time t with camera record r"; the frame tool takes t and r as
-   arguments.
+   arguments. Both are now known for one frame from the emulator's own state (record 5, camera time 58.2 at vt 22.0056,
+   `re/camref.py` / `re/camwalk.py`), which is how the reference frame is measured; the *rule* that turns a script
+   position into them is still unported.
 3. **Lights, particles and flares.** `walk.js lightNode` (0x13284f) and `render/billboard.js` (0x116ae4) are ported,
    but the light chain (0x1193f0) and the particle list are not built from the archive, so `sceneframe.js` passes both
    in empty. The flare draw 0x129808 is not ported.
@@ -58,9 +62,10 @@ missing, with what is measured about each:
 8. **Seek.** The pose and the mesh animation keep cursor state (key index, fraction) and the class slots keep matrices,
    so a frame is not a pure function of time from a fresh scene; whether a fresh evaluation at a late time reproduces
    the demo's frame has not been tested, and no checkpoint path exists yet - replay from scene load is the only route.
-9. **Exactness over a run.** One frame is measured (coverage exact, 5282/64000 pixels identical). The remaining
-   difference is the rebuilt scene's 1-2 ULP drift (vertices, and the matrices `test-objrecord.mjs` bounds) plus the
-   unapplied 0x115496 / 0x11952c passes; nothing has been compared across a whole run yet.
+9. **Exactness over a run.** One frame is measured, at the demo's own camera (record 5, time 58.2): 288 of 62950 lit
+   pixels painted, 1172/64000 bit-identical. Most of the demo's frame is missing, not slightly different, so the
+   rebuilt scene's 1-2 ULP drift is not the explanation for this frame - what the demo drew into it (terrain, the giant
+   lettering) is not reaching the rasteriser at this shot. Nothing has been compared across a run yet.
 
 ## What is exact (measured, never extrapolated)
 
@@ -79,7 +84,7 @@ Each number is a bit-for-bit comparison against the emulator or a standalone ora
 | `render/matrix.js` | 0x1334dc/0x1339b0/0x133258/0x133298/0x13354c/0x133cd8/0x133ee4/0x133e50 and products 0x133b2c/0x1339f4 | **every case bit-exact**, both products on all 24 aliasing cases |
 | `render/camera.js` | 0x1312d4: the four key tracks, the focals, the roll and the view matrix | **every stage bit-exact**: key search **39/39**; focals +0x38/+0x3c **18/18** and roll +0x40 **18/18** on the calls that run those blocks (21 of 39 have fraction <= 1e-4, the original's own guard); position +0x98 **39/39**; axis +0x128 **39/39**; matrix +0xa8 **39/39 calls 16/16, 624/624 floats, 0 ULP**, and the same with the captured pose fed to the tail alone |
 | `render/objectlist.js` | the 0x3c triangle records 0x12c060..0x12c1b3 builds, from the fill's own triangles | re/tailsref.py's 226 kind-3 objects of SCENE1, each found by its three vertices among the archive's 767: **678/678 vertex coordinates, 678/678 vertex normals and 226/226 face normals bit-exact**; the material is the triangle's 4th dword (`imul esi,[ecx-4],0xb9` -> `[obj+0]`) and the kind nibble agrees on every row that dumps it |
-| `render/sceneframe.js` | a whole frame from the archive: mesh animation, camera, 0x14c3d0 per mesh, 0x15a824 over every 0x3c list, 0x14c5b8 split, 0x132a73 walk, the drawing entries and the 0x1438da / 0x142876 / 0x14437e / 0x145386 rasters | **scene 1 at t=5.351 (vt 22.0056)**: 32 meshes (25 staged, 7 culled), 489 triangle records, **254 nodes**, entries 95 perspective + 95 flat + 64 affine, **0 draws with no ported rasteriser**; against the demo's own frame **62950/62950 lit pixels covered (0 missed)**, 1050 added, **5282/64000 bit-identical** (`web/tools/test-sceneframe.mjs`). The camera record is an input: record 6 is the one that misses nothing (records 0 and 3..5 miss >62000 pixels) |
+| `render/sceneframe.js` | a whole frame from the archive: mesh animation, camera, 0x14c3d0 per mesh, 0x15a824 over every 0x3c list, 0x14c5b8 split, 0x132a73 walk, the drawing entries and the 0x1438da / 0x142876 / 0x14437e / 0x145386 rasters | **scene 1 at the demo's own shot (record 5, camera time 58.2, vt 22.0056)**: 32 meshes (24 staged, 8 culled), 487 triangle records, **231 nodes**, entries 78 perspective + 93 flat + 60 affine, **0 draws with no ported rasteriser**; against the demo's frame **288 of 62950 lit pixels painted (62662 missed)**, 0 added, **1172/64000 bit-identical** (`web/tools/test-sceneframe.mjs`). The camera record and time are measured, not chosen: `re/camref.py` shows `[0x1a13e8] = [0x1a144c] + 0x138*5` at the flip, `re/camwalk.py` shows the camera time argument 58.2 there (12.0 units/s from vt 17.1346), and the port's camera position at that time is the captured one bit for bit. Drawing record 6 at this time paints all 64000 pixels, but it is a different shot (its key track starts at t=290) - the earlier "62950/62950 covered, 5282 identical" row was that artifact |
 | `render/instancing.js` | 0x14c3d0: the camera in the mesh's frame, the global view matrix 0x1c61b0, the cull 0x1414a4, the light chain, the object handoff | **60 captured calls: 58 staged, 2 culled, 0 differing**. Camera in mesh frame **180/180 floats**, view matrix **960/960**, cull corners 0x141288 **1440/1440**, the box they span **360/360**, the eight 0x14c940 masks **480/480**, the ANDed mask **60/60**, the cull decision **60/60** (the original reached 0x15a824 exactly on the 58 the port keeps), lights +0x20..+0x28 **348/348** |
 | `data/scenekeys.js` | the scene records' four key tracks, 0x12cafe + the tangent pass 0x12d72f (0x130bd8 / 0x130ec0) | SCENE1's **28 expanded arrays: 1085/1085 floats bit-exact** - every key, every tangent, both routine shapes; the 224 floats of the two slots the pass never visits are allocator residue and not compared |
 | `render/libm.js` | x87 `fptan` (0x1313fe) on a double-double angle, the camera's focal curve | **1200/1200 correctly rounded** against a 70-digit Decimal reference (`Math.tan` 1159/1200), **5002/5009** agreeing with glibc's `tan` (the 7 are glibc's own last-bit cases) and **5009/5009** after the float32 store; the camera's 39 focals **39/39 bit-exact** |
@@ -125,9 +130,11 @@ invocations are in `re/NOTES.md`.
 ## What is not exact, not ported, or not checked
 
 - **The scene walk 0x132606 is driven from the archive for a whole frame** (`render/sceneframe.js`, below), but the
-  frame it draws is not yet pixel-exact: of the 64000 pixels at scene time 5.351, 5282 are bit-identical to the demo's
-  own frame and the rest differ (the coverage is exact - see the measurement below). The gaps that explain the
-  difference are listed with that frame.
+  frame it draws barely overlaps the demo's: at the demo's own camera record and time only 288 of the reference's
+  62950 lit pixels are painted (1172 of 64000 bit-identical). This is a coverage failure, not a colour difference, so
+  the list below is about what is missing rather than what is inexact. An earlier version of this file reported
+  "62950/62950 covered, 5282 identical" from a frame drawn with record 6 at t=5.351; the camera probe showed the demo
+  used neither, and record 6 at this time is a wide, frozen-key shot that happens to fill the screen.
 - **The scene records' four key tracks are expanded from the EXP file, and the camera that reads them is exact.**
   `data/scenekeys.js` does what 0x12cafe does: keeps the file's 7-float keys at slot floats 0..3 and 10..12 of the two
   13-float position tracks (C +0x80, D +0x84) and the 2-float keys at 0/1 of the two 7-float ones (A +0x88, B +0x8c),
@@ -216,16 +223,16 @@ invocations are in `re/NOTES.md`.
   and cull, the 0x15a824 object pass over every mesh's 0x3c list, the bucket split, the chain walk - and hands each node
   to its drawing entry, which paints through the affine 0x1438da, flat 0x142876 and perspective 0x14437e/0x145386
   families (all ported; no draw call at time 5.351 falls into an unported rasteriser). The measured result against the
-  demo's own frame at the same time is in the table above and in `web/tools/test-sceneframe.mjs`: **all 62950 lit
-  reference pixels are covered (0 missed), 1050 pixels are painted that the reference leaves black, and 5282/64000
-  are bit-identical**. The camera record is chosen, not derived: the scene carries seven and the current-shot state
-  0x1154d7 is not ported, so the tool draws with each and record 6 is the one that misses nothing. What still differs,
-  in order of size: the rebuilt scene's vertices drift by 1-2 ULP (the `test-rebuild` number in this file), which moves
-  every textured sample; the frame driver's post passes (0x115496's picture setup and the 0x11952c fade) are not
-  applied; the light and particle streams are passed in empty; the 16-bit materials whose binding branch (`pack`,
-  `mips`) is not ported have no table; and the `+0x6d` mode byte is taken as 0, which is what the loader leaves in the
-  calloc'd material array. The player still paints the frames the port has proved exact; the object stage and the new
-  frame are tooling (`node web/tools/sceneframe.mjs`) until those gaps are closed.
+  demo's own frame at the same time is in the table above and in `web/tools/test-sceneframe.mjs`: **288 of 62950 lit
+  reference pixels are painted and 1172/64000 are bit-identical**. The camera is no longer a guess: `re/camref.py`
+  reads the demo's own `[0x1a13e8]` at the flip and gets record 5, and `re/camwalk.py` gives the time argument the
+  demo passed there, 58.2 scene units (12 per second from vt 17.1346) - not the 5.351 s the tool used to draw at, and
+  not record 6, whose key track begins at t=290. With those two fixed the port's camera position is the capture's to
+  the last bit, yet the frame is missing almost all of the demo's geometry: at this shot 24 of 32 meshes are staged
+  (30 with record 6) and the 231 drawn nodes cover 95 rows. That is the next thing to explain; the gaps listed before
+  (vertex drift, 0x115496 / 0x11952c, lights, `pack`/`mips` materials, `+0x6d`) are all second-order next to it. The
+  player still paints the frames the port has proved exact; the object stage and the new frame are tooling
+  (`node web/tools/sceneframe.mjs`) until those gaps are closed.
 - **The camera 0x1312d4 is ported and bit-exact.** `render/camera.js` evaluates the four tracks (A +0x88 / B +0x8c on
   7-float keys, C +0x80 / D +0x84 on 13-float keys), turns A into the focals with `libm.js`'s `fptan` on a
   double-double angle, B into the roll, and composes the 16-float matrix at +0xa8 as `T . (Rz.Rx) . Mz . Rroll` with
@@ -326,8 +333,8 @@ node web/tools/test-meshanim.mjs /tmp/tribes-agent/m3.json && node web/tools/tes
 node web/tools/test-proj.mjs && node web/tools/test-edge.mjs && node web/tools/test-rows.mjs
 node web/tools/test-triangles.mjs && node web/tools/test-span.mjs && node web/tools/test-frame.mjs
 ~/venv/bin/python -I re/fbwr.py 5 /tmp/tribes-agent/fb12.json 22      # the demo's own frame at vt 22.0056
-node web/tools/sceneframe.mjs 5.351 /tmp/tribes-agent/sceneframe.png 6   # the archive frame -> PNG
-node web/tools/test-sceneframe.mjs                                        # its coverage vs that frame
+node web/tools/sceneframe.mjs 58.2 /tmp/tribes-agent/sceneframe.png 5     # the archive frame, the demo's own shot -> PNG
+node web/tools/test-sceneframe.mjs                                        # it vs the demo's frame at vt 22.0056
 node web/tools/test-dispatch.mjs CAPTURE && node web/tools/test-clip.mjs CAPTURE
 node web/tools/test-driver.mjs /tmp/tribes-agent/driv.json
 node web/tools/perf-span.mjs

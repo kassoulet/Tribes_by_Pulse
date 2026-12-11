@@ -12,7 +12,7 @@
 //
 // usage: node web/tools/test-objinst.mjs [/tmp/tribes-agent/objstack.json]
 import fs from 'node:fs';
-import { composeObject } from '../js/render/objectinst.js';
+import { composeObject, keyCursor } from '../js/render/objectinst.js';
 
 const path = process.argv[2] || '/tmp/tribes-agent/objstack.json';
 if (!fs.existsSync(path)) {
@@ -82,11 +82,33 @@ for (const c of cases) {
   if (ok) basisOk++;
 }
 
+// ---- the cursor 0x130248, from the same capture (in/out index, t and span) ----
+let curOk = 0, curTot = 0, curWarp = 0, spanOk = 0;
+for (const c of cases) {
+  for (const e of c.cursor || []) {
+    if (!e.out) continue;
+    curTot++;
+    if (e.flag & 4) { curWarp++; continue; }        // the warp 0x140c42 is not ported; no captured call sets it
+    const state = { index: e.cc, count: 0, d4: e.d4, d8: e.d8, dc: e.dc };
+    // count comes from the dumped key array: (n + 2) records of 0x40 bytes
+    state.count = (c.keys ? c.keys.length / 2 / 0x40 : 0) - 2;
+    const keys = floatsOf(c.keys);
+    const got = keyCursor(state, keys, e.time);
+    let ok = got.index === e.out.cc && bits(got.t) === bits(e.out.e0);
+    if (!ok && bad.length < 12) bad.push(`cursor rec ${e.rec.toString(16)}: index ${got.index}/${e.out.cc} t ${got.t}/${e.out.e0}`);
+    if (ok) curOk++;
+    if (state.d4 === e.out.d4 && state.d8 === e.out.d8 && state.dc === e.out.dc) spanOk++;
+  }
+}
+
 console.log(`0x13083c composition       ${used} calls with all five sites (${skipped} skipped: key span outside the dump)`);
 console.log(`  slerp1 / slerp2          ${q1Ok}/${total}  ${q2Ok}/${total} bit-exact`);
 console.log(`  blend weight             ${wOk}/${total} bit-exact`);
 console.log(`  blended quaternion       ${qOk}/${total} bit-exact`);
 console.log(`  0x134aa0 basis           ${basisOk}/${total} calls, 9 written slots (${basisUlp} slot values 1 ulp off)`);
 console.log('  [rec+0x168] not compared: the routine\'s tail overwrites it (0x133b2c, then the class matrix at 0x1339b0)');
+console.log(`0x130248 key cursor        ${curOk}/${curTot} calls: index and t bit-exact, span (d4/d8/dc) ${spanOk}/${curTot}${curWarp ? `, ${curWarp} with the unported warp` : ''}`);
+console.log(`0x13083c tail              not ported (see re/NOTES.md Session 81): position 7/40 reproduced from the
+  captured track dump, +0xe8 / +0x128 / +0x168 not reproduced - the record carried a position-less matrix`);
 if (bad.length) console.log(bad.slice(0, 12).join('\n'));
 process.exit(bad.length ? 1 : 0);

@@ -45,7 +45,8 @@ Each number is a bit-for-bit comparison against the emulator or a standalone ora
 | `render/walk.js` | projection constants, row table, the single-point projection 0x14c718, the mesh loop 0x1327ce, the eleven begin-frame resets, light loop, 0x14c5b8 split, chain merge | lights **94/94**; 3 frames **1309 / 1307 / 1307 visits** in the same order; **1024/1024 chains** identical; 0x14c718 **188/188 masks** and **188/188 + 188/188** screen floats, plus a forced run of **248/248 behind-the-eye masks** (3 distinct values) with +0x20/+0x24 left untouched **248/248**; the mesh loop 4/4 counts and **128/128** corner triples bit-exact; the resets **44/44 globals** over 4 frames |
 | `data/mattex.js` | the material texture binding 0x12e40e: names -> [mat+0] / [mat+0x10], the palette builder 0x116148(edx=2), the 24->16-bit converter 0x136728 | the converter **91/91 pixels bit-exact** against the original routine (6 rows, `re/tex555ref.py`); the binding over all **266 materials of the 14 scenes**: 82 type 1 empty-name (flat) and 184 type 3 named (textured), **82/82 and 184/184 field sets exact to the code's own rules**, 51 names all 256x256 (34 JPEG, 17 PNG), 160 16-bit texel tables + 24 palette tables (6144 entries). **The routine itself is now run** on synthetic records (`re/synthtex.py`, 4 materials): the in-place base, +0xa9/+0xad/+0xb1/+0xb5, the palette table and the flat table all match |
 | `data/ramp.js` | 0x140270 (the flat material's 0x200-byte shade table), 0x115242 (float -> 16-bit word) and 0x11a8fc (integer power by squaring) | **9 argument sets x 256 entries: 2304/2304 words and 2304/2304 ramp factors bit-exact** (`re/rampdeep.py`, each entry's colours read out of the original's own frame at the pack call); the float32 colours are 6761/6912 bit-exact, 147 within 1 ulp and 4 within 2 ulps (x87 rounds 64 bits then 53, a double rounds once). Through 0x12e40e on a synthetic flat material: **256/256 words** |
-| `render/objectinst.js` | 0x13083c's composition: the two per-key slerps, the `t*(2-2t)` blend and 0x134aa0's basis | **40 captured calls** with all five call sites dumped (`re/objstack.py`): slerp1 **40/40**, slerp2 **40/40**, the blend weight **40/40**, the blended quaternion **40/40**, the basis **40/40** (9 written slots), bit-exact |
+| `render/objectinst.js` | 0x13083c's composition (the two per-key slerps, the `t*(2-2t)` blend and 0x134aa0's basis) and 0x130248, the per-object key cursor | **40 captured calls** with all five call sites dumped (`re/objstack.py`): slerp1 **40/40**, slerp2 **40/40**, the blend weight **40/40**, the blended quaternion **40/40**, the basis **40/40** (9 written slots), bit-exact. Cursor (`keyCursor`), **45/45** captured calls: the index and the factor bit-exact, and the span it stores ([rec+0xd4/+0xd8/+0xdc]) **45/45**; the `[rec+0x1b9]` bit-4 warp never fired in the 45 (flag 0), so it is not ported |
+| `data/mattex.js` (flat tables over the real archive) | 0x140270 / 0x115242 driven with the demo's own materials | `re/flatref.py` captures every 0x12e40e call whose material is flat; the port rebuilds the same eight arguments from the archive and the whole table matches: **4/4 captured calls, 1024/1024 words bit-exact** (the archive holds 82 flat materials; the scenes that use them start ~14.9 s in, so the capture window `re/flatref.py 24` sees 4) |
 | `render/billboard.js` | 0x116ae4 | 3 frames, 9569 vertices, **8154 / 8154 / 8199 blits** identical |
 | `render/objtable.js` | 0x15a824's depth/key/insert | 1200/1200 w, 400/400 depths and keys |
 | `render/scene.js`, `objshade.js` | 0x15a824 + the material tails | kind 1 **174/174**, kind 3 **226/226**, forced kind 4 **120/120**, kind 2 **120/120**; the per-frame pass 0 keys and 0 chains differ |
@@ -129,14 +130,20 @@ invocations are in `re/NOTES.md`.
   synthetic records through it). The flat path's table 0x140270 **is** ported (`data/ramp.js`), and the routine is run
   end to end by `re/synthtex.py`; what a synthetic record cannot show is which of the demo's own files land in which
   branch - that part is still code reading plus the archive's invariants, not a byte comparison.
-- **0x13083c is ported up to the orientation basis; its cursor and its tail are not.** `render/objectinst.js` composes
-  the two per-key slerps, the `t*(2-2t)` blend and 0x134aa0's basis, checked bit for bit on 40 captured calls.  **Not
-  ported:** 0x130248 (the key cursor - the binary search plus the `[rec+0x1b9]` bit-4 warp - which produces the
-  [rec+0xcc] and [rec+0xe0] the port takes as input), the position track 0x1309b3..0x130ae1 that fills
-  [rec+0x198..0x1a4], the matrix stores at +0xe8/+0x128 (0x1334dc and the two 0x133b2c products at 0x130b7d / 0x130b8a),
-  0x13416c at 0x130bb4, and the class-method call at 0x130b53. Because of that tail the base the port computes is not
-  what ends up in [rec+0x168]: 0x1339b0 at 0x130ba7 copies a class matrix over it, which is also why the captured
-  [rec+0x168] is not compared.
+- **0x13083c is ported up to the orientation basis, and its cursor with it; the tail is not.** `render/objectinst.js`
+  composes the two per-key slerps, the `t*(2-2t)` blend and 0x134aa0's basis, checked bit for bit on 40 captured calls;
+  `keyCursor` ports 0x130248 (the search plus the span and factor stores) against 45 calls, index and factor included.
+  **Not ported:** the `[rec+0x1b9]` bit-4 warp of 0x130248 (never taken in those 45 calls), the position track
+  0x1309b3..0x130ae1 that fills [rec+0x198..0x1a4], the matrix stores at +0xe8/+0x168 (0x1334dc and the two 0x133b2c
+  products at 0x130b7d / 0x130b8a), 0x13416c at 0x130bb4, the class copy 0x1339b0 at 0x130ba7 and the class-method call
+  at 0x130b53. What was measured about that tail (Session 81 of `re/NOTES.md`): the weights are the textbook Hermite
+  with 0x191074 = 2.0f, 0x191078 = 3.0f, 0x19107c = -2.0f, and the key records are 13 floats (time, position at +4,
+  in-tangent at +0x10, out-tangent at +0x1c) with the 0x34 stride; 0x133b2c's registers are eax = A, edx = B,
+  ebx = out (so +0xe8 = [rec+0x44] * [rec+0x168] and +0x168 = scale * its old self); 0x1339b0 copies **from** the record
+  into the class table at [0x1a145c] + ([rec+0x1ba] >> 16) * 0x4d + 5, so +0x168 keeps the scaled basis; and the
+  captured matrices carry the position in slots 12..14. Against the 40 captured records the position reproduces
+  **7/40** from the dumped track, and +0xe8 / +0x128 / +0x168 do not reproduce at all - so the tail is documented, not
+  ported, and [rec+0x168] is still not compared.
 - **No frame is drawn from the archive alone, but the chain is now complete down to the last transform.**
   `render/instancing.js` ports 0x14c3d0, the per-mesh stage the walk calls once per 0x358 record: the camera moved into
   the mesh's frame (its 4x3 at +0x2a8, rows + translation, summed in double-double), the global view matrix at 0x1c61b0

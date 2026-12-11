@@ -28,7 +28,7 @@ ok = lambda p: 0x10000 < p < 0x38000000
 f32s = lambda a, n: list(struct.unpack('<%df' % n, raw(a, 4 * n)))
 
 cur = [0.0]; sent = [0]
-cases = []; CUR = [None]; FRAME = [None]
+cases = []; CUR = [None]; FRAME = [None]; CURSOR = [None]
 
 # (post-call address, tag, argument count, index of the out pointer or -1, bytes of output)
 # For 0x12f180 the first eight arguments are floats by value, so the out pointer is argument 8; for 0x134aa0 the four
@@ -36,6 +36,36 @@ cases = []; CUR = [None]; FRAME = [None]
 SITES = [(0x1308b9, 'slerp1', 11, 8, 16), (0x1308fc, 'slerp2', 11, 8, 16),
          (0x130973, 'slerp3', 11, 8, 16), (0x130999, 'basis', 5, 4, 0x30),
          (0x1309b3, 'keysearch', 3, -1, 0)]
+
+
+def on_cursor(uc, a, s, u):
+    """0x130248(time, rec): dump the time argument and the record's cursor state on both sides."""
+    esp = E.ireg('ESP')
+    t = struct.unpack('<f', raw(esp + 4, 4))[0]
+    rec = struct.unpack('<I', raw(esp + 8, 4))[0]
+    if not ok(rec):
+        CURSOR[0] = None
+        return
+    CURSOR[0] = {'time': t, 'rec': rec,
+                 'cc': u32(rec + 0xcc), 'e0': struct.unpack('<f', raw(rec + 0xe0, 4))[0],
+                 'd4': struct.unpack('<f', raw(rec + 0xd4, 4))[0],
+                 'd8': struct.unpack('<i', raw(rec + 0xd8, 4))[0],
+                 'dc': struct.unpack('<i', raw(rec + 0xdc, 4))[0], 'flag': raw(rec + 0x1b9, 1)[0]}
+
+
+def on_cursor_exit(uc, a, s, u):
+    c = CURSOR[0]
+    if c is None:
+        return
+    rec = c['rec']
+    c['out'] = {'cc': u32(rec + 0xcc), 'e0': struct.unpack('<f', raw(rec + 0xe0, 4))[0],
+                'd4': struct.unpack('<f', raw(rec + 0xd4, 4))[0],
+                'd8': struct.unpack('<i', raw(rec + 0xd8, 4))[0],
+                'dc': struct.unpack('<i', raw(rec + 0xdc, 4))[0]}
+    # keep it with the 0x13083c call it precedes, if there is one
+    if CUR[0] is not None:
+        CUR[0].setdefault('cursor', []).append(c)
+    CURSOR[0] = None
 
 
 def on_entry(uc, a, s, u):
@@ -53,9 +83,11 @@ def on_entry(uc, a, s, u):
     kb = u32(rec + 0xa8)
     if ok(kb) and 0 < n <= 64:
         c["keys"] = raw(kb, (n + 2) * 0x40).hex()
+    # The position track is its own key array at [rec+0xa4]; the rotation array's count ([rec+0x9c]) says nothing
+    # about how many keys it has, so dump a generous run (64 records of 0x34 bytes) rather than (n+2).
     tb = u32(rec + 0xa4)
-    if ok(tb) and 0 < n <= 64:
-        c['track'] = raw(tb, (n + 2) * 0x34).hex()
+    if ok(tb):
+        c['track'] = raw(tb, 64 * 0x34).hex()
     cases.append(c)
     CUR[0] = c
 
@@ -65,6 +97,9 @@ def on_exit(uc, a, s, u):
     if c is None:
         return
     c['out'] = raw(c['rec'], 0x1c0).hex()
+    tb2 = u32(c['rec'] + 0xa4)          # the tail re-reads [rec+0xa4] at 0x1309f6: dump it as it is at exit
+    if ok(tb2):
+        c['track2'] = raw(tb2, 64 * 0x34).hex()
     CUR[0] = None
 
 
@@ -108,6 +143,8 @@ def cb(vt, tk):
         E.keyq.extend([0x5000] * 10 + [0x1c0d])
 
 
+E.mu.hook_add(UC_HOOK_CODE, on_cursor, begin=0x130248, end=0x130248)
+E.mu.hook_add(UC_HOOK_CODE, on_cursor_exit, begin=0x1303af, end=0x1303af)
 E.mu.hook_add(UC_HOOK_CODE, on_entry, begin=0x13083c, end=0x13083c)
 E.mu.hook_add(UC_HOOK_CODE, on_exit, begin=0x130bc6, end=0x130bc6)
 for site in SITES:

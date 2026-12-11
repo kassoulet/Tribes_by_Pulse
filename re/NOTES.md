@@ -3380,3 +3380,60 @@ Commands:
     node web/tools/test-objinst.mjs /tmp/tribes-agent/objstack.json
     ~/venv/bin/python -I re/synthtex.py /tmp/tribes-agent/synthtex.json
     node web/tools/test-synthtex.mjs /tmp/tribes-agent/synthtex.json
+
+## Session 81 - 0x130248 ported, the flat tables over the archive, and the tail measured but not shipped
+
+**0x130248, the per-object key cursor, is ported** as `keyCursor` in `web/js/render/objectinst.js`:
+`[rec+0xd8] = trunc(key[i+1].time)`, `[rec+0xdc] = trunc(key[i].time)`, `[rec+0xd4] = f32(d8 - dc)`,
+`[rec+0xe0] = f32((time - dc) / d4)`, with the search only entered when `[rec+0x9c] > 1` (0x11338e is `frndint`
+under CW 0x1f3f, i.e. `Math.trunc`). `re/objstack.py` dumps 0x130248's call site, the record before and after, and
+the keys; `web/tools/test-objinst.mjs` checks the index and the factor bit for bit, plus the span stores:
+
+    ~/venv/bin/python -I re/objstack.py 24 /tmp/tribes-agent/objstack.json 60 4
+    node web/tools/test-objinst.mjs /tmp/tribes-agent/objstack.json
+    -> 0x130248 key cursor  45/45 calls: index and t bit-exact, span (d4/d8/dc) 45/45
+
+The `[rec+0x1b9]` bit-4 warp (0x140c42, a `fprem` loop) never fired in those 45 calls (the flag was 0 every time), so
+it stays unported and is named as such in the README rather than guessed.
+
+**The flat shade table over the demo's own scenes.** `re/flatref.py` captures every 0x12e40e call whose material is
+a flat one (the `[ebp+0x94]` integer argument is 1) together with the eight float arguments; `web/tools/test-flat.mjs`
+finds the matching material in the archive, rebuilds the arguments (16.0 / 224.0 / the three colour pairs / the
+brightness triple) and compares the 256-word table:
+
+    ~/venv/bin/python -I re/flatref.py 24 /tmp/tribes-agent/flat.json
+    node web/tools/test-flat.mjs /tmp/tribes-agent/flat.json
+    -> 82 flat materials in 14 scenes, 4 captured calls: 4/4 matched, 1024/1024 words bit-exact
+
+Only 4 calls are captured because the scenes that use flat materials start about 14.9 s in; a longer run widens it.
+
+**The rest of 0x13083c - measured, not ported.** What was pinned down this session:
+
+* The position block (0x1309b3..0x130ae1) is the textbook Hermite: 0x191074 = 2.0f, 0x191078 = 3.0f,
+  0x19107c = **-2.0f**; the x87 stack gives `h01 = -2t^3+3t^2` (key i+1's position, `[esi+4]`), `h00 = 1+2t^3-3t^2`
+  (key i's, `[eax+4]`), `h10 = t+t^3-2t^2` (key i's out tangent, `[eax+0x1c]`), `h11 = t^3-t^2` (key i+1's in
+  tangent, `[esi+0x10]`) - exactly `anim.js`'s `trackPosition(keys, i, time, 2, 3, -2)`.
+* Key records are 13 floats / 0x34 bytes: time +0, position +4..+0xc, in tangent +0x10..+0x18, out tangent
+  +0x1c..+0x24 (`lea eax,[esi*4]; sub eax,esi; shl 2; add eax,esi; shl 2` = 52*i).
+* 0x133b2c's registers (already verified in `re/matref.py`): eax = A, edx = B, ebx = out, out = B * A. So
+  `[rec+0xe8] = [rec+0x44] * [rec+0x168]` (0x130b7d) and `[rec+0x168] = scale * [rec+0x168]` (0x130b8a), the scale
+  being an identity with `[rec+0x90]`, `[rec+0x94]`, `[rec+0x98]` on the diagonal (0x130b0e).
+* 0x1339b0 at 0x130ba7 copies **the record's** [rec+0x168] into the class table at
+  `[0x1a145c] + ([rec+0x1ba] >> 16) * 0x4d + 5` (index 32 on every captured record); nothing comes back, which is why
+  [rec+0x168] holds the scaled basis after the call rather than a class matrix. The earlier reading ("the class matrix
+  is copied over it") was backwards.
+* `[rec+0x128] = 0x13416c([rec+0xe8])`, `[rec+0xe4] = the float argument`, `[rec+0x1a4] = 1.0f`, and the class-method
+  call at 0x130b53 is skipped when `[rec+0x1bc] >> 16 == -1` (true for all 60 captured records).
+* The captured matrices carry the position in slots 12..14 - the same three numbers as [rec+0x198..0x1a0].
+
+Why it is not in `web/`: with the position written from the dumped track the capture agrees on **7/40** records only.
+The 40 records whose track dump is complete include cases where the same 13-float key dump and the same index give a
+different position in the original, so something between the key search and the stores is still missing (the pointer
+does not move: [rec+0xa4] is identical at entry and at 0x130bc6). The matrices fare no better: every captured record
+has [rec+0x44] = identity and 18 of 55 have unit scale, so the products cannot be told apart from a copied basis, and
+the captured [rec+0xe8]/[rec+0x168] disagree with `scale * basis` in slot 10 and in the translation row. Next probe:
+hook the two `mov`s that load the key base (0x1309f6 / 0x130a43) and dump the 2 x 0x34 bytes they actually read,
+rather than the array at entry.
+
+    node web/tools/test-objinst.mjs /tmp/tribes-agent/objstack.json   # composition 40/40, cursor 45/45, tail 7/40 reported
+    grep -rE 'gen.mjs|x86rt' web/                                     # empty

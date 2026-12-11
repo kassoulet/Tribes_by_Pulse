@@ -18,10 +18,12 @@
 // call's own out buffer.  60 calls captured over four frames, 40 of them with all five sites and the record's bytes
 // after the routine; web/tools/test-objinst.mjs reproduces q1, q2, w, out3 and the basis bit for bit in those cases.
 //
-// Not ported here, and why: 0x130248 (the cursor update - the binary key search at 0x130285..0x1302c6 with its
-//   `[rec+0x1b9]` bit-4 warp at 0x130266, which writes [rec+0xcc] and [rec+0xe0]); the position track evaluation at
-//   0x1309b3..0x130ae1 that fills [rec+0x198..0x1a4] and calls 0x12f90c/0x1334dc; the matrix stores at +0xe8 / +0x128
-//   (0x130b6a..0x130bc6, which go through 0x1334dc and 0x133b2c) and the class-method call at 0x130b53.
+// The cursor 0x130248 (below) turns a scene time into that (index, t) pair; it is ported for the path the demo takes.
+//
+// Not ported here, and why: 0x130248's `[rec+0x1b9]` bit-4 warp at 0x130266 (0x140c42, an fprem loop - the captured
+//   calls all have the flag clear, 45 of 45); the position track evaluation at 0x1309b3..0x130ae1 that fills
+//   [rec+0x198..0x1a4] and calls 0x12f90c/0x1334dc; the matrix stores at +0xe8 / +0x128 (0x130b6a..0x130bc6, which go
+//   through 0x1334dc and 0x133b2c) and the class-method call at 0x130b53.
 import { slerpQuat, quatToBasis } from './anim.js';
 
 /** A key record: 0x40 bytes = 16 floats (time, quaternion A at +0x04, quaternion B at +0x30). */
@@ -58,6 +60,51 @@ export function composeObject(keys, index, t) {
   return { q1, q2, weight, quat, basis };
 }
 
+/**
+ * 0x130248(time, rec), `ret 0x8`: the key cursor.  `state` mirrors the record's fields - `{ index, count, d4, d8, dc }`
+ * for [rec+0xcc], [rec+0x9c], [rec+0xd4], [rec+0xd8], [rec+0xdc] - and is updated in place; `keys` is the same key
+ * array `composeObject` takes.
+ *
+ *   0x130285   only when [rec+0x9c] > 1:  while (key[i].time > time) i--;   while (key[i+1].time < time) i++;
+ *   0x1302c8   when the index changed: copy key[i]+0x04 (the next key's qA) into +0xac and key[i]+0x44 into +0xbc with
+ *              0x134ce4, set [rec+0xcc] = i, and rebuild the span:
+ *                [rec+0xd8] = trunc(key[i+1].time), [rec+0xdc] = trunc(key[i].time),
+ *                [rec+0xd4] = f32(d8 - dc)                        (0x11338e is frndint with the control word set to
+ *                                                                  0x1f3f: 64-bit precision, round toward zero)
+ *   0x13038a   always: [rec+0xe0] = f32((time - [rec+0xdc]) / [rec+0xd4])
+ *
+ * The two comparisons are `jbe` / `jae` on the x87 flags, i.e. `> time` / `< time`, so a time exactly on a key belongs
+ * to that key.  Returns `{ index, t }` plus the two copied quaternions (`quatA` = key[i]+0x04, `quatB` = key[i]+0x44),
+ * which only the matrix stages read.
+ */
+export function keyCursor(state, keys, time) {
+  let index = state.index | 0;
+  const count = state.count | 0;
+  if (count > 1) {
+    while (keys[index * KEY_STRIDE] > time) index--;                    // 0x130293..0x1302a9
+    while (keys[(index + 1) * KEY_STRIDE] < time) index++;              // 0x1302b8..0x1302c6
+  }
+  let quatA = null, quatB = null;
+  if (index !== state.index) {                                          // 0x1302c8: `cmp edx,[ecx+0xcc]`
+    quatA = new Float32Array(4);
+    quatB = new Float32Array(4);
+    for (let k = 0; k < 4; k++) quatA[k] = keys[index * KEY_STRIDE + 4 + k];        // key[i]+0x04
+    for (let k = 0; k < 4; k++) quatB[k] = keys[index * KEY_STRIDE + 0x44 + k];     // key[i]+0x44 = key[i+1]+0x04
+    state.index = index;
+    state.d8 = Math.trunc(keys[(index + 1) * KEY_STRIDE]);              // 0x13034d..0x13035c
+    state.dc = Math.trunc(keys[index * KEY_STRIDE]);                    // 0x130362..0x130370
+    state.d4 = Math.fround(state.d8 - state.dc);                        // 0x130384
+  }
+  state.t = Math.fround((time - state.dc) / state.d4);                  // 0x13038a..0x13039a
+  return { index: state.index, t: state.t, quatA, quatB };
+}
+
+/**
+ * The rest of 0x13083c (0x1309b3..0x130bc6) on the record's own fields.
+ *
+ * The rest of 0x13083c (0x1309b3..0x130bc6) is **not ported**: see re/NOTES.md Session 81 for what was measured
+ * and why it is not trusted yet.
+ */
 /**
  * The stamp test at 0x13084a: `fld [rec+0xe4]`, `fcomp [esp+0xf8]` (the pushed argument) and `je 0x130bc6`, so a record
  * whose stamp equals this frame's argument is left untouched.  The stamp is a float ([rec+0xe4] starts at -1.0f).

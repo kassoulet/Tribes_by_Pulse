@@ -1,20 +1,11 @@
-# The flat polygon filler 0x142876, dumped call by call: what it is given, and the runs it writes.
+# The flat materials' shade tables as the demo itself builds them: hook 0x140270 in a real run, keep its twelve
+# arguments and the 0x200 bytes it wrote, and let the port be checked against the archive's own materials.
 #
-# The flat entry 0x131f80 hands this address to the prep 0x131b00 as the rasteriser (mov ecx,0x142876 at
-# 0x131fe6 / 0x132012), so it is reached through a function pointer - there is no `call 0x142876` in the code.
-# The prep calls it with eax, edx, ebx = three vertex records and ecx = material.  It reads only the screen fields:
-#   +0x20 x, +0x24 y  (float32, already projected), and writes pixels itself through the row table at 0x1c4cf0
-#   indexed by scanline, colour taken from 0x196100 (set by the entry) and duplicated into both halves of eax.
+# The flat path (0x12e8ec) calls 0x140270(eax = the +0x14 table, c95 = +0x95 = 16.0, c99 = +0x99 = 224.0,
+# base = +0x70/+0x74/+0x78, add = +0x7c/+0x80/+0x84, mul = +0x88/+0x8c/+0x90, n = the byte at +0x94) and the destination
+# is in eax.  The next instruction after the call is 0x12e9c2, so the table is read there.
 #
-# Hooked, for one frame:
-#   0x142876  entry   the three records, and the constants the routine reads (0x196154 the +0.5 bias, 0x19615c the
-#                     row stride, the first 16 row table entries, 0x196100 the colour)
-#   0x142c65  the first half's run (edi = destination byte address, ecx = pixel count, 0x196164 = scanline)
-#   0x142d54  the second half's run, same shape
-# The two hooks are the exact place the run is painted: `lea edi,[ebx+edx*2]` has just computed the start from the
-# row pointer and the left column, and the count is the guarded (<= 1000) width.
-#
-# usage: flatref.py SECONDS OUT.json [FROM_VT]
+# usage: flatref.py SECONDS OUT.json [MAX]
 import sys, os, json, struct
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import tick as T, emucore as E
@@ -22,63 +13,55 @@ from unicorn import *
 from unicorn.x86_const import *
 
 secs = float(sys.argv[1]); out = sys.argv[2]
-from_vt = float(sys.argv[3]) if len(sys.argv) > 3 else 44.45
+MAX = int(sys.argv[3]) if len(sys.argv) > 3 else 200
 
 raw = lambda a, n: bytes(E.mu.mem_read(a, n))
-def u32(a): return E.u32(a)
-f32 = lambda a: struct.unpack('<f', raw(a, 4))[0]
+u32 = lambda a: struct.unpack('<I', raw(a, 4))[0]
+f32 = lambda b, o: struct.unpack('<f', b[o:o + 4])[0]
+cur = [0.0]
 
-def rec(p):
-    return {'p': p, 'sx': f32(p + 0x20), 'sy': f32(p + 0x24), 'hex': raw(p, 0x60).hex()}
-
-cur = [0.0]; state = [0]; flips = [0]
 calls = []
-
-def on_flat(uc, addr, s, u):
-    if state[0] != 1:
-        return
-    r = {'recs': [rec(E.ireg('EAX')), rec(E.ireg('EDX')), rec(E.ireg('EBX'))],
-         'mat': E.ireg('ECX'), 'ret': u32(E.ireg('ESP')),
-         'colour': u32(0x196100) & 0xffff,
-         'bias': f32(0x196154), 'stride': u32(0x19615c),
-         'table': [u32(0x1c4cf0 + 4 * k) for k in range(16)],
-         'runs': []}
-    calls.append(r)
-
-def on_run(uc, addr, s, u):
-    if state[0] != 1 or not calls:
-        return
-    calls[-1]['runs'].append({'dst': E.ireg('EDI'), 'count': E.ireg('ECX'),
-                              'scan': E.ireg('EBX') if False else u32(0x196164),
-                              'colour': u32(0x196100) & 0xffff})
-
-def flip(uc, a, s, u):
-    flips[0] += 1
-    if state[0] == 0 and cur[0] >= from_vt:
-        state[0] = 1
-    elif state[0] == 1:
-        state[0] = 2
-        E.mu.emu_stop()
-
-E.mu.hook_add(UC_HOOK_CODE, flip, begin=0x180880, end=0x180880)
-E.mu.hook_add(UC_HOOK_CODE, on_flat, begin=0x142876, end=0x142876)
-for a in (0x142c65, 0x142d54):
-    E.mu.hook_add(UC_HOOK_CODE, on_run, begin=a, end=a)
-
+PEND = [None]
 sent = [0]
+
+
+def on_entry(uc, a, s, u):
+    esp = E.ireg('ESP')
+    args = list(struct.unpack('<12I', raw(esp + 4, 48)))
+    PEND[0] = {'vt': round(cur[0], 3), 'dest': E.ireg('EAX'), 'args': args,
+               'floats': list(struct.unpack('<12f', raw(esp + 4, 48)))[:11]}
+
+
+def on_after(uc, a, s, u):
+    c = PEND[0]
+    if c is None or len(calls) >= MAX:
+        return
+    d = c['dest']
+    if not (0x10000 < d < 0x40000000):
+        PEND[0] = None
+        return
+    c['words'] = list(struct.unpack('<256H', raw(d, 0x200)))
+    calls.append(c)
+    PEND[0] = None
+
+
+E.mu.hook_add(UC_HOOK_CODE, on_entry, begin=0x140270, end=0x140270)
+E.mu.hook_add(UC_HOOK_CODE, on_after, begin=0x12e9c2, end=0x12e9c2)
+
+
 def cb(vt, tk):
     cur[0] = vt
     if vt > 1.5 and not sent[0]:
-        sent[0] = 1; E.keyq.extend([0x5000] * 10 + [0x1c0d])
+        sent[0] = 1
+        E.keyq.extend([0x5000] * 10 + [0x1c0d])     # press through the intro, as the other probes do
 
-try:
-    T.go(max(secs, from_vt + 2.0), log=1.0, cb=cb)
-finally:
-    json.dump({'calls': calls, 'vt': cur[0], 'flips': flips[0]}, open(out, 'w'))
-    n = sum(len(c['runs']) for c in calls)
-    print('vt %.2f flips %d: %d flat fills, %d runs' % (cur[0], flips[0], len(calls), n), flush=True)
-    if calls:
-        c = calls[0]
-        print('first: colour %04x bias %r stride %d recs y %r %r %r' % (
-            c['colour'], c['bias'], c['stride'], c['recs'][0]['sy'], c['recs'][1]['sy'], c['recs'][2]['sy']),
-            flush=True)
+
+T.go(secs, log=20.0, cb=cb)
+json.dump({'calls': calls}, open(out, 'w'))
+print('0x140270 calls %d' % len(calls), flush=True)
+for c in calls[:6]:
+    f = c['floats']
+    print('  vt %.1f base %s add %s mul %s n %d  words %s .. %s' %
+          (c['vt'], ['%.4g' % v for v in f[2:5]], ['%.4g' % v for v in f[5:8]],
+           ['%.4g' % v for v in f[8:11]], struct.unpack('<I', struct.pack('<f', f[11]))[0] & 0xff,
+           hex(c['words'][0]), hex(c['words'][-1])))

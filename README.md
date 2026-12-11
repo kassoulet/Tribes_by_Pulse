@@ -45,7 +45,7 @@ Each number is a bit-for-bit comparison against the emulator or a standalone ora
 | `render/walk.js` | projection constants, row table, the single-point projection 0x14c718, the mesh loop 0x1327ce, the eleven begin-frame resets, light loop, 0x14c5b8 split, chain merge | lights **94/94**; 3 frames **1309 / 1307 / 1307 visits** in the same order; **1024/1024 chains** identical; 0x14c718 **188/188 masks** and **188/188 + 188/188** screen floats, plus a forced run of **248/248 behind-the-eye masks** (3 distinct values) with +0x20/+0x24 left untouched **248/248**; the mesh loop 4/4 counts and **128/128** corner triples bit-exact; the resets **44/44 globals** over 4 frames |
 | `data/mattex.js` | the material texture binding 0x12e40e: names -> [mat+0] / [mat+0x10], the palette builder 0x116148(edx=2), the 24->16-bit converter 0x136728 | the converter **91/91 pixels bit-exact** against the original routine (6 rows, `re/tex555ref.py`); the binding over all **266 materials of the 14 scenes**: 82 type 1 empty-name (flat) and 184 type 3 named (textured), **82/82 and 184/184 field sets exact to the code's own rules**, 51 names all 256x256 (34 JPEG, 17 PNG), 160 16-bit texel tables + 24 palette tables (6144 entries). **The routine itself is now run** on synthetic records (`re/synthtex.py`, 4 materials): the in-place base, +0xa9/+0xad/+0xb1/+0xb5, the palette table and the flat table all match |
 | `data/ramp.js` | 0x140270 (the flat material's 0x200-byte shade table), 0x115242 (float -> 16-bit word) and 0x11a8fc (integer power by squaring) | **9 argument sets x 256 entries: 2304/2304 words and 2304/2304 ramp factors bit-exact** (`re/rampdeep.py`, each entry's colours read out of the original's own frame at the pack call); the float32 colours are 6761/6912 bit-exact, 147 within 1 ulp and 4 within 2 ulps (x87 rounds 64 bits then 53, a double rounds once). Through 0x12e40e on a synthetic flat material: **256/256 words** |
-| `render/objectinst.js` | 0x13083c's composition (the two per-key slerps, the `t*(2-2t)` blend and 0x134aa0's basis), 0x130248 (the per-object key cursor), the tail's Hermite position and the +0xe8/+0x168/+0x128 matrices | **40 captured calls** with all five call sites dumped (`re/objstack.py`): slerp1 **40/40**, slerp2 **40/40**, the blend weight **40/40**, the blended quaternion **40/40**, the basis **40/40** (9 written slots), bit-exact. Cursor (`keyCursor`), **45/45** captured calls: the index and the factor bit-exact, and the span it stores ([rec+0xd4/+0xd8/+0xdc]) **45/45**; the `[rec+0x1b9]` bit-4 warp never fired in the 45 (flag 0), so it is not ported. Position (`tailPosition`): **40/40**, all three coordinates read back at the stores (0x130a79 and 0x130ae1). Matrices (`tailMatrices`): **7/7** on the records with no class call - +0x168, +0xe8 and +0x128 bit-exact, all 16 floats each; the 33 records that go through the vtable call at 0x130b53 are not modelled |
+| `render/objectinst.js` | 0x13083c's composition (the two per-key slerps, the `t*(2-2t)` blend and 0x134aa0's basis), 0x130248 (the per-object key cursor), the tail's Hermite position and the +0xe8/+0x168/+0x128 matrices | **45 captured calls** with all five call sites dumped (`re/objstack.py`): slerp1 **45/45**, slerp2 **45/45**, the blend weight **45/45**, the blended quaternion **45/45**, the basis **45/45** (9 written slots), bit-exact. Cursor (`keyCursor`), **45/45** captured calls: the index and the factor bit-exact, and the span it stores ([rec+0xd4/+0xd8/+0xdc]) **45/45**; the `[rec+0x1b9]` bit-4 warp never fired in the 45 (flag 0), so it is not ported. Position (`tailPosition`): **45/45**, all three coordinates read back at the stores (0x130a79 and 0x130ae1). Matrices (`tailMatrices`): **45/45 records**, +0x168, +0xe8 and +0x128 bit-exact, all 16 floats each - 7 with no class call and **38 through the vtable call at 0x130b53**, where `+0x168 = +0x168 * [slot+5]` (the slot matrix read after the call, rewritten by the update in 5 of the 38) reproduces the store at 0x130b6a bit-exactly. The wider capture also exposed an order bug: +0xe8 is the +0x44 product of the matrix *before* the scale product (0x130b7d precedes 0x130b8a), which the unit-scale class-free records had hidden |
 | `data/mattex.js` (flat tables over the real archive) | 0x140270 / 0x115242 driven with the demo's own materials | `re/flatref.py` captures every 0x12e40e call whose material is flat; the port rebuilds the same eight arguments from the archive and the whole table matches: **13/13 captured calls, 3328/3328 words bit-exact** over the 48 s run (`re/flatref.py 48`, 24 s sees 4 calls), 13 of the archive's 82 flat materials in 14 scenes |
 | `render/billboard.js` | 0x116ae4 | 3 frames, 9569 vertices, **8154 / 8154 / 8199 blits** identical |
 | `render/objtable.js` | 0x15a824's depth/key/insert | 1200/1200 w, 400/400 depths and keys |
@@ -130,21 +130,25 @@ invocations are in `re/NOTES.md`.
   synthetic records through it). The flat path's table 0x140270 **is** ported (`data/ramp.js`), and the routine is run
   end to end by `re/synthtex.py`; what a synthetic record cannot show is which of the demo's own files land in which
   branch - that part is still code reading plus the archive's invariants, not a byte comparison.
-- **0x13083c is ported except for its class path.** `render/objectinst.js` composes the two per-key slerps, the
-  `t*(2-2t)` blend and 0x134aa0's basis (40 captured calls, bit-exact), ports 0x130248's cursor (45 calls, index and
-  factor included), the tail's Hermite position (0x1309b3..0x130adb, **40/40** records, all three coordinates read back
-  at the stores) and the three matrices (**7/7** of the records without a class call: +0x168 = scale * [rec+0x168],
-  +0xe8 = [rec+0x44] * [rec+0x168], +0x128 = inverse(+0xe8), 16 floats each). What the tail turned out to be: the key
+- **0x13083c is ported.** `render/objectinst.js` composes the two per-key slerps, the
+  `t*(2-2t)` blend and 0x134aa0's basis (45 captured calls, bit-exact), ports 0x130248's cursor (45 calls, index and
+  factor included), the tail's Hermite position (0x1309b3..0x130adb, **45/45** records, all three coordinates read back
+  at the stores) and the three matrices (**45/45** records: +0x168 = scale * [rec+0x168],
+  +0xe8 = [rec+0x44] * [rec+0x168] of the *pre-scale* matrix, +0x128 = inverse(+0xe8), 16 floats each). What the tail turned out to be: the key
   records are 13 floats (time, position +0x04, in tangent +0x10, out tangent +0x1c) on a 0x34 stride, the four
   coefficients are the textbook Hermite with 0x191074 = 2.0f, 0x191078 = 3.0f, 0x19107c = -2.0f (measured in the
   routine's own slots [esp+0xcc..0xd8] and confirmed by logging the four loads with their effective addresses), and
   [rec+0x168] is a row-major 4x4 **whose last row is the position** - the store at 0x130a73 into [rec+0x198] *is* its
   translation, which is why the position and the matrix share that memory. 0x1339b0 copies the record's matrix into
   the class table at [0x1a145c] + ([rec+0x1ba] >> 16) * 0x4d + 5 and does not write back (measured: +0x168 unchanged
-  across it). **Not ported:** the vtable call at 0x130b53, which runs for 33 of the 55 captured records and supplies
-  their transform (its flag is the call itself, not the `[rec+0x1bc]` test: that field is read late and can already
-  have changed), and 0x130248's `[rec+0x1b9]` bit-4 warp (never taken in the 45 calls). The stage is described effect by
-  effect, with these numbers, in `WRITEUP-effects.md`, and its assembly in `WRITEUP-asm.md`.
+  across it). **The class path is ported too:** 38 of the 45 tail records take the call at 0x130b53, every one resolves
+  through the class table to **fn 0x130434** (the mesh animation, not a third routine), and `+0x168 = +0x168 * [slot+5]`
+  matches the store at 0x130b6a **38/38** bit-exactly with the slot matrix read *after* the call returns (the update
+  rewrote it in 5 of the 38). The call's flag is the call itself, not the `[rec+0x1bc]` test: that field is read late
+  and can already have changed. The class update is `slotCall`'s to run (0x130434 is already ported); `tailMatrices`
+  takes its result as `rec.classMatrix`. **Still not ported:** 0x130248's `[rec+0x1b9]` bit-4 warp (never taken in the
+  45 calls). The stage is described effect by effect, with these numbers, in `WRITEUP-effects.md`, and its assembly
+  in `WRITEUP-asm.md`.
 - **No frame is drawn from the archive alone, but the chain is now complete down to the last transform.**
   `render/instancing.js` ports 0x14c3d0, the per-mesh stage the walk calls once per 0x358 record: the camera moved into
   the mesh's frame (its 4x3 at +0x2a8, rows + translation, summed in double-double), the global view matrix at 0x1c61b0

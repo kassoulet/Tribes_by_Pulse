@@ -68,15 +68,15 @@ def on_cursor_exit(uc, a, s, u):
     CURSOR[0] = None
 
 
+STACK = []          # every 0x13083c entry, nested ones too: the class call at 0x130b53 can re-enter this routine
+
+
 def on_entry(uc, a, s, u):
-    if len(cases) >= MAX or CUR[0] is not None:
-        CUR[0] = None
-        return
     # The record arrives in eax and the prologue copies it to ecx at 0x130848 (`mov ecx,eax`), so reading eax at the
     # entry point is right; ecx still holds the caller's value there.
     rec = E.ireg('EAX')
-    if not ok(rec):
-        CUR[0] = None
+    STACK.append(rec)
+    if len(cases) >= MAX or CUR[0] is not None or not ok(rec):
         return
     esp = E.ireg('ESP')
     c = {'vt': round(cur[0], 4), 'rec': rec, 'eax': E.ireg('EAX'),
@@ -96,8 +96,9 @@ def on_entry(uc, a, s, u):
 
 
 def on_exit(uc, a, s, u):
+    rec = STACK.pop() if STACK else None
     c = CUR[0]
-    if c is None:
+    if c is None or rec != c['rec']:
         return
     c['out'] = raw(c['rec'], 0x1c0).hex()
     tb2 = u32(c['rec'] + 0xa4)          # the tail re-reads [rec+0xa4] at 0x1309f6: dump it as it is at exit
@@ -161,10 +162,43 @@ def on_store(uc, a, s, u):
 
 def on_class(uc, a, s, u):
     """0x130b53, the vtable call: its presence in a call is the reliable "this record has a class" flag, since the
-    `cmp eax,0xffffffff` at 0x130b3a reads [rec+0x1bc]>>16 after the instancing stage may have changed it."""
+    `cmp eax,0xffffffff` at 0x130b3a reads [rec+0x1bc]>>16 after the instancing stage may have changed it.
+
+    The dump is everything 0x130b57..0x130b65 needs: the slot's matrix as the call finds it, its +0x45 argument and
+    +0x49 function, and the record's working matrix +0x168.  The call's own time is at [esp] - 0x130b4c pushed it and
+    the `call` has not run yet."""
     c = CUR[0]
-    if c is not None:
-        c['classCall'] = True
+    if c is None:
+        return
+    c['classCall'] = True
+    rec = c['rec']
+    ebx = E.ireg('EBX') & 0xffffffff
+    edx = E.ireg('EDX') & 0xffffffff
+    slot = (ebx + edx) & 0xffffffff
+    if not ok(slot):
+        return
+    esp = E.ireg('ESP')
+    c['cls'] = {'index': struct.unpack('<i', raw(rec + 0x1bc, 4))[0] >> 16, 'slot': slot,
+                'arg': u32(slot + 0x45), 'fn': u32(slot + 0x49), 'eax': E.ireg('EAX') & 0xffffffff,
+                'time': struct.unpack('<f', raw(esp, 4))[0],
+                'matrix': f32s(slot + 5, 16), 'm168': f32s(rec + 0x168, 16)}
+
+
+def on_class_ret(uc, a, s, u):
+    """0x130b65, the multiply's entry: the class function has returned, so this is the slot matrix the product uses -
+    a mesh slot's update (0x1307bd) and its publish (0x13080e) rewrite it during the call."""
+    c = CUR[0]
+    if c is None or 'cls' not in c:
+        return
+    c['cls']['matrixAfter'] = f32s(c['cls']['slot'] + 5, 16)
+
+
+def on_class_mul(uc, a, s, u):
+    """0x130b6a, right after 0x133b2c: the record's working matrix is `[rec+0x168] * [slot+5]` now."""
+    c = CUR[0]
+    if c is None or 'cls' not in c:
+        return
+    c['cls']['m168After'] = f32s(c['rec'] + 0x168, 16)
 
 
 def on_tail(uc, a, s, u):
@@ -230,6 +264,8 @@ E.mu.hook_add(UC_HOOK_CODE, on_weights, begin=0x130a73, end=0x130a73)
 E.mu.hook_add(UC_HOOK_CODE, on_store, begin=0x130a79, end=0x130a79)
 E.mu.hook_add(UC_HOOK_CODE, on_store, begin=0x130ae1, end=0x130ae1)   # x, y and z are all stored by now
 E.mu.hook_add(UC_HOOK_CODE, on_class, begin=0x130b53, end=0x130b53)
+E.mu.hook_add(UC_HOOK_CODE, on_class_ret, begin=0x130b65, end=0x130b65)
+E.mu.hook_add(UC_HOOK_CODE, on_class_mul, begin=0x130b6a, end=0x130b6a)
 for _a in (0x130b8f, 0x130bac, 0x130bb9):
     E.mu.hook_add(UC_HOOK_CODE, on_tail, begin=_a, end=_a)
 for _addr, _reg, _off in LOAD_SITES:

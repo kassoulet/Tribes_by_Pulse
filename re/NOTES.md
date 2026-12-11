@@ -3505,3 +3505,40 @@ ladder, the overlapping last row, the sentinel key search and the inverse - and 
     ~/venv/bin/python -I re/objstack.py 24 /tmp/tribes-agent/objstack.json 60 4
     node web/tools/test-objinst.mjs /tmp/tribes-agent/objstack.json
     -> tail position 40/40, matrices +0x168 7/7, +0xe8 7/7, +0x128 7/7
+
+## Session 83 - the class call at 0x130b53, measured and ported (45/45 records)
+
+**The probe.** `re/objstack.py` now dumps the slot at 0x130b53 (class index from `[rec+0x1bc] >> 16`, the slot address
+from `ebx + edx`, its +0x45 argument, +0x49 function and 16-float matrix, and the record's own +0x168), the slot
+matrix again at 0x130b65 (the multiply's entry, i.e. after the class function returned) and +0x168 at 0x130b6a (the
+multiply's exit). Its 0x130bc6 exit hook is now depth-aware - a stack of every entry, and only the case whose record
+matches is finished - which alone raised the capture from 55 to **60 cases with output**: a nested 0x13083c used to
+close the outer case early.
+
+    ~/venv/bin/python -I re/objstack.py 24 /tmp/tribes-agent/objstack.json 60 4     # ~73 s
+    -> cases 60 (60 with output), 45 with all five call sites
+
+**What the call is.** 38 of the 60 records take it. Every one resolves through the class table to **fn 0x130434**,
+the mesh animation, not a third routine; class indices 1, 4, 7, 12, 15 (7, 7, 12, 6, 6 records). `eax` at the call
+equals `[slot+0x45]` in 38/38. The slot matrix the call finds has been rewritten by the time it returns in **5 of the
+38**. The product at 0x130b65 is `[rec+0x168] = [rec+0x168] * [slot+5]` with the *post-call* matrix (0x130b57
+reloads the table pointer and recomputes the slot, so the memory is read after the function ran): `mul4` reproduces
+the store at 0x130b6a **38/38 bit-exact**, and the working matrix the call sees is the port's basis + position row +
+1 in **38/38**.
+
+**A real bug the wider capture exposed.** `tailMatrices` computed `+0xe8` from the *scaled* matrix. The original
+computes it at 0x130b7d, one call *before* the scale product at 0x130b8a, so e8 never sees the scale. The old 7/7
+could not see it: all 7 class-free records have unit scale (as 18 of 55 did). The class records do not - 0.625 in one
+scene - and e8 came out 0/38 until the order was fixed. This is the second already-green piece this capture has
+corrected, after {rec+0x168} turning out to hold the position row.
+
+**Result.** `tailMatrices(rec)` takes `rec.classMatrix` (the post-call slot matrix) and applies the 0x130b65 product
+before the two 0x133b2c products; the class update itself stays `slotCall`'s job (0x130434 is `meshanim.js`). Test:
+
+    node web/tools/test-objinst.mjs /tmp/tribes-agent/objstack.json
+    -> composition 45/45 (all four stages), cursor 45/45, tail position 45/45,
+       no class call 7/7, class call 38/38 (+0x168, +0xe8, +0x128, 16 floats each)
+
+Nothing is skipped any more except 0x130248's `[rec+0x1b9]` bit-4 warp, which has never fired. Docs updated:
+README's objectinst row and prose, the class-call section of `WRITEUP-effects.md`, and `WRITEUP-asm.md` now carries
+the 0x130b31..0x130b8a ladder with the two traps (post-call slot, e8 before the scale).

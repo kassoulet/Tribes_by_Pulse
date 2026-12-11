@@ -125,7 +125,7 @@ export function tailWeights(t) {
  * out tangent (+0x1c), key i+1's in tangent (+0x10) - each sum narrowed to float32 at the store.  `keys` is the track
  * array, `i` the search's index, `t` its factor; the coefficients are float32 and the sums run in double, which is
  * what the original's x87 does at its 53-bit precision.  The four loads were logged with their effective addresses
- * (re/objstack.py): [eax+0x4], [esi+0x10], [esi+0x8], [eax+0x20].  Verified 40/40 captured calls, bit-exact.
+ * (re/objstack.py): [eax+0x4], [esi+0x10], [esi+0x8], [eax+0x20].  Verified 45/45 captured calls, bit-exact.
  */
 export function tailPosition(keys, i, t) {
   const w = tailWeights(t);
@@ -141,25 +141,33 @@ export function tailPosition(keys, i, t) {
 /**
  * The matrices: [rec+0x168] is a row-major 4x4 whose last row is the position the position block stores into
  * [rec+0x198..0x1a4] - the two overlap, the store at 0x130a73 *is* the matrix's translation.
+ *   0x130b31  if [rec+0x1bc] >> 16 != -1: [slot+0x49]([slot+0x45], time) at 0x130b53, then
+ *               0x130b65  [rec+0x168] = [rec+0x168] * [slot+5]        (the slot's matrix as the call left it)
  *   0x130b0e  0x1334dc(esp+0x40) then [rec+0x90] / [rec+0x94] / [rec+0x98] on the diagonal: the object's scale.
- *   0x130b8a  [rec+0x168] = scale * [rec+0x168]      (0x133b2c: eax = A, edx = B, out = B * A)
- *   0x130b7d  [rec+0xe8]  = [rec+0x44] * [rec+0x168]
+ *   0x130b8a  [rec+0x168] = scale * [rec+0x168]      (0x133b2c: out = B * A)
+ *   0x130b7d  [rec+0xe8]  = [rec+0x44] * [rec+0x168]   - of the matrix *before* the scale product; the two calls
+ *             are adjacent, 0x130b7d first, so e8 never sees the scale
  *   0x130bb4  [rec+0x128] = inverse([rec+0xe8])      (0x13416c)
  *   0x130ba7  0x1339b0 copies [rec+0x168] into the class table at [0x1a145c] + ([rec+0x1ba] >> 16) * 0x4d + 5; the
  *             record is not written back (measured: +0x168 is unchanged across that call).
- * Verified bit-exact on the 7 captured records that have no class call ([rec+0x1bc] >> 16 == -1).  The other 33 go
- * through the vtable call at 0x130b53 first, which supplies the transform there and is not ported.
+ * The class call is not part of this function: the caller runs slotCall first (the function pointer is 0x130434, the
+ * mesh animation, on every captured record) and passes the slot matrix it left in `rec.classMatrix`.  Measured
+ * (re/objstack.py, 38 class records): `+0x168 * slotMat` reproduces the store at 0x130b6a bit-exactly 38/38, and the
+ * whole chain below then matches 38/38 as well.  Without a class matrix the product is skipped, which is what the 7
+ * class-free records do.  Verified bit-exact: +0x168, +0xe8 and +0x128, all 16 floats, on every captured record that
+ * reaches the tail (45/45: 7 class-free, 38 class).
  */
 export function tailMatrices(rec) {
   const basis = rec.m168;
   for (let k = 0; k < 3; k++) basis[12 + k] = rec.position[k];          // 0x130a73 writes the last row
   basis[15] = 1;
+  if (rec.classMatrix) mul4(basis, 0, rec.classMatrix, 0, basis, 0);     // 0x130b65
   const scale = new Float32Array(16);
   scale[0] = rec.s90; scale[5] = rec.s94; scale[10] = rec.s98; scale[15] = 1;   // 0x130ae1..0x130b2d
   const m168 = new Float32Array(16);
   mul4(scale, 0, basis, 0, m168, 0);                                     // 0x130b8a
   const e8 = new Float32Array(16);
-  mul4(rec.m44, 0, m168, 0, e8, 0);                                      // 0x130b7d
+  mul4(rec.m44, 0, basis, 0, e8, 0);                                     // 0x130b7d, *before* the scale product
   return { m168, e8, m128: Float32Array.from(matrixInverse(e8)),
            classOffset: rec.classIndex >= 0 ? rec.classIndex * 0x4d + 5 : -1 };   // 0x130ba7
 }

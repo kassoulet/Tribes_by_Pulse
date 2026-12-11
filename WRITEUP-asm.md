@@ -115,9 +115,49 @@ has no register left for it. 0x130248 then narrows the bracketing times to integ
 There is a second path guarded by bit 4 of `[rec+0x1b9]`, which wraps the factor with a `fprem` loop at 0x140c42; it
 never fired in 45 captured calls, so the port leaves it out.
 
-## 4. What is not modelled
+## 4. The class call, and the one product that must come first
 
-The vtable call at 0x130b53, taken whenever `[rec+0x1bc] >> 16` — read at 0x130b31, late in the call — is not -1. It
-runs for 33 of the 55 captured records and supplies their final transform (a class method, `this = [class + 0x45]`,
-called through `[class + 0x49]` with the frame stamp pushed). Those records' matrices are **not** reproduced by the
-plain path, so the port stops before this call and says so.
+The tail opens with a dispatch on `[rec+0x1bc] >> 16` (read at 0x130b31, after the basis and the position are in
+place), and the slot it names is used twice: once as a function, once as a matrix.
+
+```
+130b31: mov eax,[ecx+0x1bc] / sar eax,0x10 / cmp eax,-1 / je 130b6a
+130b3f: imul edx,eax,0x4d
+130b42: mov ebx,[0x1a145c]                  ; the class table
+130b48: mov eax,[edx+ebx+0x45]              ; the callee's record, in eax
+130b4c: push DWORD PTR [esp+0xf8]           ; the frame stamp, as the one stack argument
+130b53: call [edx+ebx+0x49]                 ; the slot's own update
+130b57: mov eax,[0x1a145c] / add eax,edx / add eax,5
+130b5e: mov ebx,edi                         ; out = edi, still +0x168
+130b63: mov edx,edi                         ; B  = +0x168
+130b65: call 0x133b2c                       ; +0x168 = (+0x168) * [slot+5]
+```
+
+Two details the probe at 0x130b53 / 0x130b65 / 0x130b6a settled. The pointer at 0x130b57 is *reloaded and recomputed*
+after the call, so the matrix comes from the slot as the update left it: the update rewrote it in 5 of the 38 captured
+calls (a mesh slot publishes its own matrix, 0x13080e), and using the pre-call copy fails those 5. And the function
+pointer is 0x130434 on all 38 — the mesh animation itself, called on the class's own record with `eax`, not on this
+record. There is no third routine to port; the product is the whole of the class's contribution here, and it
+reproduces the store at 0x130b6a bit-exactly 38/38 with `mul4(basis, slotMatrix)`.
+
+Immediately after it come the two products that were already there — and their order is a trap the unit-scale
+records hid:
+
+```
+130b70: lea edx,[ecx+0x44]
+130b73: lea esi,[ecx+0x168]
+130b79: mov ebx,edi                         ; out = +0xe8
+130b7b: mov eax,esi                         ; A  = +0x168  (unscaled)
+130b7d: call 0x133b2c                       ; +0xe8 = (+0x44) * (+0x168)
+130b82: lea edx,[esp+0x40]                  ; the scale matrix
+130b86: mov ebx,esi / mov eax,esi
+130b8a: call 0x133b2c                       ; +0x168 = scale * (+0x168)
+```
+
+`+0xe8` is taken from the matrix *before* 0x130b8a, 19 bytes earlier in the listing: a port that computes it after
+the scale product is right only while the scale is 1. It was, on all 7 earlier captured records; the class records
+are not always (0.625 in one scene), and e8 then misses by that factor. With the order fixed and the class product
+in place, +0x168, +0xe8 and +0x128 match on **45/45** records (7 class-free, 38 class), 16 floats each.
+
+What is still not modelled: 0x130248's `[rec+0x1b9]` bit-4 `fprem` wrap (0x140c42). It has never fired in 45 captured
+calls, so there is nothing to check a port against.

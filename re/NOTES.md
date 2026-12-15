@@ -3718,3 +3718,50 @@ the page now carries the original's own screen as a fallback, labelled as such:
 Limits, for the README: this is footage of the original, not the port's renderer; it stops at 60 s (the demo runs to
 252 s) and past 60 s the last capture stays up; there is no audio. A longer capture needs one `gold2.py` run per 60 s of
 demo (~2.5 min each at ~3.2x real time on this machine: the 47 s run took 519 flips/21 frames, the 60 s run 776/32).
+
+## Session 89 - the archive frame is bit-exact: 64000/64000 at record 5, t=59.04
+
+Goal: close the gap from Session 87's archive frame (288 painted, 1172/64000 identical) to the demo's own flipped frame.
+
+**What was wrong and what fixed it (measured against `/tmp/tribes-agent/fb12.json`, whose flipped frame is the first flip
+after vt 22.0, drawn by the 0x1312d4 call at vt 22.0485 with camera time 59.04 on record 5).**
+
+| step | area | finding | equal pixels (of 64000) |
+|---|---|---|---|
+| 0 | mesh cull box (`scenefill.js meshBox`, called from `scenebuild.js`) | 0x140c70 (called from the per-mesh init 0x12ff10 at 0x130008) fills +0xb0 (box) and the 8 corners at +0x50 from the mesh's transformed vertices; the port left them zero, so every mesh's cull tested one point and the 8 environment meshes (sky, cliffs, ground) were rejected. `meshBox` ported; 31 of 32 meshes now staged (was 24) | 63349 after the cull/object fixes below |
+| 1 | `data/jpeg.js`, `mattex.js` | the 'j' loader 0x11d522 uses libjpeg 6a JDCT_IFAST (AA&N IDCT jidctfst.c, `>>8` multiplies, `rangeLimit` on `v & 1023`) with non-fancy box upsampling; ported as `decodeJpeg(data, {fast:true})` and used for 'j' textures. Against `fb12.json`'s captured tables: **8/8 scene-1 tables 0 diffs** (131072 bytes each: KIDBODY3 4359e60, KIDFACE2 4379e80, SKY7 43c1ee8, GRD6TOP 4401f28, GRD6D/C/A/B.PNG 4421f48/4441f68/4461f88/4481fa8); the 2 PNG index tables 43b1ec8/43a1ea8 are PETFACE/PETBODY 65536/65536 bytes exact; GRD6CLIF.JPG is not bound in this frame (closest captured table 65393 diffs), so its decode is unmeasured here | 63349 |
+| 2 | `render/affine.js` | the flat-top branch 0x1455e0 of 0x145386 is the affine setup with x/y swapped: `t=1/(d.x-a.x)`, `tb=(b.x-a.x)*t`, `X=(b.y-a.y)-(d.y-a.y)*tb`, `gu=(b.u-(a.u+(d.u-a.u)*tb))/X`, `gv` likewise, `duPx=((d.u-a.u)-(d.y-a.y)*gu)*t`, `dvPx` likewise, `duSc=gu`, `dvSc=gv`, no draw when f32(d.x-a.x)==0 or X==0. Span 2 (SKY, 145386) then matches all 328 pixels | 63677 |
+| 3 | `render/scenelights.js` (new) | the light chain 0x1a1460: setup 0x118448/0x118876 pushes every 0xf4 record whose +0x2c is 0 onto the head (reverse file order), and the driver's 0x11949d calls 0x13110c whose first step 0x130fd0 evaluates the record's 13-float key track (stride 0x34, key at +0x60, tangents zero because the fill does not run the tangent pass) with keySearch + trackPosition (Hermite 2, 3, -2) into +0x14/+0x18/+0x1c. All 7 EXPs' lights have one constant position across their keys and zero tension/bias/continuity. objshade.lightSum now reads `L.at20 ?? L` (instancing.js gives the mesh-space copy at at20). The flat-fill colours of record 5/t=59.04 then match: the 14 bad flat spans (43 wrong + 2 missing px) go away | 63729 |
+| 4 | `render/colour.js` in `sceneframe.js` (`opts.fade`) | the frame ends with the colour pass 0x132e82 (driver 0x11952c..0x119588). At the capture's own call: step 0 -> crdalx.rgb (192000/192000 bytes, test-credit), fade level eax=0 (fbwr.py records no r/t0). Applying `fadePage(out, images[0], buildFadeBuffer(), T1_OFFSET, 0)` resolves the remaining 264 CLIFFTOP/wrong pixels (the capture's span 278 writes included the colour pass because the span id stays active after the last draw) | 63993 |
+| 5 | `data/mattex.js paletteTable` | 0x116148(edx=2) computes `(a>>1)<<11 | b<<5 | c>>1` over palette bytes the PNG loader keeps already reduced to 6 bits (raw>>2), i.e. plain RGB565 of the 8-bit colour: `((r>>3)<<11)|((g>>2)<<5)|(b>>3)`. The port had used the formula on raw 8-bit colours; the two captured palette tables (PETBODY.PNG 0x40ebd88, PETFACE.PNG 0x40ec540) match **256/256 entries each** (`test-sceneframe.mjs`). Fixes the last 7 PET pixels | **64000/64000** |
+
+Other fixes carried in the same commit (found while measuring): `objectlist.js` reads the per-triangle uv indices (0x12c102's
+branch) and uses the shared uv pair 0 when nu == 0; `scene.js` reads the vertex flags as the int view; `project.js` and
+`objtable.js`/`walk.js`/`scenebuild.js` corrections (see their diffs); `re/instref.py` takes FROM_VT so a late capture window
+stays small. `re/rc/x86js.py` and `re/rc/js/tribes.gen.mjs` (oracle generator: 8/16-bit shl CF and concatenating patches)
+stay uncommitted on purpose.
+
+**Measured numbers (record 5, t=59.04, `node web/tools/test-sceneframe.mjs`).**
+
+    32 meshes, 31 staged / 1 culled; 765 triangle records, 261 nodes inserted/walked/drawn
+    entries 110 perspective + 92 flat + 59 affine, 0 unsupported; affine paths {rows: 157}
+    92,296 pixels painted by the walk (rows 1268, widest 169), then the colour pass (step 0 crdalx.rgb, level 0)
+    captured palette tables: 2/2 matched
+    record 5: equal 64000/64000, ours 64000, covered 64000/64000, added 0, missed 0, unported 0
+    other records (diagnostic only): 0 2642, 1 3313, 2 3088, 3 5181, 4 4187, 6 10971 / 64000
+
+Tests: `node web/tools/test-sceneframe.mjs` ALL EXACT (64000/64000); `node web/tools/test-mattex.mjs /tmp/tribes-agent/tex555.json`
+passes (82/82 flat, 184/184 textured, 266 materials); `node web/tools/test-frame.mjs /tmp/tribes-agent/fb12.json` 64000/64000;
+`test-fade.mjs` 5630/5630; `test-credit.mjs` exact; `test-proj.mjs`, `test-chain.mjs`, `test-depth.mjs` need captures
+not on disk (`proj.json`, chainref, depthref) and were skipped; `test-synthtex.mjs` was skipped (its capture
+`/tmp/tribes-agent/synthtex.json` is not on disk); `test-tex.mjs` has no reference dir on disk.
+
+**Honest limits.** One frame of one scene is measured. Its camera record/time (record 5, t=59.04), its credit step (0) and
+fade level (0) are the capture's own values, not derived by the ported script/clock rule yet; the other camera records only
+appear as a diagnostic table. The particle list/flare/light-node draws, other scenes, other times and the live browser
+loop are unchecked; the player still shows the 4 exact frames + 31/32 emulator gold captures, not this renderer.
+
+Commands: `node /tmp/tribes-agent/eq.mjs 59.04` (scratch: before fade 63729, with fade 63993, palette fix 64000);
+`node web/tools/test-sceneframe.mjs`; `node web/tools/sceneframe.mjs 59.04 /tmp/tribes-agent/sceneframe.png 5`;
+`node /tmp/tribes-agent/checktables.mjs` (scene-1 texture tables); `node /tmp/tribes-agent/spancheck.mjs 59.04`.
+Not pushed.

@@ -84,22 +84,41 @@ export function affineSetup(a, d, b, mat, opt = {}) {
   const mipmapped = opt.mipmapped !== false;
   const diffs = { ad: f32(a.y - d.y), ab: f32(a.y - b.y), db: f32(d.y - b.y) };
   const sorted = sortByY(a, d, b, diffs);
-  // 0x1453e8: a flat top edge leaves for the dx-parameterised entry point 0x1455e0
-  if ((f32Bits(diffs.ad) & 0x7fffffff) < TINY) return { path: 'flat', sorted, diffs };
-
-  // 0x14540c: t = 1 / (d.y - a.y), the a->d edge's reciprocal height
-  const t = 1 / (d.y - a.y);
-  // 0x1454bf: where vertex b sits along that edge, then "how far across the triangle is b" in x, u and v.  x is
-  // (b.x-a.x) minus (d.x-a.x)*tb, the attributes are b minus (a plus (d-a)*tb) -- the original adds the a value back
-  // before subtracting on the attribute side only.
-  const tb = (b.y - a.y) * t;
-  const X = (b.x - a.x) - (d.x - a.x) * tb;
-  if (X === 0) return { path: 'edge-on', sorted, diffs };         // 0x1454ec: nothing to interpolate across
-  const iX = 1 / X;
-  const duPx = (b.u - (a.u + (d.u - a.u) * tb)) * iX;
-  const dvPx = (b.v - (a.v + (d.v - a.v) * tb)) * iX;
-  const duSc = ((d.u - a.u) - (d.x - a.x) * duPx) * t;
-  const dvSc = ((d.v - a.v) - (d.x - a.x) * dvPx) * t;
+  // 0x1453e8: a flat top edge leaves for the dx-parameterised entry point 0x1455e0.  That path solves the same affine
+  // plane with the x and y roles swapped (t = 1/(d.x-a.x), tb from b.x-a.x, X = (b.y-a.y) - (d.y-a.y)*tb), so its
+  // gradients come out as du/dy in the per-x slot and du/dx in the per-y slot; its four trailing `fxch`s put them
+  // back into the layout the shared mip/sort/row code reads.  The net setup is the same four gradients, computed
+  // without dividing by the (near-zero) top-edge y gap.
+  let t, tb, X, duPx, dvPx, duSc, dvSc;
+  if ((f32Bits(diffs.ad) & 0x7fffffff) < TINY) {
+    const dxAD = f32(d.x - a.x);
+    if ((f32Bits(dxAD) & 0x7fffffff) === 0) return { path: 'edge-on', sorted, diffs };   // 0x1455ee: popa; ret
+    t = 1 / (d.x - a.x);
+    tb = (b.x - a.x) * t;
+    X = (b.y - a.y) - (d.y - a.y) * tb;
+    if (X === 0) return { path: 'edge-on', sorted, diffs };         // 0x1456ee: nothing to interpolate across
+    const iX = 1 / X;
+    const gu = (b.u - (a.u + (d.u - a.u) * tb)) * iX;               // du/dy
+    const gv = (b.v - (a.v + (d.v - a.v) * tb)) * iX;               // dv/dy
+    duPx = ((d.u - a.u) - (d.y - a.y) * gu) * t;                    // du/dx
+    dvPx = ((d.v - a.v) - (d.y - a.y) * gv) * t;                    // dv/dx
+    duSc = gu;
+    dvSc = gv;
+  } else {
+    // 0x14540c: t = 1 / (d.y - a.y), the a->d edge's reciprocal height
+    t = 1 / (d.y - a.y);
+    // 0x1454bf: where vertex b sits along that edge, then "how far across the triangle is b" in x, u and v.  x is
+    // (b.x-a.x) minus (d.x-a.x)*tb, the attributes are b minus (a plus (d-a)*tb) -- the original adds the a value back
+    // before subtracting on the attribute side only.
+    tb = (b.y - a.y) * t;
+    X = (b.x - a.x) - (d.x - a.x) * tb;
+    if (X === 0) return { path: 'edge-on', sorted, diffs };         // 0x1454ec: nothing to interpolate across
+    const iX = 1 / X;
+    duPx = (b.u - (a.u + (d.u - a.u) * tb)) * iX;
+    dvPx = (b.v - (a.v + (d.v - a.v) * tb)) * iX;
+    duSc = ((d.u - a.u) - (d.x - a.x) * duPx) * t;
+    dvSc = ((d.v - a.v) - (d.x - a.x) * dvPx) * t;
+  }
 
   // 0x1457e5..0x1458bc: the mip level.  Both steps are summed, biased into 16.16 and compared with 2, 4 and 8 texels
   // per pixel; a coarser level swaps the table and scales the coordinate and its steps down with it.

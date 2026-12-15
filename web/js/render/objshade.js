@@ -63,8 +63,11 @@ export function planeSkip(b6b, vertex, normal, camera) {
 export function lightSum(base, scale, normal, lights) {
   let acc = base;
   for (const L of lights) {                                    // 0x15ab62
-    const r = Math.sqrt(L[0] * L[0] + L[1] * L[1] + L[2] * L[2]);   // 0x15ab62..0x15ab75
-    const d = ((L[0] / r) * normal[0] + (L[1] / r) * normal[1]) + (L[2] / r) * normal[2];
+    // A light node from instancing.js carries the mesh-space position at at20 (the +0x20 the original reads); a plain
+    // [x, y, z] array (the direct tests) is the position itself.
+    const P = L.at20 ?? L;
+    const r = Math.sqrt(P[0] * P[0] + P[1] * P[1] + P[2] * P[2]);   // 0x15ab62..0x15ab75
+    const d = ((P[0] / r) * normal[0] + (P[1] / r) * normal[1]) + (P[2] / r) * normal[2];
     if (signBit(f(d))) continue;                               // 0x15ab97..0x15aba9
     acc = acc + d * scale;                                     // 0x15abab..0x15abb9
   }

@@ -56,17 +56,24 @@ export function meshObjectList(mesh, materials, firstId = 0) {
   for (let t = 0; t < nt; t++) tri[t] = [mesh.tris[4 * t], mesh.tris[4 * t + 1], mesh.tris[4 * t + 2], mesh.tris[4 * t + 3]];
   const vn = computeVertexNormals(V, tri);
   const uvs = mesh.uvs;
+  const triuv = mesh.triuv;
+  // 0x12c060's uv pointers (+0x24/+0x28/+0x2c, one per vertex pointer +0x30/+0x34/+0x38): when the mesh has a uv array
+  // (nu != 0, 0x12c102) the builder reads three uv indices per triangle from the file stream (0x12c119..0x12c170) and
+  // points at uv[idx]; when nu == 0 (0x12c182) all three stay at the uv array base, i.e. the shared pair 0.
+  const uvAt = (t, k) => {
+    if (triuv && triuv[t]) {
+      const idx = triuv[t][k];
+      return [uvs[2 * idx] ?? 0, uvs[2 * idx + 1] ?? 0];
+    }
+    return [uvs[0] ?? 0, uvs[1] ?? 0];
+  };
 
   const out = new Array(nt);
   for (let t = 0; t < nt; t++) {
     const [i0, i1, i2, matIndex] = tri[t];
     const m = materialView(materials[matIndex]);
-    // the vertex record's texture coordinate comes from the fill's uv array at the vertex's own index: the fill's
-    // triangle record has no uv index of its own (0x12c060 writes the three vertex pointers and the material only,
-    // and the uv pointers at +0x24..+0x2c stay at the array base - see the listing window above)
-    const uv = (i) => [uvs && uvs[2 * i] !== undefined ? uvs[2 * i] : 0, uvs && uvs[2 * i] !== undefined ? uvs[2 * i + 1] : 0];
-    const rec = (off, i) => ({ off, xyz: V[i], normal: vn[i], u: uv(i),
-                               at2c: 0, at30: 0, at44: 0, stamp48: 0 });
+    const rec = (off, i, uvPair) => ({ off, xyz: V[i], normal: vn[i], u: uvPair,
+                                       at2c: 0, at30: 0, at44: 0, stamp48: 0 });
     out[t] = {
       ptr: firstId + t,
       mat: matIndex,                 // the material record the drawing entry reads through [obj]
@@ -74,7 +81,7 @@ export function meshObjectList(mesh, materials, firstId = 0) {
       kind: m.b6c & 0xf,
       config: { c99: m.c99, c9d: m.c9d, ca1: m.ca1, ca5: m.ca5 },
       normal: faceNormal(V[i0], V[i1], V[i2]),
-      records: [rec(0x38, i2), rec(0x34, i1), rec(0x30, i0)],
+      records: [rec(0x38, i2, uvAt(t, 2)), rec(0x34, i1, uvAt(t, 1)), rec(0x30, i0, uvAt(t, 0))],
     };
   }
   return out;

@@ -23,10 +23,11 @@ for (const w of cap.walks) {
     const d = w.nodes[hex(a)];
     if (!d) { missing.add(a); return null; }
     const o = d.t === 'o'
-      ? { addr: a, context: { stamp: d.stamp, kind: 0, at0: d.a0, at10: d.a10 }, next: null }
+      ? { addr: a, context: { stamp: d.stamp, kind: 0, at0: d.a0, at10: d.a10 }, chain: null }
       : { addr: a, kind: d.kind, object: d.obj, bucket: d.bucket, next: null };
     objs.set(a, o);
-    o.next = get(d.next);
+    if (d.t === 'o') o.chain = get(d.next);                // 0x14c5b8's output chain (+0xc)
+    else o.next = get(d.next);
     return o;
   };
   const buckets = w.buckets.map(get);
@@ -46,7 +47,7 @@ for (const w of cap.walks) {
     if (src.has(a)) return src.get(a);
     const d = w.nodes[hex(a)];
     if (!d) { missing.add(a); return null; }
-    const o = { addr: a, bucket: d.bucket, next: null };
+    const o = { addr: a, depth: d.bucket, next: null, chain: null };   // the dump's `bucket` is +0x4 = key >> 10
     src.set(a, o);
     o.next = getSrc(d.srcnext);
     return o;
@@ -59,7 +60,7 @@ for (const w of cap.walks) {
       const aa = a ? a.addr : 0, bb = b >>> 0;
       if (aa !== bb) { splitDiff++; break; }
       if (!a) break;
-      a = a.next;
+      a = a.chain;
       b = w.nodes[hex(bb)] ? w.nodes[hex(bb)].next : 0;
     }
   }

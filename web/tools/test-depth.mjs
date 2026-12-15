@@ -33,12 +33,13 @@ for (const r of cap.rows) {
     tmp[V.x] = rec.xyz[0]; tmp[V.y] = rec.xyz[1]; tmp[V.z] = rec.xyz[2];
     projectVertex(tmp, 0, mat, VIEW_320x200, 0x7fffffff);
     ws.push(tmp[V.w]);
-    flags.push(tmp[V.flags] >>> 0);
+    const fi = new Int32Array(tmp.buffer)[V.flags] >>> 0;
+    flags.push(fi);
     wTot++;
     if (bits(tmp[V.w]) === bits(rec.z)) wExact++;
     else if (wMisses.length < 4) wMisses.push([r.vt, rec.rec, tmp[V.w], rec.z]);
     fTot++;
-    if ((tmp[V.flags] >>> 0) === (rec.flags >>> 0)) fExact++;
+    if (fi === (rec.flags >>> 0)) fExact++;
     else if (fMisses.length < 4) fMisses.push([r.vt, rec.rec, flags[flags.length - 1], rec.flags]);
   }
   // the original only reaches the depth store when the three flag words AND to zero (0x15aa9c)

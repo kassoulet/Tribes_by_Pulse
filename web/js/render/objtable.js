@@ -74,8 +74,8 @@ export function clearObjectTable(arena) {
  * `sink.next` before the call - the arena advances by 16 bytes per insert regardless of the bucket.
  */
 export function insertObjectNode(sink, key, payload) {
-  const bucket = key & 0x3ff;             // 0x12e08b
-  const depth = key >> 10;                // 0x12e088 (sar)
+  const bucket = key & 0x3ff;             // 0x12e08b: the 0x1c2c30 index (low 10 bits)
+  const depth = key >> 10;                // 0x12e088 (sar): +0x4, the final bucket 0x14c5b8 files by
   const node = { addr: sink.next, payload, depth, bucket, next: sink.heads[bucket], chain: null };
   sink.heads[bucket] = node;              // 0x12e0c2
   sink.next = (sink.next + 0x10) >>> 0;   // 0x12e0c8

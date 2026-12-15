@@ -40,6 +40,7 @@ import { projectVertex, V, VIEW_320x200 } from './project.js';
 import { affineSetup, affineRows } from './affine.js';
 import { flatRuns, BIAS_16 as FLAT_BIAS } from './flatsetup.js';
 import { drawAffineByteSpan, drawBlockImmediate, fillRun } from './span.js';
+import { fadePage } from './colour.js';
 import { prepAttributes } from './builder.js';
 import { drawTriangle } from './rowLoop.js';
 
@@ -62,7 +63,9 @@ function vertexRecord(rec, stamp, view) {
  * evaluable) at `time`; `materials` is the bound array (mattex.js `bindMaterials`) in the fill's order.
  *
  * opts: { time, width, height, stride, stamp, lights, depth: { base, bias, scale }, normalScale, normalBias,
- *         clear: the 16-bit value the buffer starts at }
+ *         clear: the 16-bit value the buffer starts at,
+ *         fade: { src, tab, t1Off, level } - the driver's colour pass 0x132e82 (colour.js fadePage) after the walk,
+ *               with the active credit picture and the fade level; skipped when absent }
  * Returns the per-frame statistics, including which entries were drawn and how many pixels each painted.
  */
 export function renderSceneFrame(out, scene, cam, materials, opts) {
@@ -81,7 +84,8 @@ export function renderSceneFrame(out, scene, cam, materials, opts) {
     cam.focalX = VIEW_320x200.focalX;
     cam.focalY = VIEW_320x200.focalY;
   }
-  const view = { focalX: cam.focalX, focalY: cam.focalY, centreX: width / 2, centreY: height / 2, near: NEAR_320x200 };
+  const view = { focalX: cam.focalX, focalY: cam.focalY, centreX: width / 2, centreY: height / 2, near: NEAR_320x200,
+                 maxX: width - 0.5, maxY: height - 0.5 };
   const clip = { focalX: view.focalX, focalY: view.focalY, x: width / 2, y: height / 2, near: NEAR_320x200 };
 
   // the row table 0x132652 builds: one byte address per scanline, at the buffer's own base (0 here)
@@ -118,7 +122,7 @@ export function renderSceneFrame(out, scene, cam, materials, opts) {
   // the walk's view of a node (0x132ae7..0x132afd): the payload is the 0x3c record, whose +0x20 is the stamp, whose
   // [0] is the material, and the material's +0x6c / +0x0 / +0x10 are the kind and the two words the switch tests
   for (let b = 0; b < buckets.length; b++) {
-    for (let n = buckets[b]; n; n = n.next) {
+    for (let n = buckets[b]; n; n = n.chain) {
       const obj = byPtr.get(n.payload);
       const bind = obj ? materials[obj.mat] : null;
       n.context = { stamp: obj ? obj.stamp : -1, kind: obj ? obj.kind : 0,
@@ -139,11 +143,15 @@ export function renderSceneFrame(out, scene, cam, materials, opts) {
     const bind = materials[obj.mat];
     if (!bind) { stats.unsupported++; return; }
     const chosen = entry;
+    // the original's list pointers run [obj+0x30], [obj+0x34], [obj+0x38] = file vertices 0, 1, 2; objectlist.js keeps
+    // obj.records in the order the w accumulator reads them (0x38, 0x34, 0x30), so put the list back in pointer order:
+    // the fan of a clipped polygon uses vertex 0 as its hub, and a reversed list gives a different triangulation.
+    const recs = [obj.records[2], obj.records[1], obj.records[0]];
     const list = {
       flags: obj.flags || 0,
       level: obj.at8 || 0,
-      verts: obj.records.map((r) => vertexRecord(r, stamp, { matrix: obj.matrix, view })),
-      uv: obj.records.map((r) => r.u || null),
+      verts: recs.map((r) => vertexRecord(r, stamp, { matrix: obj.matrix, view })),
+      uv: recs.map((r) => r.u || null),
     };
     const ctx = { flags6b: obj.b6b, mode6d: bind.mode6d || 0, depth: 0,
                   colourTable: bind.table || null, view };
@@ -164,9 +172,14 @@ export function renderSceneFrame(out, scene, cam, materials, opts) {
           fillRun(out, { px: (run.dst >>> 1), align2: (run.dst & 2) !== 0 }, run.count, call.colour & 0xffff);
           stats.pixels += run.count;
         }
-      } else if (call.raster === RASTER.AFFINE && bind.base) {
-        // affine.js's vertex view (0x20 x, 0x24 y, 0x2c u, 0x30 v) over the record the entry handed the rasteriser
-        const vtx = call.tri.map((r) => ({ x: r[V.sx], y: r[V.sy], u: r[V.uvU], v: r[V.uvV] }));
+      } else if ((call.raster === RASTER.AFFINE || call.raster === RASTER.PERSP2) && bind.base) {
+        // 0x1438da (byte texel + palette) and 0x145386 (16-bit table, with the mip block) are the same affine routine
+        // (affine.js).  0x145386 is the one a 16-bit kind-3 material gets from 0x132118 when [material+0x6b] bit 4 is
+        // clear - SKY and the kid's textured parts - so it must not go through the perspective walk (rowLoop).  The
+        // builder 0x131b00's wrap/nudge/scale runs first, as for every rasteriser.
+        const prepped = prepAttributes(call.tri.map((r) => ({ u: r[V.uvU], v: r[V.uvV] })), obj.b6b,
+                                       bind.su ?? 1, bind.sv ?? 1);
+        const vtx = call.tri.map((r, k) => ({ x: r[V.sx], y: r[V.sy], u: prepped.u[k], v: prepped.v[k] }));
         const setup = affineSetup(vtx[0], vtx[1], vtx[2], { tables: [bind.base], mips: false }, { mipmapped: false });
         stats.paths[setup.path] = (stats.paths[setup.path] || 0) + 1;
         if (setup.path !== 'rows') continue;
@@ -187,8 +200,7 @@ export function renderSceneFrame(out, scene, cam, materials, opts) {
           stats.pixels += r.width;
           if (r.width > stats.maxWidth) stats.maxWidth = r.width;
         }
-      } else if ((call.raster === RASTER.PERSP || call.raster === RASTER.PERSP2) &&
-                 bind.base instanceof Uint16Array) {
+      } else if (call.raster === RASTER.PERSP && bind.base instanceof Uint16Array) {
         // 0x131b00 hands the rasteriser the wrapped u/v, then 0x14437e divides by w and walks the triangle.  The
         // 16-bit texel table is the material's own base ([material+0]), and the u/v scale is +0xb1 / +0xb5.
         const prepped = prepAttributes(call.tri.map((r) => ({ u: r[V.uvU], v: r[V.uvV] })), obj.b6b,
@@ -202,6 +214,8 @@ export function renderSceneFrame(out, scene, cam, materials, opts) {
       }
     }
   });
+
+  if (opts.fade) fadePage(out, opts.fade.src, opts.fade.tab, opts.fade.t1Off, opts.fade.level, width * height);
 
   stats.nodes = sink.inserted.length;
   stats.arena = sink.next - NODE_ARENA;

@@ -23,8 +23,9 @@
 // its 0x300-byte palette at +0x8 and its 8-bit indices at +4, +0x10 = 1.  `TextureCache` builds the same shape from the
 // port's own decoders (data/jpeg.js, data/png.js), which web/tools/test-tex.mjs checks against libjpeg/libpng.
 //
-// The palette builder (0x116148 with edx = 2): 0x400 bytes, entry i = ((r >> 1) << 11) | (g << 5) | (b >> 1) over the
-// record's 3-byte colour table - note that g is *not* narrowed to 5 bits, so its top bits run into the red field.  A
+// The palette builder (0x116148 with edx = 2): 0x400 bytes, entry i = ((a >> 1) << 11) | (b << 5) | (c >> 1) over the
+// record's 3-byte colour table; the PNG loader stores those bytes already reduced to six bits (raw >> 2), so the
+// 16-bit word the rasterisers read is RGB565: ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3).  A
 // record that is already 16-bit (+0x10 == 2) is returned unchanged: the material then copies its +0xc, which the JPEG
 // loader never initialises (the port reads it as 0).
 //
@@ -56,11 +57,15 @@ export function rgb555(rgb, out = new Uint16Array((rgb.length / 3) | 0)) {
   return out;
 }
 
-/** 0x116148 with edx = 2: the 256-entry palette table an 8-bit texture's record gets at +0xc. */
+/** 0x116148 with edx = 2: the 256-entry palette table an 8-bit texture's record gets at +0xc.
+ *  The routine's own shifts are `(a >> 1) << 11 | b << 5 | c >> 1` over the palette bytes the PNG loader kept at
+ *  [tex+8]; those are the file's 8-bit colours already reduced to six bits (>> 2), so the result is plain RGB565:
+ *  `((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)`.  Measured against the two palette tables the capture holds
+ *  (PETBODY.PNG 0x40ebd88, PETFACE.PNG 0x40ec540): 256/256 entries identical each. */
 export function paletteTable(colours, out = new Uint32Array(256)) {
   for (let i = 0; i < 256; i++) {
     const r = colours[i * 3], g = colours[i * 3 + 1], b = colours[i * 3 + 2];
-    out[i] = (((r >> 1) << 11) | (g << 5) | (b >> 1)) >>> 0;
+    out[i] = (((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)) >>> 0;
   }
   return out;
 }
@@ -99,7 +104,8 @@ export function loadTexture(tp7, name) {
   const ent = tp7.get(name);
   const data = tp7.packed(name);
   if (ent.type === 'j') {
-    const img = decodeJpeg(data);
+    // 0x11d522 (the 16-bit 'j' loader): libjpeg fast IDCT + box-filter upsampling, then rgb555 (0x136728).
+    const img = decodeJpeg(data, { fast: true });
     return { name, width: img.width, height: img.height, format: 2, rgb: img.rgb,
              pixels: rgb555(img.rgb), colours: null, palette: null };
   }

@@ -32,6 +32,7 @@
 import { makeObject, initObject } from './objphase.js';
 import { buildClassTable, slotAt } from './classslot.js';
 import { sceneObjectLists } from './objectlist.js';
+import { meshBox } from '../data/scenefill.js';
 
 /** A Float32Array of `n`-float rows over `arr` (the key arrays are flat in the record's own layout). */
 function rows(arr, n) {
@@ -118,6 +119,11 @@ export function objectRecord(o) {
  * later start.  A scene with a non-zero mesh track throws from `meshRecord` - that path is not modelled.
  */
 export function buildScene(fill, consts, time = 0) {
+  // 0x12ff10 (the loaders' per-mesh init): its 0x140c70 call at 0x130008 fills the cull box +0xb0 and the eight
+  // corners at +0x50 from the transformed vertices.  The port had left that block zero, so every mesh's cull tested
+  // the same degenerate point: all 24 kid/pet meshes passed (their point was on screen) and the 8 environment meshes
+  // (sky, cliffs, ground) were rejected by whichever plane that one point was behind - the missing terrain and sky.
+  for (const m of fill.meshes) meshBox(m.bytes, m.verts, m.verts.length / 6);
   const meshes = fill.meshes.map(meshRecord);
   const objects = fill.objects.map(objectRecord);
   // the 0x3c triangle records 0x15a824 walks, per mesh, derived from the fill's own triangles (objectlist.js)

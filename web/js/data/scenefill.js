@@ -278,7 +278,10 @@ export function fillMesh(rec, index) {
     const dv1 = new DataView(keys1.buffer);
     for (let j = 0; j < k1; j++) dv1.setUint32((j + 1) * KEY1_STRIDE + 0x30, rec.k1[j][6] >>> 0, true);
   }
-  return { bytes: b, verts, uvs, tris, keys1, keys1raw, keys2, keys2raw };
+  // the per-triangle uv indices (three dwords per triangle, parsed only when nu != 0): 0x12c102's branch reads them at
+  // 0x12c119..0x12c170 to fill the triangle record's +0x24/+0x28/+0x2c pointers.  When nu == 0, 0x12c182 makes all three
+  // pointers the uv array base (the single shared record, pair 0).
+  return { bytes: b, verts, uvs, tris, triuv: rec.triuv || [], keys1, keys1raw, keys2, keys2raw };
 }
 
 /**
@@ -321,6 +324,40 @@ export function fillObject(rec, index, meshCount) {
     for (let j = 0; j < rec.pos.length; j++) dv1.setFloat32((j + 1) * KEY1_STRIDE + 0x30, rec.pos[j][6], true);
   }
   return { bytes: b, rotKeys, rotKeysraw, posKeys, posKeysraw };
+}
+
+/**
+ * 0x140c70, the mesh box: called at 0x130008 from the loaders' per-mesh init 0x12ff10 (0x117b41 / 0x11806f /
+ * 0x1183aa / 0x119c97), after the fill has left the transformed vertices at the record's +0x8 buffer.  It walks the nv
+ * vertices (0x60 bytes apart, xyz in the first three floats), takes the minimum and maximum of each axis and stores
+ * the box at the record's +0xb0 (min x, min y, min z, max x, max y, max z) and the eight corners at +0x50: corner k
+ * (k = 0..7) has x = bit 0 ? max x : min x, y = bit 1 ? max y : min y, z = bit 2 ? max z : min z.  The comparisons
+ * are strict on both sides (the initial slots are 3.4e38 / -3.4e38 = 0x7f7d87d7 / 0xff7d87d7, the same pair the
+ * cull's 0x141288 starts its box with); a mesh with nv <= 0 keeps those sentinels.  The fill's own end does not write
+ * this block (re/fillref.py's record at 0x12c56e has zeros there) - it is the init that does, which is why the port
+ * runs it in buildScene, not fillMesh. */
+export function meshBox(b, verts, nv) {
+  const dv = new DataView(b.buffer, b.byteOffset, MESH_SIZE);
+  const maxF = new Float32Array(new Uint32Array([0x7f7d87d7]).buffer)[0];
+  const minF = new Float32Array(new Uint32Array([0xff7d87d7]).buffer)[0];
+  let x0 = maxF, y0 = maxF, z0 = maxF, x1 = minF, y1 = minF, z1 = minF;
+  for (let j = 0; j < nv; j++) {
+    const x = verts[6 * j], y = verts[6 * j + 1], z = verts[6 * j + 2];
+    if (x < x0) x0 = x;
+    if (x > x1) x1 = x;
+    if (y < y0) y0 = y;
+    if (y > y1) y1 = y;
+    if (z < z0) z0 = z;
+    if (z > z1) z1 = z;
+  }
+  dv.setFloat32(0xb0, x0, true); dv.setFloat32(0xb4, y0, true); dv.setFloat32(0xb8, z0, true);
+  dv.setFloat32(0xbc, x1, true); dv.setFloat32(0xc0, y1, true); dv.setFloat32(0xc4, z1, true);
+  for (let k = 0; k < 8; k++) {
+    const at = 0x50 + 12 * k;
+    dv.setFloat32(at, (k & 1) ? x1 : x0, true);
+    dv.setFloat32(at + 4, (k & 2) ? y1 : y0, true);
+    dv.setFloat32(at + 8, (k & 4) ? z1 : z0, true);
+  }
 }
 
 /** The whole fill: `{ materials, meshes, objects }` from exp.js's parse. */

@@ -9,7 +9,12 @@
 // Every texture the demo ships is 8-bit baseline with three components, either 4:4:4 (all sampling factors 1x1) or
 // 4:2:0 (luma 2x2, chroma 1x1), so only those two upsampling cases are needed.
 //
-// decodeJpeg(bytes) -> { width, height, rgb }  with rgb = width*height*3 bytes (R,G,B order)
+// The demo's 16-bit texture loader 0x11d522 sets libjpeg's fast IDCT (JDCT_IFAST, jidctfst.c, AA&N with 8-bit
+// constants and the scaled quantization table of jddctmgr.c) and turns fancy upsampling off (the box filter of
+// jdsample.c: each chroma sample is copied 2x horizontally, and for 4:2:0 2x vertically).  Pass `fast: true` to get
+// that decode; the default (ISLOW + fancy) is libjpeg's own default and what the reference tools use.
+//
+// decodeJpeg(bytes, { fast }) -> { width, height, rgb }  with rgb = width*height*3 bytes (R,G,B order)
 
 const ZIGZAG = new Uint8Array([
   0, 1, 8, 16, 9, 2, 3, 10, 17, 24, 32, 25, 18, 11, 4, 5,
@@ -103,6 +108,95 @@ function idctBlock(coef, quant, out) {
       const v = vals[k] + 128;
       out[b + (k & 1 ? 7 - (k >> 1) : k >> 1)] = v < 0 ? 0 : v > 255 ? 255 : v;
     }
+  }
+}
+
+// ---- jidctfst.c: the fast (IFAST) IDCT, with jddctmgr.c's scaled multiplier table ----
+// CONST_BITS = 8, PASS1_BITS = 2; DESCALE/IDESCALE use plain arithmetic shifts (USE_ACCURATE_ROUNDING is not defined).
+const IF_1_082392200 = 277, IF_1_414213562 = 362, IF_1_847759065 = 473, IF_2_613125930 = 669;
+const AANSCALES = new Int32Array([
+  16384, 22725, 21407, 19266, 16384, 12873,  8867,  4520,
+  22725, 31521, 29692, 26722, 22725, 17855, 12299,  6270,
+  21407, 29692, 27969, 25172, 21407, 16819, 11585,  5906,
+  19266, 26722, 25172, 22654, 19266, 15137, 10426,  5315,
+  16384, 22725, 21407, 19266, 16384, 12873,  8867,  4520,
+  12873, 17855, 16819, 15137, 12873, 10114,  6967,  3552,
+   8867, 12299, 11585, 10426,  8867,  6967,  4799,  2446,
+   4520,  6270,  5906,  5315,  4520,  3552,  2446,  1247,
+]);
+
+// jddctmgr.c case JDCT_IFAST: ifmtbl[i] = DESCALE(quantval[i] * aanscales[i], 14 - 2)
+export function ifastTable(quant) {
+  const out = new Int32Array(64);
+  for (let i = 0; i < 64; i++) out[i] = ((quant[i] * AANSCALES[i]) + (1 << 11)) >> 12;
+  return out;
+}
+
+// The post-IDCT range-limit table of jdmaster.c (prepare_range_limit_table), indexed by value & 1023.
+function rangeLimit(v) {
+  const i = v & 1023;
+  return i < 128 ? 128 + i : i < 512 ? 255 : i < 896 ? 0 : i - 896;
+}
+
+// jpeg_idct_ifast over one 8x8 block: coef in natural order, mult = ifastTable(quant), out a flat 64-byte block.
+function idctFastBlock(coef, mult, out) {
+  const ws = new Int32Array(64);
+  const mul = (v, k) => (v * k) >> 8;
+
+  for (let c = 0; c < 8; c++) {
+    if ((coef[c + 8] | coef[c + 16] | coef[c + 24] | coef[c + 32] | coef[c + 40] | coef[c + 48] | coef[c + 56]) === 0) {
+      const dc = coef[c] * mult[c];
+      for (let r = 0; r < 8; r++) ws[c + r * 8] = dc;
+      continue;
+    }
+    let tmp0 = coef[c] * mult[c], tmp1 = coef[c + 16] * mult[c + 16];
+    let tmp2 = coef[c + 32] * mult[c + 32], tmp3 = coef[c + 48] * mult[c + 48];
+    const t10 = tmp0 + tmp2, t11 = tmp0 - tmp2;
+    const t13 = tmp1 + tmp3;
+    const t12 = mul(tmp1 - tmp3, IF_1_414213562) - t13;
+    tmp0 = t10 + t13; tmp3 = t10 - t13; tmp1 = t11 + t12; tmp2 = t11 - t12;
+    let tmp4 = coef[c + 8] * mult[c + 8], tmp5 = coef[c + 24] * mult[c + 24];
+    let tmp6 = coef[c + 40] * mult[c + 40], tmp7 = coef[c + 56] * mult[c + 56];
+    const z13 = tmp6 + tmp5, z10 = tmp6 - tmp5, z11 = tmp4 + tmp7, z12 = tmp4 - tmp7;
+    tmp7 = z11 + z13;
+    const o11 = mul(z11 - z13, IF_1_414213562);
+    const z5 = mul(z10 + z12, IF_1_847759065);
+    const o10 = mul(z12, IF_1_082392200) - z5;
+    const o12 = mul(z10, -IF_2_613125930) + z5;
+    tmp6 = o12 - tmp7; tmp5 = o11 - tmp6; tmp4 = o10 + tmp5;
+    ws[c] = tmp0 + tmp7; ws[c + 56] = tmp0 - tmp7;
+    ws[c + 8] = tmp1 + tmp6; ws[c + 48] = tmp1 - tmp6;
+    ws[c + 16] = tmp2 + tmp5; ws[c + 40] = tmp2 - tmp5;
+    ws[c + 32] = tmp3 + tmp4; ws[c + 24] = tmp3 - tmp4;
+  }
+
+  for (let r = 0; r < 8; r++) {
+    const b = r * 8;
+    if ((ws[b + 1] | ws[b + 2] | ws[b + 3] | ws[b + 4] | ws[b + 5] | ws[b + 6] | ws[b + 7]) === 0) {
+      const dc = rangeLimit(ws[b] >> 5);
+      for (let c = 0; c < 8; c++) out[b + c] = dc;
+      continue;
+    }
+    const t10 = ws[b] + ws[b + 4], t11 = ws[b] - ws[b + 4];
+    const t13 = ws[b + 2] + ws[b + 6];
+    const t12 = mul(ws[b + 2] - ws[b + 6], IF_1_414213562) - t13;
+    const t0 = t10 + t13, t3 = t10 - t13, t1 = t11 + t12, t2 = t11 - t12;
+    const z13 = ws[b + 5] + ws[b + 3], z10 = ws[b + 5] - ws[b + 3];
+    const z11 = ws[b + 1] + ws[b + 7], z12 = ws[b + 1] - ws[b + 7];
+    const t7 = z11 + z13;
+    const o11 = mul(z11 - z13, IF_1_414213562);
+    const z5 = mul(z10 + z12, IF_1_847759065);
+    const o10 = mul(z12, IF_1_082392200) - z5;
+    const o12 = mul(z10, -IF_2_613125930) + z5;
+    const t6 = o12 - t7, t5 = o11 - t6, t4 = o10 + t5;
+    out[b] = rangeLimit((t0 + t7) >> 5);
+    out[b + 7] = rangeLimit((t0 - t7) >> 5);
+    out[b + 1] = rangeLimit((t1 + t6) >> 5);
+    out[b + 6] = rangeLimit((t1 - t6) >> 5);
+    out[b + 2] = rangeLimit((t2 + t5) >> 5);
+    out[b + 5] = rangeLimit((t2 - t5) >> 5);
+    out[b + 4] = rangeLimit((t3 + t4) >> 5);
+    out[b + 3] = rangeLimit((t3 - t4) >> 5);
   }
 }
 
@@ -208,6 +302,27 @@ function upsampleH2V2(plane, stride, w, h) {
   }
   return out;
 }
+// The same two cases with do_fancy_upsampling = FALSE (jdsample.c h2v1_upsample / h2v2_upsample): each chroma
+// sample is copied to its 2x2 (or 2x1) block, no neighbour blending.
+function upsampleH2V1Simple(plane, stride, w, h) {
+  const out = new Uint8Array(2 * w * h);
+  for (let y = 0; y < h; y++) {
+    const s = y * stride, o = y * 2 * w;
+    for (let x = 0; x < w; x++) { const v = plane[s + x]; out[o + 2 * x] = v; out[o + 2 * x + 1] = v; }
+  }
+  return out;
+}
+function upsampleH2V2Simple(plane, stride, w, h) {
+  const out = new Uint8Array(4 * w * h);
+  for (let y = 0; y < h; y++) {
+    const s = y * stride;
+    for (let pass = 0; pass < 2; pass++) {
+      const o = (y * 2 + pass) * 2 * w;
+      for (let x = 0; x < w; x++) { const v = plane[s + x]; out[o + 2 * x] = v; out[o + 2 * x + 1] = v; }
+    }
+  }
+  return out;
+}
 
 // ---- YCbCr -> RGB tables (jdcolor.c) ----
 const SCALEBITS = 16, ONE_HALF = 1 << (SCALEBITS - 1);
@@ -281,8 +396,10 @@ function parseMarkers(data) {
   return { quant, dc, ac, frame, restartInterval, adobeTransform, sos, sosSeg };
 }
 
-export function decodeJpeg(data) {
+export function decodeJpeg(data, { fast = false } = {}) {
   const j = parseMarkers(data);
+  const idct = fast ? idctFastBlock : idctBlock;
+  const fastMult = fast ? j.quant.map((q) => q && ifastTable(q)) : null;
   const f = j.frame;
   if (!f || j.sos < 0) throw new Error('not a baseline JPEG');
   const width = f.width, height = f.height;
@@ -338,7 +455,7 @@ export function decodeJpeg(data) {
                 k++;
               }
             }
-            idctBlock(coef, qt, block);
+            if (fast) idct(coef, fastMult[c.tq], block); else idctBlock(coef, qt, block);
             const px = (mx * c.h + bx) * 8, py = (my * c.v + by) * 8;
             for (let y = 0; y < 8; y++) {
               const dst = (py + y) * c.stride + px;
@@ -353,8 +470,12 @@ export function decodeJpeg(data) {
   // upsampling: full-resolution components pass through, chroma gets libjpeg's fancy filter
   const up = f.comps.map((c) => {
     if (c.h === maxH && c.v === maxV) return { data: c.plane, stride: c.stride };
-    if (c.h * 2 === maxH && c.v === maxV) return { data: upsampleH2V1(c.plane, c.stride, c.dw, c.dh), stride: c.dw * 2 };
-    if (c.h * 2 === maxH && c.v * 2 === maxV) return { data: upsampleH2V2(c.plane, c.stride, c.dw, c.dh), stride: c.dw * 2 };
+    if (c.h * 2 === maxH && c.v === maxV) {
+      return { data: (fast ? upsampleH2V1Simple : upsampleH2V1)(c.plane, c.stride, c.dw, c.dh), stride: c.dw * 2 };
+    }
+    if (c.h * 2 === maxH && c.v * 2 === maxV) {
+      return { data: (fast ? upsampleH2V2Simple : upsampleH2V2)(c.plane, c.stride, c.dw, c.dh), stride: c.dw * 2 };
+    }
     throw new Error('unsupported sampling factors ' + c.h + 'x' + c.v);
   });
 

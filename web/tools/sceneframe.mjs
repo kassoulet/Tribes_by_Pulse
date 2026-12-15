@@ -9,9 +9,10 @@
 // frame is made of comes from TRIBES.TP7: the mesh records and their 0x3c triangle lists, the camera's key tracks, the
 // materials and their textures.  No capture is read.
 //
-// The drawn frame is not the demo's yet: at the demo's own shot it paints 288 pixels of the reference's 62950 lit ones
-// (`web/tools/test-sceneframe.mjs`).  Drawing with record 6 at this time paints the whole screen, but that is a
-// different shot (its key track starts at t = 290, so it clamps to its first key), not evidence of a match.
+// At record 5, camera time 59.04 (the shot the demo drew for the frame fb12.json holds; see test-sceneframe.mjs) the
+// frame is the demo's own on all 64000 pixels, once the EXP's light chain and the colour pass are applied.  The fade
+// options here take the step 0 credit picture and level 0 the capture's colour pass ran; the script/timeline wiring is
+// still to come.
 //
 // The report prints the per-stage counts (meshes staged/culled, objects inserted, nodes walked, entries used, rows and
 // pixels painted) and how many draw calls fell into a rasteriser that is not ported.  The PNG is the frame itself; the
@@ -27,6 +28,9 @@ import { buildScene } from '../js/render/scenebuild.js';
 import { CONSTS } from '../js/render/meshanim.js';
 import { updateCamera } from '../js/render/camera.js';
 import { renderSceneFrame } from '../js/render/sceneframe.js';
+import { sceneLights } from '../js/render/scenelights.js';
+import { buildFadeBuffer, T1_OFFSET } from '../js/render/fadeTables.js';
+import { loadCreditImages, creditPictureFor } from '../js/render/creditImages.js';
 import { encodePng } from './png.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
@@ -52,8 +56,11 @@ const cam = sceneCamera(parsed.scenes[camIndex]);
 updateCamera(cam, time);
 
 const out = new Uint16Array(320 * 200);
+const fade = { src: creditPictureFor(loadCreditImages(tp7), 0).bytes, tab: buildFadeBuffer(), t1Off: T1_OFFSET,
+               level: Number(process.argv[5] ?? 0) };
 const stats = renderSceneFrame(out, scene, cam, materials, { time, stamp: 4, normalScale: 127, normalBias: 128,
-                                                             clear: 0 });
+                                                             clear: 0, lights: sceneLights(parsed.lights, time),
+                                                             fade });
 
 console.log(`scene 1 at t=${time}, camera record ${camIndex}: ${scene.meshes.length} meshes, ${fill.materials.length} materials`);
 console.log(`  staged ${stats.staged}, culled ${stats.culled}; ${stats.objects} triangle records, ${stats.inserted} inserted`);

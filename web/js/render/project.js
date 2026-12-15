@@ -46,6 +46,11 @@ export const V = {
 
 export const RIGHT = 1, LEFT = 2, BOTTOM = 4, TOP = 8, BEHIND = 0x10;
 
+/** The integer view of a record's memory: +0x3c (flags) and +0x40 (stamp) are dwords, not floats (the same view
+ *  clip.js caches as `rec.ints`).  Storing them through the Float32Array would encode the number as a float bit pattern
+ *  (1.0f = 0x3f800000) and the clipper's `flagsOf` would read that instead of the flag word. */
+const intsOf = (rec) => rec.ints || (rec.ints = new Int32Array(rec.buffer));
+
 /** Scene 1's view: a 320x200 buffer, the focal lengths the camera record carries (+0x38 / +0x3c) and a near plane of
  *  0.5 (0x1a1404: a vertex at w < 0.5 takes the "behind the eye" branch and is only flagged, never projected). */
 export const VIEW_320x200 = { focalX: 238.53244018554688, focalY: 198.77703857421875,
@@ -75,8 +80,9 @@ function viewDot(x, y, z, m, o) {
  *  `rec` is a Float32Array holding the record at `o`; `stamp` is the current frame id (0x1a13ec).
  *  Returns true when the vertex was already stamped and the pass skipped it. */
 export function projectVertex(rec, o, matrix, view, stamp) {
-  if (rec[o + V.stamp] === stamp) return true;                     // 0x15a89e: same frame, done already
-  rec[o + V.stamp] = stamp;                                        // 0x15a8a9
+  const ints = intsOf(rec);
+  if (ints[o + V.stamp] === stamp) return true;                    // 0x15a89e: same frame, done already
+  ints[o + V.stamp] = stamp | 0;                                   // 0x15a8a9
 
   const x = rec[o + V.x], y = rec[o + V.y], z = rec[o + V.z];
   const vx = Math.fround(viewDot(x, y, z, matrix, 0));             // 0x15a92b
@@ -108,7 +114,7 @@ export function projectVertex(rec, o, matrix, view, stamp) {
     flags = (ax >= halfW ? RIGHT : 0) | (-ax >= halfW ? LEFT : 0) |
             (ay >= halfH ? BOTTOM : 0) | (-ay >= halfH ? TOP : 0);
   }
-  rec[o + V.flags] = flags;                                        // 0x15a9d9 / 0x15aa8a
+  ints[o + V.flags] = flags | 0;                                   // 0x15a9d9 / 0x15aa8a
   return false;
 }
 
@@ -118,9 +124,10 @@ export function projectVertex(rec, o, matrix, view, stamp) {
  *  here as `sumW` (plain double, not claimed exact - see the note at the top). */
 export function vertexStage(recs, offsets, matrix, view, stamp) {
   let flags = -1, sumW = 0;
+  const ints = intsOf(recs);
   for (const o of offsets) {
     projectVertex(recs, o, matrix, view, stamp);
-    flags &= recs[o + V.flags];
+    flags &= ints[o + V.flags];
     sumW += recs[o + V.w];
   }
   return { visible: flags === 0, flags, sumW };

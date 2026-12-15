@@ -268,8 +268,16 @@ export function insertNode(head, node) {
 
 /**
  * 0x14c5b8: clears the walk's bucket table (0x1c3cf0, 0x400 dwords, 0x14c5bf..) and files every node of the table at
- * 0x1c2c30 into it by the node's *own* bucket (+0x4, 0x14c5e4), pushing each onto that bucket's head (0x14c5f5 /
- * 0x14c5f8) so every chain comes out reversed.  `tableA` is the 0x1c2c30 table (one chain head per index).
+ * 0x1c2c30 into it by the node's +0x4 (0x14c5e4), pushing each onto that bucket's head (0x14c5f5 / 0x14c5f8, the
+ * chain pointer at +0xc) so every chain comes out reversed.  `tableA` is the 0x1c2c30 table (one chain head per
+ * index, linked by +0x8 = `next`).
+ *
+ * The +0x4 word is **not** the low ten bits the first table was indexed by: 0x12e088 stored `key >> 10` there (bits
+ * 22..31 of the folded depth, the high ten bits of the 20-bit key), and 0x14c5e4 uses it, unmasked, as the final
+ * bucket.  The port used to file by `node.bucket` (the low ten bits = the 0x1c2c30 index) - a bug that only showed
+ * once the environment meshes were staged: their depth is negative (key ~0x80000..0x9ffff), so the low bits and the
+ * high bits sort them in opposite places against the kid (key ~0x3f0000..0x400000), and the ground was drawn over it,
+ * painting all 64000 pixels with no kid on screen.
  */
 export function bucketSplit(tableA, buckets = 0x400) {
   const out = new Array(buckets).fill(null);
@@ -277,8 +285,8 @@ export function bucketSplit(tableA, buckets = 0x400) {
     let node = tableA[i] || null;                // 0x14c5dd: the source table's chain head
     while (node) {
       const next = node.next;                    // 0x14c5eb: the source chain's successor (+0x8), read first
-      const b = node.bucket;                     // 0x14c5e4: the node's own bucket (+0x4)
-      node.next = out[b];                        // 0x14c5f5: push onto that bucket's head, so chains come out reversed
+      const b = node.depth;                      // 0x14c5e4: [+0x4] = key >> 10, the final bucket
+      node.chain = out[b];                       // 0x14c5f5: [+0xc] = the bucket's previous head
       out[b] = node;                             // 0x14c5f8
       node = next;                               // 0x14c5ff
     }
@@ -312,7 +320,7 @@ export function chainWalk(objectBuckets, head, stamp, visit) {
     const headBucket = node ? node.bucket : 0;       // 0x132a78..0x132a8a
     if (i >= 0 && i >= headBucket) {                 // 0x132a9e (jge) and 0x132ad5 (jl when i < 0)
       visit({ kind: 'bucket', bucket: i });
-      for (let n = objectBuckets[i] || null; n; n = n.next) {   // 0x132ad9, 0x132b6f
+      for (let n = objectBuckets[i] || null; n; n = n.chain) {  // 0x132ad9..0x132b6f (+0xc is the chain link)
         // 0x132aef: a node whose context stamp is not the current frame is skipped - reported as `drawn: false` so a
         // check can follow the original's node loop exactly (it visits every node and draws the stamped ones)
         const drawn = n.context.stamp === stamp;

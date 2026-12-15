@@ -42,7 +42,7 @@ for (const c of d.cases) {
   const isBehind = !c.writes.some(w => w[0] === 0x20);   // +0x20 is only written by the projecting branch
   if (isBehind) behind++;
   if (c.perturbed && isBehind) perturbed++;
-  if (c.perturbed) console.log(`       forced case ${c.rec.toString(16)}: w ${rec[V.w].toFixed(4)}, flags 0x${(rec[V.flags] >>> 0).toString(16)}`);
+  if (c.perturbed) console.log(`       forced case ${c.rec.toString(16)}: w ${rec[V.w].toFixed(4)}, flags 0x${(bits(rec[V.flags]) >>> 0).toString(16)}`);
   for (const [off, size, val] of c.writes) {
     if (!(off / 4 in NAME)) continue;                 // +0x2c/+0x30 are the drawer's uv copy, not this stage's
     const field = off / 4;
@@ -50,11 +50,11 @@ for (const c of d.cases) {
     const wantF = want.getFloat32(0, true);
     fieldTot[field] = (fieldTot[field] || 0) + 1;
     const got = rec[field];
-    const ok = field === V.stamp || field === V.flags ? (rec[field] >>> 0) === val : bits(got) === val;
+    const ok = bits(got) === val;                 // flags and stamp are integer dwords stored as raw bits
     if (ok) fieldOk[field] = (fieldOk[field] || 0) + 1;
     else {
       bad++;
-      if (bad <= 8) console.log(`FAIL case ${c.rec.toString(16)} ${NAME[field] || '+0x' + off.toString(16)}: got ${got}${field === V.flags ? ' (0x' + (rec[field] >>> 0).toString(16) + ')' : ''} want ${wantF} (0x${val.toString(16)})`);
+      if (bad <= 8) console.log(`FAIL case ${c.rec.toString(16)} ${NAME[field] || '+0x' + off.toString(16)}: got ${got}${field === V.flags || field === V.stamp ? ' (0x' + (bits(got) >>> 0).toString(16) + ')' : ''} want (0x${val.toString(16)})`);
     }
   }
 }

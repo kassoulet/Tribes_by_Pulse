@@ -14,7 +14,7 @@
 #   at exit     the global view matrix 0x1c61b0, the camera-in-mesh 0x1c61f0..0x1c61f8, the retransformed lights, and
 #               whether the mesh was culled early (0x14c5b5) or reached 0x15a824
 #
-# usage: instref.py SECONDS OUT.json [MAX_CALLS]
+# usage: instref.py SECONDS OUT.json [MAX_CALLS] [FROM_VT]
 import sys, os, json, struct
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import tick as T, emucore as E
@@ -23,6 +23,7 @@ from unicorn.x86_const import *
 
 secs = float(sys.argv[1]); out = sys.argv[2]
 MAX = int(sys.argv[3]) if len(sys.argv) > 3 else 8
+FROM = float(sys.argv[4]) if len(sys.argv) > 4 else 0.0   # only record calls at vt >= FROM (keeps a late window small)
 
 raw = lambda a, n: bytes(E.mu.mem_read(a, n))
 u32 = lambda a: struct.unpack('<I', raw(a, 4))[0]
@@ -45,7 +46,7 @@ def lights():
 
 
 def on_entry(uc, a, s, u):
-    if len(frames) >= MAX:
+    if len(frames) >= MAX or cur[0] < FROM:
         return
     mesh = E.ireg('EAX'); cam = E.ireg('EDX')
     if not (0x10000 < mesh < 0x38000000):

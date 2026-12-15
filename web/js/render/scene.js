@@ -60,12 +60,13 @@ export function addObjectNode(sink, obj, frame, scratch) {
   // pass always runs: the w it recomputes is the same value the first object's pass stored.
   let flags = -1;
   const w = [0, 0, 0];
+  const scratchInts = scratch.ints || (scratch.ints = new Int32Array(scratch.buffer));
   for (let k = 0; k < 3; k++) {
     const rec = obj.records[k];
     scratch.fill(0);
     scratch[V.x] = rec.xyz[0]; scratch[V.y] = rec.xyz[1]; scratch[V.z] = rec.xyz[2];
     projectVertex(scratch, 0, frame.matrix, frame.view, frame.stamp | 0);
-    flags &= scratch[V.flags];
+    flags &= scratchInts[V.flags];
     w[k] = scratch[V.w];
   }
   if (flags !== 0) return false;                                  // 0x15aa9c

@@ -7,19 +7,23 @@
 //
 // What the frame is built from:
 //   * the archive alone: SCENE1.EXP (scenes, meshes, materials), TRIBES.TP7 (textures: JPEG IFAST/non-fancy and the
-//     PNG indexed ones), the fill and the object list, the camera record evaluated at 59.04, the frame driver's
-//     animation pass, the per-mesh stage, the object pass, the walk and the dispatch entries;
+//     PNG indexed ones), the fill and the object list, the camera record evaluated at the derived time, the frame
+//     driver's animation pass, the per-mesh stage, the object pass, the walk and the dispatch entries;
+//   * the script timeline (data/script.js + data/xmtiming.js + render/scenestate.js): at the frame's camera-call vt
+//     22.048456983 (re/clocksref.py, the 0x1312d4 call its probe logged) the port derives from SCRIPT.UNR and
+//     BEGIN.XM alone: scene scene1.exp, camera record 5, start 0, rate 12, credit step 0; with the tick count 492
+//     the probe saw there, scenestate's cameraTime gives 59.03999710083008, the demo's own time argument
+//     (492 * 12 * float32(0.01));
 //   * the light chain from the EXP's own light records (render/scenelights.js: records with +0x2c == 0, key track
 //     evaluated with the Hermite constants, +0x14/+0x18/+0x1c -> the mesh-space at20); the flat colours of the frame
 //     depend on it;
-//   * the colour pass 0x132e82 (render/colour.js) with the credit picture step the capture's call names (step 0 =
-//     crdalx.rgb, decoded and keyed here) and the fade level that call passed (eax = 0).  The step and the level are
-//     the capture's values: the script/timeline that picks the picture and the creditFade curve for this moment are
-//     not wired into the scene frame yet (fbwr.py records neither `r` nor `t0`).
+//   * the colour pass 0x132e82 (render/colour.js) with the credit picture step the script derives (0 = crdalx.rgb,
+//     decoded and keyed here; the capture's own 0x132e82 call ran step 0 too, asserted below) and the fade level
+//     that call passed (eax = 0 - fbwr.py records neither `r` nor `t0`, so the level itself is still the capture's).
 //
 // History, kept because it was wrong: this tool used to draw at t = 5.351 with record 6 (an earlier frame), then at
 // 58.2 with record 5 (the flip at 22.0056) where the port painted 288 pixels.  The per-record table is printed as a
-// diagnostic; record 5 must match 64000/64000.
+// diagnostic; the script's record (5) must match 64000/64000.
 //
 // usage: node web/tools/test-sceneframe.mjs [/tmp/tribes-agent/fb12.json]
 import fs from 'node:fs';
@@ -38,10 +42,16 @@ import { sceneLights } from '../js/render/scenelights.js';
 import { buildFadeBuffer, T1_OFFSET } from '../js/render/fadeTables.js';
 import { loadCreditImages, creditPictureFor } from '../js/render/creditImages.js';
 import { creditLevel } from '../js/render/creditFade.js';
+import { parseScript, tableOf, statesOf } from '../js/data/script.js';
+import { parseXm, rowClock } from '../js/data/xmtiming.js';
+import { scriptStateAt, cameraTime } from '../js/render/scenestate.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const capPath = process.argv[2] || '/tmp/tribes-agent/fb12.json';
-const TIME = 59.04;                      // re/camwalk.py: the 0x1312d4 call at vt 22.0485 before this flip
+// re/clocksref.py 23.0: the 0x1312d4 call that drew this flip (the frame's own shot) is at vt 22.048456983092212 with
+// the tick counter [0x19437c] = 492.  Everything else about the shot is derived from the script below.
+const REF_VT = 22.048456983092212;
+const REF_TICK = 492;
 
 if (!fs.existsSync(capPath)) {
   console.error(`missing ${capPath} - run: ~/venv/bin/python -I re/fbwr.py 24 ${capPath} 22`);
@@ -60,15 +70,29 @@ const parsed = parseUexp(tp7.open('SCENE1.EXP'));
 const materials = bindMaterials(parsed.materials, new TextureCache(tp7));
 for (const b of materials) b.mode6d = 0;
 
-// the colour pass the capture's own call ran: its step picks the picture, its eax is the fade level
-const dith = cap.dith && cap.dith[0];
-const picture = dith ? creditPictureFor(loadCreditImages(tp7), dith.step || 0) : null;
-const fade = picture ? { src: picture.bytes, tab: buildFadeBuffer(), t1Off: T1_OFFSET,
-                         level: dith.r !== undefined && dith.t0 !== undefined
-                           ? creditLevel(dith.r, dith.t0) : (dith.regs ? dith.regs.EAX : 0) } : null;
-if (picture) console.log(`colour pass: step ${dith.step} -> ${picture.name}, level ${fade.level}`);
+// the shot from the script timeline: scene, camera record, scene clock and credit step
+const scriptEntries = parseScript(tp7.open('script.unr'));
+const scriptStates = statesOf(scriptEntries);
+const scriptTable = tableOf(scriptEntries);
+const scriptClock = rowClock(parseXm(tp7.open('begin.xm')));
+const shot = scriptStateAt(scriptStates, scriptTable, scriptClock, REF_VT);
+const TIME = cameraTime(shot, REF_TICK);
+console.log(`script at vt ${REF_VT}: scene ${shot.scene}, camera record ${shot.camera}, start ${shot.cameraStart}, ` +
+            `rate ${shot.cameraRate}, credit step ${shot.creditStep}; tick ${REF_TICK} -> time ${TIME}`);
 
+// the colour pass: the script's credit step picks the picture; the fade level is the capture's eax (it records no r/t0)
 let fail = 0;
+const dith = cap.dith && cap.dith[0];
+if (dith && dith.step !== undefined && dith.step !== shot.creditStep) {
+  console.log(`FAIL: script credit step ${shot.creditStep} != capture's ${dith.step}`);
+  fail++;
+}
+const picture = shot.creditStep >= 0 ? creditPictureFor(loadCreditImages(tp7), shot.creditStep) : null;
+const fade = picture ? { src: picture.bytes, tab: buildFadeBuffer(), t1Off: T1_OFFSET,
+                         level: dith && dith.r !== undefined && dith.t0 !== undefined
+                           ? creditLevel(dith.r, dith.t0) : (dith && dith.regs ? dith.regs.EAX : 0) } : null;
+if (picture) console.log(`colour pass: step ${shot.creditStep} -> ${picture.name}, level ${fade.level}`);
+
 // the palette tables the capture dumped (PETBODY.PNG / PETFACE.PNG): each must equal a bound material palette
 if (cap.pal) {
   const tables = Object.values(cap.pal).map((v) => inflateSync(Buffer.from(v, 'base64')));
@@ -100,12 +124,20 @@ for (let i = 0; i < parsed.scenes.length; i++) {
               `missed ${refOnly}, unported draws ${s.unsupported}`);
 }
 
-const best = rows.find((r) => r.rec === 5);
-if (!best) { console.log('FAIL: no record 5'); fail++; }
-else {
-  if (best.unsupported !== 0) { console.log(`FAIL: record 5 had ${best.unsupported} draws with no ported rasteriser`); fail++; }
-  if (best.equal !== 64000) { console.log(`FAIL: record 5: ${best.equal}/64000 pixels bit-identical, expected 64000`); fail++; }
-  if (best.ours !== 64000) { console.log(`FAIL: record 5 paints ${best.ours} pixels, expected 64000`); fail++; }
+if (shot.scene !== 'scene1.exp' || shot.camera !== 5 || shot.cameraRate !== 12 || shot.cameraStart !== 0 ||
+    shot.creditStep !== 0 || TIME !== 59.03999710083008) {
+  console.log(`FAIL: script state at vt ${REF_VT} is not the measured shot (scene1, record 5, start 0, rate 12, step 0, ` +
+              `time 59.03999710083008): got ${shot.scene}/${shot.camera}/${shot.cameraStart}/${shot.cameraRate}/` +
+              `${shot.creditStep}/${TIME}`);
+  fail++;
 }
-console.log(fail ? `${fail} check(s) failed` : 'archive frame at record 5, t=59.04: 64000/64000 pixels bit-identical');
+const best = rows.find((r) => r.rec === shot.camera);
+if (!best) { console.log(`FAIL: no record ${shot.camera}`); fail++; }
+else {
+  if (best.unsupported !== 0) { console.log(`FAIL: record ${shot.camera} had ${best.unsupported} draws with no ported rasteriser`); fail++; }
+  if (best.equal !== 64000) { console.log(`FAIL: record ${shot.camera}: ${best.equal}/64000 pixels bit-identical, expected 64000`); fail++; }
+  if (best.ours !== 64000) { console.log(`FAIL: record ${shot.camera} paints ${best.ours} pixels, expected 64000`); fail++; }
+}
+console.log(fail ? `${fail} check(s) failed` :
+  `archive frame at the script's record ${shot.camera}, t=${TIME} (vt ${REF_VT}): 64000/64000 pixels bit-identical`);
 process.exit(fail ? 1 : 0);

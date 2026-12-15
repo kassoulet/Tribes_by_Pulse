@@ -3765,3 +3765,77 @@ Commands: `node /tmp/tribes-agent/eq.mjs 59.04` (scratch: before fade 63729, wit
 `node web/tools/test-sceneframe.mjs`; `node web/tools/sceneframe.mjs 59.04 /tmp/tribes-agent/sceneframe.png 5`;
 `node /tmp/tribes-agent/checktables.mjs` (scene-1 texture tables); `node /tmp/tribes-agent/spancheck.mjs 59.04`.
 Not pushed.
+
+## Session 90 (2026-12-15) - the shot from the script: camera record/start/rate, credit step and the scene clock
+
+Goal: close part of README item 2 - turn the script timeline into the frame's `(camera record, camera time, credit step)`
+instead of taking them from the capture.
+
+**What the script does (read off the listing, then measured).**
+- `SetCam <record> <start> <rate>` (0x111ef0): appends an entry whose start function 0x1100c8 sets
+  `[0x1a13e8] = [0x1a144c] + 0x138*record`, copies `rate` to `[0x1a1288]` when non-zero, and sets the scene tick
+  counter `[0x19437c] = trunc(start * [0x190004] / rate)` (`fld start; fmul [0x190004]; fdiv rate; call 0x11338e`
+  truncate; `fistp`). So `start` is the camera time the shot begins at, `rate` the scene units per second. `Play
+  <rate>` (0x1119e0) writes the same `[0x1a1288]` and copies it into a list at `0x1a0720`.
+- `showcredit` (0x1126bc) appends an entry whose start function 0x110f0c increments `[0x194308]`; the colour pass
+  shows step = count - 1 (0x1194d9), and a showcredit entry inherits the previous entry's loop function through the
+  parser's copy at 0x11273d.
+- `Init scene1.exp` (0x111798, start 0x117924) loads the scene, resets `[0x19437c]` (0x117990), clears the one-shot
+  flag `[0x1959a8]` (0x117aae) and gives the Init entry the scene's loop (0x119338). The driver's first call after
+  the load zeroes `[0x19437c]` again when `[0x1959a8] == 0` (0x119350) - so the scene clock starts at the scene's
+  first frame, not at its script row.
+- The tick counter `[0x19437c]` and the fade's counter `[0x194380]` are incremented together by the PIT-ISR callback
+  0x1133b0 (`inc [0x19437c]; mov eax,[0x194380]; inc [0x194380]; ret`), registered with period 0x2e9b = 11931
+  (0x11347c..0x113486) on the 1.193182 MHz PIT: **1193182 / 11931 = 100.00687 ticks per second**, not 100. The PIT
+  divisor is 8522 (140.012 Hz) once the module plays, so the ISR adds 8522 per tick and fires the callback every
+  1 or 2 ticks.
+
+**Measured against one emulator run** (`re/clocksref.py 23.0 /tmp/tribes-agent/clocksr.json`, ~70 s wall). The probe
+hooks the dispatcher 0x111368, the SetCam/showcredit start functions, the two driver resets, and every 0x1312d4
+camera call, and dumps the clock constants and the four timer-table entries at the end.
+
+    consts: [0x190004] = 100.0, [0x190c11] = float32(0.01), 0x190c15 = -0.5, 0x190c25 = 2.0, div 0x177b2e = 8522
+    timers: period 8522 (XM player), period 11931 cb 0x1133b0 acc 1542 at the end, two disabled
+    entry moves: vt 14.8299 (0,0 Init, start 0x117924), 17.1346 (0,1 SetCam, start 0x1100c8),
+                 17.1703 (0,1 Play, loop 0x119338), 18.8059 (0,32 showcredit), 22.5627 (1,4 showcredit)
+    SetCam start: record 5, start 0.0, rate 12.0, tick after 0 (from 223 before)
+    showcredit at vt 18.7345 (count 0 -> 1) and 22.4984 (1 -> 2)
+    camera calls: 116 captured, 109 at the scene's rate 12 (7 at vt 17.1346 with rate 45 / record 0 are the
+                  Init loop's first frame before the SetCam entry ran)
+
+**The port's rule** (`web/js/render/scenestate.js`, `data/script.js` fields renamed `cameraStart`/`cameraRate`):
+`scriptStateAt(states, table, clock, vt)` gives `{scene, camera, cameraStart, cameraRate, play, credit, creditStep}`;
+`setCamTick(start, rate) = trunc(start * 100 / rate)`; `cameraTime(state, tick) = sceneTime(setCamTick + tick, rate)`;
+`TICK_HZ = 1193182 / 0x2e9b`. `web/tools/test-scenestate.mjs` on the probe dump:
+
+    [0x190004] = 100 = TICKS_PER_TIME; tick timer period 11931 = TICK_PERIOD; TICK_HZ 100.00687285223368
+    entry changes 5/5 same (order, row); start functions are the port's commands
+    SetCam start: script record 5 / start 0 / rate 12 = original 5/0/12; setCamTick = 0 = original tick 0
+    camera record 109/109 calls match the script's last SetCam
+    credit count 108/109 camera calls match the script's showcredit count
+      (the one miss sits inside MUSIC_START's +-0.02 s: emulator second showcredit vt 22.4984, row clock 22.521)
+    camera time argument: 60 calls == sceneTime(tick, rate), 49 == sceneTime(tick-1, rate), 0 other
+      (the 49 are calls where a PIT tick fired between the driver's time computation and the camera call)
+    reference call vt 22.048456983: scene scene1.exp, record 5, start 0, rate 12, credit step 0;
+      cameraTime(state, 492) = 59.03999710083008 = the demo's own time argument (492 * 12 * float32(0.01))
+
+**The reference frame is now fully script-derived except its fade level.** `test-sceneframe.mjs` reads the
+reference `vt 22.048456983` and tick `492` (both from `re/clocksref.py`), derives scene/record/start/rate/step from
+the script, checks the capture's own 0x132e82 step is the script's step 0, and renders the frame at
+`cameraTime = 59.03999710083008`: still **64000/64000 bit-identical** (the previous run used the literal 59.04).
+`sceneframe.mjs` gained `--vt VT TICKS OUT.png [LEVEL]`; the old positional form stays.
+
+**What is still not derived.** The tick count at a given demo time: the counter is zeroed at the scene's first
+frame after the file load (vt 17.1346 for scene 1) and the loader itself takes 2.3 s of virtual time at 50 MIPS, so
+the scene's t=0 is 2.34 s after music row 0 (vt 14.8299) and not a function of the music position. The emulator's
+PIT discretization (140.012 Hz PIT ticks driving the 11931-count timer) makes the count at a given vt quantized;
+a free-running 100.00687 Hz counter gives 491 ticks at 22.048456983 from the 17.134591 reset, the emulator's PIT
+phase gave 492. And the fade level still comes from the capture's eax (0): `creditFade.js` is exact on 263/263
+emulator calls but the frame needs `r` ([0x194380], the same timer, never reset) and `t0` ([0x1c2bc0], r at the step
+change), neither of which the probe fitted yet.
+
+Other checks: `node web/tools/test-scenestate.mjs` ALL EXACT; `node web/tools/test-sceneframe.mjs` 64000/64000 at
+the derived shot; `node web/tools/sceneframe.mjs --vt 22.048456983092212 492 /tmp/tribes-agent/sceneframe-vt.png 0`
+prints the derived shot and the same 92,296 walk pixels; `test-timeline.mjs` could not run (its capture
+`/tmp/tribes-agent/script75.json` is not on disk; `statesOf`'s renamed fields are not referenced by it).
+Not pushed.

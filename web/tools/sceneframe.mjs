@@ -1,18 +1,23 @@
 // tribesfi -- draw one scene-1 frame from the archive alone and write it out as a PNG.
 //
-//   node web/tools/sceneframe.mjs [TIME] [OUT.png] [CAMERA_RECORD]
+//   node web/tools/sceneframe.mjs [TIME] [OUT.png] [CAMERA_RECORD] [LEVEL]
+//   node web/tools/sceneframe.mjs --vt VT TICKS OUT.png [LEVEL]
 //
-// TIME is the scene clock in the demo's own units, 12.0 per second: the camera time of the call before the reference
-// flip is 58.2, and that is the default (re/camwalk.py measured 12 * (vt - 17.1346); vt 17.1346 is where the camera's
-// time argument is 0).  OUT defaults to /tmp/tribes-agent/sceneframe.png, CAMERA_RECORD to 5, which is the record the
-// demo's pointer [0x1a13e8] held at that flip (re/camref.py: 0x40fcbf8 = [0x1a144c] + 0x138 * 5).  Everything else the
-// frame is made of comes from TRIBES.TP7: the mesh records and their 0x3c triangle lists, the camera's key tracks, the
-// materials and their textures.  No capture is read.
+// TIME is the scene clock in the demo's own units: the first form takes it (and the camera record) as arguments,
+// defaulting to 58.2 / record 5.  The second form derives the shot from the script timeline (data/script.js +
+// data/xmtiming.js + render/scenestate.js) at demo time VT: the camera record, rate and start time come from the last
+// SetCam entry the XM position has passed, and `cameraTime(state, TICKS)` gives the scene clock from the scene's own
+// tick counter.  TICKS is the caller's scene-clock tick (the counter starts at 0 at the scene's first frame and at
+// trunc(start*100/rate) at a SetCam entry; it advances at 100.00687 Hz).  For the reference flip (VT 22.048456983,
+// TICKS 492 from re/clocksref.py) that gives record 5, time 59.03999710083008 and credit step 0.
 //
-// At record 5, camera time 59.04 (the shot the demo drew for the frame fb12.json holds; see test-sceneframe.mjs) the
-// frame is the demo's own on all 64000 pixels, once the EXP's light chain and the colour pass are applied.  The fade
-// options here take the step 0 credit picture and level 0 the capture's colour pass ran; the script/timeline wiring is
-// still to come.
+// Everything else the frame is made of comes from TRIBES.TP7: the mesh records and their 0x3c triangle lists, the
+// camera's key tracks, the materials and their textures.  No capture is read.  The fade options take the credit
+// picture for the script's step (step 0 in the argument form) and LEVEL (default 0; the reference capture's own
+// colour pass ran level 0).
+//
+// At record 5, camera time 59.04 (the shot of the frame fb12.json holds; see test-sceneframe.mjs) the frame is the
+// demo's own on all 64000 pixels, once the EXP's light chain and the colour pass are applied.
 //
 // The report prints the per-stage counts (meshes staged/culled, objects inserted, nodes walked, entries used, rows and
 // pixels painted) and how many draw calls fell into a rasteriser that is not ported.  The PNG is the frame itself; the
@@ -31,14 +36,34 @@ import { renderSceneFrame } from '../js/render/sceneframe.js';
 import { sceneLights } from '../js/render/scenelights.js';
 import { buildFadeBuffer, T1_OFFSET } from '../js/render/fadeTables.js';
 import { loadCreditImages, creditPictureFor } from '../js/render/creditImages.js';
+import { parseScript, tableOf, statesOf } from '../js/data/script.js';
+import { parseXm, rowClock } from '../js/data/xmtiming.js';
+import { scriptStateAt, cameraTime } from '../js/render/scenestate.js';
 import { encodePng } from './png.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
-const time = process.argv[2] !== undefined ? Number(process.argv[2]) : 58.2;
-const outPath = process.argv[3] || '/tmp/tribes-agent/sceneframe.png';
-const camIndex = process.argv[4] !== undefined ? Number(process.argv[4]) : 5;
-
+const args = process.argv.slice(2);
+const fromTimeline = args[0] === '--vt';
+let time, outPath, camIndex, level, creditStep = 0, derived = null;
 const tp7 = new Tp7(new Uint8Array(fs.readFileSync(path.join(ROOT, 'TRIBES.TP7'))));
+if (fromTimeline) {
+  const vt = Number(args[1]), ticks = Number(args[2]);
+  outPath = args[3] || '/tmp/tribes-agent/sceneframe.png';
+  level = Number(args[4] ?? 0);
+  const entries = parseScript(tp7.open('script.unr'));
+  const state = scriptStateAt(statesOf(entries), tableOf(entries), rowClock(parseXm(tp7.open('begin.xm'))), vt);
+  if (state.scene !== 'scene1.exp') throw new Error(`--vt: scene ${state.scene} at vt ${vt}, this tool draws scene1.exp`);
+  camIndex = state.camera;
+  time = cameraTime(state, ticks);
+  creditStep = state.creditStep;
+  derived = { vt, ticks, state, time };
+} else {
+  time = args[0] !== undefined ? Number(args[0]) : 58.2;
+  outPath = args[1] || '/tmp/tribes-agent/sceneframe.png';
+  camIndex = args[2] !== undefined ? Number(args[2]) : 5;
+  level = Number(args[3] ?? 0);
+}
+
 const parsed = parseUexp(tp7.open('SCENE1.EXP'));
 const fill = fillScene(parsed);
 const scene = buildScene(fill, CONSTS, 0);
@@ -52,12 +77,17 @@ for (const b of materials) {
 }
 
 if (camIndex < 0 || camIndex >= parsed.scenes.length) throw new Error(`camera record ${camIndex} out of range`);
+if (derived) {
+  console.log(`script at vt ${derived.vt}: scene ${derived.state.scene}, camera record ${camIndex}, start ` +
+              `${derived.state.cameraStart}, rate ${derived.state.cameraRate}, credit step ${creditStep}; ` +
+              `tick ${derived.ticks} -> time ${time}`);
+}
 const cam = sceneCamera(parsed.scenes[camIndex]);
 updateCamera(cam, time);
 
 const out = new Uint16Array(320 * 200);
-const fade = { src: creditPictureFor(loadCreditImages(tp7), 0).bytes, tab: buildFadeBuffer(), t1Off: T1_OFFSET,
-               level: Number(process.argv[5] ?? 0) };
+const picture = creditStep >= 0 ? creditPictureFor(loadCreditImages(tp7), creditStep) : null;
+const fade = picture ? { src: picture.bytes, tab: buildFadeBuffer(), t1Off: T1_OFFSET, level } : null;
 const stats = renderSceneFrame(out, scene, cam, materials, { time, stamp: 4, normalScale: 127, normalBias: 128,
                                                              clear: 0, lights: sceneLights(parsed.lights, time),
                                                              fade });

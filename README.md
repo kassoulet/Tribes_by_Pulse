@@ -17,7 +17,11 @@ drawing entries over the archive's own triangle lists, and paints through all th
 the reference flip fb12.json (the first flip after vt 22.0, drawn by the camera call at vt 22.0485 with camera time
 59.04 on record 5 - `re/camref.py` / `re/camwalk.py`), the archive frame with the EXP's own light chain and the
 colour pass (step 0 credit picture crdalx.rgb, fade level 0 from the capture's own 0x132e82 call) is **bit-identical
-on all 64000 pixels** (`web/tools/test-sceneframe.mjs`). One frame of one scene is measured; nothing else is. The
+on all 64000 pixels** (`web/tools/test-sceneframe.mjs`). The shot itself now comes from the script timeline
+(`render/scenestate.js`): at the frame's camera-call vt 22.048456983, SCRIPT.UNR + BEGIN.XM give scene scene1.exp,
+camera record 5, start 0, rate 12 and credit step 0, and the scene clock's tick counter (492) gives the camera time
+59.03999710083008; `web/tools/test-scenestate.mjs` checks that rule against the demo's own state (`re/clocksref.py`).
+One frame of one scene is measured; nothing else is. The
 readable port has the data layer (archive,
 packing, textures, UEXP scenes, fill), the renderer from a polygon list down to the pixels (clip, dispatch, fan, row
 walk, all four pixel loops, flat fill, colour pass), the whole-frame composition, the timeline/player, and the animation
@@ -42,15 +46,25 @@ missing, with what is measured about each:
    the 7 EXPs have constant positions across their keys and zero tension/bias/continuity; other key shapes are not
    measured. (All 732 f4-object phases measured in the unforced production run had class -1, so the class half of
    0x13110c never ran there - `render/modelmat.js` says so, and its test forces the word to exercise it.)
-2. **The driver 0x119338.** Clock, the pending test and the fade level are ported (`render/driver.js`,
-   `render/creditFade.js`, `render/colour.js`), and so are the two animation passes; the picture setup 0x115496, the
-   particle update 0x1167d8 and the scene update 0x1154d7 - which picks the next scene and the camera record - are not.
-   The script + XM timeline (`data/script.js`, `data/xmtiming.js`, `js/player.js`) gives the script line for any second,
-   but nothing yet turns that into "scene 1 at scene time t with camera record r"; the frame tool takes t and r as
-   arguments. Both are known for the reference flip from the emulator's own state (record 5, camera time 59.04 at the
-   0x1312d4 call of vt 22.0485, `re/camref.py` / `re/camwalk.py`), which is how the reference frame is measured; the
-   *rule* that turns a script position into them is still unported. The colour pass's credit step (0) and fade level
-   (0) for this frame are likewise taken from the capture's own 0x132e82 call, not from the ported creditFade curve.
+2. **The driver 0x119338 and the script's clock.** Clock, the pending test and the fade level are ported
+   (`render/driver.js`, `render/creditFade.js`, `render/colour.js`), and so are the two animation passes; the picture
+   setup 0x115496, the particle update 0x1167d8 and the scene update 0x1154d7 are not. The script state is now
+   derived (`render/scenestate.js`): from SCRIPT.UNR + BEGIN.XM at a demo time it gives the scene, the camera record,
+   the camera's start time and rate (`SetCam <record> <start> <rate>`, start fn 0x1100c8: `tick = trunc(start *
+   [0x190004] / rate)` with [0x190004] = 100.0) and the credit step (`showcredit` increments [0x194308], the pass
+   shows step = count - 1). The scene clock's tick counter [0x19437c] is incremented by a PIT-ISR callback 0x1133b0
+   registered with period 0x2e9b = 11931 on the 1.193182 MHz PIT, i.e. at 100.00687 Hz (not 100), and reset by the
+   driver's first frame after the scene load and by each SetCam start. Measured against `re/clocksref.py 23.0`
+   (`web/tools/test-scenestate.mjs`): the 5 script entry changes land on the same (order, row) 5/5, the SetCam start
+   gives record 5 / start 0 / rate 12 / tick 0, 109/109 scene-rate camera calls take the script's camera record,
+   108/109 the script's credit count (one call sits inside MUSIC_START's +-0.02 s), and every call's time argument is
+   `sceneTime(tick, rate)` (60 calls) or `sceneTime(tick-1, rate)` (49 calls - a PIT tick fired between the driver's
+   time computation and the camera call). What the script cannot give is *when* the scene clock starts: the tick
+   counter is zeroed at the scene's first frame after `Init` loads the scene file (vt 17.1346 for scene 1 in this
+   emulator, 2.3 s after music row 0 at 14.83, because the load at 50 MIPS is slow) and that offset from the music
+   clock depends on machine speed, so a caller supplies the tick count. The colour pass's fade level (0) for this
+   frame is still the capture's own 0x132e82 eax: `creditFade.js` reproduces the curve (263/263 calls) but the
+   frame tool has neither the demo's counter `r` nor the step's `t0` for it.
 3. **Lights, particles and flares.** `walk.js lightNode` (0x13284f) and `render/billboard.js` (0x116ae4) are ported,
    and the light chain now comes from the archive (`render/scenelights.js`); the particle list (walk's kind-2 nodes)
    is not built from the archive yet, so `sceneframe.js` passes it in empty. The flare draw 0x129808 is not ported.
@@ -71,10 +85,10 @@ missing, with what is measured about each:
 8. **Seek.** The pose and the mesh animation keep cursor state (key index, fraction) and the class slots keep matrices,
    so a frame is not a pure function of time from a fresh scene; whether a fresh evaluation at a late time reproduces
    the demo's frame has not been tested, and no checkpoint path exists yet - replay from scene load is the only route.
-9. **Exactness over a run.** One frame is measured, at the demo's own camera for the reference flip (record 5, time
-   59.04): **64000/64000 pixels bit-identical**, with the EXP's light chain and the colour pass at the capture's own
-   step 0 / level 0. Nothing has been compared across a run yet: other times, other camera records, other scenes and
-   the live loop are unchecked.
+9. **Exactness over a run.** One frame is measured, at the demo's own camera for the reference flip (script-derived
+   record 5, time 59.03999710083008): **64000/64000 pixels bit-identical**, with the EXP's light chain and the colour
+   pass at the script's step 0 and the capture's level 0. Nothing has been compared across a run yet: other times,
+   other camera records, other scenes and the live loop are unchecked.
 
 ## What is exact (measured, never extrapolated)
 
@@ -93,7 +107,7 @@ Each number is a bit-for-bit comparison against the emulator or a standalone ora
 | `render/matrix.js` | 0x1334dc/0x1339b0/0x133258/0x133298/0x13354c/0x133cd8/0x133ee4/0x133e50 and products 0x133b2c/0x1339f4 | **every case bit-exact**, both products on all 24 aliasing cases |
 | `render/camera.js` | 0x1312d4: the four key tracks, the focals, the roll and the view matrix | **every stage bit-exact**: key search **39/39**; focals +0x38/+0x3c **18/18** and roll +0x40 **18/18** on the calls that run those blocks (21 of 39 have fraction <= 1e-4, the original's own guard); position +0x98 **39/39**; axis +0x128 **39/39**; matrix +0xa8 **39/39 calls 16/16, 624/624 floats, 0 ULP**, and the same with the captured pose fed to the tail alone |
 | `render/objectlist.js` | the 0x3c triangle records 0x12c060..0x12c1b3 builds, from the fill's own triangles | re/tailsref.py's 226 kind-3 objects of SCENE1, each found by its three vertices among the archive's 767: **678/678 vertex coordinates, 678/678 vertex normals and 226/226 face normals bit-exact**; the material is the triangle's 4th dword (`imul esi,[ecx-4],0xb9` -> `[obj+0]`) and the kind nibble agrees on every row that dumps it |
-| `render/sceneframe.js` | a whole frame from the archive: mesh animation, camera, 0x14c3d0 per mesh, 0x15a824 over every 0x3c list, 0x14c5b8 split, 0x132a73 walk, the drawing entries, the 0x1438da / 0x142876 / 0x14437e / 0x145386 rasters, the EXP light chain and the colour pass 0x132e82 | **scene 1 at record 5, camera time 59.04 (the shot of the reference flip fb12.json)**: 32 meshes (31 staged, 1 culled), 765 triangle records, **261 nodes**, entries 110 perspective + 92 flat + 59 affine, **0 draws with no ported rasteriser**; 92,296 pixels painted by the walk, then the colour pass (step 0 `crdalx.rgb`, level 0); against the demo's flipped frame **64000/64000 pixels bit-identical** (`web/tools/test-sceneframe.mjs`; the captured palette tables match 2/2). The camera record and time are measured from the demo's own state: `re/camref.py` shows `[0x1a13e8] = [0x1a144c] + 0x138*5`, `re/camwalk.py` gives the 0x1312d4 call at vt 22.0485 time 59.04 (12.0 units/s from vt 17.1346). Earlier baselines for other captures (record 6/t=5.351: 5282/64000; record 5/t=58.2 at vt 22.0056: 1172/64000 with terrain missing because the mesh cull box was left zero) are kept in the history; with `meshBox` 0x140c70 from 0x12ff10 in place the environment meshes are staged |
+| `render/sceneframe.js` | a whole frame from the archive: mesh animation, camera, 0x14c3d0 per mesh, 0x15a824 over every 0x3c list, 0x14c5b8 split, 0x132a73 walk, the drawing entries, the 0x1438da / 0x142876 / 0x14437e / 0x145386 rasters, the EXP light chain and the colour pass 0x132e82 | **scene 1 at the script's record 5, camera time 59.03999710083008 (the shot of the reference flip fb12.json; derived by `scenestate.js` from vt 22.048456983 and tick 492)**: 32 meshes (31 staged, 1 culled), 765 triangle records, **261 nodes**, entries 110 perspective + 92 flat + 59 affine, **0 draws with no ported rasteriser**; 92,296 pixels painted by the walk, then the colour pass (script step 0 `crdalx.rgb`, level 0 = the capture's eax); against the demo's flipped frame **64000/64000 pixels bit-identical** (`web/tools/test-sceneframe.mjs`; the captured palette tables match 2/2). The camera record, start, rate and credit step now come from SCRIPT.UNR + BEGIN.XM (`render/scenestate.js`), and the time from the scene clock's tick counter: `re/clocksref.py 23.0` logs the 0x1312d4 call at vt 22.048456983 with tick 492 and time 59.03999710083008 (12.0 units/s from the first frame at vt 17.1346, `re/camwalk.py`). Earlier baselines for other captures (record 6/t=5.351: 5282/64000; record 5/t=58.2 at vt 22.0056: 1172/64000 with terrain missing because the mesh cull box was left zero) are kept in the history; with `meshBox` 0x140c70 from 0x12ff10 in place the environment meshes are staged |
 | `render/scenelights.js` | the light chain 0x1a1460 (0x118448.., 0x118876 head-insert, +0x2c == 0), the per-frame evaluation 0x130fd0/0x13110c (keySearch + trackPosition, Hermite 2/3/-2, tangents zero) | measured through the frame: SCENE1's two records (reversed order) at t=59.04 make the flat colours exact - with no lights 52 fewer pixels matched (63677/64000); all keys of the 7 EXPs' lights have one constant position and zero tension/bias/continuity, other key shapes are unmeasured |
 | `render/instancing.js` | 0x14c3d0: the camera in the mesh's frame, the global view matrix 0x1c61b0, the cull 0x1414a4, the light chain, the object handoff | **60 captured calls: 58 staged, 2 culled, 0 differing**. Camera in mesh frame **180/180 floats**, view matrix **960/960**, cull corners 0x141288 **1440/1440**, the box they span **360/360**, the eight 0x14c940 masks **480/480**, the ANDed mask **60/60**, the cull decision **60/60** (the original reached 0x15a824 exactly on the 58 the port keeps), lights +0x20..+0x28 **348/348** |
 | `data/scenekeys.js` | the scene records' four key tracks, 0x12cafe + the tangent pass 0x12d72f (0x130bd8 / 0x130ec0) | SCENE1's **28 expanded arrays: 1085/1085 floats bit-exact** - every key, every tangent, both routine shapes; the 224 floats of the two slots the pass never visits are allocator residue and not compared |
@@ -130,6 +144,7 @@ Each number is a bit-for-bit comparison against the emulator or a standalone ora
 | `render/flatsetup.js` | 0x142876 | 2231 runs, dst/count/scanline all equal, 0 differing |
 | `render/objectkind.js` | kind switch 0x132afa, flat colour 0x131f8b | entry choice **935/935** calls; colours **218/218** |
 | `data/script.js`, `xmtiming.js` | SCRIPT.UNR + BEGIN.XM order/row clock | 63 commands; music start 14.790 s (median over 385 sampled positions, residual ±0.02 s) |
+| `render/scenestate.js` | the script's scene state (`SetCam <record> <start> <rate>`, `showcredit`, `Init`) and the scene clock's tick counter (PIT timer 0x1133b0, period 11931 on 1193182 Hz = 100.00687 Hz per tick of [0x19437c], reset at the first frame and by SetCam) | against `re/clocksref.py 23.0` (one emulator run to vt 23.0): [0x190004] = 100.0, tick timer period 11931; **5/5 entry changes** land on the same (order, row) as the dispatcher's own table; SetCam start record 5 / start 0 / rate 12 / tick **0** = the original's store; **109/109** scene-rate (rate 12) 0x1312d4 camera calls take the script's camera record; **108/109** its credit count (1 call inside MUSIC_START's ±0.02 s: emulator second showcredit vt 22.4984 vs row clock 22.521); **60 calls** have time == `sceneTime(tick, rate)`, **49 calls** == `sceneTime(tick-1, rate)` (a PIT tick fired between driver time and camera call), **0 others**; the reference call at vt 22.048456983: state gives scene scene1.exp, record 5, start 0, rate 12, credit step 0, and `cameraTime(state, 492) = 59.03999710083008` = the demo's own time argument |
 | `tools/perf-span.mjs` | the ported span work vs the 40 ms budget | hot loops 0.81-1.05 ms (min), colour 0.23-0.30, whole triangle-to-pixels ~2.6 ms = **6-7 %** |
 
 Reference harnesses: `re/animref.py`, `re/matref.py`, `re/projref.py`, `re/edgeref.py`, `re/rowref.py`, `re/fbwr.py`,
@@ -141,13 +156,17 @@ invocations are in `re/NOTES.md`.
 ## What is not exact, not ported, or not checked
 
 - **The scene walk 0x132606 is driven from the archive for a whole frame** (`render/sceneframe.js`), and for one frame
-  it is bit-exact: SCENE1 at camera record 5, time 59.04 (the reference flip in `fb12.json`), **64000/64000 pixels**.
-  That match uses three inputs that are still measured rather than derived by the port: the camera record/time come
-  from `re/camref.py` / `re/camwalk.py` (record 5, time 59.04 at the 0x1312d4 call of vt 22.0485), the colour pass's
-  credit step (0) and fade level (0) from the capture's own 0x132e82 call, and the light chain from the EXP's light
-  records. No other time, camera record or scene has been compared, and the frame before it (vt 22.0056, record 5 at
-  t=58.2) painted only 288 pixels because the mesh cull box 0x140c70 was never built - that is fixed (`meshBox` in
-  `data/scenefill.js`, called from `scenebuild.js`), but it changes only the record 5 / t=59.04 measurement above.
+  it is bit-exact: SCENE1 at the script's camera record 5, time 59.03999710083008 (the reference flip in `fb12.json`),
+  **64000/64000 pixels**. The shot's camera record (5), start (0), rate (12) and credit step (0) are now derived from
+  SCRIPT.UNR + BEGIN.XM by `render/scenestate.js` (checked against `re/clocksref.py` by `test-scenestate.mjs`), and
+  the camera time is `sceneTime(492, 12)` from the scene clock's tick counter; the tick count 492 at the frame's
+  0x1312d4 call (vt 22.048456983) is the probe's measured value, because the counter is zeroed at the scene's first
+  frame after the file load and that moment is not on the music's timeline (vt 17.1346 here, vs music row 0 at
+  14.83). Two inputs are still the capture's: the fade level (0, the capture's 0x132e82 eax - the tool has no `r`/
+  `t0`) and the light chain from the EXP's light records. No other time, camera record or scene has been compared, and
+  the frame before it (vt 22.0056, record 5 at t=58.2) painted only 288 pixels because the mesh cull box 0x140c70 was
+  never built - that is fixed (`meshBox` in `data/scenefill.js`, called from `scenebuild.js`), but it changes only
+  the record 5 / t=59.04 measurement above.
 - **The scene records' four key tracks are expanded from the EXP file, and the camera that reads them is exact.**
   `data/scenekeys.js` does what 0x12cafe does: keeps the file's 7-float keys at slot floats 0..3 and 10..12 of the two
   13-float position tracks (C +0x80, D +0x84) and the 2-float keys at 0/1 of the two 7-float ones (A +0x88, B +0x8c),
@@ -348,7 +367,10 @@ node web/tools/test-proj.mjs && node web/tools/test-edge.mjs && node web/tools/t
 node web/tools/test-triangles.mjs && node web/tools/test-span.mjs && node web/tools/test-frame.mjs
 ~/venv/bin/python -I re/fbwr.py 24 /tmp/tribes-agent/fb12.json 22     # the demo's own frame (first flip after vt 22.0)
 node web/tools/sceneframe.mjs 59.04 /tmp/tribes-agent/sceneframe.png 5   # the archive frame, the demo's own shot -> PNG
-node web/tools/test-sceneframe.mjs                                        # it vs the demo's frame in fb12.json (record 5, t=59.04)
+node web/tools/sceneframe.mjs --vt 22.048456983092212 492 /tmp/tribes-agent/sceneframe.png 0   # the same, shot derived from the script + tick
+~/venv/bin/python -I re/clocksref.py 23.0 /tmp/tribes-agent/clocksr.json    # script/clock events + camera calls (~2 min)
+node web/tools/test-scenestate.mjs /tmp/tribes-agent/clocksr.json           # the script's state/clock vs that run
+node web/tools/test-sceneframe.mjs                                        # it vs the demo's frame in fb12.json (script record 5, derived time)
 node web/tools/test-dispatch.mjs CAPTURE && node web/tools/test-clip.mjs CAPTURE
 node web/tools/test-driver.mjs /tmp/tribes-agent/driv.json
 node web/tools/perf-span.mjs

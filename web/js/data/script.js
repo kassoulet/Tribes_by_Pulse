@@ -56,17 +56,23 @@ export function tableOf(entries) {
 }
 
 /** The scene state each entry leaves behind, so a moment of the demo can be described without running a renderer:
- *  { scene, camera, cameraSpeed, cameraLength, play, credit, effects }. */
+ *  { scene, camera, cameraStart, cameraRate, play, credit, effects }.
+ *
+ *  `SetCam <record> <start> <rate>` (0x111ef0, start fn 0x1100c8): `record` selects the 0x138-byte camera record,
+ *  `rate` is copied to [0x1a1288] (when non-zero), and the scene's tick counter [0x19437c] is set to
+ *  trunc(start * [0x190004] / rate) - so `start` is the scene time the camera runs from and `rate` the scene time units
+ *  per second (`sceneTime`).  `Play <rate>` (0x1119e0) writes the same [0x1a1288].  `showcredit` (0x1126bc, start fn
+ *  0x110f0c) increments [0x194308]; the colour pass shows the picture for step = count - 1 (0x1194d9). */
 export function statesOf(entries) {
-  const state = { scene: null, camera: null, cameraSpeed: null, cameraLength: null, play: null, credit: 0, effects: [] };
+  const state = { scene: null, camera: null, cameraStart: null, cameraRate: null, play: null, credit: 0, effects: [] };
   return entries.map((e) => {
     const kind = SCENE_COMMANDS[e.cmd];
     if (kind === 'scene') state.scene = e.cmd === 'deinit' ? null : (e.args[0] || null);
     else if (kind === 'play') state.play = parseFloat(e.args[0]);
     else if (kind === 'camera') {
       state.camera = parseInt(e.args[0], 10);
-      state.cameraSpeed = parseFloat(e.args[1]);
-      state.cameraLength = parseFloat(e.args[2]);
+      state.cameraStart = parseFloat(e.args[1]);
+      state.cameraRate = parseFloat(e.args[2]);
     } else if (kind === 'credit') state.credit += 1;
     else state.effects = state.effects.concat(e.cmd);
     return { entry: e, ...state, effects: state.effects.slice() };

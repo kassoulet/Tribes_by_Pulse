@@ -19,13 +19,15 @@
 //     depend on it;
 //   * the colour pass 0x132e82 (render/colour.js) with the credit picture step the script derives (0 = crdalx.rgb,
 //     decoded and keyed here; the capture's own 0x132e82 call ran step 0 too, asserted below) and the fade level
-//     that call passed (eax = 0 - fbwr.py records neither `r` nor `t0`, so the level itself is still the capture's).
+//     `creditLevel(r, t0)` (render/creditFade.js) at the scene clock's counter `r` and step start `t0` the probe
+//     (re/clocksref.py) recorded at the reference call (717 and 389 -> 0); the level is checked equal to the
+//     capture's own 0x132e82 eax (0).
 //
 // History, kept because it was wrong: this tool used to draw at t = 5.351 with record 6 (an earlier frame), then at
 // 58.2 with record 5 (the flip at 22.0056) where the port painted 288 pixels.  The per-record table is printed as a
 // diagnostic; the script's record (5) must match 64000/64000.
 //
-// usage: node web/tools/test-sceneframe.mjs [/tmp/tribes-agent/fb12.json]
+// usage: node web/tools/test-sceneframe.mjs [/tmp/tribes-agent/fb12.json] [/tmp/tribes-agent/clocksr.json]
 import fs from 'node:fs';
 import path from 'node:path';
 import { inflateSync } from 'node:zlib';
@@ -48,6 +50,7 @@ import { scriptStateAt, cameraTime } from '../js/render/scenestate.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const capPath = process.argv[2] || '/tmp/tribes-agent/fb12.json';
+const clockPath = process.argv[3] || '/tmp/tribes-agent/clocksr.json';
 // re/clocksref.py 23.0: the 0x1312d4 call that drew this flip (the frame's own shot) is at vt 22.048456983092212 with
 // the tick counter [0x19437c] = 492.  Everything else about the shot is derived from the script below.
 const REF_VT = 22.048456983092212;
@@ -57,7 +60,12 @@ if (!fs.existsSync(capPath)) {
   console.error(`missing ${capPath} - run: ~/venv/bin/python -I re/fbwr.py 24 ${capPath} 22`);
   process.exit(2);
 }
+if (!fs.existsSync(clockPath)) {
+  console.error(`missing ${clockPath} - run: ~/venv/bin/python -I re/clocksref.py 23.0 ${clockPath}`);
+  process.exit(2);
+}
 const cap = JSON.parse(fs.readFileSync(capPath, 'utf8'));
+const clockCap = JSON.parse(fs.readFileSync(clockPath, 'utf8'));
 const raw = Buffer.from(cap.frame.hex || cap.frame, 'hex');
 if (raw.length !== 128000) throw new Error(`expected a 320x200 16-bit frame, got ${raw.length} bytes`);
 const ref = new Uint16Array(64000);
@@ -87,11 +95,18 @@ if (dith && dith.step !== undefined && dith.step !== shot.creditStep) {
   console.log(`FAIL: script credit step ${shot.creditStep} != capture's ${dith.step}`);
   fail++;
 }
+// the fade level from the ported curve at the probe's counter r and step start t0 for the reference camera call
+const refCam = (clockCap.cams || []).find((c) => Math.abs(c.vt - REF_VT) < 1e-9);
+if (!refCam) { console.log(`FAIL: no camera call at vt ${REF_VT} in ${clockPath}`); process.exit(1); }
+if (refCam.tick !== REF_TICK) { console.log(`FAIL: probe tick ${refCam.tick} at vt ${REF_VT} != REF_TICK ${REF_TICK}`); fail++; }
+const fadeLevel = creditLevel(refCam.r, refCam.t0);
+if (dith && dith.regs && dith.regs.EAX !== fadeLevel) {
+  console.log(`FAIL: creditLevel(r ${refCam.r}, t0 ${refCam.t0}) = ${fadeLevel} != capture's colour-pass eax ${dith.regs.EAX}`);
+  fail++;
+}
 const picture = shot.creditStep >= 0 ? creditPictureFor(loadCreditImages(tp7), shot.creditStep) : null;
-const fade = picture ? { src: picture.bytes, tab: buildFadeBuffer(), t1Off: T1_OFFSET,
-                         level: dith && dith.r !== undefined && dith.t0 !== undefined
-                           ? creditLevel(dith.r, dith.t0) : (dith && dith.regs ? dith.regs.EAX : 0) } : null;
-if (picture) console.log(`colour pass: step ${shot.creditStep} -> ${picture.name}, level ${fade.level}`);
+const fade = picture ? { src: picture.bytes, tab: buildFadeBuffer(), t1Off: T1_OFFSET, level: fadeLevel } : null;
+if (picture) console.log(`colour pass: step ${shot.creditStep} -> ${picture.name}, level ${fadeLevel} = creditLevel(r ${refCam.r}, t0 ${refCam.t0}), capture eax ${dith && dith.regs ? dith.regs.EAX : '?'}`);
 
 // the palette tables the capture dumped (PETBODY.PNG / PETFACE.PNG): each must equal a bound material palette
 if (cap.pal) {

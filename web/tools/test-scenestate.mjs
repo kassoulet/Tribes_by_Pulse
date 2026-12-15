@@ -18,7 +18,9 @@
 //      one tick is a PIT timer tick that fired between the driver's time computation and the camera call;
 //   5. the reference frame: at the camera call vt 22.048456983 the port derives record 5, rate 12, start 0, credit
 //      step 0 from the script, and with the tick 492 the probe saw there, cameraTime gives 59.03999710083008
-//      (float32 of 59.04) - the demo's own time for the frame fb12.json holds.
+//      (float32 of 59.04) - the demo's own time for the frame fb12.json holds; and the fade level the ported curve
+//      gives for the probe's counter r and step start t0 at that call (creditLevel(r, t0)) is 0, the value the
+//      capture's colour pass was called with.
 //
 // usage: node web/tools/test-scenestate.mjs [/tmp/tribes-agent/clocksr.json]
 import fs from 'node:fs';
@@ -28,6 +30,7 @@ import { parseScript, tableOf, statesOf } from '../js/data/script.js';
 import { parseXm, rowClock } from '../js/data/xmtiming.js';
 import { scriptStateAt, setCamTick, cameraTime, TICKS_PER_TIME, TICK_PERIOD, PIT_HZ } from '../js/render/scenestate.js';
 import { sceneTime } from '../js/render/driver.js';
+import { creditLevel } from '../js/render/creditFade.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const capPath = process.argv[2] || '/tmp/tribes-agent/clocksr.json';
@@ -103,6 +106,8 @@ check(st.scene === 'scene1.exp' && st.camera === 5 && st.cameraStart === 0 && st
 check(st.credit === 1 && st.creditStep === 0, `credit count ${st.credit} -> picture step ${st.creditStep} (the capture's 0x132e82 ran step 0)`);
 check(t === ref.time && t === sceneTime(ref.tick, 12),
       `cameraTime(state, tick ${ref.tick}) = ${t} = the demo's ${ref.time} (the driver's 492 * 12 * float32(0.01))`);
+check(creditLevel(ref.r, ref.t0) === 0,
+      `fade level at the reference call: creditLevel(r ${ref.r}, t0 ${ref.t0}) = ${creditLevel(ref.r, ref.t0)} (the capture's colour pass ran with eax 0)`);
 
 console.log(fail ? `${fail} check(s) failed` : 'ALL EXACT');
 process.exit(fail ? 1 : 0);

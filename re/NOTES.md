@@ -3839,3 +3839,41 @@ the derived shot; `node web/tools/sceneframe.mjs --vt 22.048456983092212 492 /tm
 prints the derived shot and the same 92,296 walk pixels; `test-timeline.mjs` could not run (its capture
 `/tmp/tribes-agent/script75.json` is not on disk; `statesOf`'s renamed fields are not referenced by it).
 Not pushed.
+
+## Session 91 (2026-12-15) - the fade level of the reference frame from the ported curve
+
+The frame's last capture input was the colour pass's fade level. `re/clocksref.py`'s camera-call log already holds
+the two values the fade law needs at each 0x1312d4 call: `r` = [0x194380] (the same 100.00687 Hz PIT-timer counter
+as the tick, never reset) and `t0` = the float32 at 0x1c2bc0. At the reference call (vt 22.048456983, tick 492):
+
+    r = 717, t0 = 389, credit count 1 (step 0)
+    creditLevel(717, 389) = trunc((717 - 389) * 2.0) = 656 -> mirror 510 - 656 = -146 -> clamp 0
+
+and the capture's own 0x132e82 ran with eax 0, so the ported curve gives the value the original passed. The earlier
+"the original hands 0 where the listing's mirror gives 312" note in driver.js was a wrong counter read ([0x19437c]
+instead of the fade's [0x194380]); `creditFade.js` was right on 263/263 calls (re/creditref.py, test-fadecurve.mjs).
+
+What t0 is, from the listing: the driver compares the credit count with [0x1959bc]; on a change it copies the
+picture pointer (0x119509) and stores `r` into 0x1c2bc0 as float32 (0x1194ef..0x119521) at the fade of the first
+frame of the new step. In clocksref that first frame is vt 18.7416 with r 386 and by the next camera call t0 is 389
+(the next frame sees 389 - the walk between camera and fade took 3 ticks of virtual time); step 2 first frame r 762,
+next frame t0 765. So t0 is not exactly `r` of the camera call, it is `r` at the fade phase.
+
+Changes:
+- `web/tools/test-sceneframe.mjs` reads r/t0 at the reference call from clocksr.json (arg 2, default
+  /tmp/tribes-agent/clocksr.json), computes `creditLevel(r, t0)`, asserts it equals the capture's 0x132e82 eax, and
+  renders with that level instead of the capture's eax. Reference camera call tick also checked against REF_TICK.
+- `web/tools/test-scenestate.mjs` adds a check: `creditLevel(ref.r, ref.t0) === 0`.
+- `web/js/render/creditFade.js` header corrected (fistp stores to [esp+0x8], t0 = r at the first frame of the step,
+  r advances by 4-7 per frame, not reset); `web/js/render/driver.js` fade comment points at creditLevel and drops the
+  stale "tail not measured" note; README's matching bullets and item 2/9/table row updated.
+
+Checks (this session, node):
+- `node web/tools/test-scenestate.mjs` -> ALL EXACT (14 checks, including the new fade one)
+- `node web/tools/test-sceneframe.mjs` -> "colour pass: step 0 -> crdalx.rgb, level 0 = creditLevel(r 717, t0 389),
+  capture eax 0"; record 5 = 64000/64000 bit-identical; palettes 2/2
+- `test-fadecurve.mjs` not re-run (its capture /tmp/tribes-agent/cr46.json is gone; 263/263 is the earlier measured
+  result). test-timeline.mjs still cannot run (script75.json missing). Browser player not opened.
+
+What the frame still takes from the emulator: only the scene clock's phase at the camera call (tick 492, r 717,
+t0 389); everything else is archive + script + ported code. Not pushed yet before this commit.

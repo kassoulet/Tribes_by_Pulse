@@ -79,10 +79,11 @@ export function framePending(time, limit) {
  * float32 [0x1c2bc0] the fade was started at; the difference is scaled by 2.0 and **truncated** (0x119549 is the x87
  * truncation helper, not the default rounding), so the ramp is a staircase of one level per half-tick.
  *
- * Only this far is measured.  After the store the listing shows a mirror (`if level > 0xff: level = 0x1fe - level`) and a
- * clamp at 0 (0x11955c..0x119576), but the original hands 0x132e82 **0** for every captured frame whose raw level is
- * above 0xff (198..238 at vt 23.5) while the listing's arithmetic would give 0x1fe - 198 = 312, and the ints at
- * 0x11957c..0x119588 do not match the listing either.  So that tail is left unported rather than guessed.
+ * After the store the listing mirrors a level above 0xff (`0x1fe - level`) and clamps at 0 (0x11955c..0x119576).  That
+ * tail is also ported, as `creditLevel` in creditFade.js, which takes `r` and `t0` and matches the original's 0x119588
+ * argument on 263/263 emulator calls; the earlier note that the original handed 0x132e82 a level the listing's mirror
+ * would not produce came from a read of the wrong counter, not from a different law.  `fadeLevelRaw` stays because
+ * `test-driver.mjs` compares it with re/drivref.py's raw store.
  */
 export function fadeLevelRaw(now, start, rate = FADE_RATE) {
   return Math.trunc((now - start) * rate);

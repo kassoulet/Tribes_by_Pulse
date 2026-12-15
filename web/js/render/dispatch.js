@@ -29,7 +29,8 @@
 //   0x132490  0x14ac82                          no prep, no clipping of the records: the three pointers go straight in
 //   0x132518  0x14b6e6
 //
-// The colour: 0x131f80 takes the list's level (+0x08, clamped to 255.0 at 0x191100), rounds it, and reads a 16-bit
+// The colour: 0x131f80 takes the list's level (+0x08, clamped to 255.0 at 0x191100), truncates it (0x11338e's
+// frndint runs with rounding set to truncate), and reads a 16-bit
 // entry from the table at [ctx+0x14] into the global 0x196100 - the flat fill's colour.  0x132038 puts the clamped
 // integer level itself there.  Neither changes the calls, so the check treats it as an output value.
 //
@@ -136,7 +137,9 @@ export function dispatch(entry, list, ctx = {}) {
   if (e.colour === 'level') {
     colour = Math.trunc(levelOf(list)) | 0;
   } else if (e.colour === 'table') {
-    const idx = Math.round(levelOf(list)) | 0;
+    // 0x131fb6 calls 0x11338e: its frndint runs with the control word's rounding set to truncate (`or` 0x1f into
+    // the high byte), so 54.66 indexes 54, not 55 - see objectkind.js flatColourIndex.
+    const idx = Math.trunc(levelOf(list)) | 0;
     colour = ctx.colourTable ? ctx.colourTable[idx & 0xffff] : 0;
   }
 

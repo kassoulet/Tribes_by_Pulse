@@ -82,16 +82,30 @@ export function camKeySearch(keys, stride, index, time, count) {
  * The scalar tracks' evaluation (the A block 0x131326..0x131413, the B block 0x131443..0x1314f3): the same Hermite
  * weights as the position tracks, applied to a 7-float key's value and tangents - key i+1's value with h0, key i's
  * with h1, key i's out tangent (field 3) with h2, key i+1's in tangent (field 2) with h3 - and stored as float32.
+ *
+ * The block works on the float32 fraction the key search left at [esp+0x1d0] and keeps t2, t3, the weights and the
+ * products in the x87's 64-bit registers; only 3*t2 is narrowed early (0x131371 `fstp [esp+0x184]`, then reloaded
+ * by the adds at 0x131378 and 0x131392).  The weight builds are those register ops: h0 = -2t3 + f32(3t2),
+ * h1 = 1 + (2t3 - f32(3t2)), h2 = f + (t3 - 2t2), h3 = t3 - t2; the sum runs (h1*v0 + h0*v1) + h2*out0 + h3*in1.
+ * In double the fov at fraction 0.043 (record 6 at t=320.54) came out one float32 ULP low and one frame pixel
+ * differed (fb19, 63999/64000); with the dd register model it matches the original's 97.0640640258789.
  */
-export function scalarTrackValue(keys, i, time, stride = SCALAR_STRIDE) {
+export function scalarTrackValue(keys, i, factor, stride = SCALAR_STRIDE) {
   const p0 = i * stride, p1 = (i + 1) * stride;
-  const t = (time - keys[p0]) / (keys[p1] - keys[p0]);
-  const t2 = t * t, t3 = t2 * t;
-  const h0 = Math.fround(HA4 * t3 + HA0 * t2);
-  const h1 = Math.fround(1 + HC * t3 - HA0 * t2);
-  const h2 = Math.fround(t + t3 - HC * t2);
-  const h3 = Math.fround(t3 - t2);
-  return Math.fround(((keys[p1 + 1] * h0 + keys[p0 + 1] * h1) + keys[p0 + 3] * h2) + keys[p1 + 2] * h3);
+  const f = Math.fround(factor);
+  const t2 = ddMul([f, 0], [f, 0]);
+  const t3 = ddMul(t2, [f, 0]);
+  const twoT2 = ddMul(t2, [HC, 0]);
+  const twoT3 = ddMul(t3, [HC, 0]);
+  const threeT2 = [toF32(ddMul(t2, [HA0, 0])), 0];       // 3*t2 narrowed at [esp+0x184]
+  const h0 = ddAdd(ddMul(t3, [HA4, 0]), threeT2);
+  const h1 = ddAdd([1, 0], ddSub(twoT3, threeT2));
+  const h2 = ddAdd([f, 0], ddSub(t3, twoT2));
+  const h3 = ddSub(t3, t2);
+  let sum = ddAdd(ddMul([h1[0], h1[1]], [keys[p0 + 1], 0]), ddMul([h0[0], h0[1]], [keys[p1 + 1], 0]));
+  sum = ddAdd(sum, ddMul([h2[0], h2[1]], [keys[p0 + 3], 0]));
+  sum = ddAdd(sum, ddMul([h3[0], h3[1]], [keys[p1 + 2], 0]));
+  return toF32(sum);
 }
 
 /**
@@ -244,14 +258,14 @@ export function updateCamera(cam, time, out = cam) {
   const a = camKeySearch(cam.fov.keys, SCALAR_STRIDE, cam.fov.index, stamp, cam.fov.count);
   cam.fov.index = a.index;
   if (a.factor > FOCAL_EPS) {
-    const f = focals(scalarTrackValue(cam.fov.keys, a.index, stamp));
+    const f = focals(scalarTrackValue(cam.fov.keys, a.index, a.factor));
     out.focalX = f.x;
     out.focalY = f.y;
   }
   // track B: the roll
   const b = camKeySearch(cam.roll.keys, SCALAR_STRIDE, cam.roll.index, stamp, cam.roll.count);
   cam.roll.index = b.index;
-  if (b.factor > FOCAL_EPS) out.rollAngle = scalarTrackValue(cam.roll.keys, b.index, stamp);
+  if (b.factor > FOCAL_EPS) out.rollAngle = scalarTrackValue(cam.roll.keys, b.index, b.factor);
   // tracks C and D: the position and the look-at point (0x12f90c, no count)
   const c = vectorKeySearch(cam.pos.keys, VECTOR_STRIDE, cam.pos.index, stamp);
   cam.pos.index = c.index;

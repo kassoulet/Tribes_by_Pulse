@@ -65,8 +65,13 @@ export async function createLive(base = '.') {
     const shot = scriptStateAt(timeline.states, timeline.table, timeline.clock, f.vt);
     if (shot.scene !== 'scene1.exp' || shot.camera < 0 || shot.camera >= parsed.scenes.length) return null;
     const time = cameraTime(shot, f.tick);
-    let cam = cams.get(shot.camera);
-    if (!cam) { cam = sceneCamera(parsed.scenes[shot.camera]); cams.set(shot.camera, cam); }
+    let base = cams.get(shot.camera);
+    if (!base) { base = sceneCamera(parsed.scenes[shot.camera]); cams.set(shot.camera, base); }
+    // Fresh camera state per frame (the four key arrays are shared) so a seek is a pure function of the clock:
+    // updateCamera advances the key indexes and, past the first key of a multi-key fov track, replaces the loader's
+    // initial focals; a reused record would keep both from the frame drawn before (visible when seeking back into
+    // record 6 before t=290 after a frame past it).
+    const cam = { ...base, fov: { ...base.fov }, roll: { ...base.roll }, pos: { ...base.pos }, aim: { ...base.aim } };
     updateCamera(cam, time);
     const picture = shot.creditStep >= 0 ? creditPictureFor(creditImages, shot.creditStep) : null;
     const level = creditLevel(f.r, f.t0);

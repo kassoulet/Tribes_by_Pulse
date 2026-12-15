@@ -37,6 +37,7 @@
 // `node web/tools/test-camera-archive.mjs` compares the arrays this builds against the demo's own (re/scenetrackref.py).
 import { sceneValue } from './exp.js';
 import { ddMul, ddDiv, toF32 } from '../render/dd.js';
+import { focals } from '../render/camera.js';
 
 /** The product narrowed once, keeping the original's sign when it is a zero: a double-double's tail can carry the
  *  opposite sign of zero out of 0 * w, while the x87's product has the sign of its operands (want +0, not -0). */
@@ -133,11 +134,20 @@ export function scalarTrack(keys) {
  */
 export function sceneCamera(rec, cached = {}) {
   const [c, d, a, b] = rec.tracks;
+  const fov = scalarTrack(a);
+  // The loader stores the two initial focals at +0x38/+0x3c from the fov track's first key (0x12d012..0x12d078,
+  // reading [array+0x20] = slot 1 float 1) with the same curve the camera routine uses.  A camera call whose
+  // fraction is at or below 1e-4 leaves them alone, so before the first key of a multi-key track this is the value
+  // the frame projects with.
+  const f = focals(fov[SCALAR_STRIDE + 1]);
   return {
-    fov: { keys: scalarTrack(a), index: cached.fov | 0, count: a.length },
+    fov: { keys: fov, index: cached.fov | 0, count: a.length },
     roll: { keys: scalarTrack(b), index: cached.roll | 0, count: b.length },
     pos: { keys: vectorTrack(c), index: cached.pos | 0, count: c.length },
     aim: { keys: vectorTrack(d), index: cached.aim | 0, count: d.length },
+    focalX: f.x,
+    focalY: f.y,
+    rollAngle: 0,
   };
 }
 

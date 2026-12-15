@@ -3889,6 +3889,10 @@ match; the archive frame is **63991/64000**, 9 pixels differ at (157..164, 80..8
 byte-texture span 0x145386 (EIP 0x145ec8 in the capture's writes, span ids 1 and 6). Not fixed; listed in the README.
 The 9 do not sit in the colour pass (no colour-pass write touches them).
 
+**Correction (Session 93).**  The 9 pixels were not written by span 0x145386: their last writers are the flat fills
+(0x142876 runs, sids 165 and 178) and the cause was `dispatch.js` rounding the fill's colour index instead of
+truncating it (0x11338e forces the x87 control word to truncate).  With `Math.trunc` the flip is 64000/64000.
+
 **clocksref.py extended**: hooks 0x119588 too, stores `fades` [{vt, r, t0, level, step, count}] in the JSON (the old
 clocksr.json still works for test-scenestate/test-sceneframe). Ran to 47.0 s: /tmp/tribes-agent/clocksr47.json
 (vt 47.0, 263 colour-pass calls; 12 entry moves: Init, SetCam+Play, three showcredit, SetCam 0 140 9, SetCam 6 250 31,
@@ -3932,3 +3936,57 @@ Checks:
   46.082 s), timeline 63 lines to 252.01 s, pause/play/seek clamp. A browser timing of live play was not measured.
 - Not compared with the emulator: the other 258 live frames (records 0 and 6, steps 1 and 2, other fade levels),
   scene 2..7, title/credits draws, audio. Chrome not run. Not pushed before this commit.
+
+## Session 93 (2026-12-15) - the 9 pixels, three more flips (all 64000/64000), the loader's initial focals, the scalar Hermite
+
+**Flat fills truncate.**  The 9 differing pixels of fb16 (vt 22.9627) were traced to the last writers of those pixels
+in the capture: flat-fill runs (0x142876, sids 165/178).  0x11338e runs `frndint` with the control word forced to
+truncate (`mov BYTE PTR [esp+1],0x1f`), so the palette index is `trunc(level)` (54.66 -> 54, 40.93 -> 40), not
+`round`.  `render/dispatch.js` now uses `Math.trunc(levelOf(list))`; fb16 is **64000/64000**.
+
+**Pairing a fbwr2 flip with its camera call.**  A flip interval holds several driver frames (several 0x1312d4 calls).
+The page copied out belongs to the driver frame whose colour pass 0x132e82 (`clocksref.py` `fades`: vt, r, t0, level,
+step) ran inside the interval.  `test-sceneframe-run.mjs` now finds the pass with the capture's own r/t0/step and eax
+and takes the last camera call at or before that pass.  Second nuance: the probe reads [0x19437c] at the camera call
+itself, while the time argument was computed by the driver before the draw, so the counter can be one tick ahead
+(fb17 tick read 695, driver time tick 694; fb18 882/881; fb19 1035/1034); the tool accepts exactly that one-tick race
+and checks the resulting `cameraTime` against the call's own argument.
+
+**Captures fb17/fb18/fb19** (`re/fbwr2.py`, frames in /tmp/tribes-agent):
+
+| flip vt | record | tick | time | step | level | result |
+|---|---|---|---|---|---|---|
+| 24.0840 | 5 | 694 | 83.27999877929688 | 1 crdcml | 194 | 64000/64000 |
+| 33.0118 | 6 | 881 | 273.1099853515625 | 2 crdfln | 0 | 64000/64000 |
+| 34.5402 | 6 | 1034 | 320.53997802734375 | 2 crdfln | 0 | 64000/64000 |
+
+**Record 6 before its first fov key: the loader's initial focals.**  fb18 differed on ~63k pixels because our record 6
+had no focal before the fov block first ran.  `re/camprobe.py` at vt 33.0118 (2.5 min Unicorn run) shows the original
+record's fx/fy = 755.5555419921875 / 629.629638671875 = `focals(100.36311340332031)`, its fov track's first key, and
+its position -860.2576904296875 / -23.057268142700195 / 60.16714859008789 = our vector track's value (the scalar key
+search's fraction is -inf there, <= 1e-4, so the camera call leaves the focals alone).  The loader itself computes
+them: 0x12d012..0x12d078 reads the first fov key (array + 0x20 = slot 1 float 1) and stores the two focals with the
+same x87 curve.  `data/scenekeys.js` `sceneCamera` now sets `focalX/focalY` from `focals(fov[1])` and `rollAngle` 0
+(the loader does not write +0x40).  fb18 becomes 64000/64000.
+
+**The scalar Hermite in the x87 registers.**  fb19 (record 6 between its two fov keys, t=320.54, fraction 0.043)
+was 63999/64000: one pixel at (39,198) written by span 18 (entry 0x14437e).  `re/camprobe.py` at vt 34.5402 gives the
+original camera: fx/fy 729.970947265625 / 608.3091430664062, pos -799.4910278320312 / -23.057268142700195 /
+59.010467529296875.  Our position matched; the focal was one float32 ULP low (729.9708862304688) because
+`scalarTrackValue` evaluated the weights in double.  The A block (0x131326..0x131413): the fraction is the float32
+from the search; t2 and t3 stay extended; 3*t2 is narrowed once (`fstp [esp+0x184]`, reloaded by the two adds);
+h0 = -2t3 + f32(3t2), h1 = 1 + (2t3 - f32(3t2)), h2 = f + (t3 - 2t2), h3 = t3 - t2; the sum is
+(h1*v0 + h0*v1) + h2*out0 + h3*in1.  Rewritten with the dd.js pair arithmetic and the float32 fraction passed in,
+`scalarTrackValue` returns 97.0640640258789 and the focals match the probe bit for bit; fb19 is 64000/64000.
+
+**Live camera state per frame.**  `web/js/live.js` now builds a shallow fresh camera per frame (the key arrays are
+shared): updateCamera advances the cached key index and, past a fov track's first key, overwrites the loader's
+initial focals, so a reused record made a backward seek into record 6 before t=290 use the later focal.
+
+Checks:
+- `node web/tools/test-sceneframe-run.mjs fb16/fb17/fb18/fb19.json clocksr47.json` -> **64000/64000** each, exit 0.
+- `node web/tools/test-sceneframe.mjs` -> record 5 64000/64000; `node web/tools/test-scenestate.mjs` -> ALL EXACT.
+- `node web/tools/fftest.mjs http://127.0.0.1:8123/index.html` -> ALL CHECKS PASSED (17 checks).
+- Not compared with the emulator: the other 255 live frames, scene 2..7, title/credits draws, audio; Chrome not run.
+- In-between scalar values other than fb19's one fraction, and other camera records' in-between positions, are not
+  measured.

@@ -23,9 +23,15 @@ own 0x132e82 eax) is **bit-identical on all 64000 pixels** (`web/tools/test-scen
 (`render/scenestate.js`): at the frame's camera-call vt 22.048456983, SCRIPT.UNR + BEGIN.XM give scene scene1.exp,
 camera record 5, start 0, rate 12 and credit step 0, and the scene clock's tick counter (492) gives the camera time
 59.03999710083008; `web/tools/test-scenestate.mjs` checks that rule against the demo's own state (`re/clocksref.py`).
-Two frames are measured against the emulator: this one **64000/64000** and the next flip at vt 22.9627 (script record
-5, camera time 69.95999908447266, credit step 1 `crdcml.rgb`, fade level 92) **63991/64000** - 9 pixels around
-(157..164, 80..82) differ, written by one perspective byte-texture span 0x145386 (`web/tools/test-sceneframe-run.mjs`).
+Five frames are measured against the emulator, each **64000/64000** (`web/tools/test-sceneframe-run.mjs`): this one,
+the next flip at vt 22.9627 (script record 5, camera time 69.95999908447266, credit step 1 `crdcml.rgb`, fade level
+92), a flip at vt 24.084 (record 5, time 83.27999877929688, step 1, level 194), a flip at vt 33.0118 (record 6,
+time 273.1099853515625, step 2 `crdfln.rgb`, level 0) and a flip at vt 34.5402 (record 6, time 320.53997802734375,
+step 2, level 0). The 9-pixel difference the flip at vt 22.9627 showed before was a flat fill's colour index rounded
+instead of truncated (0x11338e forces the x87 control word to truncate); fixed in `render/dispatch.js`. The flip at
+vt 33.0118 is before record 6's first fov key, where the loader's initial focals (from that key) apply; the flip at
+vt 34.5402 is between record 6's two fov keys, where the scalar Hermite in the x87 registers gives the original's
+focal 729.970947/608.309143 (one float32 ULP above a double evaluation, which left one pixel wrong).
 Every other live frame is the same port and script with unverified pixels. The
 readable port has the data layer (archive,
 packing, textures, UEXP scenes, fill), the renderer from a polygon list down to the pixels (clip, dispatch, fan, row
@@ -114,12 +120,12 @@ Each number is a bit-for-bit comparison against the emulator or a standalone ora
 | `test-rebuild.mjs` | SCENE1 rebuilt from the archive, object phase at every flip's time | **30902 of 33488** matrix floats bit-exact over 300 flips, 2586 within 1..1278 ULP (1251 of them 1 ULP) |
 | `render/anim.js` | 0x12f90c key search, 0x12f180 slerp, 0x134aa0 basis, 0x130fd0 position track | slerp **38/38**, key search **30/30 + 30/30**, basis **11/12** (the 12th is a documented 1-ULP case), track **156/156** + **40/40** forced |
 | `render/matrix.js` | 0x1334dc/0x1339b0/0x133258/0x133298/0x13354c/0x133cd8/0x133ee4/0x133e50 and products 0x133b2c/0x1339f4 | **every case bit-exact**, both products on all 24 aliasing cases |
-| `render/camera.js` | 0x1312d4: the four key tracks, the focals, the roll and the view matrix | **every stage bit-exact**: key search **39/39**; focals +0x38/+0x3c **18/18** and roll +0x40 **18/18** on the calls that run those blocks (21 of 39 have fraction <= 1e-4, the original's own guard); position +0x98 **39/39**; axis +0x128 **39/39**; matrix +0xa8 **39/39 calls 16/16, 624/624 floats, 0 ULP**, and the same with the captured pose fed to the tail alone |
+| `render/camera.js` | 0x1312d4: the four key tracks, the focals, the roll and the view matrix | **every stage bit-exact**: key search **39/39**; focals +0x38/+0x3c **18/18** and roll +0x40 **18/18** on the calls that run those blocks (21 of 39 have fraction <= 1e-4, the original's own guard); position +0x98 **39/39**; axis +0x128 **39/39**; matrix +0xa8 **39/39 calls 16/16, 624/624 floats, 0 ULP**, and the same with the captured pose fed to the tail alone. In between keys (record 6 at t=320.54, `re/camprobe.py` at vt 34.5402) the original's focals are 729.970947265625/608.3091430664062 and position -799.4910278320312/-23.057268142700195/59.010467529296875: our x87 register model of the scalar Hermite gives the same three |
 | `render/objectlist.js` | the 0x3c triangle records 0x12c060..0x12c1b3 builds, from the fill's own triangles | re/tailsref.py's 226 kind-3 objects of SCENE1, each found by its three vertices among the archive's 767: **678/678 vertex coordinates, 678/678 vertex normals and 226/226 face normals bit-exact**; the material is the triangle's 4th dword (`imul esi,[ecx-4],0xb9` -> `[obj+0]`) and the kind nibble agrees on every row that dumps it |
 | `render/sceneframe.js` | a whole frame from the archive: mesh animation, camera, 0x14c3d0 per mesh, 0x15a824 over every 0x3c list, 0x14c5b8 split, 0x132a73 walk, the drawing entries, the 0x1438da / 0x142876 / 0x14437e / 0x145386 rasters, the EXP light chain and the colour pass 0x132e82 | **scene 1 at the script's record 5, camera time 59.03999710083008 (the shot of the reference flip fb12.json; derived by `scenestate.js` from vt 22.048456983 and tick 492)**: 32 meshes (31 staged, 1 culled), 765 triangle records, **261 nodes**, entries 110 perspective + 92 flat + 59 affine, **0 draws with no ported rasteriser**; 92,296 pixels painted by the walk, then the colour pass (script step 0 `crdalx.rgb`, level 0 = `creditLevel(r 717, t0 389)`, equal to the capture's eax); against the demo's flipped frame **64000/64000 pixels bit-identical** (`web/tools/test-sceneframe.mjs`; the captured palette tables match 2/2). The camera record, start, rate and credit step now come from SCRIPT.UNR + BEGIN.XM (`render/scenestate.js`), and the time from the scene clock's tick counter: `re/clocksref.py 23.0` logs the 0x1312d4 call at vt 22.048456983 with tick 492 and time 59.03999710083008 (12.0 units/s from the first frame at vt 17.1346, `re/camwalk.py`). Earlier baselines for other captures (record 6/t=5.351: 5282/64000; record 5/t=58.2 at vt 22.0056: 1172/64000 with terrain missing because the mesh cull box was left zero) are kept in the history; with `meshBox` 0x140c70 from 0x12ff10 in place the environment meshes are staged |
 | `render/scenelights.js` | the light chain 0x1a1460 (0x118448.., 0x118876 head-insert, +0x2c == 0), the per-frame evaluation 0x130fd0/0x13110c (keySearch + trackPosition, Hermite 2/3/-2, tangents zero) | measured through the frame: SCENE1's two records (reversed order) at t=59.04 make the flat colours exact - with no lights 52 fewer pixels matched (63677/64000); all keys of the 7 EXPs' lights have one constant position and zero tension/bias/continuity, other key shapes are unmeasured |
 | `render/instancing.js` | 0x14c3d0: the camera in the mesh's frame, the global view matrix 0x1c61b0, the cull 0x1414a4, the light chain, the object handoff | **60 captured calls: 58 staged, 2 culled, 0 differing**. Camera in mesh frame **180/180 floats**, view matrix **960/960**, cull corners 0x141288 **1440/1440**, the box they span **360/360**, the eight 0x14c940 masks **480/480**, the ANDed mask **60/60**, the cull decision **60/60** (the original reached 0x15a824 exactly on the 58 the port keeps), lights +0x20..+0x28 **348/348** |
-| `data/scenekeys.js` | the scene records' four key tracks, 0x12cafe + the tangent pass 0x12d72f (0x130bd8 / 0x130ec0) | SCENE1's **28 expanded arrays: 1085/1085 floats bit-exact** - every key, every tangent, both routine shapes; the 224 floats of the two slots the pass never visits are allocator residue and not compared |
+| `data/scenekeys.js` | the scene records' four key tracks, 0x12cafe + the tangent pass 0x12d72f (0x130bd8 / 0x130ec0); `sceneCamera` also sets the two initial focals from the fov track's first key (0x12d012..0x12d078) | SCENE1's **28 expanded arrays: 1085/1085 floats bit-exact** - every key, every tangent, both routine shapes; the 224 floats of the two slots the pass never visits are allocator residue and not compared. Record 6 before its first fov key (t=273.11) projects with 755.5555/629.6296 = `focals(100.36311340332031)` and matches the original (`re/camprobe.py` at vt 33.0118); frame exact 64000/64000 |
 | `render/libm.js` | x87 `fptan` (0x1313fe) on a double-double angle, the camera's focal curve | **1200/1200 correctly rounded** against a 70-digit Decimal reference (`Math.tan` 1159/1200), **5002/5009** agreeing with glibc's `tan` (the 7 are glibc's own last-bit cases) and **5009/5009** after the float32 store; the camera's 39 focals **39/39 bit-exact** |
 | `render/project.js` | vertex stage 0x15a894..0x15aa97 | **158/158 vertices**, 0 differing values (5 behind-eye cases forced) |
 | `render/edge.js` | span setup 0x14437e + coefficient block | **50 walks**, all 15 quantities exact (1/w, u/w, v/w, sort, gaps, 1/dy, t, crossing x, 6 coefficients) |
@@ -148,7 +154,7 @@ Each number is a bit-for-bit comparison against the emulator or a standalone ora
 | `render/clip.js` | clipper 0x142370, 0x15a6f0, 0x14c7fc | 3 frames: 1452 lists, **0 differing** (records and rasteriser links) |
 | `render/builder.js` | polygon dispatch 0x131f00, fan 0x142ddc, prep 0x131b00 | u/v **284/284**, fan **50/50** |
 | `render/creditFade.js` | 0x11952c..0x119588 | **263/263** calls |
-| `test-sceneframe-run.mjs` | a whole archive frame at the script-derived shot, multi-frame capture | flip at vt 22.9627: **63991/64000** (record 5, t=69.959999, credit step 1 `crdcml.rgb`, fade level 92 = capture eax 92; 9 pixels differ, in one byte-texture span 0x145386) - not bit-exact yet |
+| `test-sceneframe-run.mjs` | a whole archive frame at the script-derived shot, multi-frame capture | flips at vt 22.9627, 24.0840, 33.0118 and 34.5402: **64000/64000 each** (records 5 and 6, times 69.96 / 83.28 / 273.11 / 320.54, credit steps 1 and 2, fade levels 92, 194, 0, 0 = capture eax; the colour pass is paired by its r/t0/step/level and the camera call is the last one at or before it; the counter read at the camera call can be one tick ahead of the driver's time, checked against the call's argument) |
 | `render/colour.js`, `fadeTables.js`, `creditImages.js` | 0x132e82, the two tables, the three sources | level-250 frame 5630/5630 stores and 58370/58370 skips; levels 172 and 150 also ALL EXACT; tables **131104/131104 bytes**; sources 192000/192000 each |
 | `render/normals.js` | 0x13fa30..0x13fdda | matrix 512/512, vertices **1740/1740**, normals **1740/1740** |
 | `render/flatsetup.js` | 0x142876 | 2231 runs, dst/count/scanline all equal, 0 differing |
@@ -324,10 +330,14 @@ invocations are in `re/NOTES.md`.
   SCRIPT.UNR + BEGIN.XM; the camera time and fade level come from the measured per-frame clock phase
   (`assets/timeline/scene1-frames.json`: tick, r, t0 from `re/clocksref.py 47.0`, exported by
   `web/tools/export-sceneframes.mjs`, which checks every kept frame against the probe: 260 kept, 3 skipped at script
-  boundaries). Only the reference frame is verified pixel-exact: the browser canvas hash at 22.10 s equals the node
-  frame fb12 (647785075, 64000/64000 against the emulator); the next flip is 63991/64000 (9 pixels). The other 258
-  live frames (camera records 0 and 6, credit steps 1 and 2, fade levels) are the same code but their pixels were not
-  compared with the emulator. Before 18.74 s, after 35.24 s and in all other scenes the player falls back to emulator
+  boundaries). Five frames are verified pixel-exact: the reference frame fb12 (browser canvas hash at 22.10 s equals
+  the node frame, 647785075, 64000/64000 against the emulator), the flips at vt 22.9627 (record 5, time 69.96, step 1,
+  level 92), vt 24.084 (record 5, time 83.28, step 1, level 194), vt 33.0118 (record 6, time 273.11, step 2, level 0)
+  and vt 34.5402 (record 6, time 320.54, step 2, level 0), the last four 64000/64000 against their captures in
+  `test-sceneframe-run.mjs`. The other 255 live frames (camera record 0, other times, credit steps 1 and 2, other fade
+  levels) are the same code but their pixels were not compared with the emulator. The live player builds a fresh
+  camera state per frame, so a seek is a pure function of the clock (a reused record would keep its key index and an
+  updated focal from the previous frame). Before 18.74 s, after 35.24 s and in all other scenes the player falls back to emulator
   captures (32, one per second to 60.0 s) and one verified still frame; past 60 s it holds the last capture, and the
   demo runs to 252 s. The old still frames fb13/fb14/fb15 were removed because their PNGs no longer matched the
   current port (stale exports from before the affine fixes); fb12 was re-exported. Live frame cost in node after setup:
@@ -395,8 +405,14 @@ node web/tools/sceneframe.mjs --vt 22.048456983092212 492 /tmp/tribes-agent/scen
 node web/tools/test-scenestate.mjs /tmp/tribes-agent/clocksr.json           # the script's state/clock vs that run
 node web/tools/test-sceneframe.mjs                                        # it vs the demo's frame in fb12.json (script record 5, derived time)
 ~/venv/bin/python -I re/fbwr2.py 23.0 /tmp/tribes-agent/fb16.json 22.93 1   # flip at vt 22.9627, level 92, step 1
-node web/tools/test-sceneframe-run.mjs /tmp/tribes-agent/fb16.json /tmp/tribes-agent/clocksr.json
-~/venv/bin/python -I re/clocksref.py 47.0 /tmp/tribes-agent/clocksr47.json  # all of scene 1 (~3 min)
+~/venv/bin/python -I re/clocksref.py 47.0 /tmp/tribes-agent/clocksr47.json  # all of scene 1 (~3 min, includes the 0x132e82 calls)
+node web/tools/test-sceneframe-run.mjs /tmp/tribes-agent/fb16.json /tmp/tribes-agent/clocksr47.json
+~/venv/bin/python -I re/fbwr2.py 25.0 /tmp/tribes-agent/fb17.json 24.05 1   # flip at vt 24.084, record 5, level 194
+node web/tools/test-sceneframe-run.mjs /tmp/tribes-agent/fb17.json /tmp/tribes-agent/clocksr47.json
+~/venv/bin/python -I re/fbwr2.py 34.0 /tmp/tribes-agent/fb18.json 33.0 1    # flip at vt 33.0118, record 6, step 2
+node web/tools/test-sceneframe-run.mjs /tmp/tribes-agent/fb18.json /tmp/tribes-agent/clocksr47.json
+~/venv/bin/python -I re/fbwr2.py 36.0 /tmp/tribes-agent/fb19.json 34.5 1    # flip at vt 34.5402, record 6 between fov keys
+node web/tools/test-sceneframe-run.mjs /tmp/tribes-agent/fb19.json /tmp/tribes-agent/clocksr47.json
 node web/tools/export-sceneframes.mjs /tmp/tribes-agent/clocksr47.json      # -> web/assets/timeline/scene1-frames.json
 node web/tools/test-dispatch.mjs CAPTURE && node web/tools/test-clip.mjs CAPTURE
 node web/tools/test-driver.mjs /tmp/tribes-agent/driv.json

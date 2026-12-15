@@ -27,7 +27,7 @@ import { loadCreditImages, creditPictureFor } from '../js/render/creditImages.js
 import { creditLevel } from '../js/render/creditFade.js';
 import { parseScript, tableOf, statesOf } from '../js/data/script.js';
 import { parseXm, rowClock } from '../js/data/xmtiming.js';
-import { scriptStateAt, cameraTime } from '../js/render/scenestate.js';
+import { scriptStateAt, cameraTime, setCamTick } from '../js/render/scenestate.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const capPath = process.argv[2];
@@ -71,14 +71,37 @@ for (let i = 0; i < frames.length; i++) {
   const to = i + 1 < frames.length ? frames[i + 1].vt : cap.vt;
   const calls = (clockCap.cams || []).filter((c) => c.vt >= from && c.vt < to);
   if (!calls.length) { console.log(`frame ${i} (vt ${from.toFixed(3)}..${to.toFixed(3)}): FAIL no camera call in the probe log`); fail++; continue; }
-  const cam = calls[calls.length - 1];
-  const shot = scriptStateAt(states, table, clock, cam.vt);
-  const TIME = cameraTime(shot, cam.tick);
   const dith = (f.dith || [])[0];
+  // A flip interval holds several driver frames (several 0x1312d4 calls).  The page copied out belongs to the one
+  // driver frame whose colour pass 0x132e82 ran inside it: pair that pass by its counter (r, t0), credit step and
+  // level (the capture's eax), then take the last camera call at or before that pass.  The clock log must carry the
+  // 0x132e82 entries (re/clocksref.py 47.0); without them fall back to the last camera call in the interval.
+  let cam = calls[calls.length - 1];
+  const fades = clockCap.fades || [];
+  if (dith && fades.length) {
+    const fadeCall = fades.find((c) => c.vt >= from && c.vt < to && c.r === dith.r && c.t0 === dith.t0 &&
+                                    c.step === dith.step && c.level === (dith.regs ? dith.regs.EAX : c.level));
+    if (!fadeCall) { console.log(`frame ${i} (vt ${from.toFixed(3)}..${to.toFixed(3)}): FAIL no matching colour pass (r ${dith.r}, t0 ${dith.t0}, step ${dith.step}, level ${dith.regs && dith.regs.EAX}) in the probe log`); fail++; continue; }
+    const before = calls.filter((c) => c.vt <= fadeCall.vt);
+    if (!before.length) { console.log(`frame ${i}: FAIL colour pass vt ${fadeCall.vt.toFixed(3)} has no camera call before it`); fail++; continue; }
+    cam = before[before.length - 1];
+  }
+  const shot = scriptStateAt(states, table, clock, cam.vt);
+  // [0x19437c] holds the absolute counter SetCam primed with trunc(start*100/rate); cameraTime takes the ticks since
+  // that reset (the same rule as export-sceneframes.mjs).  The probe reads the counter at the camera call itself,
+  // while the argument was computed by the driver before the draw: when a tick arrives in between (measured on
+  // fb17/fb18) the counter is one ahead.  Accept exactly that one-tick race, checked against the call's own time.
+  const baseTick = setCamTick(shot.cameraStart ?? 0, shot.cameraRate ?? shot.play ?? 0);
+  let tickUsed = cam.tick;
+  let TIME = cameraTime(shot, tickUsed - baseTick);
+  if (TIME !== cam.time && cameraTime(shot, tickUsed - 1 - baseTick) === cam.time) {
+    tickUsed -= 1;
+    TIME = cameraTime(shot, tickUsed - baseTick);
+  }
   const level = dith ? creditLevel(dith.r, dith.t0) : null;
   console.log(`frame ${i} (vt ${from.toFixed(3)}..${to.toFixed(3)}): camera call vt ${cam.vt.toFixed(6)} -> script ${shot.scene} ` +
               `record ${shot.camera} start ${shot.cameraStart} rate ${shot.cameraRate} step ${shot.creditStep}; ` +
-              `tick ${cam.tick} -> time ${TIME}; fade r ${dith && dith.r} t0 ${dith && dith.t0} -> level ${level}`);
+              `tick ${tickUsed} (probe read ${cam.tick}) -> time ${TIME}; fade r ${dith && dith.r} t0 ${dith && dith.t0} -> level ${level}`);
   if (shot.scene !== 'scene1.exp') { console.log(`  FAIL scene ${shot.scene}`); fail++; continue; }
   if (shot.camera !== cam.rec || shot.cameraRate !== cam.rate || shot.credit !== cam.step) {
     console.log(`  FAIL script state record ${shot.camera}/rate ${shot.cameraRate}/count ${shot.credit} != original ${cam.rec}/${cam.rate}/${cam.step}`);

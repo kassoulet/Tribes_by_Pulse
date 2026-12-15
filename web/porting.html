@@ -125,9 +125,9 @@ dispatch and the pixel loops, and whole-frame composition from a captured list.<
 renderer on the demo's own <code>TRIBES.TP7</code> (shipped as <code>web/assets/tribes.tp7</code>) for 260 frames from
 18.7 s to 35.4 s, taking the camera record, rate, start and credit step from <code>SCRIPT.UNR</code>, the camera time
 from the scene clock's tick and the fade level from <code>creditLevel(r, t0)</code>. Against the emulator, the reference
-frame at vt 22.0485 is <b>64000/64000</b> pixels bit-identical; the next flip at vt 22.9627 is <b>63991/64000</b> (9
-pixels in one perspective byte-texture span differ). The other live frames are the same code but were not compared
-with the emulator.</p>
+frame at vt 22.0485 is <b>64000/64000</b> pixels bit-identical; so are the flips at vt 22.9627 (level 92, credit
+step 1), vt 24.084 (level 194), vt 33.0118 (camera record 6, credit step 2, level 0) and vt 34.5402 (record 6 between
+its two fov keys, level 0). The other live frames are the same code but were not compared with the emulator.</p>
 <p>What is <b>not</b> done yet: the scene's 0xf4 objects and picture setup <code>0x115496</code>, the particle update and
 flare, the scene-cycle update <code>0x1154d7</code>, audio, and live draws of the other scenes. Outside the measured
 scene-1 window the player shows emulator captures, labelled as such, and one verified still frame.</p>

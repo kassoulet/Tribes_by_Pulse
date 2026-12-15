@@ -5,27 +5,9 @@
  "note": "frames painted by web/js/render, 64000/64000 pixels exact against the emulator",
  "frames": [
   {
-   "t": 22.00560350390798,
+   "t": 22.048456983092212,
    "file": "fb12.png",
-   "hash": 2332166106,
-   "exact": true
-  },
-  {
-   "t": 25.605295755383384,
-   "file": "fb13.png",
-   "hash": 3599287379,
-   "exact": true
-  },
-  {
-   "t": 30.004919618297766,
-   "file": "fb14.png",
-   "hash": 3597494124,
-   "exact": true
-  },
-  {
-   "t": 46.5035091042267,
-   "file": "fb15.png",
-   "hash": 2730439821,
+   "hash": 647785075,
    "exact": true
   }
  ]

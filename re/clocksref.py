@@ -5,6 +5,7 @@
 #   * 0x110f0c  showcredit's start function: increments [0x194308].
 #   * 0x119350 / 0x1187f4  the one-time tick reset inside the two scene driver copies ([0x1959a8] == 0).
 #   * 0x1312d4  the camera routine: vt (full float), its time argument, the tick counter, the rate and the record pointer.
+#   * 0x119588  the colour pass call 0x132e82: vt, the fade counter r, the step start t0, the level and the step.
 #   * at the end: the constants the clock multiplies by and the four timer-table entries of the PIT ISR (0x177ae6).
 #
 # usage: clocksref.py SECONDS OUT.json
@@ -22,8 +23,7 @@ f32 = lambda a: struct.unpack('<f', raw(a, 4))[0]
 f64 = lambda a: struct.unpack('<d', raw(a, 8))[0]
 
 cur = [0.0]; sent = [0]
-events = []; cams = []; moves = []; lastcur = [-1]
-
+events = []; cams = []; fades = []; moves = []; lastcur = [-1]
 def hook(uc, a, s, u):
     vt = cur[0]
     if a == 0x111368:
@@ -56,6 +56,9 @@ def hook(uc, a, s, u):
         cams.append({'vt': vt, 'time': f32(E.ireg('ESP') + 4), 'tick': i32(0x19437c), 'rate': f32(0x1a1288),
                      'rec': (ptr - base) // 0x138 if ptr >= base else -1, 'step': u32(0x194308),
                      'r': u32(0x194380), 't0': f32(0x1c2bc0)})
+    elif a == 0x119588:
+        fades.append({'vt': vt, 'r': u32(0x194380), 't0': f32(0x1c2bc0), 'level': E.ireg('EAX'),
+                      'step': u32(0x1959bc), 'count': u32(0x194308)})
 
 E.mu.hook_add(UC_HOOK_CODE, hook, begin=0x111368, end=0x111368)
 E.mu.hook_add(UC_HOOK_CODE, hook, begin=0x1100c8, end=0x1100c8)
@@ -65,6 +68,7 @@ E.mu.hook_add(UC_HOOK_CODE, hook, begin=0x110f25, end=0x110f25)
 E.mu.hook_add(UC_HOOK_CODE, hook, begin=0x119350, end=0x119350)
 E.mu.hook_add(UC_HOOK_CODE, hook, begin=0x1187f4, end=0x1187f4)
 E.mu.hook_add(UC_HOOK_CODE, hook, begin=0x1312d4, end=0x1312d4)
+E.mu.hook_add(UC_HOOK_CODE, hook, begin=0x119588, end=0x119588)
 
 def cb(vt, tk):
     cur[0] = vt
@@ -82,10 +86,10 @@ finally:
     consts = {'k100_190004': f32(0x190004), 'f190c11': f32(0x190c11), 'd190c15': f64(0x190c15),
               'd190c25': f64(0x190c25), 'f190b43': f32(0x190b43), 'd190b47': f64(0x190b47),
               'div_177b2e': u32(0x177b2e)}
-    json.dump({'vt': cur[0], 'moves': moves, 'events': events, 'cams': cams, 'consts': consts,
+    json.dump({'vt': cur[0], 'moves': moves, 'events': events, 'cams': cams, 'fades': fades, 'consts': consts,
                'timers': timers, 'ticks': T.TK[0]}, open(out, 'w'))
-    print('vt %.3f ticks %d: %d entry moves, %d events, %d camera calls' %
-          (cur[0], T.TK[0], len(moves), len(events), len(cams)), flush=True)
+    print('vt %.3f ticks %d: %d entry moves, %d events, %d camera calls, %d colour-pass calls' %
+          (cur[0], T.TK[0], len(moves), len(events), len(cams), len(fades)), flush=True)
     print('consts %r' % (consts,), flush=True)
     print('timers %r' % (timers,), flush=True)
     for m in moves[:14]:

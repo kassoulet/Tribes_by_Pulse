@@ -147,7 +147,10 @@ export function decodePng(buf) {
       (ihdr.interlace ? ' interlaced' : '') + ' not supported (the archive holds only 8-bit paletted images)');
   }
   const { width, height } = ihdr;
-  const raw = inflateZlib(Buffer.concat(idat));
+  const total = idat.reduce((n, b) => n + b.length, 0);
+  const zdata = new Uint8Array(total);
+  for (let i = 0, o = 0; i < idat.length; o += idat[i].length, i++) zdata.set(idat[i], o);
+  const raw = inflateZlib(zdata);
 
   // unfilter: one filter byte per row, bpp = 1 for palette images
   const stride = width;

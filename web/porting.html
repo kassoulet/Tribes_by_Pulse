@@ -121,10 +121,16 @@ separately as well as together.</p>
 number and the command behind it. Today that includes the archive decoders and texture decoders, the scene fill, the
 animation chain, the object phase, the camera, the frame constants, the lights and depth buckets, the clipper, the
 dispatch and the pixel loops, and whole-frame composition from a captured list.</p>
-<p>What is <b>not</b> done yet: the per-object instancing <code>0x14c3d0</code> that builds each mesh's display list, and the
-material/texture binding that follows it. That is the last stage between "a scene loaded from the archive" and "a frame
-drawn from the archive", so the player still paints the frames the port has proved exact, and its label shows the
-demo's own script position for the current time.</p>
+<p>The player now draws <b>scene 1 live</b> with the readable port: <code>web/js/live.js</code> runs the archive frame
+renderer on the demo's own <code>TRIBES.TP7</code> (shipped as <code>web/assets/tribes.tp7</code>) for 260 frames from
+18.7 s to 35.4 s, taking the camera record, rate, start and credit step from <code>SCRIPT.UNR</code>, the camera time
+from the scene clock's tick and the fade level from <code>creditLevel(r, t0)</code>. Against the emulator, the reference
+frame at vt 22.0485 is <b>64000/64000</b> pixels bit-identical; the next flip at vt 22.9627 is <b>63991/64000</b> (9
+pixels in one perspective byte-texture span differ). The other live frames are the same code but were not compared
+with the emulator.</p>
+<p>What is <b>not</b> done yet: the scene's 0xf4 objects and picture setup <code>0x115496</code>, the particle update and
+flare, the scene-cycle update <code>0x1154d7</code>, audio, and live draws of the other scenes. Outside the measured
+scene-1 window the player shows emulator captures, labelled as such, and one verified still frame.</p>
 </main>
 </body>
 </html>

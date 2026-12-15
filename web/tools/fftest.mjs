@@ -71,14 +71,32 @@ check(Math.abs(aspect - 4 / 3) < 0.005, `displayed box ${box.w.toFixed(1)}x${box
 
 const frames = JSON.parse(await ev('JSON.stringify(PLAYER.frames())'));
 check(frames.length > 0, `${frames.length} verified frames in the manifest`);
-let bad = 0;
+const st0 = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
+check(st0.liveFrames > 0 && !st0.liveError, `live renderer loaded: ${st0.liveFrames} measured scene-1 frames` + (st0.liveError ? ` (error: ${st0.liveError})` : ''));
+// the live renderer at vt 22.10 must draw the same frame the port rendered in node for fb12 (record 5, t=59.04)
+await ev('PLAYER.seek(22.10)');
+await sleep(250);
+const live22 = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
+const liveHash = await ev('PLAYER.hash()');
+check(live22.source === 'live' && live22.live && live22.live.record === 5 && Math.abs(live22.live.time - 59.04) < 1e-3,
+      `22.10 s is drawn live by the port (record ${live22.live && live22.live.record}, t=${live22.live && live22.live.time}, ` +
+      `credit step ${live22.live && live22.live.step}, fade level ${live22.live && live22.live.level})`);
+check(liveHash === frames[0].hash, `live canvas pixels equal the port's node-rendered frame fb12 (${liveHash} vs ${frames[0].hash})`);
+await ev('PLAYER.seek(24.0)');
+await sleep(250);
+const live24 = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
+const hash24 = await ev('PLAYER.hash()');
+check(live24.source === 'live' && hash24 !== liveHash, `24.0 s is a different live frame (record ${live24.live && live24.live.record}, t=${live24.live && live24.live.time})`);
+let bad = 0, checked = 0;
 for (const f of frames) {
+  if (f.t >= 18.74 && f.t <= 35.40) continue;   // covered by the live renderer, checked above at 22.10
   await ev(`PLAYER.seek(${f.t})`);
   await sleep(150);
   const got = await ev('PLAYER.hash()');
+  checked++;
   if (got !== f.hash) { bad++; console.log(`     t=${f.t}: canvas hash ${got} != port's ${f.hash}`); }
 }
-check(bad === 0, `every frame paints exactly what the port rendered in node (${frames.length - bad}/${frames.length})`);
+check(bad === 0, `still frames outside the live range paint what the port rendered in node (${checked - bad}/${checked})`);
 
 // the timeline: the script line the demo was on, from the module's row clock (measured against the emulator in
 // test-timeline.mjs; vt 35.60 was order 2 row 34 - the `2 32 TitleParticles` line)
@@ -98,10 +116,10 @@ await ev('PLAYER.seek(35.60)');
 const gs = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
 check(gs.source === 'gold' && Math.abs(gs.sourceTime - 35.6) < 2,
       `35.60 s shows a captured frame (${gs.source} at ${gs.sourceTime} s)`);
-await ev('PLAYER.seek(22.10)');
+await ev('PLAYER.seek(46.60)');
 const xs = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
-check(xs.source === 'exact' && Math.abs(xs.sourceTime - 22.006) < 0.01,
-      `22.10 s shows the port's exact frame (${xs.source} at ${xs.sourceTime} s)`);
+check(xs.source === 'gold' && Math.abs(xs.sourceTime - 46.6) < 2,
+      `46.60 s (outside the live range) falls back to a captured frame (${xs.source} at ${xs.sourceTime} s)`);
 
 await ev(`PLAYER.seek(${frames[0].t})`);
 await ev('PLAYER.pause()');

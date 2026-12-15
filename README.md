@@ -5,9 +5,11 @@
 > per effect.
 
 DOS4GW (Watcom) demo, 320x200 16-bit, USS XM player, 3D scenes driven by `SCRIPT.UNR` (XM order/row timeline).
-Originals (`Tribes.exe`, `TRIBES.TP7`, NFOs) are untouched and git-ignored. The player shows 4:3, pause, seek, 4
-bit-exact port frames and 32 one-per-second emulator captures of the first 60 s of the demo, and says which of the two is
-on screen.
+Originals (`Tribes.exe`, `TRIBES.TP7`, NFOs) are untouched and git-ignored in the root. The player shows 4:3, pause,
+seek, and **scene 1 drawn live by the readable port** from an archive copy (`web/assets/tribes.tp7`): 260 measured
+frames from 18.7 s to 35.4 s, at the script's camera record, rate, credit step and the scene clock's tick. Before and
+after that window it shows 32 one-per-second emulator captures and one verified still frame, and its label says which
+source is on screen.
 
 ## Status
 
@@ -21,7 +23,10 @@ own 0x132e82 eax) is **bit-identical on all 64000 pixels** (`web/tools/test-scen
 (`render/scenestate.js`): at the frame's camera-call vt 22.048456983, SCRIPT.UNR + BEGIN.XM give scene scene1.exp,
 camera record 5, start 0, rate 12 and credit step 0, and the scene clock's tick counter (492) gives the camera time
 59.03999710083008; `web/tools/test-scenestate.mjs` checks that rule against the demo's own state (`re/clocksref.py`).
-One frame of one scene is measured; nothing else is. The
+Two frames are measured against the emulator: this one **64000/64000** and the next flip at vt 22.9627 (script record
+5, camera time 69.95999908447266, credit step 1 `crdcml.rgb`, fade level 92) **63991/64000** - 9 pixels around
+(157..164, 80..82) differ, written by one perspective byte-texture span 0x145386 (`web/tools/test-sceneframe-run.mjs`).
+Every other live frame is the same port and script with unverified pixels. The
 readable port has the data layer (archive,
 packing, textures, UEXP scenes, fill), the renderer from a polygon list down to the pixels (clip, dispatch, fan, row
 walk, all four pixel loops, flat fill, colour pass), the whole-frame composition, the timeline/player, and the animation
@@ -30,8 +35,8 @@ function-pointer dispatch, and the fill is complete: the quaternion chaining (0x
 tangents (0x130bd8) are ported too, and so is the camera 0x1312d4, and each mesh's display list is now built from the
 archive (`render/objectlist.js`: the 0x3c triangle records 0x12c060 writes, 226/226 objects of scene 1 bit-exact). What
 is still missing for playback is itemised in its own section below; the short version is the 0xf4 scene objects, the
-scene-cycling driver, the light/particle streams, audio, and wiring the renderer into the player instead of the frame
-manifest.
+scene-cycling driver, the light/particle streams, audio, and live draws of the other scenes (only scene 1 is rendered
+in the player).
 
 ## What is left for playback
 
@@ -137,12 +142,13 @@ Each number is a bit-for-bit comparison against the emulator or a standalone ora
 | `render/classslot.js` | class table 0x12db5f + dispatch | **27/27** on SCENE1 |
 | `test-objframes.mjs` | the object phase on the demo's flips | **1800 values, 0 differ** over **300 flips** (17.16..34.96 s) |
 | `render/driver.js` | clock 0x119360, pending 0x119396, fade 0x11952c, the two passes | clock **120/120**, pending **120/120**, fade **77/77**, wiring **14/14** |
-| `js/player.js` | the page's player: the port's exact frames plus one-per-second emulator captures, the script/XM clock, pause and seek | headless Firefox (`web/tools/fftest.mjs`): canvas 320x200 laid out 1056x792 = 4:3, **4/4 exact frames paint the pixels the port rendered in node**, 22.10 s shows the exact frame at 22.006 s, 35.60 s shows the capture at 34.962 s, pause freezes the clock, play advances it, seek clamps at the timeline's end (252.01 s), 0 console errors |
+| `js/live.js`, `js/player.js`, `tools/export-sceneframes.mjs` | the player: scene 1 drawn live by the readable port from `assets/tribes.tp7` for the 260 measured frames (18.74..35.24 s), camera record/rate/credit step from the script, time from the tick, fade from `creditLevel(r, t0)`; emulator captures outside | headless Firefox (`web/tools/fftest.mjs`): canvas 320x200 laid out 1056x792 = 4:3, live renderer loaded (260 frames), **22.10 s drawn live at record 5, t=59.03999710083008, credit step 0, fade level 0, canvas hash 647785075 = the node frame fb12**, 24.0 s a different live frame, 35.60 s and 46.60 s fall back to captures, pause freezes, play advances, seek clamps at 252.01 s, 0 console errors; node setup 265 ms, 10-15 ms/frame |
 | `test-objrecord.mjs` | every dword of the 0x1c0 object record 0x13083c reads or writes, rebuilt from the archive | 300 flips, 2093 poses: **all cursor/scalar fields exact** (+0xac, +0xbc, +0xcc, +0xd0, +0xd4, +0xd8, +0xdc, +0xe0, +0xe4, +0x1ba, +0x1bc, and the read fields +0x44, +0x84.., +0x90..); the matrices inherit the rebuilt scene's drift (+0x168 30902/33488, worst 1278 ULP; +0xe8 30876/33488, worst 1022; +0x128 29350/33488, worst 4974; the position row 8008/8372, worst 8); the only non-reproduced words are the pointer fields +0xa4/+0xa8 (kept as arrays) and +0x0 (a heap pointer); **every other dword identical** |
 | `render/dispatch.js` | 10 drawing entries + insert 0x1325b4 | **11 frames, 0 differing** (the five unreachable entries forced) |
 | `render/clip.js` | clipper 0x142370, 0x15a6f0, 0x14c7fc | 3 frames: 1452 lists, **0 differing** (records and rasteriser links) |
 | `render/builder.js` | polygon dispatch 0x131f00, fan 0x142ddc, prep 0x131b00 | u/v **284/284**, fan **50/50** |
 | `render/creditFade.js` | 0x11952c..0x119588 | **263/263** calls |
+| `test-sceneframe-run.mjs` | a whole archive frame at the script-derived shot, multi-frame capture | flip at vt 22.9627: **63991/64000** (record 5, t=69.959999, credit step 1 `crdcml.rgb`, fade level 92 = capture eax 92; 9 pixels differ, in one byte-texture span 0x145386) - not bit-exact yet |
 | `render/colour.js`, `fadeTables.js`, `creditImages.js` | 0x132e82, the two tables, the three sources | level-250 frame 5630/5630 stores and 58370/58370 skips; levels 172 and 150 also ALL EXACT; tables **131104/131104 bytes**; sources 192000/192000 each |
 | `render/normals.js` | 0x13fa30..0x13fdda | matrix 512/512, vertices **1740/1740**, normals **1740/1740** |
 | `render/flatsetup.js` | 0x142876 | 2231 runs, dst/count/scanline all equal, 0 differing |
@@ -267,8 +273,9 @@ invocations are in `re/NOTES.md`.
   the previous flip (vt 22.0056, t=58.2): its terrain was missing because `scenebuild.js` never built the mesh cull
   box 0x140c70 (fixed with `meshBox`), and the PALETTE/cull/object-list gaps it exposed are in the table rows above.
   What is still measured, not derived, for the frame: the scene clock's phase (tick 492, r 717, t0 389 at the camera
-  call). The player still paints the frames the port has proved exact (plus the emulator captures, labelled as such);
-  the scene frame is tooling (`node web/tools/sceneframe.mjs`) until the script rule is wired into the live loop.
+  call). The player now draws scene 1 live with this renderer (`js/live.js`), at the script-derived shot and the
+  probe's per-frame clock phase (`assets/timeline/scene1-frames.json`); outside its measured window it shows the
+  emulator captures and the one verified still frame, labelled as such.
 - **The camera 0x1312d4 is ported and bit-exact.** `render/camera.js` evaluates the four tracks (A +0x88 / B +0x8c on
   7-float keys, C +0x80 / D +0x84 on 13-float keys), turns A into the focals with `libm.js`'s `fptan` on a
   double-double angle, B into the roll, and composes the 16-float matrix at +0xa8 as `T . (Rz.Rx) . Mz . Rroll` with
@@ -311,11 +318,20 @@ invocations are in `re/NOTES.md`.
   An earlier note said the original handed 0x132e82 a level the listing's mirror would not produce; that came from
   reading the wrong counter (the fade's `r` [0x194380], not the tick counter), not from a different law.
 - `objphase.py`'s flip dump is capped (128 meshes / 64 objects / 128 slots). Only scene 1's frames were captured.
-- **The browser player paints pictures, not the port's renderer.** Most of what it shows is emulator capture: 32 frames,
-  one per second from 2.1 s to 60.0 s, alongside the 4 bit-exact port frames. Past 60 s it holds the last capture, and
-  the demo runs to 252 s. It does not run the live frame loop: it has neither the
-  scene's tick origin (the driver's `t = tick*(rate*0.01)`) nor a scene draw. The loop is wired in `driver.js` and run
-  on the archive's scene 1 by `test-classslot.mjs`/`test-wiring.mjs`.
+- **The browser player draws scene 1 live, and only scene 1.** `js/live.js` runs the readable port's renderer on
+  `assets/tribes.tp7` for 260 frames, 18.74..35.24 s (the frames the probe's driver recorded before TitleParticles;
+  1 skipped at the showcredit boundary at 22.50 s). The camera record, start, rate and credit step come from
+  SCRIPT.UNR + BEGIN.XM; the camera time and fade level come from the measured per-frame clock phase
+  (`assets/timeline/scene1-frames.json`: tick, r, t0 from `re/clocksref.py 47.0`, exported by
+  `web/tools/export-sceneframes.mjs`, which checks every kept frame against the probe: 260 kept, 3 skipped at script
+  boundaries). Only the reference frame is verified pixel-exact: the browser canvas hash at 22.10 s equals the node
+  frame fb12 (647785075, 64000/64000 against the emulator); the next flip is 63991/64000 (9 pixels). The other 258
+  live frames (camera records 0 and 6, credit steps 1 and 2, fade levels) are the same code but their pixels were not
+  compared with the emulator. Before 18.74 s, after 35.24 s and in all other scenes the player falls back to emulator
+  captures (32, one per second to 60.0 s) and one verified still frame; past 60 s it holds the last capture, and the
+  demo runs to 252 s. The old still frames fb13/fb14/fb15 were removed because their PNGs no longer matched the
+  current port (stale exports from before the affine fixes); fb12 was re-exported. Live frame cost in node after setup:
+  10-15 ms (setup 265 ms); the browser test does not time frames.
 - Audio, the title/credits sequences' own draws, and Chrome were never run; headless checks use snap Firefox over
   WebDriver BiDi. `perf-span.mjs` is node, not a browser.
 
@@ -378,6 +394,10 @@ node web/tools/sceneframe.mjs --vt 22.048456983092212 492 /tmp/tribes-agent/scen
 ~/venv/bin/python -I re/clocksref.py 23.0 /tmp/tribes-agent/clocksr.json    # script/clock events + camera calls (~2 min)
 node web/tools/test-scenestate.mjs /tmp/tribes-agent/clocksr.json           # the script's state/clock vs that run
 node web/tools/test-sceneframe.mjs                                        # it vs the demo's frame in fb12.json (script record 5, derived time)
+~/venv/bin/python -I re/fbwr2.py 23.0 /tmp/tribes-agent/fb16.json 22.93 1   # flip at vt 22.9627, level 92, step 1
+node web/tools/test-sceneframe-run.mjs /tmp/tribes-agent/fb16.json /tmp/tribes-agent/clocksr.json
+~/venv/bin/python -I re/clocksref.py 47.0 /tmp/tribes-agent/clocksr47.json  # all of scene 1 (~3 min)
+node web/tools/export-sceneframes.mjs /tmp/tribes-agent/clocksr47.json      # -> web/assets/timeline/scene1-frames.json
 node web/tools/test-dispatch.mjs CAPTURE && node web/tools/test-clip.mjs CAPTURE
 node web/tools/test-driver.mjs /tmp/tribes-agent/driv.json
 node web/tools/perf-span.mjs

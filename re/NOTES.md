@@ -3877,3 +3877,58 @@ Checks (this session, node):
 
 What the frame still takes from the emulator: only the scene clock's phase at the camera call (tick 492, r 717,
 t0 389); everything else is archive + script + ported code. Not pushed yet before this commit.
+
+## Session 92 (2026-12-15) - a second captured flip (63991/64000) and the readable port live in the web player
+
+**Second flip measured.** `~/venv/bin/python -I re/fbwr2.py 23.0 /tmp/tribes-agent/fb16.json 22.93 1` captured the
+next flip (vt 22.956..23.934, camera call at vt 22.962665: tick 583, time 69.95999908447266, record 5, rate 12,
+credit count 2 -> step 1 crdcml.rgb, fade r 811 t0 765 -> level 92 = the capture's own 0x132e82 eax 92). New tool
+`web/tools/test-sceneframe-run.mjs CAPTURE CLOCKSR` pairs each fbwr2 frame with its 0x1312d4 call, derives the shot
+from the script and checks record/rate/count/time/step/level against the probe. Result: state, time and level all
+match; the archive frame is **63991/64000**, 9 pixels differ at (157..164, 80..82), written by one perspective
+byte-texture span 0x145386 (EIP 0x145ec8 in the capture's writes, span ids 1 and 6). Not fixed; listed in the README.
+The 9 do not sit in the colour pass (no colour-pass write touches them).
+
+**clocksref.py extended**: hooks 0x119588 too, stores `fades` [{vt, r, t0, level, step, count}] in the JSON (the old
+clocksr.json still works for test-scenestate/test-sceneframe). Ran to 47.0 s: /tmp/tribes-agent/clocksr47.json
+(vt 47.0, 263 colour-pass calls; 12 entry moves: Init, SetCam+Play, three showcredit, SetCam 0 140 9, SetCam 6 250 31,
+TitleParticles, deinit/init scene2, SetCam 0 20 27 + play). SetCam stores tick = trunc(start*100/rate) as the
+absolute counter (140/9 -> 1555; camera call 27.155 sees tick 1561, time 1561*0.09 = 140.49), so ticksSinceStart =
+tick - setCamTick(...). `web/tools/export-sceneframes.mjs CLOCKSR [OUT]` writes
+`web/assets/timeline/scene1-frames.json`: one entry {vt, tick, r, t0} per scene-1 colour-pass frame whose script
+state, camera time (tick or tick-1) and creditLevel(r,t0) all equal the probe's. 263 calls, 263 paired, 263 in
+scene 1: **260 kept, 3 skipped** at script boundaries (vt 22.4984/26.9623: row-clock showcredit +-0.02 s;
+vt 27.0909: row-clock SetCam). Kept range vt 18.7416..35.2402, records 5, 0, 6, credit steps 0, 1, 2; frames before
+the first showcredit are skipped (script step -1 vs the driver's unpatched pass). The table ends at
+TitleParticles (vt 35.40), whose loop has no 0x119588 call.
+
+**Player now runs the port live.** New `web/js/live.js`: loads `web/assets/tribes.tp7` (a copy of TRIBES.TP7, 5.4 MB;
+the root original stays git-ignored) and the frames table; builds SCENE1 once (setup 265 ms in node, 10-15 ms/frame);
+for a time picks the last frame vt <= t (valid up to 0.16 s after it, the widest measured gap is 0.136 s), derives
+the script state, camera time = cameraTime(shot, tick), level = creditLevel(r, t0), and calls renderSceneFrame; the
+RGBA goes to the canvas with putImageData. `js/data/png.js` lost its one Node-only call (`Buffer.concat` -> a
+Uint8Array copy) so the PNG texture decoder runs in the browser. `js/player.js` uses live whenever a table frame
+covers the time and falls back to the still/capture path otherwise; the label and `PLAYER.state()` name the source
+(`live`, `exact`, `gold`) and the live frame's record/time/step/level.
+
+**The exact still frames were stale.** While checking live against the manifest, the browser hash at 22.10 s
+(647785075) did not equal manifest fb12 (2332166106): `web/frames/fb12.png` and fb13/fb14/fb15.png were all exported
+at commit 5cbc9eb and fb12.png differs from the current port's fb12 frame on 114501 RGBA bytes (our live/node frame
+still equals fb12.json's raw frame 64000/64000). `export-frames.mjs /tmp/tribes-agent/fb12.json` re-exported fb12.png
+with hash 647785075; fb13/fb14/fb15 could not be re-exported (their captures are gone) and were removed from
+web/frames. manifest.json now has the one fb12 entry with t = 22.048456983 (the frame's camera-call vt, the old
+22.0056 was a stale flip time). fb12.png = 64000/64000 against the emulator is unchanged.
+
+Checks:
+- `node web/tools/test-scenestate.mjs` -> ALL EXACT (14 checks); `node web/tools/test-sceneframe.mjs` -> record 5
+  64000/64000 with level from creditLevel(r 717, t0 389).
+- `node web/tools/test-sceneframe-run.mjs /tmp/tribes-agent/fb16.json /tmp/tribes-agent/clocksr.json` -> shot matches;
+  63991/64000 (exit 1 because the tool requires 64000; kept as the measured result).
+- `node web/tools/export-sceneframes.mjs /tmp/tribes-agent/clocksr47.json` -> 260 kept, 3 skipped.
+- browser: `node web/tools/fftest.mjs http://127.0.0.1:8123/index.html` (snap Firefox, python http.server on
+  web/) -> ALL CHECKS PASSED (17 checks): ready, 0 console errors, 320x200 canvas laid out 1056x792 = 4:3, live
+  renderer loaded (260 frames), 22.10 s source live record 5 t=59.03999710083008 step 0 level 0 and canvas hash
+  647785075 = manifest fb12 hash, 24.0 s a different live frame, 35.60 s and 46.60 s fall back to captures (34.962 s,
+  46.082 s), timeline 63 lines to 252.01 s, pause/play/seek clamp. A browser timing of live play was not measured.
+- Not compared with the emulator: the other 258 live frames (records 0 and 6, steps 1 and 2, other fade levels),
+  scene 2..7, title/credits draws, audio. Chrome not run. Not pushed before this commit.

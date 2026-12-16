@@ -32,12 +32,17 @@
 // +0x24 = 100 + (y*fy)/w, both clamped into the page (0x14c850/0x14c861/0x14c87b/0x14c891), and +0x3c = 0.  It
 // works from the record's view-space fields only, which is why a clipped record needs no world space.
 //
-// Arithmetic: every store is float32; the intermediates are the x87's, i.e. double here.  The clip parameter t is a
-// quotient of float32 values, and the lerp multiplies by it, so each store rounds twice in the original (to 64 bits,
-// then to float32) and once here.  `test-clip.mjs` measures whether that shows: it compares every interpolated
-// record's sixty bytes, and every per-pass pointer list, with the emulator's own.
+// Arithmetic: every store is float32; the intermediates are the x87's 64-bit significand (control word 0x037f), and
+// x87.js rounds the result of every fsub/fmul/fadd/fdiv to 64 bits as the original does.  Plain doubles matched the
+// 432 interpolations of the three clip captures (`clip15`, `clip22`, `clip25`) but failed on scene-1 frame `fb25`:
+// a clipped CLIFFTOP vertex landed one float32 ulp out in w/u/v and one texture pixel differed.  Unrounded
+// double-double gave the same wrong values; rounding after each operation is what fixed it.  `test-clip.mjs` compares
+// every interpolated record's sixty bytes and every per-pass pointer list with the emulator's own.
 
 import { VIEW_320x200 } from './project.js';
+import * as X from './x87.js';
+
+const { toF32, from: D } = X;
 
 /** Field indices in a Float32Array view of a 0x60-byte vertex record (same layout project.js uses).  +0x3c and
  *  +0x40 are integer dwords in memory, so they are read and written through an Int32Array over the same bytes
@@ -110,7 +115,8 @@ export function clipCode(rec, view) {
  *  flags (0x1c61a0).  Returns the new record; `cur` and `next` are only read. */
 export function lerpVertex(cur, next, t, listFlags, view) {
   const r = newVertex();
-  const lerp = (k) => f(cur[k] + (next[k] - cur[k]) * t);
+  // 0x15a6f0: diff = next - cur (fsub); prod = diff*t (fmul); store cur + prod (fadd, fstp DWORD), every op 64-bit.
+  const lerp = (k) => toF32(X.add(D(cur[k]), X.mul(X.sub(D(next[k]), D(cur[k])), t)));
   r[R.vx] = lerp(R.vx);                                     // 0x15a735
   r[R.vy] = lerp(R.vy);                                     // 0x15a738
   r[R.w] = lerp(R.w);                                       // 0x15a781 / 0x15a789
@@ -123,31 +129,70 @@ export function lerpVertex(cur, next, t, listFlags, view) {
   return r;
 }
 
-/** The clip parameter of one pass, exactly as the pass computes it (x87, one rounding to double):
+/** The clip parameter of one pass, in the original's instruction order with x87 64-bit rounding after each op:
  *    near   t = (w - near) / (w - w_next)                                   0x14248b..0x14249e
  *    ±x     t = -(fx*x ± cz*w) / (fx*(x_next-x) ± cz*(w_next-w))            0x142544..0x14257a
  *    ±y     the same on y with fy and cy                                    0x142626..0x14265c
- *  where ± is + for the left/top plane and - for the right/bottom one. */
+ *  where ± is + for the left/top plane and - for the right/bottom one.  Returned as an extended pair. */
 export function planeT(plane, cur, next, view) {
-  const dx = next[R.vx] - cur[R.vx], dy = next[R.vy] - cur[R.vy];
-  const dw = next[R.w] - cur[R.w];
   const { focalX: fx, focalY: fy, centreX: cz, centreY: cy, near } = view;
+  const val = (v) => D(v);
   switch (plane) {
-    case PLANE.NEAR: return (cur[R.w] - near) / (cur[R.w] - next[R.w]);
-    case PLANE.LEFT: return -(fx * cur[R.vx] + cz * cur[R.w]) / (fx * dx + cz * dw);
-    case PLANE.RIGHT: return -(fx * cur[R.vx] - cz * cur[R.w]) / (fx * dx - cz * dw);
-    case PLANE.TOP: return -(fy * cur[R.vy] + cy * cur[R.w]) / (fy * dy + cy * dw);
-    case PLANE.BOTTOM: return -(fy * cur[R.vy] - cy * cur[R.w]) / (fy * dy - cy * dw);
+    case PLANE.NEAR: {
+      const den = X.sub(val(cur[R.w]), val(next[R.w]));
+      const num = X.sub(val(cur[R.w]), val(near));
+      return X.div(num, den);
+    }
+    case PLANE.LEFT: {
+      const dx = X.sub(val(next[R.vx]), val(cur[R.vx]));
+      const t1 = X.mul(val(fx), dx);
+      const dw = X.sub(val(next[R.w]), val(cur[R.w]));
+      const t2 = X.mul(val(cz), dw);
+      const den = X.add(t1, t2);
+      const num = X.neg(X.add(X.mul(val(fx), val(cur[R.vx])), X.mul(val(cz), val(cur[R.w]))));
+      return X.div(num, den);
+    }
+    case PLANE.RIGHT: {
+      const dx = X.sub(val(next[R.vx]), val(cur[R.vx]));
+      const t1 = X.mul(val(fx), dx);
+      const dw = X.sub(val(next[R.w]), val(cur[R.w]));
+      const t2 = X.mul(val(cz), dw);
+      const den = X.sub(t1, t2);
+      const num = X.neg(X.sub(X.mul(val(fx), val(cur[R.vx])), X.mul(val(cz), val(cur[R.w]))));
+      return X.div(num, den);
+    }
+    case PLANE.TOP: {
+      const dy = X.sub(val(next[R.vy]), val(cur[R.vy]));
+      const t1 = X.mul(val(fy), dy);
+      const dw = X.sub(val(next[R.w]), val(cur[R.w]));
+      const t2 = X.mul(val(cy), dw);
+      const den = X.add(t1, t2);
+      const num = X.neg(X.add(X.mul(val(fy), val(cur[R.vy])), X.mul(val(cy), val(cur[R.w]))));
+      return X.div(num, den);
+    }
+    case PLANE.BOTTOM: {
+      const dy = X.sub(val(next[R.vy]), val(cur[R.vy]));
+      const t1 = X.mul(val(fy), dy);
+      const dw = X.sub(val(next[R.w]), val(cur[R.w]));
+      const t2 = X.mul(val(cy), dw);
+      const den = X.sub(t1, t2);
+      const num = X.neg(X.sub(X.mul(val(fy), val(cur[R.vy])), X.mul(val(cy), val(cur[R.w]))));
+      return X.div(num, den);
+    }
     default: throw new Error(`no such plane ${plane}`);
   }
 }
 
 /** 0x14c7fc: project a vertex that already carries view-space x, y and w, and clear its frustum code. */
 export function projectClipped(rec, view) {
-  const iw = f(1 / rec[R.w]);                                     // 0x14c804 / 0x14c81b
-  rec[R.invW] = iw;                                               // 0x14c837
-  rec[R.sx] = f(rec[R.vx] * view.focalX * iw + view.centreX);      // 0x14c842
-  rec[R.sy] = f(rec[R.vy] * view.focalY * iw + view.centreY);      // 0x14c845
+  const w = D(rec[R.w]);
+  const iw = X.div(D(1), w);                                       // 0x14c804
+  const iwF = toF32(iw);                                          // 0x14c81b (stored to [esp])
+  rec[R.invW] = iwF;                                              // 0x14c837
+  const ax = X.mul(D(rec[R.vx]), D(view.focalX));                 // 0x14c807..0x14c80a
+  const ay = X.mul(D(rec[R.vy]), D(view.focalY));                 // 0x14c810..0x14c813
+  rec[R.sx] = toF32(X.add(X.mul(ax, D(iwF)), D(view.centreX)));   // 0x14c81e..0x14c842
+  rec[R.sy] = toF32(X.add(X.mul(ay, D(iwF)), D(view.centreY)));   // 0x14c823..0x14c845
   // 0x14c850 / 0x14c861: a NaN skips both clamps (fcomp then jbe), which is what `>` and `<` do here.
   if (rec[R.sx] < 0) rec[R.sx] = 0;
   if (rec[R.sy] < 0) rec[R.sy] = 0;

@@ -182,3 +182,165 @@ export function updateParticle(rec, time, rng, options = {}) {
   rec.lastTime = time;                                // 0x116ace..0x116ad2
   return n;
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// Record creation 0x1165ec, bounds 0x116dd8, sprite builder 0x117258 and the TitleParticles setup 0x110adc.
+//
+// 0x1165ec(eax = vertexCount, edx = pixelBytes) allocates a zeroed 0x118-byte record and two zeroed arrays: the
+// vertex list (vertexCount * 0x1c bytes, pointer at +0x8c) and the sprite words (pixelBytes, pointer at +0x94).  It
+// stores neither the count (+0x88) nor the world vectors: 0x110adc writes the fields, calls 0x116dd8 for the bounds
+// and 0x117258 four times for the 111 sprite rows, then sets +0x88 and fills the vertex list from tribes.pic.
+
+import { packShade } from '../data/ramp.js';
+
+/** The 3x3 sprite kernel at 0x194338: centre 1, four edge neighbours 0.35, four corners 0.06.  Each value is the only
+ *  one that reproduces all 999 words 0x110adc leaves in the record's pixel array (re/partinit.py). */
+export const SPRITE_KERNEL = new Float32Array([0.06, 0.35, 0.06, 0.35, 1, 0.35, 0.06, 0.35, 0.06]);
+
+/** 0x1165ec: a new particle record (`count` vertex slots, `pixelBytes` sprite bytes), all zeroed, lastTime = -1. */
+export function createParticleRecord(count, pixelBytes = 0x7ce) {
+  const verts = new Array(count);
+  for (let i = 0; i < count; i++) verts[i] = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0 };
+  return {
+    bias: 0, localPos: [0, 0, 0], localA: [0, 0, 0], localB: [0, 0, 0],
+    pos: [0, 0, 0], dirA: [0, 0, 0], dirB: [0, 0, 0],
+    transform: null, anchor: null,
+    rateBase: 0, rateRandom: 0, lifeBase: 0, lifeRandom: 0,
+    velBase: [0, 0, 0], velRandom: [0, 0, 0], accel: [0, 0, 0],
+    count: 0, verts, lastTime: -1,
+    pixels: new Uint16Array(pixelBytes >> 1),
+    size: 0, mode: 0,
+    corners: new Float32Array(24), min: new Float32Array(3), max: new Float32Array(3),
+  };
+}
+
+/**
+ * 0x116dd8: the record's bounding box at +0xa0..+0x114.  It samples the emission volume: for tA, tB in {0, 1} and
+ * c in {-1, 0, 1}, p0 = pos + A*tA + B*tB and velocity v = velBase + velRandom*c.  Two positions are tested, p0 and
+ * p(T) = p0 + v*T + 0.5*accel*T^2 with T = lifeBase + lifeRandom (the largest countdown), and when an acceleration
+ * component is non-zero the extremum -v/accel inside (0, T) too.  The eight corners follow the original order: bit 0
+ * of the corner index takes max x, bit 1 max y, bit 2 max z.
+ */
+export function particleBounds(rec) {
+  const F32 = Math.fround;
+  let x0 = Infinity, y0 = Infinity, z0 = Infinity;
+  let x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
+  const put = (x, y, z) => {
+    x = F32(x); y = F32(y); z = F32(z);
+    if (x < x0) x0 = x; if (y < y0) y0 = y; if (z < z0) z0 = z;
+    if (x > x1) x1 = x; if (y > y1) y1 = y; if (z > z1) z1 = z;
+  };
+  const T = F32(rec.lifeBase + rec.lifeRandom);                  // 0x116f83..0x116f86
+  const halfT2 = F32(0.5 * T * T);                                // 0x116f8a..0x116f92 (0x190a4e = 0.5)
+  for (let ia = 0; ia < 2; ia++) {
+    for (let ib = 0; ib < 2; ib++) {
+      for (let ic = -1; ic <= 1; ic++) {
+        const p = [0, 0, 0], v = [0, 0, 0], a = [0, 0, 0];
+        for (let k = 0; k < 3; k++) {
+          p[k] = rec.localPos[k] + rec.localA[k] * ia + rec.localB[k] * ib;
+          v[k] = F32(rec.velBase[k] + rec.velRandom[k] * ic);
+          a[k] = rec.accel[k];
+        }
+        put(p[0], p[1], p[2]);
+        put(p[0] + v[0] * T + a[0] * halfT2, p[1] + v[1] * T + a[1] * halfT2,
+            p[2] + v[2] * T + a[2] * halfT2);
+        for (let k = 0; k < 3; k++) {
+          if (a[k] === 0) continue;
+          const t = -v[k] / a[k];
+          if (t > 0 && t < T) {
+            const q = [0, 0, 0];
+            for (let j = 0; j < 3; j++) q[j] = p[j] + v[j] * t + a[j] * 0.5 * t * t;
+            put(q[0], q[1], q[2]);
+          }
+        }
+      }
+    }
+  }
+  rec.min[0] = x0; rec.min[1] = y0; rec.min[2] = z0;
+  rec.max[0] = x1; rec.max[1] = y1; rec.max[2] = z1;
+  for (let i = 0; i < 8; i++) {
+    rec.corners[i * 3 + 0] = (i & 1) ? x1 : x0;
+    rec.corners[i * 3 + 1] = (i & 2) ? y1 : y0;
+    rec.corners[i * 3 + 2] = (i & 4) ? z1 : z0;
+  }
+  return rec;
+}
+
+/** 0x117258: one sprite band.  `startRow..endRow-1` are rows of the N x N sprite; row colours lerp from `base` to
+ *  `target` with t = float32(r/rows); each of the N^2 pixels is pack(weight * rowColour) through 0x115242. */
+export function spriteBand(rec, kernel, startRow, endRow, base, target) {
+  const F32 = Math.fround;
+  const n = rec.size | 0;
+  const nn = n * n;
+  const rows = endRow - startRow;
+  const F = F32(1 / rows);                                      // 0x11728b..0x117291
+  const delta = [F32(target[0] - base[0]), F32(target[1] - base[1]), F32(target[2] - base[2])];
+  for (let r = 0; r < rows; r++) {
+    const t = F32(r * F);                                       // 0x1172cd..0x1172d7
+    const col = [F32(base[0] + delta[0] * t), F32(base[1] + delta[1] * t), F32(base[2] + delta[2] * t)];
+    let at = (startRow + r) * nn;
+    for (let j = 0; j < nn; j++) {
+      const w = kernel[j];
+      rec.pixels[at + j] = packShade(w * col[0], w * col[1], w * col[2]);
+    }
+  }
+}
+
+/** 0x110adc's four 0x117258 calls: rows 0..59 (dark to bright), 60..89, 90..99, 100..110. */
+export function buildTitleSprite(rec, kernel = SPRITE_KERNEL) {
+  spriteBand(rec, kernel, 0, 60, [0.05, 0.04, 0.015], [0.6, 0.48, 0.165]);
+  spriteBand(rec, kernel, 60, 90, [0.6, 0.48, 0.165], [0.4, 0.32, 0.12]);
+  spriteBand(rec, kernel, 90, 100, [0.4, 0.32, 0.12], [0.5, 0.4, 0.15]);
+  spriteBand(rec, kernel, 100, 111, [0.2, 0.16, 0.06], [0.5, 0.4, 0.15]);
+  return rec;
+}
+
+/**
+ * 0x110adc: the TitleParticles setup.  Adds 10000.0 to every mesh's +0x00 (`mesh.at0`, the walk's depth bias), counts
+ * the non-zero bytes of tribes.pic (9569), allocates the record with 0x1165ec, fills its fields, the bounds, the
+ * sprite and the vertex list (each vertex's x/y/z from the picture's 256x128 grid and its velocity/life from four
+ * draws of the particle table).
+ */
+export function titleParticlesSetup(tp7, scene, lastTime, rng = particleRng(0, 0xc46b9b3d)) {
+  const F32 = Math.fround;
+  for (const m of scene.meshes) m.f32[0] = F32(m.f32[0] + 10000.0);     // 0x110b10..0x110b35
+  const pic = tp7.open('tribes.pic');
+  let count = 0;
+  for (let i = 0; i < pic.length; i++) if (pic[i] !== 0) count++;        // 0x110b40..0x110b4f
+  const rec = createParticleRecord(count, 0x7ce);
+  rec.transform = null; rec.anchor = null;
+  rec.localPos = [900, 300, -30];
+  rec.localA = [0, -620, 0];
+  rec.localB = [-200, 0, -300];
+  rec.rateBase = 0; rec.rateRandom = 0;
+  rec.lifeBase = 100; rec.lifeRandom = 10;
+  rec.velBase = [0, 0, F32(0.4)];
+  rec.velRandom = [F32(0.04), F32(0.04), F32(0.21)];
+  rec.accel = [0, 0, 0];
+  rec.size = 3; rec.mode = 0x6f;
+  rec.lastTime = F32(lastTime);
+  particleBounds(rec);
+  buildTitleSprite(rec);
+  rec.count = count;
+  // 0x110d24..0x110e67: vertex list from tribes.pic
+  const inv256 = 1 / 256, inv128 = 1 / 128;
+  const colFac = new Float32Array(256);
+  for (let i = 0; i < 256; i++) colFac[i] = F32(i * inv256);              // 0x110d3e..0x110d69
+  let k = 0;
+  for (let row = 0; row < 128; row++) {
+    const rowF = F32(row * inv128);                                       // 0x110d78..0x110d90
+    const base = row * 256;
+    for (let i = 0; i < 256; i++) {
+      if (pic[base + i] === 0) continue;
+      const v = rec.verts[k++];
+      v.x = F32((rec.localA[0] * colFac[i] + rec.localPos[0]) + rec.localB[0] * rowF);
+      v.y = F32((rec.localA[1] * colFac[i] + rec.localPos[1]) + rec.localB[1] * rowF);
+      v.z = F32((rec.localA[2] * colFac[i] + rec.localPos[2]) + rec.localB[2] * rowF);
+      v.vx = F32(nextTableFloat(rng) * rec.velRandom[0] + rec.velBase[0]);
+      v.vy = F32(nextTableFloat(rng) * rec.velRandom[1] + rec.velBase[1]);
+      v.vz = F32(nextTableFloat(rng) * rec.velRandom[2] + rec.velBase[2]);
+      v.life = F32(nextTableFloat(rng) * rec.lifeRandom + rec.lifeBase);
+    }
+  }
+  return { rec, rng, count };
+}

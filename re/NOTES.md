@@ -4081,3 +4081,70 @@ Commands: `~/venv/bin/python -I re/partupd.py 35.7 /tmp/tribes-agent/partupd.jso
 `FORCE=1 ... 35.45 partupd3.json 2`; `FORCE_LIFE=0,3,9568 ... 35.45 partupd4.json 2`;
 `node web/tools/test-partupd.mjs ...`; `~/venv/bin/python -I re/partref.py 37.0 /tmp/tribes-agent/partref.json`;
 `node web/tools/test-part.mjs /tmp/tribes-agent/partref.json`.
+
+## Session 96 (2026-12-16) - TitleParticles created and drawn live, scene 2 live, four more flips, x87 camera
+
+**Camera x87.** `render/camera.js`'s vector key search/weights and `vectorTrackValue` now use the 64-bit pair
+arithmetic in `render/x87.js` (the original CW 0x037f runs every op at 64-bit significand; `x87.div(x87.sub(time,t0),
+x87.sub(t1,t0))`, weights as x87 ops with f32 narrow copies, products/sums left-to-right). Against `re/instref.py`'s
+`inst25.json` (first 30 mesh stage calls at vt 25.5267/25.5339, frame 0): campos 0/3 bad, cammat 0/16, m268 0/16,
+m2a8 0/16. The flip at vt 25.7267 that was 63999/64000 (pixel 197,137) is now 64000/64000; fb24/26/27 unchanged.
+
+**TitleParticles setup 0x110adc / 0x1165ec.** `render/particles.js` gained `createParticleRecord`,
+`particleBounds` (0x116dd8), `spriteBand`/`buildTitleSprite` (0x117258, four bands 0-60/60-90/90-100/100-111 with
+kernel 0.06/0.35/1) and `titleParticlesSetup` (adds 10000 to every mesh at0, counts 9569 non-zero bytes of `tribes.pic`,
+sets fields, builds bounds, sprite and 9569 vertices with four table draws each). Checked against `re/partinit.py 35.6`
+(`partinit.json`): record fields 0 diffs, 999/999 sprite words, 9569 x 7 vertex floats 0 bad, RNG index 668 / seed
+0xc46b9b3d, mesh0 at0 10000. `render/scenebuild.js` `meshRecord` now exposes `at0`; `render/sceneframe.js` uses per-mesh
+depth bias `fround(depth.bias + mesh.at0)`.
+
+**Kind-2 billboard and 3x3 blitter 0x129a98.** `render/billboard.js` now has `BLEND_CORRECTION` (the four reachable
+entries of 0x195df0: 0, 0x1f, 0x7e0, 0x7ff), `blendWord` (sum mod 0x10000, carry into 0xf800, mask 0x820 shifted to a
+table index), `blit3` and `drawBillboard`. A first version put the entries one slot too low (array of 65 vs indices
+0/1/64/65); the capture's own blitter stores at pixel (230,125) (0x129aee/0x129b20/0x129b5d values fba4/fce6/fe28/ffed)
+exposed it. `render/sceneframe.js` builds the walk's particle list from `opts.particles` with `particleNode` +
+`insertNode`, calls `drawBillboard` for kind-2 list nodes, and keeps `billboardBlits` in the stats. Against
+`partref.json` the geometry/calls stay ALL EXACT (3 frames, 0 differing). TitleParticles frame fbT1 (capture flip
+vt 38.154223, first camera call in its interval at vt 38.168507, record 6, time 432.7599792480469): setup lastTime
+342.239990234375 (the previous scene-1 frame's time), 37 updates at `fround(t*0.5)` with `particlesOn:false` (the demo's
+`[0x194300]` is 0, count stays 9569), then no fade: **64000/64000**, 9235 billboard blits, 0 unported draws.
+
+**Scene 2 0x1187dc.** `re/clocksref.py 63.0 clocksr63.json` logs 818 camera calls (179 TitleParticles rec 6/rate 31,
+325 scene-2 rec 0/rate 27, one deinit/load handoff at vt 45.2608 rec 0/rate 31/time 0 excluded) plus 263 fades.
+`fbS2a.json` (flip vt 49.410403, camera call 49.417546, time 112.31999969482422) is **64000/64000**: SCENE2.EXP parses
+31 meshes, 20 materials, 1 scene, 2 lights; 17 meshes staged, 622 object nodes drawn, 0 unported. The TitleParticles
+driver keeps drawing through vt 44.289 after the script's row clock has already moved to scene 2's load lines (the last
+10 camera calls), so the exporter picks the title range from the first titleparticles state to scene 2's first rec 0 /
+rate 27 call.
+
+**Four more scene-1 flips.** `fb24.json` (vt 23.555471, record 5, time 77.04000091552734, step 1, level 210),
+`fb25.json` (vt 25.726714, record 5, time 103.07999420166016, step 1, level 0), `fb26.json` (vt 28.026517, record 0,
+time 148.3199920654297, step 2, level 212), `fb27.json` (vt 29.462109, record 0, time 161.19000244140625, step 2,
+level 10): `test-sceneframe-run.mjs ... clocksr63.json` gives **64000/64000 each**. The eight earlier flips re-run with
+`clocksr47.json`: **64000/64000 each** (fb16..fb23). New node tool: `web/tools/test-driverframes.mjs CAPTURE CLOCKSR`
+checks fbT1 and fbS2a, **64000/64000** each.
+
+**Live player.** `web/tools/export-sceneframes.mjs` now writes 764 frames to `web/assets/timeline/scene1-frames.json`:
+260 fade (18.74..35.24), 179 title (35.34..44.29), 325 scene2 (45.27..61.48), plus `titleSetupTime`
+342.239990234375; fade frames carry tick/r/t0, title/scene2 frames carry the tick found by exact `sceneTime` matching
+and the measured time. `web/js/live.js` has three modes; TitleParticles is built lazily from SCENE1.EXP + tribes.pic,
+updated per frame, reset by re-cloning the initial record on backward seek; scene 2 uses its own parsed scene and
+materials. The ~1 s scene-2 load gap (44.29..45.27) falls back to captures (stale limit 0.16 s). `web/js/player.js`
+labels the three modes and shows the live ranges. Headless Firefox `web/tools/fftest.mjs`: ALL CHECKS PASSED - live
+renderer 764 frames; 22.10 s hash 647785075 = fb12; 38.20 s TitleParticles (mode title, 9569 particles,
+t=432.7599792480469) hash 3421847149 = node fbT1; seek back/forward same hash; 49.43 s scene 2 (mode scene2, record 0,
+t=112.31999969482422) hash 1973706742 = node fbS2a; 46.60 s another live scene-2 frame; 44.60 s and 63.00 s fall back
+to gold captures; pause/play/clamp pass; 0 console errors.
+
+**Not covered.** The TitleParticles transform (+0x4c)/anchor (+0x50) branches still never fire (read from listing only);
+the light/flare draw 0x129808 is not ported (light nodes wrote no pixels in fbT1); other TitleParticles and scene-2
+frames and the other 251 fade frames are the same code but not compared with the emulator; scene-2 load gap and scenes
+3-6 stay captured; no browser timing of TitleParticles; audio and Chrome not run.
+
+Commands: `~/venv/bin/python -I re/partinit.py /tmp/tribes-agent/partinit.json 35.6`;
+`node /tmp/test-partinit.mjs`; `~/venv/bin/python -I re/clocksref.py 63.0 /tmp/tribes-agent/clocksr63.json`;
+`node web/tools/test-driverframes.mjs /tmp/tribes-agent/fbT1.json /tmp/tribes-agent/clocksr63.json`;
+`node web/tools/test-driverframes.mjs /tmp/tribes-agent/fbS2a.json /tmp/tribes-agent/clocksr63.json`;
+`node web/tools/test-sceneframe-run.mjs /tmp/tribes-agent/fb24.json /tmp/tribes-agent/clocksr63.json` (also fb25/26/27);
+`node web/tools/export-sceneframes.mjs /tmp/tribes-agent/clocksr63.json`;
+`cd tribesfi/web && python3 -m http.server 8123` then `node web/tools/fftest.mjs http://127.0.0.1:8123/index.html`.

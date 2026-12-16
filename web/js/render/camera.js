@@ -31,6 +31,7 @@
 
 import { fptan } from './libm.js';
 import { ddAdd, ddDiv, ddMul, ddSqrt, ddSub, toF32 } from './dd.js';
+import * as x87 from './x87.js';
 import { identity4, rotXFromSinCos, rotZFromSinCos, rotFromAngle4, embed3to4, mul3, mul4 } from './matrix.js';
 
 /** The record's size, and the five records per scene frame (0x138 bytes apart, measured). */
@@ -122,7 +123,8 @@ export function vectorKeySearch(keys, stride, index, time) {
   }
   while (keys[i * stride] < time && keys[(i + 1) * stride] < time) i++;
   const t0 = keys[i * stride], t1 = keys[(i + 1) * stride];
-  const ext = ddDiv(ddSub([time, 0], [t0, 0]), ddSub([t1, 0], [t0, 0]));
+  // 0x12f90c: fld t1 / fsub t0 / fld time / fsub t0 / fdivrp - each x87 op rounds to 64 bits
+  const ext = x87.div(x87.sub([time, 0], [t0, 0]), x87.sub([t1, 0], [t0, 0]));
   return { index: i, factor: toF32(ext), ext };
 }
 
@@ -142,15 +144,21 @@ export function vectorKeySearch(keys, stride, index, time) {
  * float32 ULP - so both forms are returned.
  */
 export function vectorWeights(ext, tf) {
-  const t2 = ddMul(ext, [tf, 0]);
+  // 0x131509..0x13162d: every arithmetic op is an x87 instruction rounded to the 64-bit significand
+  const t2 = x87.mul(ext, [tf, 0]);                    // 0x131510
   const t2f = toF32(t2);
-  const t3 = ddMul(t2, [tf, 0]);
+  const t3 = x87.mul(t2, [tf, 0]);                     // 0x131524
   const t3f = toF32(t3);
-  const wide = [HA4 * t3f + HA0 * t2f,                  // st0 kept past the store at 0x131583
-                (HC * t3f - HA0 * t2f) + 1,            // 0x1315b9
-                (t3f - HC * t2f) + tf,                 // 0x1315f2
-                t3f - t2f];                            // 0x13162d
-  return { wide, narrow: wide.map((h) => Math.fround(h)) };
+  const twoT2f = x87.mul([t2f, 0], [HC, 0]);            // 0x131531..0x13153e
+  const twoT3 = x87.mul(t3, [HC, 0]);                   // 0x131550 (wide 2*t3)
+  const h0 = x87.add(x87.mul([t3f, 0], [HA4, 0]), x87.mul([t2f, 0], [HA0, 0]));
+  const m = x87.sub(twoT3, x87.mul([t2f, 0], [HA0, 0])); // 0x1315aa 2*t3 - 3*t2f
+  const h1 = x87.add([1, 0], m);
+  const h2 = x87.add(x87.sub([t3f, 0], twoT2f), [tf, 0]); // 0x1315d1..0x1315e5
+  const h3 = x87.sub([t3f, 0], [t2f, 0]);               // 0x131619..0x131620
+  const wide = [h0, h1, h2, h3];                       // 64-bit values left in st0
+  const narrow = wide.map((h) => [toF32(h), 0]);        // the f32 copies stored at 0x131583..0x13162d
+  return { wide, narrow };
 }
 
 /**
@@ -167,10 +175,10 @@ export function vectorTrackValue(keys, i, ext, tf) {
   const out = [0, 0, 0];
   for (let k = 0; k < 3; k++) {
     const h = k === 0 ? wide : narrow;
-    let s = ddMul([keys[p1 + 1 + k], 0], [h[0], 0]);
-    s = ddAdd(s, ddMul([keys[p0 + 1 + k], 0], [h[1], 0]));
-    s = ddAdd(s, ddMul([keys[p0 + 7 + k], 0], [h[2], 0]));
-    s = ddAdd(s, ddMul([keys[p1 + 4 + k], 0], [h[3], 0]));
+    let s = x87.mul([keys[p1 + 1 + k], 0], h[0]);
+    s = x87.add(s, x87.mul([keys[p0 + 1 + k], 0], h[1]));
+    s = x87.add(s, x87.mul([keys[p0 + 7 + k], 0], h[2]));
+    s = x87.add(s, x87.mul([keys[p1 + 4 + k], 0], h[3]));
     out[k] = toF32(s);
   }
   return out;

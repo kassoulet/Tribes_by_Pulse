@@ -72,7 +72,7 @@ check(Math.abs(aspect - 4 / 3) < 0.005, `displayed box ${box.w.toFixed(1)}x${box
 const frames = JSON.parse(await ev('JSON.stringify(PLAYER.frames())'));
 check(frames.length > 0, `${frames.length} verified frames in the manifest`);
 const st0 = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
-check(st0.liveFrames > 0 && !st0.liveError, `live renderer loaded: ${st0.liveFrames} measured scene-1 frames` + (st0.liveError ? ` (error: ${st0.liveError})` : ''));
+check(st0.liveFrames > 0 && !st0.liveError, `live renderer loaded: ${st0.liveFrames} measured frames (scene 1 fade, TitleParticles, scene 2)` + (st0.liveError ? ` (error: ${st0.liveError})` : ''));
 // the live renderer at vt 22.10 must draw the same frame the port rendered in node for fb12 (record 5, t=59.04)
 await ev('PLAYER.seek(22.10)');
 await sleep(250);
@@ -87,6 +87,38 @@ await sleep(250);
 const live24 = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
 const hash24 = await ev('PLAYER.hash()');
 check(live24.source === 'live' && hash24 !== liveHash, `24.0 s is a different live frame (record ${live24.live && live24.live.record}, t=${live24.live && live24.live.time})`);
+// TitleParticles at 38.20 s (camera call vt 38.168507, time 432.759979): node-rendered RGBA hash 3421847149
+await ev('PLAYER.seek(38.20)');
+await sleep(400);
+const liveT = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
+const hashT = await ev('PLAYER.hash()');
+check(liveT.source === 'live' && liveT.live && liveT.live.mode === 'title' && liveT.live.particles === 9569 &&
+      Math.abs(liveT.live.time - 432.7599792480469) < 1e-3,
+      `38.20 s is drawn live by the TitleParticles loop (mode ${liveT.live && liveT.live.mode}, ` +
+      `${liveT.live && liveT.live.particles} particles, t=${liveT.live && liveT.live.time})`);
+check(hashT === 3421847149, `live TitleParticles canvas pixels equal the node-rendered fbT1 frame (${hashT} vs 3421847149)`);
+// seek back and forward again: the particle record is reset and replayed, so the same frame comes out
+await ev('PLAYER.seek(35.50)');
+await sleep(250);
+await ev('PLAYER.seek(38.20)');
+await sleep(400);
+const hashT2 = await ev('PLAYER.hash()');
+check(hashT2 === hashT, `TitleParticles seek back/forward replays to the same pixels (${hashT2} vs ${hashT})`);
+// scene 2 at 49.43 s (camera call vt 49.417546, time 112.32): node-rendered RGBA hash 1973706742
+await ev('PLAYER.seek(49.43)');
+await sleep(300);
+const liveS = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
+const hashS = await ev('PLAYER.hash()');
+check(liveS.source === 'live' && liveS.live && liveS.live.mode === 'scene2' && liveS.live.record === 0 &&
+      Math.abs(liveS.live.time - 112.31999969482422) < 1e-3,
+      `49.43 s is drawn live by scene 2's 0x1187dc driver (mode ${liveS.live && liveS.live.mode}, ` +
+      `record ${liveS.live && liveS.live.record}, t=${liveS.live && liveS.live.time})`);
+check(hashS === 1973706742, `live scene 2 canvas pixels equal the node-rendered fbS2a frame (${hashS} vs 1973706742)`);
+await ev('PLAYER.seek(46.60)');
+await sleep(250);
+const liveS2 = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
+check(liveS2.source === 'live' && liveS2.live && liveS2.live.mode === 'scene2' && liveS2.live.time > 30,
+      `46.60 s is another live scene-2 frame (record ${liveS2.live && liveS2.live.record}, t=${liveS2.live && liveS2.live.time})`);
 let bad = 0, checked = 0;
 for (const f of frames) {
   if (f.t >= 18.74 && f.t <= 35.40) continue;   // covered by the live renderer, checked above at 22.10
@@ -111,15 +143,15 @@ check(at.entry && at.entry.cmd === 'titleparticles' && at.entry.scene === 'scene
       `${at.entry ? at.entry.cmd : '-'} in ${at.entry ? at.entry.scene : '-'}`);
 
 // pause and play
-// a time with no exact frame must show the emulator capture, and an exact frame must win where there is one
-await ev('PLAYER.seek(35.60)');
+// a time in the scene-2 load gap must show the emulator capture, and an exact frame must win where there is one
+await ev('PLAYER.seek(44.60)');
 const gs = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
-check(gs.source === 'gold' && Math.abs(gs.sourceTime - 35.6) < 2,
-      `35.60 s shows a captured frame (${gs.source} at ${gs.sourceTime} s)`);
-await ev('PLAYER.seek(46.60)');
+check(gs.source === 'gold' && Math.abs(gs.sourceTime - 44.6) < 2,
+      `44.60 s (scene-2 load gap) shows a captured frame (${gs.source} at ${gs.sourceTime} s)`);
+await ev('PLAYER.seek(63.0)');
 const xs = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
-check(xs.source === 'gold' && Math.abs(xs.sourceTime - 46.6) < 2,
-      `46.60 s (outside the live range) falls back to a captured frame (${xs.source} at ${xs.sourceTime} s)`);
+check(xs.source === 'gold' && xs.sourceTime <= 63.0 && xs.sourceTime >= 59.0,
+      `63.00 s (past the measured scene-2 frames) falls back to the last captured frame (${xs.source} at ${xs.sourceTime} s)`);
 
 await ev(`PLAYER.seek(${frames[0].t})`);
 await ev('PLAYER.pause()');

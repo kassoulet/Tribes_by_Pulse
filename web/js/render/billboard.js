@@ -26,8 +26,9 @@
 // pixels (640 at 320x200, 0x116b3a..0x116b62) and ecx = the record's +0x94 (mode 1) or that plus
 // 2 * N^2 * round(vertex +0x18) (mode 2, 0x116d97..0x116dbc).
 //
-// The blitters themselves are not ported here: this module stops at the call arguments, which is what a check against
-// the original can compare (the pixels they write are the sprite path already replayed by frame.js).
+// The 3x3 blitter 0x129a98 is ported here (`drawBillboard`/`blit3`): for a 3x3 word sprite it reads the nine source
+// words row by row, adds each to the destination word with the carry folded into the high red bits and the 0x820 mask
+// indexing the 66-word correction table at 0x195df0 (only indices 0, 1, 0x40, 0x41 ever occur).
 
 import { viewDot, NEAR_320x200 } from './walk.js';
 
@@ -79,9 +80,53 @@ export function billboardVertices(frame, constants, rec, near = NEAR_320x200) {
     // as the sprite row, and test-part.mjs's capture records call it `row`.
     const rv = v.row !== undefined ? v.row : v.life;
     out.push({ x, y, stride2, row: mode2 ? roundInt32(rv) : 0,
-               pixels: (rec.pixels >>> 0) + (mode2 ? 2 * n * n * roundInt32(rv) : 0) });
+               pixels: (typeof rec.pixels === 'number' ? (rec.pixels >>> 0) : 0) +
+                       (mode2 ? 2 * n * n * roundInt32(rv) : 0) });
   }
   return out;
+}
+
+/** 0x195df0's four reachable entries: index 0, 1, 0x40, 0x41 (bits 0x820 >> 5). */
+export const BLEND_CORRECTION = new Uint16Array(66);
+BLEND_CORRECTION[1] = 0x1f;
+BLEND_CORRECTION[64] = 0x7e0;
+BLEND_CORRECTION[65] = 0x7ff;
+
+/** One pixel of 0x129a98: d + s mod 0x10000, carry into bit 15, and the 0x820 mask table correction. */
+export function blendWord(d, s) {
+  const sum = (d + s) & 0xffff;
+  const carry = d + s > 0xffff ? 0xf800 : 0;
+  const idx = ((d ^ s ^ sum) & 0x820) >> 5;
+  return (sum | carry | BLEND_CORRECTION[idx]) & 0xffff;
+}
+
+/** 0x129a98: one 3x3 sprite blit into `out` (word buffer).  `p` is one entry from billboardVertices, `rows` the byte
+ * row table, `rec` the sprite record whose pixels is the Uint16Array. */
+export function blit3(out, p, rec, rows) {
+  const src = rec.pixels;
+  const strideWords = p.stride2 >> 1;
+  const destBase = (rows[p.y] >> 1) + p.x;
+  let si = p.pixels >> 1;
+  for (let r = 0; r < 3; r++) {
+    const rowBase = destBase + r * strideWords;
+    for (let c = 0; c < 3; c++) out[rowBase + c] = blendWord(out[rowBase + c], src[si++]);
+  }
+}
+
+/** 0x116ae4 + 0x129a98: draw every vertex of a particle record; returns counts for the report. */
+export function drawBillboard(out, frame, constants, rec, rows, near = NEAR_320x200) {
+  const list = billboardVertices(frame, constants, rec, near);
+  let blits = 0, painted = 0;
+  const n = rec.size | 0;
+  for (const p of list) {
+    if (!p) continue;
+    if (n === 3) {
+      blit3(out, p, rec, rows);
+      blits++;
+      painted += 9;
+    }
+  }
+  return { vertices: list.length, blits, painted };
 }
 
 /** The blitter a record's size selects, as an address (the caller maps it to a routine); 0 when the original aborts. */

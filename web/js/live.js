@@ -8,8 +8,15 @@
 // creditLevel(r, t0), and the pixels from render/sceneframe.js - the same modules the node tools check against the
 // emulator's frames (web/tools/test-sceneframe.mjs, test-sceneframe-run.mjs).  Nothing here is captured footage.
 //
-// Only scene 1 is drawn live: the other scenes' loaders and draws are not ported yet, so the player keeps showing the
-// emulator captures there and says so.
+// Three modes are drawn live, matching the two drivers:
+//   * mode 'fade'   - scene 1 under 0x119338, with the 0x132e82 colour pass (credit picture + palette fade);
+//   * mode 'title'  - scene 1's TitleParticles under the no-fade driver 0x1187dc: the particle record is created from
+//                     SCRIPT.UNR's setup call + tribes.pic (titleParticlesSetup 0x110adc/0x1165ec) and updated once
+//                     per measured camera frame (updateParticle 0x1167d8 at t * 0.5), then drawn with its 3x3 sprites
+//                     through the chain walk's kind-2 node;
+//   * mode 'scene2' - SCENE2.EXP under the same 0x1187dc driver (no fade, no particle; camera at the measured time).
+// The other scenes' loaders and draws are not ported yet, so the player keeps showing the emulator captures there and
+// says so.
 
 import { Tp7 } from './data/tp7.js';
 import { parseUexp } from './data/exp.js';
@@ -25,23 +32,87 @@ import { buildFadeBuffer, T1_OFFSET } from './render/fadeTables.js';
 import { loadCreditImages, creditPictureFor } from './render/creditImages.js';
 import { creditLevel } from './render/creditFade.js';
 import { scriptStateAt, cameraTime } from './render/scenestate.js';
+import { titleParticlesSetup, updateParticle } from './render/particles.js';
 
-/** Load the archive asset and the per-frame clock table, and set up scene 1 once. */
+/** A deep copy of a particle record good enough to restore the setup state (the vertices are the only mutable array). */
+function cloneRec(rec) {
+  return {
+    ...rec,
+    localPos: rec.localPos.slice(), localA: rec.localA.slice(), localB: rec.localB.slice(),
+    pos: rec.pos.slice(), dirA: rec.dirA.slice(), dirB: rec.dirB.slice(),
+    velBase: rec.velBase.slice(), velRandom: rec.velRandom.slice(), accel: rec.accel.slice(),
+    verts: rec.verts.map((v) => ({ ...v })),
+  };
+}
+
+/** Load the archive asset and the per-frame clock table, and set up the ported scenes once. */
 export async function createLive(base = '.') {
   const [tp7buf, clockJson] = await Promise.all([
     fetch(`${base}/assets/tribes.tp7`).then((r) => { if (!r.ok) throw new Error(`assets/tribes.tp7: ${r.status}`); return r.arrayBuffer(); }),
     fetch(`${base}/assets/timeline/scene1-frames.json`).then((r) => { if (!r.ok) throw new Error(`assets/timeline/scene1-frames.json: ${r.status}`); return r.json(); }),
   ]);
   const tp7 = new Tp7(new Uint8Array(tp7buf));
-  const parsed = parseUexp(tp7.open('SCENE1.EXP'));
-  const materials = bindMaterials(parsed.materials, new TextureCache(tp7));
-  for (const b of materials) b.mode6d = 0;
-  const scene = buildScene(fillScene(parsed), CONSTS, 0);
+  const parsed1 = parseUexp(tp7.open('SCENE1.EXP'));
+  const materials1 = bindMaterials(parsed1.materials, new TextureCache(tp7));
+  for (const b of materials1) b.mode6d = 0;
+  const scene1 = buildScene(fillScene(parsed1), CONSTS, 0);
+  const parsed2 = parseUexp(tp7.open('SCENE2.EXP'));
+  const materials2 = bindMaterials(parsed2.materials, new TextureCache(tp7));
+  for (const b of materials2) b.mode6d = 0;
+  const scene2 = buildScene(fillScene(parsed2), CONSTS, 0);
   const fadeTab = buildFadeBuffer();
   const creditImages = loadCreditImages(tp7);
   const out = new Uint16Array(320 * 200);
   const cams = new Map();
   const frames = clockJson.frames || [];
+  const titleFrames = frames.filter((f) => f.mode === 'title');
+  const titleIndexByVt = new Map();
+  titleFrames.forEach((f, i) => titleIndexByVt.set(f.vt, i));
+
+  // The TitleParticles state: built lazily from the scene file + tribes.pic at the measured setup time, then updated
+  // once per measured title frame.  Seeking back re-clones the setup record and replays from the first title frame.
+  let titleScene = null, titleMaterials = null, titleInitial = null, titleRec = null, titleRng = null;
+  let titleReady = false, titleIndex = -1, titleShot = null;
+
+  function initTitle() {
+    if (titleReady) return;
+    const parsedTitle = parseUexp(tp7.open('SCENE1.EXP'));
+    titleMaterials = bindMaterials(parsedTitle.materials, new TextureCache(tp7));
+    for (const b of titleMaterials) b.mode6d = 0;
+    titleScene = buildScene(fillScene(parsedTitle), CONSTS, 0);
+    const { rec, rng } = titleParticlesSetup(tp7, titleScene, clockJson.titleSetupTime ?? 342.239990234375);
+    titleInitial = { rec: cloneRec(rec), rng: { ...rng } };
+    titleRec = rec;
+    titleRng = rng;
+    titleIndex = -1;
+    titleReady = true;
+    // The TitleParticles state's script record (the last lines of its driver run after the script has already moved to
+    // scene 2's load lines, so take it from the first title frame's script state).
+    if (titleFrames.length) {
+      const st = scriptStateAt(timelineStates.states, timelineStates.table, timelineStates.clock, titleFrames[0].vt);
+      titleShot = { ...st, scene: 'scene1.exp', entry: st.entry };
+    }
+  }
+
+  function resetTitle() {
+    titleRec = cloneRec(titleInitial.rec);
+    titleRng = { ...titleInitial.rng };
+    titleIndex = -1;
+  }
+
+  function advanceTitle(ti) {
+    initTitle();
+    if (ti < titleIndex) resetTitle();
+    for (let i = titleIndex + 1; i <= ti; i++) {
+      const ft = titleFrames[i];
+      const t = ft.time ?? 0;
+      updateParticle(titleRec, Math.fround(t * 0.5), titleRng, { particlesOn: false });
+    }
+    titleIndex = ti;
+  }
+
+  // set by the player's loadTimeline before render (initTitle reads the script state of the first title frame)
+  let timelineStates = null;
 
   /** The last frame whose camera call is at or before time `t` (the frame the demo shows then). */
   function frameAt(t) {
@@ -51,35 +122,71 @@ export async function createLive(base = '.') {
       if (frames[m].vt <= t) { k = m; lo = m + 1; } else hi = m - 1;
     }
     if (k < 0) return null;
-    // the measured table ends at TitleParticles (vt 35.4 s), where this driver stops; after its last frame it is
-    // stale, and the player falls back to the captures.  The widest measured gap between frames is 0.136 s.
+    // The widest measured gap between frames is 0.136 s; the scene-1 fade frames end at 35.240 s, TitleParticles starts
+    // at 35.340 s, and scene 2's first driver frame is at 45.268 s after the ~1 s scene-2 load, so a gap above 0.16 s
+    // falls back to the captures.  Past the last measured frame the table is stale and also falls back.
     if (t - frames[k].vt > 0.16) return null;
     return { index: k, ...frames[k] };
   }
 
-  /**
-   * Draw frame `f` (one entry of `frames`) into canvas context `ctx`.  `timeline` is the player's parsed script
-   * ({ states, table, clock }).  Returns null when the script's scene at f.vt is not scene 1.
-   */
-  function render(f, timeline, ctx, imageData) {
-    const shot = scriptStateAt(timeline.states, timeline.table, timeline.clock, f.vt);
-    if (shot.scene !== 'scene1.exp' || shot.camera < 0 || shot.camera >= parsed.scenes.length) return null;
-    const time = cameraTime(shot, f.tick);
-    let base = cams.get(shot.camera);
-    if (!base) { base = sceneCamera(parsed.scenes[shot.camera]); cams.set(shot.camera, base); }
+  function freshCam(parsed, key, idx, time) {
+    let base = cams.get(key);
+    if (!base) { base = sceneCamera(parsed.scenes[idx]); cams.set(key, base); }
     // Fresh camera state per frame (the four key arrays are shared) so a seek is a pure function of the clock:
     // updateCamera advances the key indexes and, past the first key of a multi-key fov track, replaces the loader's
     // initial focals; a reused record would keep both from the frame drawn before (visible when seeking back into
     // record 6 before t=290 after a frame past it).
     const cam = { ...base, fov: { ...base.fov }, roll: { ...base.roll }, pos: { ...base.pos }, aim: { ...base.aim } };
     updateCamera(cam, time);
-    const picture = shot.creditStep >= 0 ? creditPictureFor(creditImages, shot.creditStep) : null;
-    const level = creditLevel(f.r, f.t0);
-    const fade = picture ? { src: picture.bytes, tab: fadeTab, t1Off: T1_OFFSET, level } : null;
-    const stats = renderSceneFrame(out, scene, cam, materials, {
-      time, stamp: 4, normalScale: 127, normalBias: 128, clear: 0,
-      lights: sceneLights(parsed.lights, time), fade,
-    });
+    return cam;
+  }
+
+  /**
+   * Draw frame `f` (one entry of `frames`) into canvas context `ctx`.  `timeline` is the player's parsed script
+   * ({ states, table, clock }).  Returns null when the frame's script state cannot be drawn by the ported driver/loaders.
+   */
+  function render(f, timeline, ctx, imageData) {
+    timelineStates = timeline;
+    const scriptShot = scriptStateAt(timeline.states, timeline.table, timeline.clock, f.vt);
+    let shot = scriptShot, time, fade = null, level = null, picture = null;
+    let info = { mode: f.mode || 'fade' };
+    if (f.mode === 'title') {
+      if (!titleFrames.length) return null;
+      const ti = titleIndexByVt.get(f.vt);
+      if (ti === undefined) return null;
+      initTitle();
+      advanceTitle(ti);
+      shot = titleShot || scriptShot;
+      time = f.time ?? cameraTime(shot, f.tick);
+      const cam = freshCam(parsed1, `s1:${shot.camera}`, shot.camera, time);
+      info.stats = renderSceneFrame(out, titleScene, cam, titleMaterials || materials1, {
+        time, stamp: 4, normalScale: 127, normalBias: 128, clear: 0,
+        lights: sceneLights(parsed1.lights, time), particles: [titleRec],
+      });
+      info.mode = 'title';
+      info.particles = titleRec.count;
+    } else if (f.mode === 'scene2') {
+      if (scriptShot.scene !== 'scene2.exp' || scriptShot.camera < 0 || scriptShot.camera >= parsed2.scenes.length) return null;
+      time = f.time ?? cameraTime(scriptShot, f.tick);
+      const cam = freshCam(parsed2, `s2:${scriptShot.camera}`, scriptShot.camera, time);
+      info.stats = renderSceneFrame(out, scene2, cam, materials2, {
+        time, stamp: 4, normalScale: 127, normalBias: 128, clear: 0,
+        lights: sceneLights(parsed2.lights, time),
+      });
+      info.mode = 'scene2';
+    } else {
+      if (scriptShot.scene !== 'scene1.exp' || scriptShot.camera < 0 || scriptShot.camera >= parsed1.scenes.length) return null;
+      time = cameraTime(scriptShot, f.tick);
+      const cam = freshCam(parsed1, `s1:${scriptShot.camera}`, scriptShot.camera, time);
+      picture = scriptShot.creditStep >= 0 ? creditPictureFor(creditImages, scriptShot.creditStep) : null;
+      level = creditLevel(f.r, f.t0);
+      fade = picture ? { src: picture.bytes, tab: fadeTab, t1Off: T1_OFFSET, level } : null;
+      info.stats = renderSceneFrame(out, scene1, cam, materials1, {
+        time, stamp: 4, normalScale: 127, normalBias: 128, clear: 0,
+        lights: sceneLights(parsed1.lights, time), fade,
+      });
+      info.mode = 'fade';
+    }
     const d = imageData.data;
     for (let i = 0, k = 0; i < 64000; i++, k += 4) {
       const p = out[i];
@@ -90,7 +197,8 @@ export async function createLive(base = '.') {
       d[k + 3] = 255;
     }
     ctx.putImageData(imageData, 0, 0);
-    return { shot, time, level, picture: picture ? picture.name : 'none', stats };
+    return { shot, time, level, picture: picture ? picture.name : 'none', stats: info.stats, mode: info.mode,
+             particles: info.particles };
   }
 
   return { frames, frameAt, render };

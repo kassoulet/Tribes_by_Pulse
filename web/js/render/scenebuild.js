@@ -71,6 +71,7 @@ export function meshRecord(m, index) {
   const basis = f32.subarray(0x2e8 >> 2, (0x2e8 >> 2) + 16);
   return {
     ord: index, bytes, f32, u32, i32,
+    get at0() { return f32[0]; }, set at0(v) { f32[0] = v; },
     count, keys: openRows(keys, 16),
     flags28: flags,                              // [mesh+0x28], instancing.js's 0x14c3d4 skip test
     flag4: (flags & 0x400) !== 0,                // byte +0x29, bit 2

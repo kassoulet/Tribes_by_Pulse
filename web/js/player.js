@@ -84,8 +84,16 @@ function describe(s) {
   const parts = [];
   if (state.source === 'live' && state.liveInfo) {
     const L = state.liveInfo;
-    parts.push(`picture: the port's own renderer, live (vt ${L.vt.toFixed(3)}: camera record ${L.record}, ` +
-               `t=${L.time.toFixed(3)}, rate ${L.rate}, credit step ${L.step}, fade level ${L.level})`);
+    if (L.mode === 'title') {
+      parts.push(`picture: the port's own renderer, live TitleParticles (vt ${L.vt.toFixed(3)}: camera record ${L.record}, ` +
+                 `t=${L.time.toFixed(3)}, ${L.particles} particle vertices, no fade)`);
+    } else if (L.mode === 'scene2') {
+      parts.push(`picture: the port's own renderer, live scene 2 (vt ${L.vt.toFixed(3)}: camera record ${L.record}, ` +
+                 `t=${L.time.toFixed(3)}, rate ${L.rate}, no fade)`);
+    } else {
+      parts.push(`picture: the port's own renderer, live (vt ${L.vt.toFixed(3)}: camera record ${L.record}, ` +
+                 `t=${L.time.toFixed(3)}, rate ${L.rate}, credit step ${L.step}, fade level ${L.level})`);
+    }
   } else if (state.source) {
     parts.push(state.source === 'exact'
       ? `picture: the port's frame at ${state.sourceTime.toFixed(2)} s (bit-exact against the emulator)`
@@ -120,7 +128,7 @@ function paint() {
       state.sourceTime = lf.vt;
       state.liveInfo = { vt: lf.vt, tick: lf.tick, time: info.time, record: info.shot.camera,
                          start: info.shot.cameraStart, rate: info.shot.cameraRate, step: info.shot.creditStep,
-                         level: info.level, picture: info.picture };
+                         level: info.level, picture: info.picture, mode: info.mode, particles: info.particles ?? null };
       note.textContent = describe(s) || note.dataset.base || '';
       return;
     }
@@ -222,14 +230,22 @@ async function init() {
   seekBar.max = String(state.duration);
   const exact = manifest.frames.length;
   const gold = goldManifest ? goldManifest.frames.length : 0;
-  note.dataset.base = (live
-    ? `scene 1 (${live.frames.length} measured frames, ${live.frames[0].vt.toFixed(1)} s to ` +
-      `${live.frames[live.frames.length - 1].vt.toFixed(1)} s) is drawn live by the readable port from the demo's own ` +
-      `TRIBES.TP7; outside that range ${gold} emulator captures and ${exact} exact still frames show what the port ` +
-      `does not render yet`
-    : `live renderer unavailable (${liveError}); ${exact} frame${exact === 1 ? '' : 's'} painted by the port and ` +
-      `bit-exact against the emulator, and ${gold} emulator capture${gold === 1 ? '' : 's'}`) +
-    `; the line below says which picture is up and where the demo's script is`;
+  let baseNote;
+  if (live) {
+    const n = { fade: 0, title: 0, scene2: 0 };
+    for (const f of live.frames) n[f.mode || 'fade']++;
+    const range = (mode) => {
+      const fs = live.frames.filter((f) => (f.mode || 'fade') === mode);
+      return fs.length ? `${n[mode]} frames ${fs[0].vt.toFixed(1)}-${fs[fs.length - 1].vt.toFixed(1)} s` : `${n[mode]} frames`;
+    };
+    baseNote = `scene 1 fade (${range('fade')}), TitleParticles (${range('title')}) and scene 2 (${range('scene2')}) ` +
+      `are drawn live by the readable port from the demo's own TRIBES.TP7; outside those ranges and over the scene-2 ` +
+      `load gap ${gold} emulator captures and ${exact} exact still frames show what the port does not render yet`;
+  } else {
+    baseNote = `live renderer unavailable (${liveError}); ${exact} frame${exact === 1 ? '' : 's'} painted by the port and ` +
+      `bit-exact against the emulator, and ${gold} emulator capture${gold === 1 ? '' : 's'}`;
+  }
+  note.dataset.base = baseNote + `; the line below says which picture is up and where the demo's script is`;
   seek(0);
   requestAnimationFrame(tick);
   window.PLAYER.ready = true;

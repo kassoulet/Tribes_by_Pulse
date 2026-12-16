@@ -1,12 +1,14 @@
 // tribesfi -- export the scene clock's measured per-frame phase for the web player (assets/timeline/scene1-frames.json).
 //
 // Input: the JSON of one run of the original (re/clocksref.py SECONDS OUT.json), which holds every 0x1312d4 camera call
-// and every 0x119588 colour-pass call with vt, tick, r and t0.  For each colour-pass call the tool pairs the camera call
-// of the same frame, then checks the port's own rules against it: the script state (SCRIPT.UNR + BEGIN.XM) at the camera
-// call's vt must give the camera record, rate and credit count the probe saw, cameraTime(state, tick) must equal the
-// camera call's time argument, and creditLevel(r, t0) must equal the level the colour pass ran with.  Only frames whose
-// script scene is scene 1 are written, as {vt, tick, r, t0}; the player derives everything else from the script and the
-// archive (web/js/live.js).
+// and every 0x119588 colour-pass call with vt, tick, r and t0.  For scene 1's fade frames the tool pairs each colour-pass
+// call with its camera call and checks the script state (camera record, rate, credit count), cameraTime(state, tick)
+// and creditLevel(r, t0); it writes {vt, tick, r, t0, mode:'fade'}.  TitleParticles and scene 2 run under the no-fade
+// driver 0x1187dc, so their frames are the camera calls themselves: for each camera call in that script state the tool
+// checks the script state and finds the measured tick whose sceneTime gives the call's time argument (the probe's tick
+// can be a few ahead when PIT ticks fell during the slow particle update), and writes {vt, tick, mode:'title'|'scene2'}
+// plus the measured `time` (and titleSetupTime = the time passed to the TitleParticles setup, from the last scene-1
+// frame before it).  The player derives the rest from the script and the archive (web/js/live.js).
 //
 // usage: node web/tools/export-sceneframes.mjs CLOCKSR.json [OUT.json]
 import fs from 'node:fs';
@@ -35,6 +37,27 @@ const clock = rowClock(parseXm(tp7.open('begin.xm')));
 
 const frames = [];
 let ci = 0, paired = 0, scene1 = 0, badState = 0, badTime = 0, badLevel = 0, other = 0;
+let lastScene1Time = null;
+
+/** The measured tick relative to the scene reset whose sceneTime is the call's time argument.  The probe reads
+ * [0x19437c] at the camera call, which can be 1-2 ahead of the tick the driver computed time with when PIT ticks
+ * fell during the frame; search a small window around the probe's tick for the exact float32 sceneTime. */
+function measuredTick(cam, st) {
+  const rate = st.cameraRate ?? st.play ?? 0;
+  const base = setCamTick(st.cameraStart ?? 0, rate);
+  for (let d = 0; d <= 16; d++) {
+    for (const off of d === 0 ? [0] : [1, -1]) {
+      const rel = cam.tick - base + off * d;
+      if (cameraTime(st, rel) === cam.time) return { rel, time: cam.time };
+    }
+  }
+  return null;
+}
+
+/** Validate the script state against a probe camera call. */
+function stateMatches(st, cam) {
+  return st.camera === cam.rec && st.cameraRate === cam.rate && st.credit === cam.step;
+}
 for (const f of fades) {
   while (ci + 1 < cams.length && cams[ci + 1].vt <= f.vt) ci++;
   const cam = cams[ci];
@@ -68,19 +91,59 @@ for (const f of fades) {
     if (badLevel <= 5) console.log(`  skip vt ${f.vt.toFixed(4)}: creditLevel(r ${f.r}, t0 ${f.t0}) = ${level} != probe ${f.level}`);
     continue;
   }
-  frames.push({ vt: cam.vt, tick: timeTick - setCamTick(st.cameraStart ?? 0, st.cameraRate ?? st.play ?? 0), r: f.r, t0: f.t0 });
+  const relTick = timeTick - setCamTick(st.cameraStart ?? 0, st.cameraRate ?? st.play ?? 0);
+  frames.push({ vt: cam.vt, tick: relTick, r: f.r, t0: f.t0, mode: 'fade' });
+  lastScene1Time = cameraTime(st, relTick);
+}
+
+// TitleParticles (scene 1, script command titleparticles) and scene 2 frames: no 0x132e82 fade, one camera call per frame.
+// The TitleParticles driver keeps drawing until the scene-2 load's first driver frame (the last 10 camera calls come after
+// the script has already moved to scene2's lines while scene 2 loads), so its range runs from its first camera call to
+// scene 2's first rec 0 / rate 27 call; the odd rec 0 / rate 31 call at vt 45.2608 is the deinit/load handoff, not a frame.
+const firstTitleCam = cams.find((c) => {
+  const s = scriptStateAt(states, table, clock, c.vt);
+  return s.scene === 'scene1.exp' && s.entry.cmd === 'titleparticles';
+});
+const firstScene2Cam = cams.find((c) => {
+  const s = scriptStateAt(states, table, clock, c.vt);
+  return s.scene === 'scene2.exp' && c.rec === 0 && c.rate === 27;
+});
+const titleSt = firstTitleCam ? scriptStateAt(states, table, clock, firstTitleCam.vt) : null;
+let titleFrames = 0, scene2Frames = 0, badOtherState = 0, badOtherTime = 0;
+for (const cam of cams) {
+  const isTitle = firstTitleCam && titleSt && cam.vt >= firstTitleCam.vt &&
+                  (!firstScene2Cam || cam.vt < firstScene2Cam.vt);
+  const isScene2 = firstScene2Cam && cam.vt >= firstScene2Cam.vt;
+  if (!isTitle && !isScene2) continue;
+  const st = isTitle ? titleSt : scriptStateAt(states, table, clock, cam.vt);
+  if (!stateMatches(st, cam)) {
+    badOtherState++;
+    if (badOtherState <= 5) console.log(`  skip ${isTitle ? 'title' : 'scene2'} cam vt ${cam.vt.toFixed(4)}: script ${st.camera}/${st.cameraRate}/count ${st.credit} != probe ${cam.rec}/${cam.rate}/${cam.step}`);
+    continue;
+  }
+  const mt = measuredTick(cam, st);
+  if (!mt) {
+    badOtherTime++;
+    if (badOtherTime <= 5) console.log(`  skip ${isTitle ? 'title' : 'scene2'} cam vt ${cam.vt.toFixed(4)}: no tick gives time ${cam.time} (probe tick ${cam.tick})`);
+    continue;
+  }
+  frames.push({ vt: cam.vt, tick: mt.rel, time: mt.time, mode: isTitle ? 'title' : 'scene2' });
+  if (isTitle) titleFrames++; else scene2Frames++;
 }
 
 frames.sort((a, b) => a.vt - b.vt);
 const out = {
-  note: 'measured scene clock phase per frame: vt from the 0x1312d4 camera call, tick the ticks since the scene reset whose sceneTime gives the frame\'s camera time (one less than the call tick when a PIT tick fell in between), r and t0 from the 0x119588 colour pass (re/clocksref.py); the script state, camera time and fade level are derived in the player',
+  note: 'measured scene clock phase per frame: vt from the 0x1312d4 camera call, tick the ticks since the scene reset whose sceneTime gives the frame\'s camera time (for fade frames also r and t0 from the 0x119588 colour pass; title and scene2 frames are the 0x1187dc driver\'s camera calls, with their measured time), mode is fade/title/scene2; titleSetupTime is the time passed to the TitleParticles setup (last scene-1 frame before it); the script state, camera time and fade level are derived in the player',
   source: path.basename(inPath),
+  titleSetupTime: lastScene1Time,
   frames,
 };
 fs.mkdirSync(path.dirname(outPath), { recursive: true });
 fs.writeFileSync(outPath, JSON.stringify(out));
 console.log(`colour-pass calls ${fades.length}, paired ${paired}, scene 1 ${scene1}, kept ${frames.length} ` +
-            `(skipped for state ${badState}, time ${badTime}, level ${badLevel}; other scenes ${other})`);
+            `(skipped for state ${badState}, time ${badTime}, level ${badLevel}; other scenes ${other}); ` +
+            `title frames ${titleFrames}, scene2 frames ${scene2Frames} (skipped for state ${badOtherState}, time ${badOtherTime}); ` +
+            `titleSetupTime ${out.titleSetupTime}`);
 if (frames.length) console.log(`  vt ${frames[0].vt.toFixed(3)}..${frames[frames.length - 1].vt.toFixed(3)}, ` +
                                `records ${[...new Set(frames.map((f) => scriptStateAt(states, table, clock, f.vt).camera))].join(',')}, ` +
                                `credit steps ${[...new Set(frames.map((f) => scriptStateAt(states, table, clock, f.vt).creditStep))].join(',')}`);

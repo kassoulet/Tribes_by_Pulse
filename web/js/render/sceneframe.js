@@ -33,7 +33,7 @@ import { frameMeshes } from './meshanim.js';
 import { meshStage } from './instancing.js';
 import { addObjectNode } from './scene.js';
 import { clearObjectTable, insertObjectNode } from './objtable.js';
-import { bucketSplit, chainWalk, NEAR_320x200 } from './walk.js';
+import { bucketSplit, chainWalk, NEAR_320x200, particleNode, insertNode } from './walk.js';
 import { entryFor } from './objectkind.js';
 import { dispatch, RASTER } from './dispatch.js';
 import { projectVertex, V, VIEW_320x200 } from './project.js';
@@ -43,6 +43,7 @@ import { drawAffineByteSpan, drawBlockImmediate, fillRun } from './span.js';
 import { fadePage } from './colour.js';
 import { prepAttributes } from './builder.js';
 import { drawTriangle } from './rowLoop.js';
+import { drawBillboard } from './billboard.js';
 
 /** 0x1c3c34: the node arena.  Its absolute address is irrelevant here (the nodes are objects), but the sink keeps the
  *  same counter the original advances, so the report can show the arena's size. */
@@ -98,13 +99,15 @@ export function renderSceneFrame(out, scene, cam, materials, opts) {
   const stats = { time, meshes: scene.meshes.length, staged: 0, culled: 0, objects: 0, inserted: 0, walked: 0,
                   drawn: 0, entries: {}, unsupported: 0, rows: 0, pixels: 0, paths: {}, clipped: 0, maxWidth: 0 };
 
+  const depthBias = depth.bias || 0;
   const scratch = new Float32Array(24);
   for (const mesh of scene.meshes) {
     const stage = meshStage(mesh, { position: cam.position, matrix: cam.matrix }, lights, clip);
     if (!stage) { stats.culled++; continue; }
     if (stage.culled) { stats.culled++; continue; }
     stats.staged++;
-    const frame = { matrix: stage.view, view, camera: stage.cam, lights: stage.lights, stamp, arena: NODE_ARENA, depth };
+    const meshDepth = { ...depth, bias: Math.fround(depthBias + (mesh.at0 || 0)) };
+    const frame = { matrix: stage.view, view, camera: stage.cam, lights: stage.lights, stamp, arena: NODE_ARENA, depth: meshDepth };
     for (const obj of mesh.triangles) {
       obj.config.normalScale = opts.normalScale ?? 127;
       obj.config.normalBias = opts.normalBias ?? 128;
@@ -130,7 +133,24 @@ export function renderSceneFrame(out, scene, cam, materials, opts) {
     }
   }
 
-  chainWalk(buckets, null, stamp, (ev) => {
+  let particleHead = null;
+  for (const rec of opts.particles || []) {
+    const node = particleNode(rec, { matrix: cam.matrix }, { depthBias, depthScale: depth.scale });
+    particleHead = insertNode(particleHead, node);
+  }
+  const billFrame = { width, height, stride, matrix: cam.matrix };
+  stats.particles = (opts.particles || []).length;
+  stats.billboardBlits = 0;
+
+  chainWalk(buckets, particleHead, stamp, (ev) => {
+    if (ev.kind === 'list') {
+      if (ev.node && ev.node.kind === 2) {
+        const r = drawBillboard(out, billFrame, view, ev.node.object, rows, NEAR_320x200);
+        stats.billboardBlits += r.blits;
+        stats.pixels += r.painted;
+      }
+      return;
+    }
     if (ev.kind !== 'object') return;
     stats.walked++;
     if (!ev.drawn) return;

@@ -29,6 +29,9 @@
 // w values in x87 extended precision for the depth-sort key.  This returns a plain double sum and makes no exactness
 // claim about it; the span/triangle setup that consumes it is not ported yet either.
 
+import * as X from './x87.js';
+
+const { toF32, from: D } = X;
 export const VERTEX_STRIDE = 0x60;
 export const VERTEX_FLOATS = VERTEX_STRIDE / 4;
 
@@ -62,18 +65,32 @@ export const VIEW_320x200 = { focalX: 238.53244018554688, focalY: 198.7770385742
 // original's own test (rather than a plain float compare) is what makes the flags bit-exact for denormals and NaN.
 const BIAS = 26388279066624;
 const probe = new DataView(new ArrayBuffer(8));
+const scratch4 = new DataView(new ArrayBuffer(4));
+const asInt = (v) => { scratch4.setFloat32(0, v, true); return scratch4.getInt32(0, true); };
 
-function biasKey(v) {                 // low dword of the double (v + BIAS), as a signed 32-bit integer
-  probe.setFloat64(0, v + BIAS, true);
+/** Key used by the behind-the-eye plane tests: the stored double (v + BIAS), low dword as a signed 32-bit int.
+ *  The original adds BIAS in x87 extended precision, stores a double and reads its low dword (`fstp QWORD`), so the
+ *  pair is rounded to double first; `v` is the 64-bit product pair. */
+function biasKey(v) {
+  const sum = X.add(v, D(BIAS));
+  probe.setFloat64(0, X.toF64(sum), true);
   return probe.getInt32(0, true);
 }
 
-/** One dot product of the view matrix: x*M[o] + y*M[4+o] + z*M[8+o] + M[12+o].
- *  The products of two float32 values are exact in a double and the four terms here add up exactly in double for every
- *  value the demo produces, so this reproduces the original's x87 extended-precision sum bit for bit
- *  (0x15a8ac..0x15a8d0 for output 0, and the same sequence interleaved for outputs 1 and 2). */
+// The original computes each view-space output in x87 extended precision (0x15a8ac..0x15a926): every fmul/fadd
+// rounds to 64 bits of significand, and the pairs are grouped by the compiler's scheduling (traced from the faddp
+// order of the listing, 15a8d0..15a926):
+//   vx = (x*M0 + y*M4) + (z*M8 + M12)
+//   vy = (x*M1 + y*M5) + (z*M9 + M13)
+//   w  = (x*M2 + M14) + (y*M6 + z*M10)      <- M14 is the translation added to x*M2 first
+// then narrowed to float32 at 0x15a928/0x15a92b/0x15a92e.  Grouping w as (x*M2+y*M6)+(z*M10+M14) was one float32 ulp
+// out on the CLIFFTOP source vertices of scene-1 frame fb25, which moved one texture pixel after clipping.
 function viewDot(x, y, z, m, o) {
-  return ((x * m[o] + y * m[4 + o]) + z * m[8 + o]) + m[12 + o];
+  const p0 = X.mul(D(x), D(m[o]));
+  const p1 = X.mul(D(y), D(m[4 + o]));
+  const p2 = X.mul(D(z), D(m[8 + o]));
+  const tr = D(m[12 + o]);
+  return o === 2 ? X.add(X.add(p0, tr), X.add(p1, p2)) : X.add(X.add(p0, p1), X.add(p2, tr));
 }
 
 /** 0x15a894..0x15a9f1: transform and project one vertex record in place.
@@ -85,34 +102,40 @@ export function projectVertex(rec, o, matrix, view, stamp) {
   ints[o + V.stamp] = stamp | 0;                                   // 0x15a8a9
 
   const x = rec[o + V.x], y = rec[o + V.y], z = rec[o + V.z];
-  const vx = Math.fround(viewDot(x, y, z, matrix, 0));             // 0x15a92b
-  const vy = Math.fround(viewDot(x, y, z, matrix, 1));             // 0x15a928
-  const w = Math.fround(viewDot(x, y, z, matrix, 2));              // 0x15a92e
+  const vx = toF32(viewDot(x, y, z, matrix, 0));                   // 0x15a92b
+  const vy = toF32(viewDot(x, y, z, matrix, 1));                   // 0x15a928
+  const w = toF32(viewDot(x, y, z, matrix, 2));                    // 0x15a92e
   rec[o + V.vx] = vx;
   rec[o + V.vy] = vy;
   rec[o + V.w] = w;
 
   // 0x15a931: the projection works from the float32 values just stored, not from the extended intermediates.
-  const ax = vx * view.focalX;                                     // 0x15a934
-  const ay = vy * view.focalY;                                     // 0x15a93d
+  const ax = X.mul(D(vx), D(view.focalX));                         // 0x15a934
+  const ay = X.mul(D(vy), D(view.focalY));                         // 0x15a93d
+  const axF = toF32(ax), ayF = toF32(ay);                          // 0x15a954 / 0x15a97c
 
   let flags;
   if (w < view.near) {
     // 0x15a9f9..0x15aa8a: behind the eye.  Nothing is projected (+0x20, +0x24 and +0x5c keep their old values; the
     // polygon is culled anyway), only the four plane tests are evaluated.
     const kx = biasKey(ax), ky = biasKey(ay);
-    const kRight = biasKey(view.centreX * w), kBottom = biasKey(view.centreY * w);
-    const kLeft = biasKey(-ax), kTop = biasKey(-ay);
-    flags = BEHIND | (kx >= kRight ? RIGHT : 0) | (kLeft >= kRight ? LEFT : 0) |
-            (ky >= kBottom ? BOTTOM : 0) | (kTop >= kBottom ? TOP : 0);
+    const kwx = biasKey(X.mul(D(view.centreX), D(w)));
+    const kwy = biasKey(X.mul(D(view.centreY), D(w)));
+    flags = BEHIND | (kx >= kwx ? RIGHT : 0) | ((-kx | 0) >= kwx ? LEFT : 0) |
+            (ky >= kwy ? BOTTOM : 0) | ((-ky | 0) >= kwy ? TOP : 0);
   } else {
-    const invW = 1 / w;                                            // 0x15a985 fdivr
-    rec[o + V.invW] = Math.fround(invW);                           // 0x15a9d4
-    rec[o + V.sx] = Math.fround(ax * invW + view.centreX);         // 0x15a9ee
-    rec[o + V.sy] = Math.fround(ay * invW + view.centreY);         // 0x15a9f1
-    const halfW = view.centreX * w, halfH = view.centreY * w;      // 0x15a960 / 0x15a969
-    flags = (ax >= halfW ? RIGHT : 0) | (-ax >= halfW ? LEFT : 0) |
-            (ay >= halfH ? BOTTOM : 0) | (-ay >= halfH ? TOP : 0);
+    const invW = X.div(D(1), D(w));                                // 0x15a985 fdivr
+    const invWF = toF32(invW);
+    rec[o + V.invW] = invWF;                                       // 0x15a9d4 fst (keeps invW on stack)
+    // 0x15a9d7/0x15a9dc: the projection multiplies by the unrounded 64-bit invW still on the x87 stack, not by the
+    // float32 just stored at +0x5c.
+    rec[o + V.sx] = toF32(X.add(X.mul(ax, invW), D(view.centreX)));  // 0x15a9ee
+    rec[o + V.sy] = toF32(X.add(X.mul(ay, invW), D(view.centreY)));  // 0x15a9f1
+    const halfW = toF32(X.mul(D(view.centreX), D(w)));             // 0x15a960
+    const halfH = toF32(X.mul(D(view.centreY), D(w)));             // 0x15a969
+    const kx = asInt(axF), ky = asInt(ayF), kcx = asInt(halfW), kcy = asInt(halfH);
+    flags = (kx >= kcx ? RIGHT : 0) | ((kx ^ -0x80000000) >= kcx ? LEFT : 0) |
+            (ky >= kcy ? BOTTOM : 0) | ((ky ^ -0x80000000) >= kcy ? TOP : 0);
   }
   ints[o + V.flags] = flags | 0;                                   // 0x15a9d9 / 0x15aa8a
   return false;

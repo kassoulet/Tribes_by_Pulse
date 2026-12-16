@@ -121,21 +121,29 @@ separately as well as together.</p>
 number and the command behind it. Today that includes the archive decoders and texture decoders, the scene fill, the
 animation chain, the object phase, the camera, the frame constants, the lights and depth buckets, the clipper, the
 dispatch and the pixel loops, and whole-frame composition from a captured list.</p>
-<p>The player now draws <b>scene 1 live</b> with the readable port: <code>web/js/live.js</code> runs the archive frame
-renderer on the demo's own <code>TRIBES.TP7</code> (shipped as <code>web/assets/tribes.tp7</code>) for 260 frames from
-18.7 s to 35.4 s, taking the camera record, rate, start and credit step from <code>SCRIPT.UNR</code>, the camera time
-from the scene clock's tick and the fade level from <code>creditLevel(r, t0)</code>. Against the emulator, the reference
-frame at vt 22.0485 is <b>64000/64000</b> pixels bit-identical; so are eight more flips: vt 19.4558 (record 5,
-level 144), vt 22.9627 (record 5, level 92), vt 24.084 (record 5, level 194), vt 27.2194 and vt 29.0193 (record 0,
-levels 50 and 98; the reference itself has 5 and 8 black pixels, reproduced), and vt 32.5476, vt 33.0118 and vt 34.5402
-(record 6, level 0; 33.0118 is before the first fov key and 34.5402 is between the two fov keys). The other live
-frames are the same code but were not compared with the emulator.</p>
-<p>What is <b>not</b> done yet: the scene's 0xf4 objects and picture setup <code>0x115496</code>, the particle list's
-setup and the flare draw, the scene-cycle update <code>0x1154d7</code>, audio, and live draws of the other scenes. The
-particle update <code>0x1167d8</code> and its emitter <code>0x116674</code> are ported and measured on the demo's one
-particle (<code>web/tools/test-partupd.mjs</code>), but that particle only appears after the live scene-1 window, so it
-is not in the player yet. Outside the measured scene-1 window the player shows emulator captures, labelled as such,
-and one verified still frame.</p>
+<p>The player now draws three modes live with the readable port: <b>scene 1</b> under the fade driver
+<code>0x119338</code> (260 measured frames, 18.7-35.2 s), its <b>TitleParticles loop</b> under the no-fade driver
+<code>0x1187dc</code> (179 measured frames, 35.3-44.3 s) and <b>scene 2</b> under the same <code>0x1187dc</code> driver
+(325 measured frames, 45.3-61.5 s) - 764 frames total. <code>web/js/live.js</code> runs the renderer on the demo's own
+<code>TRIBES.TP7</code> (shipped as <code>web/assets/tribes.tp7</code>), taking the camera record, rate, start and
+credit step from <code>SCRIPT.UNR</code>, the camera time from the measured scene clock phase and the fade level from
+<code>creditLevel(r, t0)</code>. For TitleParticles the particle record is created from <code>tribes.pic</code> by
+<code>0x110adc</code>/<code>0x1165ec</code> (9569 vertices, 999 sprite words), advanced once per measured camera call at
+t*0.5 (<code>0x1167d8</code>/<code>0x116674</code>) and drawn through the walk's kind-2 path with the 3x3 blitter
+<code>0x129a98</code>.</p>
+<p>Against the emulator, three whole frames are <b>64000/64000</b> pixels bit-identical beyond the scene-1 fade flips:
+TitleParticles at vt 38.1685 (record 6, t=432.759979, 37 updates, 9235 blits) and scene 2 at vt 49.4175 (SCENE2.EXP,
+31 meshes, 20 materials, 2 lights, record 0, t=112.3199997, 0 unported draws), both checked by
+<code>web/tools/test-driverframes.mjs</code>. Thirteen scene-1 flips are also 64000/64000: vt 19.4558, 22.0485 (the
+reference), 22.9627, 23.5555, 24.084, 25.7267, 27.2194, 28.0265, 29.0193, 29.4621, 32.5476, 33.0118 and 34.5402,
+covering records 5, 0 and 6, fade levels 0..212 and mid-fade times. The last wrong pixel of the flip at vt 25.7267 was
+the camera's vector-key arithmetic: the original runs x87 at 64-bit significand, so <code>web/js/render/x87.js</code>
+models the pair arithmetic and <code>camera.js</code> now matches the captured mesh-stage calls (campos 3/3, cammat and
+both matrices 16/16). The other live frames are the same code but were not compared with the emulator.</p>
+<p>What is <b>not</b> done yet: the scene's 0xf4 objects and picture setup <code>0x115496</code>, the light/flare draw
+<code>0x129808</code> (the light nodes wrote no pixels in the measured TitleParticles frame), the scene-cycle update
+<code>0x1154d7</code>, audio, and live draws of scenes 3-6. Over the ~1 s scene-2 load gap (44.29-45.27 s), before 18.74 s
+and after 61.48 s the player shows emulator captures, labelled as such, and one verified still frame.</p>
 </main>
 </body>
 </html>

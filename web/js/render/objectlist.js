@@ -57,6 +57,12 @@ export function meshObjectList(mesh, materials, firstId = 0) {
   const vn = computeVertexNormals(V, tri);
   const uvs = mesh.uvs;
   const triuv = mesh.triuv;
+  // One projected record per mesh vertex, shared by every triangle that uses it: the original's 0x60-byte vertex
+  // records live in one buffer and the clipper re-projects survivors in place (0x14c7fc), so a record drawn in a
+  // clipped list keeps the rounded-1/w screen position for later triangles of the same frame (scene 4, frame 0:
+  // world vertex 4990.846/9102.968/831.797 has sy 23.70405197 in spans 3/6 and 23.70405006 from span 12 on).
+  const slots = new Array(nv);
+  for (let i = 0; i < nv; i++) slots[i] = { f32: null };
   // 0x12c060's uv pointers (+0x24/+0x28/+0x2c, one per vertex pointer +0x30/+0x34/+0x38): when the mesh has a uv array
   // (nu != 0, 0x12c102) the builder reads three uv indices per triangle from the file stream (0x12c119..0x12c170) and
   // points at uv[idx]; when nu == 0 (0x12c182) all three stay at the uv array base, i.e. the shared pair 0.
@@ -72,7 +78,7 @@ export function meshObjectList(mesh, materials, firstId = 0) {
   for (let t = 0; t < nt; t++) {
     const [i0, i1, i2, matIndex] = tri[t];
     const m = materialView(materials[matIndex]);
-    const rec = (off, i, uvPair) => ({ off, xyz: V[i], normal: vn[i], u: uvPair,
+    const rec = (off, i, uvPair) => ({ off, xyz: V[i], normal: vn[i], u: uvPair, slot: slots[i],
                                        at2c: 0, at30: 0, at44: 0, stamp48: 0 });
     out[t] = {
       ptr: firstId + t,

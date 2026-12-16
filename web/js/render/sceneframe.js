@@ -49,12 +49,21 @@ import { drawBillboard } from './billboard.js';
  *  same counter the original advances, so the report can show the arena's size. */
 export const NODE_ARENA = 0x1c3c34;
 
-/** The 16-bit record view the entries read, built from the objectlist record's own three vertices. */
+/** The 16-bit record view the entries read, built from the objectlist record's own three vertices.  The Float32Array
+ *  lives on the mesh vertex's slot, shared by every triangle that names that vertex, and is projected once per frame
+ *  (stamp skip like 0x15a89e).  The clipper writes survivors' screen position back into those records in place
+ *  (0x14c7fc), so the shared array is what later triangles of the same frame see. */
 function vertexRecord(rec, stamp, view) {
-  const f = new Float32Array(24);
-  f[V.x] = rec.xyz[0]; f[V.y] = rec.xyz[1]; f[V.z] = rec.xyz[2];
+  const slot = rec.slot;
+  let f = slot ? slot.f32 : null;
+  if (!f) {
+    f = new Float32Array(24);
+    f[V.x] = rec.xyz[0]; f[V.y] = rec.xyz[1]; f[V.z] = rec.xyz[2];
+    if (slot) slot.f32 = f;
+  }
+  const ints = f.ints || (f.ints = new Int32Array(f.buffer));
+  if (ints[V.stamp] !== (stamp | 0)) projectVertex(f, 0, view.matrix, view.view, stamp);
   f[V.uvU] = rec.u ? rec.u[0] : 0; f[V.uvV] = rec.u ? rec.u[1] : 0;
-  projectVertex(f, 0, view.matrix, view.view, stamp);
   return f;
 }
 
@@ -101,6 +110,9 @@ export function renderSceneFrame(out, scene, cam, materials, opts) {
 
   const depthBias = depth.bias || 0;
   const scratch = new Float32Array(24);
+  // Every frame re-projects the mesh vertices (the original's stamp [0x1a13ec] moves by 4 each frame, walk.js): drop the
+  // previous frame's shared record arrays so vertexRecord starts clean.
+  for (const mesh of scene.meshes) for (const obj of mesh.triangles) for (const r of obj.records) if (r.slot) r.slot.f32 = null;
   for (const mesh of scene.meshes) {
     const stage = meshStage(mesh, { position: cam.position, matrix: cam.matrix }, lights, clip);
     if (!stage) { stats.culled++; continue; }

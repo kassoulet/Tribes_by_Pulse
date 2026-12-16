@@ -61,9 +61,17 @@ export function tableOf(entries) {
  *  `SetCam <record> <start> <rate>` (0x111ef0, start fn 0x1100c8): `record` selects the 0x138-byte camera record,
  *  `rate` is copied to [0x1a1288] (when non-zero), and the scene's tick counter [0x19437c] is set to
  *  trunc(start * [0x190004] / rate) - so `start` is the scene time the camera runs from and `rate` the scene time units
- *  per second (`sceneTime`).  `Play <rate>` (0x1119e0) writes the same [0x1a1288].  `showcredit` (0x1126bc, start fn
- *  0x110f0c) increments [0x194308]; the colour pass shows the picture for step = count - 1 (0x1194d9). */
+ *  per second (`sceneTime`).  `Play <rate>` (0x1119e0) is parsed at script load into the same [0x1a1288], appends an
+ *  entry whose loop is 0x1187dc, and pushes the value into the list at 0x1a0720 (with the Dof commands 0x111c0c /
+ *  0x111cb0 / 0x111d54); the loader then resets the read index [0x1a12a0] to 0, and each `Init` (0x117c7a) pops the
+ *  next list value into [0x1a1288] (scene 1..6 get 12, 27, 40, 3, 44, 42).  A Play entry at runtime does not
+ *  change the rate: scene 6's `Play 42.0` after `SetCam 0 48 28.0` leaves 28 in [0x1a1288] (clocksr142: cam 0/28).
+ *  `showcredit` (0x1126bc, start fn 0x110f0c) increments [0x194308]; the colour pass shows the picture for step =
+ *  count - 1 (0x1194d9). */
 export function statesOf(entries) {
+  const FLOAT_CMDS = new Set(['play', 'camtonormaldof1', 'normaltokiddof1', 'kidtogirldof1']);
+  const queue = entries.filter((e) => FLOAT_CMDS.has(e.cmd)).map((e) => parseFloat(e.args[0]));
+  let qi = 0;
   const state = { scene: null, camera: null, cameraStart: null, cameraRate: null, play: null, rate: null,
                   credit: 0, effects: [] };
   return entries.map((e) => {
@@ -72,9 +80,13 @@ export function statesOf(entries) {
       state.scene = e.cmd === 'deinit' ? null : (e.args[0] || null);
       // a loaded scene's clock starts from zero at its first frame (Init's start zeroes the tick counter, and so
       // does the driver's first-frame reset), so an earlier SetCam's start time no longer applies.  The camera
-      // record and rate the scene begins with are the previous entry's (Scene 3 runs rec 0 at Play's rate 40).
-      if (e.cmd === 'init') state.cameraStart = null;
-    } else if (kind === 'play') { state.play = parseFloat(e.args[0]); state.rate = state.play; }
+      // record the scene begins with is the previous entry's; the rate is the next value of the Play/Dof queue
+      // (0x117c7a), which SetCam may overwrite at the same row.
+      if (e.cmd === 'init') {
+        state.cameraStart = null;
+        if (qi < queue.length) state.rate = queue[qi++];
+      }
+    } else if (kind === 'play') { state.play = parseFloat(e.args[0]); }
     else if (kind === 'camera') {
       state.camera = parseInt(e.args[0], 10);
       state.cameraStart = parseFloat(e.args[1]);

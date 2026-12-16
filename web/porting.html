@@ -121,25 +121,31 @@ separately as well as together.</p>
 number and the command behind it. Today that includes the archive decoders and texture decoders, the scene fill, the
 animation chain, the object phase, the camera, the frame constants, the lights and depth buckets, the clipper, the
 dispatch and the pixel loops, and whole-frame composition from a captured list.</p>
-<p>The player now draws four modes live with the readable port: <b>scene 1</b> under the fade driver
+<p>The player now draws all six scenes live with the readable port: <b>scene 1</b> under the fade driver
 <code>0x119338</code> (260 measured frames, 18.7-35.2 s), its <b>TitleParticles loop</b> under the no-fade driver
-<code>0x1187dc</code> (179 measured frames, 35.3-44.3 s), <b>scene 2</b> under the same <code>0x1187dc</code> driver
-(325 measured frames, 45.3-61.5 s) and <b>scene 3</b> under the same driver (98 measured frames, 64.1-70.7 s) - 862
-frames total. <code>web/js/live.js</code> runs the renderer on the demo's own
+<code>0x1187dc</code> (179 measured frames, 35.3-44.3 s), <b>scene 2</b> (325 measured frames, 45.3-61.5 s),
+<b>scene 3</b> (98 measured frames, 64.1-70.7 s), <b>scene 4</b> (251 measured frames, 71.9-87.6 s), <b>scene 5</b>
+(571 measured frames, 88.6-130.1 s) and <b>scene 6</b> (105 measured frames, 133.9-141.9 s) under the same
+<code>0x1187dc</code> driver - 1,789 frames total. <code>web/js/live.js</code> runs the renderer on the demo's own
 <code>TRIBES.TP7</code> (shipped as <code>web/assets/tribes.tp7</code>), taking the camera record, rate, start and
 credit step from <code>SCRIPT.UNR</code>, the camera time from the measured scene clock phase and the fade level from
 <code>creditLevel(r, t0)</code>. For TitleParticles the particle record is created from <code>tribes.pic</code> by
 <code>0x110adc</code>/<code>0x1165ec</code> (9569 vertices, 999 sprite words), advanced once per measured camera call at
 t*0.5 (<code>0x1167d8</code>/<code>0x116674</code>) and drawn through the walk's kind-2 path with the 3x3 blitter
 <code>0x129a98</code>.</p>
-<p>Against the emulator, six whole frames are <b>64000/64000</b> pixels bit-identical beyond the scene-1 fade flips:
+<p>Against the emulator, 18 whole frames beyond the scene-1 fade flips are <b>64000/64000</b> pixels bit-identical:
 TitleParticles at vt 38.1685 (record 6, t=432.759979, 37 updates, 9235 blits), scene 2 at vt 49.4175 (SCENE2.EXP,
-31 meshes, 20 materials, 2 lights, record 0, t=112.3199997, 0 unported draws) and four scene-3 flips at vt 64.20,
+31 meshes, 20 materials, 2 lights, record 0, t=112.3199997, 0 unported draws), four scene-3 flips at vt 64.20,
 64.27, 64.33 and 64.39 (SCENE3.EXP, 41 meshes, 15 materials, 3 lights, record 0, rate 40, times 2.4, 5.2, 7.6 and
-10.4, 0 unported draws), all checked by <code>web/tools/test-driverframes.mjs</code>. Scene 3 is the first scene with
+10.4, 0 unported draws), four scene-4 flips at vt 71.97/72.01/72.05/72.09 (SCENE4.EXP, 62 meshes, 19 materials,
+2 lights, times 0.12..0.48), four scene-5 flips at vt 88.76..88.91 (SCENE5.EXP, 80 meshes, 47 materials, 1 light,
+times 16.28..22.88) and four scene-6 flips at vt 134.14..134.29 (SCENE6.EXP, 97 meshes, 53 materials, 1 light, times
+5.88..10.08), all checked by <code>web/tools/test-driverframes.mjs</code>. Scene 3 is the first scene with
 rotating objects; its frames exposed a swapped argument pair in the object phase's third slerp
 (<code>render/objphase.js</code>, <code>0x13096e</code>), now fixed to <code>slerpQuat(out1, out2, out3, t3)</code>
-like the mesh animation. Thirteen scene-1 flips are also 64000/64000: vt 19.4558, 22.0485 (the
+like the mesh animation. Scene 4 exposed the loader's mesh-name depth-bias rule (0x117c1a..0x117c78) and the script
+Play queue; scene 6's last 3+1 pixels were the position track's 64-bit x87 key factor and Hermite weights
+(<code>render/anim.js</code>). Thirteen scene-1 flips are also 64000/64000: vt 19.4558, 22.0485 (the
 reference), 22.9627, 23.5555, 24.084, 25.7267, 27.2194, 28.0265, 29.0193, 29.4621, 32.5476, 33.0118 and 34.5402,
 covering records 5, 0 and 6, fade levels 0..212 and mid-fade times. The last wrong pixel of the flip at vt 25.7267 was
 the camera's vector-key arithmetic: the original runs x87 at 64-bit significand, so <code>web/js/render/x87.js</code>
@@ -147,9 +153,8 @@ models the pair arithmetic and <code>camera.js</code> now matches the captured m
 both matrices 16/16). The other live frames are the same code but were not compared with the emulator.</p>
 <p>What is <b>not</b> done yet: the scene's 0xf4 objects and picture setup <code>0x115496</code>, the light/flare draw
 <code>0x129808</code> (the light nodes wrote no pixels in the measured TitleParticles frame), the scene-cycle update
-<code>0x1154d7</code>, audio, and live draws of scenes 4-6 (they parse and render in node, but have no emulator captures
-yet). Over the ~1 s scene-2 load gap (44.29-45.27 s), the ~2.7 s scene-3 load gap (61.48-64.14 s), before 18.74 s and
-after 70.66 s the player shows emulator captures, labelled as such, and one verified still frame.</p>
+<code>0x1154d7</code> and audio. Over the load gaps between scenes, before 18.74 s and after 141.91 s the player shows
+emulator captures, labelled as such, and one verified still frame.</p>
 </main>
 </body>
 </html>

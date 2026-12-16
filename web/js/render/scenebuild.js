@@ -135,6 +135,21 @@ export function buildScene(fill, consts, time = 0) {
     m.clsSlot = slotAt(classes, m.cls);
     m.ownSlot = slotAt(classes, m.own);
   }
+  // 0x117c1a..0x117c78 (the scene start 0x117924, after the fill and the init loops): four lookups by mesh name
+  // (0x1226c0, strcmp on the name at mesh+0x344, first match) add a float32 depth bias to mesh+0x00:
+  // "GRD       " +14000, "GLASSES   " -1000, "WELL03 " +1500, "GROUND" +1500 (the constants sit at 0x190b0b /
+  // 0x190b0f / 0x190b13 in the flat image).  Scene 4's mesh 21 GRD gets +14000, which is why its 7 ground triangles
+  // sort among the sky in the object table (depth probe depth4s.json: bias 14000.0, keys 827620..830078).
+  const nameOf = (m) => {
+    const b = m.bytes;
+    let e = 0x344;
+    while (e < 0x358 && b[e] !== 0) e++;
+    return String.fromCharCode(...b.subarray(0x344, e));
+  };
+  for (const [name, add] of [['GRD       ', 14000], ['GLASSES   ', -1000], ['WELL03 ', 1500], ['GROUND', 1500]]) {
+    const m = meshes.find((x) => nameOf(x) === name);
+    if (m) m.at0 = Math.fround(m.at0 + add);
+  }
   for (const o of objects) {
     o.classSlotA = slotAt(classes, o.classA);
     o.classSlotB = slotAt(classes, o.classB);

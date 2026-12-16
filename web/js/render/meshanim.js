@@ -33,7 +33,8 @@
 // The record is the same 0x358 block re/morphref.py captures, so this module takes it as an object of typed arrays with
 // the original's offsets in the field names' comments.  Every store in the original is a float32 (`fstp DWORD`), which
 // the Float32Array views give for free; the matrix products accumulate in float32 (matrix.js mul4), the position in
-// x87 precision (anim.js trackPosition, one rounding at the end).
+// x87 64-bit registers (anim.js trackPosition: key factor, c*t^2, t^3, the four weights, x using the 64-bit weights
+// and y/z the float32 copies stored on the stack, as 0x1305d7..0x130707 does).
 //
 // Measured against re/classref.py captures in web/tools/test-meshanim.mjs.
 

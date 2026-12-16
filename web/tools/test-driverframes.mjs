@@ -1,12 +1,13 @@
 // tribesfi -- whole frames from the no-fade driver 0x1187dc against emulator captures (re/fbwr2.py + re/clocksref.py):
 // the TitleParticles frame (scene 1 + the one particle record created by 0x110adc/0x1165ec, updated once per measured
-// camera frame and drawn by the kind-2 billboard path) and a scene-2 frame (SCENE2.EXP under the same driver).
+// camera frame and drawn by the kind-2 billboard path) and scene 2..6 frames (SCENE2..6.EXP under the same driver).
 //
 // The capture's flip interval selects the first 0x1312d4 camera call after the flip; the script state at that call
 // gives the scene and camera record.  For TitleParticles the tool creates the scene and record from TRIBES.TP7 with
 // titleParticlesSetup (lastTime = the measured time before the first TitleParticles camera call), replays every
 // TitleParticles update through the target call at t * 0.5, then renders at the call's time with no fade.  For scene 2
-// it builds SCENE2.EXP and renders at the call's time with no fade.  Every one of the 64000 pixels is compared.
+// it builds SCENEN.EXP (N = 2..6) and renders at the call's time with no fade.  Every one of the 64000 pixels is
+// compared.
 //
 // usage: node web/tools/test-driverframes.mjs CAPTURE.json CLOCKSR.json
 import fs from 'node:fs';

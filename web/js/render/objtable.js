@@ -27,6 +27,8 @@
 // running AND from 0x15aa90) and jumps to 0x15ad2c, which drops the x87 accumulator and skips to the next object, so an
 // object with any vertex outside the frustum is never inserted.  All 400 dumped objects pass that test.
 
+import * as X from './x87.js';
+
 /** 0x400 heads; the split and the walk both index it. */
 export const OBJECT_BUCKETS = 0x400;
 
@@ -51,9 +53,14 @@ export function objectKey(depth) {
  * 0x196c88 is a float32.  Measured on 400 keys at vt 17.135: the base and bias are both 0 there and the scale 200.
  */
 export function objectDepth(base, z, bias, scale) {
-  let acc = base;
-  for (let i = z.length - 1; i >= 0; i--) acc += z[i];   // 0x15aa8d, ecx = 2, 1, 0
-  return Math.fround((acc + bias) * scale);              // 0x15ace9..0x15acf5
+  // Every operand is a float32 DWORD and every operation is x87 at 64-bit significand (0x037f); the result is stored
+  // with `fstp DWORD` (0x15acf5).  Plain doubles matched scene 1's 400 dumped objects; this uses the x87 model for the
+  // original's own rounding.  On scene 4's four flips it changed no pixel (the ordering gap there was the mesh's
+  // +14000 loader bias in scenebuild.js, not the depth sum).
+  let acc = X.from(base);
+  for (let i = z.length - 1; i >= 0; i--) acc = X.add(acc, X.from(z[i]));   // 0x15aa8d, ecx = 2, 1, 0
+  acc = X.add(acc, X.from(bias));                                           // 0x15ace9
+  return X.toF32(X.mul(acc, X.from(scale)));                                // 0x15acef..0x15acf5
 }
 
 /**

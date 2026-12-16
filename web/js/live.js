@@ -15,9 +15,10 @@
 //                     per measured camera frame (updateParticle 0x1167d8 at t * 0.5), then drawn with its 3x3 sprites
 //                     through the chain walk's kind-2 node;
 //   * mode 'scene2'..'scene6' - SCENE2..6.EXP under the same 0x1187dc driver (no fade, no particle; camera at the
-//                     measured time).
-// Scenes 4-6 parse and render in node but have no emulator captures yet, so the player keeps showing the emulator
-// captures there and says so.
+//                     measured time).  Scenes 4, 5 and 6 are verified against emulator flips (fbS4a 4/4, fbS5a 4/4,
+//                     fbS6a 4/4, 64000/64000 each, web/tools/test-driverframes.mjs); the other measured camera frames
+//                     (scene 5's cameras 1,2,3,4,7,6,5 and scene 6's 6/3) run the same ported path but were not each
+//                     compared with the emulator.
 
 import { Tp7 } from './data/tp7.js';
 import { parseUexp } from './data/exp.js';

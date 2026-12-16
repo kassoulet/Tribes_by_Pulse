@@ -72,7 +72,7 @@ check(Math.abs(aspect - 4 / 3) < 0.005, `displayed box ${box.w.toFixed(1)}x${box
 const frames = JSON.parse(await ev('JSON.stringify(PLAYER.frames())'));
 check(frames.length > 0, `${frames.length} verified frames in the manifest`);
 const st0 = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
-check(st0.liveFrames > 0 && !st0.liveError, `live renderer loaded: ${st0.liveFrames} measured frames (scene 1 fade, TitleParticles, scenes 2 and 3)` + (st0.liveError ? ` (error: ${st0.liveError})` : ''));
+check(st0.liveFrames > 0 && !st0.liveError, `live renderer loaded: ${st0.liveFrames} measured frames (scene 1 fade, TitleParticles, scenes 2..6)` + (st0.liveError ? ` (error: ${st0.liveError})` : ''));
 // the live renderer at vt 22.10 must draw the same frame the port rendered in node for fb12 (record 5, t=59.04)
 await ev('PLAYER.seek(22.10)');
 await sleep(250);
@@ -129,6 +129,36 @@ check(liveS3.source === 'live' && liveS3.live && liveS3.live.mode === 'scene3' &
       `64.21 s is drawn live by scene 3's 0x1187dc driver (mode ${liveS3.live && liveS3.live.mode}, ` +
       `record ${liveS3.live && liveS3.live.record}, t=${liveS3.live && liveS3.live.time})`);
 check(hashS3 === 1654902647, `live scene 3 canvas pixels equal the node-rendered fbS3a frame (${hashS3} vs 1654902647)`);
+// scene 4 at 71.98 s (camera call vt 71.965618, time 0.12): node-rendered RGBA hash 1170452517
+await ev('PLAYER.seek(71.98)');
+await sleep(300);
+const liveS4 = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
+const hashS4 = await ev('PLAYER.hash()');
+check(liveS4.source === 'live' && liveS4.live && liveS4.live.mode === 'scene4' && liveS4.live.record === 0 &&
+      Math.abs(liveS4.live.time - 0.11999999731779099) < 1e-3,
+      `71.98 s is drawn live by scene 4's 0x1187dc driver (mode ${liveS4.live && liveS4.live.mode}, ` +
+      `record ${liveS4.live && liveS4.live.record}, t=${liveS4.live && liveS4.live.time})`);
+check(hashS4 === 1170452517, `live scene 4 canvas pixels equal the node-rendered fbS4a frame (${hashS4} vs 1170452517)`);
+// scene 5 at 88.77 s (camera call vt 88.757040, time 16.279999): node-rendered RGBA hash 1821956291
+await ev('PLAYER.seek(88.77)');
+await sleep(300);
+const liveS5 = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
+const hashS5 = await ev('PLAYER.hash()');
+check(liveS5.source === 'live' && liveS5.live && liveS5.live.mode === 'scene5' && liveS5.live.record === 0 &&
+      Math.abs(liveS5.live.time - 16.279998779296875) < 1e-3,
+      `88.77 s is drawn live by scene 5's 0x1187dc driver (mode ${liveS5.live && liveS5.live.mode}, ` +
+      `record ${liveS5.live && liveS5.live.record}, t=${liveS5.live && liveS5.live.time})`);
+check(hashS5 === 1821956291, `live scene 5 canvas pixels equal the node-rendered fbS5a frame (${hashS5} vs 1821956291)`);
+// scene 6 at 134.15 s (camera call vt 134.138874, time 5.87999963760376): node-rendered RGBA hash 1795606875
+await ev('PLAYER.seek(134.15)');
+await sleep(300);
+const liveS6 = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
+const hashS6 = await ev('PLAYER.hash()');
+check(liveS6.source === 'live' && liveS6.live && liveS6.live.mode === 'scene6' && liveS6.live.record === 0 &&
+      Math.abs(liveS6.live.time - 5.87999963760376) < 1e-3,
+      `134.15 s is drawn live by scene 6's 0x1187dc driver (mode ${liveS6.live && liveS6.live.mode}, ` +
+      `record ${liveS6.live && liveS6.live.record}, t=${liveS6.live && liveS6.live.time})`);
+check(hashS6 === 1795606875, `live scene 6 canvas pixels equal the node-rendered fbS6a frame (${hashS6} vs 1795606875)`);
 let bad = 0, checked = 0;
 for (const f of frames) {
   if (f.t >= 18.74 && f.t <= 35.40) continue;   // covered by the live renderer, checked above at 22.10

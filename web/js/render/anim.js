@@ -10,6 +10,8 @@
 // every case, and the test reports exactly how many of the reference values that reproduces.
 
 
+import * as X from './x87.js';
+
 export const RECORD = 13;              // 0x34 bytes
 
 /** 0x12f90c: the key whose time bracket contains `time`.
@@ -35,29 +37,52 @@ export function keySearch(keys, time, index) {
  *  (the measurement at 0x13109f shows the fourth as t^3 - t^2, so the in tangent is added like the textbook form).
  */
 export function trackWeights(keys, i, time, c, a0, a4) {
+  const T = trackTerms(keys, i, time, c, a0, a4);
+  return { t: T.t[0] + T.t[1], weights: T.weights, h: T.h };
+}
+
+/** The original's stack sequence (0x1305d7..0x130707, same as 0x130fd0): the factor `t` is the 64-bit x87 quotient
+ *  keySearch returns in st0; t2/t3 and the four weights stay in x87 64-bit registers, with two intermediate float32
+ *  stores: a0*t2 is rounded to float32 before it is added into h0 and subtracted from c*t3, and each basis weight has
+ *  its float32 copy (the x coordinate multiplies by the 64-bit register values, y and z reload the float32 copies). */
+function trackTerms(keys, i, time, c, a0, a4) {
   const p0 = i * RECORD, p1 = (i + 1) * RECORD;
-  // 0x12f9b0..0x12f9bc: (time - key[i].time) / (key[i+1].time - key[i].time)
-  const t = (time - keys[p0]) / (keys[p1] - keys[p0]);
-  const t2 = t * t;                        // 0x131009..0x131015
-  const t3 = t2 * t;
-  const h0 = a4 * t3 + a0 * t2;            // 0x13104f..0x13105a
-  const h1 = 1 + c * t3 - a0 * t2;         // 0x131063..0x13107d
-  const h2 = t + t3 - c * t2;              // 0x131063..0x13108d
-  const h3 = t3 - t2;                      // 0x131097..0x13109b (the sign is measured at 0x13109f)
-  // The four are stored as float32 (0x13105a, 0x13107d, 0x13108d, 0x13109b) and the position uses them from there.
-  return { t, weights: [Math.fround(h0), Math.fround(h1), Math.fround(h2), Math.fround(h3)] };
+  const t = X.div(X.sub(X.from(time), X.from(keys[p0])), X.sub(X.from(keys[p1]), X.from(keys[p0])));
+  const t2 = X.mul(t, t);
+  const t3 = X.mul(t2, t);
+  const cX = X.from(Math.fround(c)), a0X = X.from(Math.fround(a0)), a4X = X.from(Math.fround(a4));
+  const ct2 = X.mul(t2, cX);
+  const ct3 = X.mul(cX, t3);
+  const a4t3 = X.mul(a4X, t3);
+  const memA = X.toF32(X.mul(a0X, t2));          // 0x130623 fstp DWORD [esp+0xc4], reloaded at 0x13062a/0x13064b
+  const h0 = X.add(a4t3, X.from(memA));          // 0x13062a
+  const h1 = X.add(X.sub(ct3, X.from(memA)), X.from(1));  // 0x13064b..0x130659
+  const h2 = X.add(t, X.sub(t3, ct2));           // 0x13066a
+  const h3 = X.sub(t3, t2);                      // 0x13067d
+  const weights = [X.toF32(h0), X.toF32(h1), X.toF32(h2), X.toF32(h3)];
+  return { t, t2, t3, h: [h0, h1, h2, h3], weights, p0, p1 };
 }
 
 /** The evaluation itself, in order: key i's position (+0x4) and out tangent (+0x1c), key i+1's in tangent (+0x10)
- *  and position (+0x4), each weighted and summed.  The store to +0x14/+0x18/+0x1c narrows to float32. */
+ *  and position (+0x4).  x uses the 64-bit weight registers (0x13063b..0x130696); y and z reload the float32 copies
+ *  (0x13069c..0x130707).  The store to +0x14/+0x18/+0x1c narrows to float32. */
 export function trackPosition(keys, i, time, c, a0, a4) {
-  const p0 = i * RECORD, p1 = (i + 1) * RECORD;
-  const [h0, h1, h2, h3] = trackWeights(keys, i, time, c, a0, a4).weights;
+  const T = trackTerms(keys, i, time, c, a0, a4);
+  const { p0, p1, h } = T;
   const out = [0, 0, 0];
-  for (let k = 0; k < 3; k++) {
-    // x = ((p1*h0 + p0*h1) + m0*h2) + m1*h3   (0x131087/0x131089, 0x131099, 0x1310a2)
-    out[k] = Math.fround(((keys[p1 + 1 + k] * h0 + keys[p0 + 1 + k] * h1) +
-                          keys[p0 + 7 + k] * h2) + keys[p1 + 4 + k] * h3);
+  // x: ((h1*p0 + h0*p1) + h2*m0) + h3*m1, every multiply/add in x87 64-bit
+  let x = X.mul(h[1], X.from(keys[p0 + 1]));
+  x = X.add(x, X.mul(h[0], X.from(keys[p1 + 1])));
+  x = X.add(x, X.mul(h[2], X.from(keys[p0 + 7])));
+  x = X.add(x, X.mul(h[3], X.from(keys[p1 + 4])));
+  out[0] = X.toF32(x);
+  for (let k = 1; k < 3; k++) {
+    // y/z: the same terms with the float32 weights, left to right
+    let s = X.mul(X.from(T.weights[0]), X.from(keys[p1 + 1 + k]));
+    s = X.add(s, X.mul(X.from(T.weights[1]), X.from(keys[p0 + 1 + k])));
+    s = X.add(s, X.mul(X.from(T.weights[2]), X.from(keys[p0 + 7 + k])));
+    s = X.add(s, X.mul(X.from(T.weights[3]), X.from(keys[p1 + 4 + k])));
+    out[k] = X.toF32(s);
   }
   return out;
 }

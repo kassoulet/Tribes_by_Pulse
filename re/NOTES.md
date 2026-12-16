@@ -4175,3 +4175,57 @@ Commands: `~/venv/bin/python -I re/partinit.py /tmp/tribes-agent/partinit.json 3
 `node web/tools/test-sceneframe-run.mjs /tmp/tribes-agent/fb24.json /tmp/tribes-agent/clocksr63.json` (also fb25/26/27);
 `node web/tools/export-sceneframes.mjs /tmp/tribes-agent/clocksr63.json`;
 `cd tribesfi/web && python3 -m http.server 8123` then `node web/tools/fftest.mjs http://127.0.0.1:8123/index.html`.
+
+## Session 98 (2026-12-16) - scenes 4-6 live and exact; scene 6 position track in x87 registers
+
+**Captures and timelines.** `re/clocksref.py 142.0 /tmp/tribes-agent/clocksr142.json` logs the camera calls through
+141.9 s (fade 260, title 179, scene 2 325, scene 3 98, scene 4 251 at vt 71.9299..87.6000, scene 5 571 at vt
+88.5571..130.0535, scene 6 105 at vt 133.9175..141.9096). `web/tools/export-sceneframes.mjs clocksr142.json` writes
+1,789 live frames to `web/assets/timeline/scene1-frames.json`; `web/js/live.js` already ran modes `scene2`..`scene6`
+through 0x1187dc and labels them, so scenes 4-6 are played live from the same ported path.
+
+**Scenes 4 and 5.** `re/fbwr2.py 73.0 /tmp/tribes-agent/fbS4a.json 71.95 4` and `re/fbwr2.py 89.5
+/tmp/tribes-agent/fbS5a.json 88.74 4` give four flips each. The first renders exposed two issues, both fixed:
+- the scene loader's mesh-name depth-bias rule (0x117c1a..0x117c78) was incomplete: `"GRD       "` -> +14000,
+  `"GLASSES   "` -> -1000, `"WELL03 "` -> +1500 and `"GROUND"` -> +1500 (`render/scenebuild.js`);
+- the script's `Play` queue was not consumed in order; `render/../data/script.js` now pops it in queue order and
+  scene 6's Init pops 42 commands before `SetCam 28`.
+`node web/tools/test-driverframes.mjs fbS4a.json clocksr142.json` (MES 62/19/2) and `... fbS5a.json
+clocksr142.json` (MES 80/47/1) are **4/4 frames 64000/64000** each, 0 unported draws.
+
+**Scene 6.** `re/fbwr2.py 136.0 /tmp/tribes-agent/fbS6a.json 134.1 4` gives four flips; camera calls at vt 134.138874,
+134.188870, 134.238865, 134.288861 with times 5.87999963760376, 7.279999732971191, 8.679999351501465,
+10.079999923706055, 97 meshes, 53 materials, 1 light. First test: **2/4 bit-exact**, frame 0 = 63997/64000 (3 px:
+(21,66), (92,75), (26,106)), frame 3 = 63999/64000 (1 px: (91,29)). The last writers were 0x145386 spans. Capture
+vertices of the animated meshes showed two groups: static meshes exact, and animated meshes 0,1,15,16,17,18,20 with a
+constant view offset (`ours vx = cap vx - 0.00048828125`, `ours w = cap w + 0.000244140625`), i.e. the stage
+translation differed by 1 float32 ULP at 6500. The cause was `render/anim.js` `trackPosition`: the original key
+factor `(time-t0)/(t1-t0)` and Hermite weights (0x1305d7..0x130707) are 64-bit x87 register values, with
+`f32(a0*t2)` stored and reloaded, and the x coordinate multiplies by the 64-bit weight registers while y/z reload the
+float32 copies. The port had computed t/weights in double and used narrowed weights for all three coordinates; on the
+mesh's large position values that gave one ULP differences on the animated meshes' matrices. Rewrote
+`trackPosition`/`trackWeights` over `render/x87.js` in the original instruction order. `test-driverframes fbS6a.json
+clocksr142.json` is now **4/4 frames 64000/64000** (frame 0, 3, exact; 0 unported draws). The earlier experiments
+(exact FSIN/FATAN2 in slerp, x87 in `matrix.js`) changed no scene-6 pixel and were reverted; only the position-track
+change is kept.
+
+**Tests and player.** Re-ran after the change: `test-driverframes` for `fbS2a`, `fbS3a`, `fbS4a`, `fbS5a`, `fbS6a`, all
+64000/64000; `test-sceneframe.mjs` ALL EXACT; `test-scenestate.mjs clocksr.json` ALL EXACT; `test-anim.mjs` slerp
+38/38, keySearch 30/30 factors and indices, basis 11/12; `test-mat.mjs` ALL EXACT. `test-animpos.mjs`,
+`test-objphase.mjs` and `test-meshanim.mjs` were not re-run because their captures are not on disk in this
+environment (`test-animpos` was 156/156 plain + 40/40 forced before the x87 rewrite; the rewrite follows the captured
+instruction order and the scene-6 frames are exact). `web/tools/fftest.mjs` now checks scene 4 (71.98 s, hash
+1170452517), scene 5 (88.77 s, hash 1821956291) and scene 6 (134.15 s, hash 1795606875) in addition to its earlier
+checks.
+
+**Not covered.** The other measured camera frames of scenes 4-6 (scene 4 has 251, scene 5 571, scene 6 105) are the
+same code but were not each compared with the emulator; the load gaps fall back to captures; audio and Chrome were
+not run.
+
+Commands: `~/venv/bin/python -I re/clocksref.py 142.0 /tmp/tribes-agent/clocksr142.json`;
+`~/venv/bin/python -I re/fbwr2.py 73.0 /tmp/tribes-agent/fbS4a.json 71.95 4`;
+`... 89.5 fbS5a.json 88.74 4`; `... 136.0 fbS6a.json 134.1 4`;
+`node web/tools/export-sceneframes.mjs /tmp/tribes-agent/clocksr142.json`;
+`node web/tools/test-driverframes.mjs /tmp/tribes-agent/fbS6a.json /tmp/tribes-agent/clocksr142.json`;
+`node web/tools/test-anim.mjs /tmp/tribes-agent/anim.json`; `node web/tools/test-mat.mjs /tmp/tribes-agent/mat.json`;
+`cd tribesfi/web && python3 -m http.server 8123` then `node web/tools/fftest.mjs http://127.0.0.1:8123/index.html`.

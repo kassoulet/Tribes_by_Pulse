@@ -129,7 +129,9 @@ for (let i = 0; i < frames.length; i++) {
   }
   console.log(`  colour pass: step ${shot.creditStep} -> ${picture ? picture.name : 'none'}, level ${level} (capture eax ${dith.regs ? dith.regs.EAX : '?'})`);
   console.log(`  record ${shot.camera}: ${equal}/64000 pixels identical, ours ${ours}, covered ${both}/${refLit}, added ${oursOnly}, missed ${refOnly}, unported draws ${s.unsupported}`);
-  if (s.unsupported !== 0 || equal !== 64000 || ours !== 64000) {
+  // The reference itself can leave a few black pixels (record 0 at vt 27.2/29.0 has 5/8 background holes); compare
+  // equal, not ours: a black reference pixel reproduced as black is a match.
+  if (s.unsupported !== 0 || equal !== 64000) {
     console.log(`  FAIL frame ${i} is not bit-exact`); fail++;
   } else n++;
 }

@@ -23,11 +23,14 @@ own 0x132e82 eax) is **bit-identical on all 64000 pixels** (`web/tools/test-scen
 (`render/scenestate.js`): at the frame's camera-call vt 22.048456983, SCRIPT.UNR + BEGIN.XM give scene scene1.exp,
 camera record 5, start 0, rate 12 and credit step 0, and the scene clock's tick counter (492) gives the camera time
 59.03999710083008; `web/tools/test-scenestate.mjs` checks that rule against the demo's own state (`re/clocksref.py`).
-Five frames are measured against the emulator, each **64000/64000** (`web/tools/test-sceneframe-run.mjs`): this one,
+Nine frames are measured against the emulator (`web/tools/test-sceneframe.mjs` for this one, `web/tools/test-sceneframe-run.mjs` for the other eight), each **64000/64000**: this one,
 the next flip at vt 22.9627 (script record 5, camera time 69.95999908447266, credit step 1 `crdcml.rgb`, fade level
 92), a flip at vt 24.084 (record 5, time 83.27999877929688, step 1, level 194), a flip at vt 33.0118 (record 6,
-time 273.1099853515625, step 2 `crdfln.rgb`, level 0) and a flip at vt 34.5402 (record 6, time 320.53997802734375,
-step 2, level 0). The 9-pixel difference the flip at vt 22.9627 showed before was a flat fill's colour index rounded
+time 273.1099853515625, step 2 `crdfln.rgb`, level 0), a flip at vt 34.5402 (record 6, time 320.53997802734375,
+step 2, level 0), a flip at vt 19.4558 (record 5, time 27.84000015258789, step 0 `crdalx.rgb`, level 144), two
+record-0 flips at vt 27.2194 (start 140, rate 9, time 141.02999877929688, step 2, level 50; the reference itself has
+5 black pixels, reproduced) and vt 29.0193 (time 157.22999572753906, step 2, level 98; 8 black pixels, reproduced),
+and a flip at vt 32.5476 (record 6, time 258.8500061035156, step 2, level 0). The 9-pixel difference the flip at vt 22.9627 showed before was a flat fill's colour index rounded
 instead of truncated (0x11338e forces the x87 control word to truncate); fixed in `render/dispatch.js`. The flip at
 vt 33.0118 is before record 6's first fov key, where the loader's initial focals (from that key) apply; the flip at
 vt 34.5402 is between record 6's two fov keys, where the scalar Hermite in the x87 registers gives the original's
@@ -154,7 +157,7 @@ Each number is a bit-for-bit comparison against the emulator or a standalone ora
 | `render/clip.js` | clipper 0x142370, 0x15a6f0, 0x14c7fc | 3 frames: 1452 lists, **0 differing** (records and rasteriser links) |
 | `render/builder.js` | polygon dispatch 0x131f00, fan 0x142ddc, prep 0x131b00 | u/v **284/284**, fan **50/50** |
 | `render/creditFade.js` | 0x11952c..0x119588 | **263/263** calls |
-| `test-sceneframe-run.mjs` | a whole archive frame at the script-derived shot, multi-frame capture | flips at vt 22.9627, 24.0840, 33.0118 and 34.5402: **64000/64000 each** (records 5 and 6, times 69.96 / 83.28 / 273.11 / 320.54, credit steps 1 and 2, fade levels 92, 194, 0, 0 = capture eax; the colour pass is paired by its r/t0/step/level and the camera call is the last one at or before it; the counter read at the camera call can be one tick ahead of the driver's time, checked against the call's argument) |
+| `test-sceneframe-run.mjs` | a whole archive frame at the script-derived shot, multi-frame capture | flips at vt 19.4558, 22.9627, 24.0840, 27.2194, 29.0193, 32.5476, 33.0118 and 34.5402: **64000/64000 each** (camera records 5, 0 and 6; times 27.84 / 69.96 / 83.28 / 141.03 / 157.23 / 258.85 / 273.11 / 320.54; credit steps 0, 1 and 2; fade levels 144, 92, 194, 50, 98, 0, 0, 0 = capture eax; the record-0 references leave 5 and 8 black pixels, which the port reproduces - the check compares every pixel, not only lit ones; the colour pass is paired by its r/t0/step/level and the camera call is the last one at or before it; the counter read at the camera call can be one tick ahead of the driver's time, checked against the call's argument) |
 | `render/colour.js`, `fadeTables.js`, `creditImages.js` | 0x132e82, the two tables, the three sources | level-250 frame 5630/5630 stores and 58370/58370 skips; levels 172 and 150 also ALL EXACT; tables **131104/131104 bytes**; sources 192000/192000 each |
 | `render/normals.js` | 0x13fa30..0x13fdda | matrix 512/512, vertices **1740/1740**, normals **1740/1740** |
 | `render/flatsetup.js` | 0x142876 | 2231 runs, dst/count/scanline all equal, 0 differing |
@@ -180,7 +183,11 @@ invocations are in `re/NOTES.md`.
   frame after the file load and that moment is not on the music's timeline (vt 17.1346 here, vs music row 0 at
   14.83). The fade level is computed by the ported curve `creditLevel(r, t0)` from the probe's `r` (717) and `t0`
   (389) at that call: 0, checked equal to the capture's 0x132e82 eax; the light chain comes from the EXP's light
-  records. No other time, camera record or scene has been compared, and
+  records. Eight further flips are compared pixel-exact (`test-sceneframe-run.mjs`): records 5, 0 and 6 at camera times
+  27.84, 69.96, 83.28, 141.03, 157.23, 258.85, 273.11 and 320.54 with credit steps 0, 1 and 2 and fade levels 144, 92,
+  194, 50, 98, 0, 0 and 0. The two record-0 references have 5 and 8 black pixels (background holes) and the port
+  reproduces them; the earlier test required all 64000 pixels lit and wrongly failed those two frames until it
+  compared plain equality. No other time, camera record or scene has been compared, and
   the frame before it (vt 22.0056, record 5 at t=58.2) painted only 288 pixels because the mesh cull box 0x140c70 was
   never built - that is fixed (`meshBox` in `data/scenefill.js`, called from `scenebuild.js`), but it changes only
   the record 5 / t=59.04 measurement above.
@@ -330,12 +337,14 @@ invocations are in `re/NOTES.md`.
   SCRIPT.UNR + BEGIN.XM; the camera time and fade level come from the measured per-frame clock phase
   (`assets/timeline/scene1-frames.json`: tick, r, t0 from `re/clocksref.py 47.0`, exported by
   `web/tools/export-sceneframes.mjs`, which checks every kept frame against the probe: 260 kept, 3 skipped at script
-  boundaries). Five frames are verified pixel-exact: the reference frame fb12 (browser canvas hash at 22.10 s equals
-  the node frame, 647785075, 64000/64000 against the emulator), the flips at vt 22.9627 (record 5, time 69.96, step 1,
-  level 92), vt 24.084 (record 5, time 83.28, step 1, level 194), vt 33.0118 (record 6, time 273.11, step 2, level 0)
-  and vt 34.5402 (record 6, time 320.54, step 2, level 0), the last four 64000/64000 against their captures in
-  `test-sceneframe-run.mjs`. The other 255 live frames (camera record 0, other times, credit steps 1 and 2, other fade
-  levels) are the same code but their pixels were not compared with the emulator. The live player builds a fresh
+  boundaries). Nine frames are verified pixel-exact: the reference frame fb12 (browser canvas hash at 22.10 s equals
+  the node frame, 647785075, 64000/64000 against the emulator), and the eight flips at vt 19.4558 (record 5, time
+  27.84, step 0, level 144), 22.9627 (record 5, time 69.96, step 1, level 92), 24.084 (record 5, time 83.28, step 1,
+  level 194), 27.2194 (record 0, time 141.03, step 2, level 50), 29.0193 (record 0, time 157.23, step 2, level 98),
+  32.5476 (record 6, time 258.85, step 2, level 0), 33.0118 (record 6, time 273.11, step 2, level 0) and 34.5402
+  (record 6, time 320.54, step 2, level 0), the last eight 64000/64000 against their captures in
+  `test-sceneframe-run.mjs`. The other 251 live frames (other times and fade levels) are the same code but their
+  pixels were not compared with the emulator. The live player builds a fresh
   camera state per frame, so a seek is a pure function of the clock (a reused record would keep its key index and an
   updated focal from the previous frame). Before 18.74 s, after 35.24 s and in all other scenes the player falls back to emulator
   captures (32, one per second to 60.0 s) and one verified still frame; past 60 s it holds the last capture, and the
@@ -413,6 +422,14 @@ node web/tools/test-sceneframe-run.mjs /tmp/tribes-agent/fb17.json /tmp/tribes-a
 node web/tools/test-sceneframe-run.mjs /tmp/tribes-agent/fb18.json /tmp/tribes-agent/clocksr47.json
 ~/venv/bin/python -I re/fbwr2.py 36.0 /tmp/tribes-agent/fb19.json 34.5 1    # flip at vt 34.5402, record 6 between fov keys
 node web/tools/test-sceneframe-run.mjs /tmp/tribes-agent/fb19.json /tmp/tribes-agent/clocksr47.json
+~/venv/bin/python -I re/fbwr2.py 20.4 /tmp/tribes-agent/fb20.json 19.40 1    # flip at vt 19.4558, record 5, level 144
+node web/tools/test-sceneframe-run.mjs /tmp/tribes-agent/fb20.json /tmp/tribes-agent/clocksr47.json
+~/venv/bin/python -I re/fbwr2.py 28.2 /tmp/tribes-agent/fb21.json 27.20 1    # flip at vt 27.2194, record 0, level 50
+node web/tools/test-sceneframe-run.mjs /tmp/tribes-agent/fb21.json /tmp/tribes-agent/clocksr47.json
+~/venv/bin/python -I re/fbwr2.py 30.0 /tmp/tribes-agent/fb22.json 29.00 1    # flip at vt 29.0193, record 0, level 98
+node web/tools/test-sceneframe-run.mjs /tmp/tribes-agent/fb22.json /tmp/tribes-agent/clocksr47.json
+~/venv/bin/python -I re/fbwr2.py 33.5 /tmp/tribes-agent/fb23.json 32.50 1    # flip at vt 32.5476, record 6, level 0
+node web/tools/test-sceneframe-run.mjs /tmp/tribes-agent/fb23.json /tmp/tribes-agent/clocksr47.json
 node web/tools/export-sceneframes.mjs /tmp/tribes-agent/clocksr47.json      # -> web/assets/timeline/scene1-frames.json
 node web/tools/test-dispatch.mjs CAPTURE && node web/tools/test-clip.mjs CAPTURE
 node web/tools/test-driver.mjs /tmp/tribes-agent/driv.json

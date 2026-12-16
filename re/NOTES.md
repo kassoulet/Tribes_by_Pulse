@@ -3990,3 +3990,29 @@ Checks:
 - Not compared with the emulator: the other 255 live frames, scene 2..7, title/credits draws, audio; Chrome not run.
 - In-between scalar values other than fb19's one fraction, and other camera records' in-between positions, are not
   measured.
+
+## Session 94 (2026-12-16) - record 0 and mid-fade flips: four more captures, all 64000/64000
+
+Goal: compare the port against flips at camera records and fade levels that the four previous captures did not cover
+(record 0 was never measured; record 5 was only at level 0/92/194; record 6 only at level 0). Four fbwr2 runs in
+parallel (`process_type` background), one flip each, paired by `test-sceneframe-run.mjs` against clocksr47.json:
+
+| capture | flip vt | record | start/rate | tick (probe) | camera time | credit step | fade r/t0 | level | result |
+|---|---|---|---|---|---|---|---|---|---|
+| fb20 | 19.456..20.406 (cam vt 19.455821) | 5 | 0 / 12 | 232 (232) | 27.84000015258789 | 0 crdalx | 461 / 389 | 144 | 64000/64000 |
+| fb21 | 27.212..28.205 (cam vt 27.219443) | 0 | 140 / 9 | 1567 (1568) | 141.02999877929688 | 2 crdfln | 1236 / 1211 | 50 | 64000/64000 |
+| fb22 | 29.012..30.005 (cam vt 29.019290) | 0 | 140 / 9 | 1747 (1748) | 157.22999572753906 | 2 crdfln | 1417 / 1211 | 98 | 64000/64000 |
+| fb23 | 32.540..33.505 (cam vt 32.547559) | 6 | 250 / 31 | 835 (836) | 258.8500061035156 | 2 crdfln | 1769 / 1211 | 0 | 64000/64000 |
+
+`fb21` and `fb22` first printed FAIL with "ours 63995" / "ours 63992" even though the identity count was 64000: the
+reference frames themselves have 5 and 8 zero pixels (background holes at (141..143, 92..93) and around
+(130..136, 103..115)), and our frame reproduces them exactly. The test's condition `equal !== 64000 || ours !== 64000`
+wrongly required every pixel lit; now it requires `equal === 64000` (a black reference pixel produced as black is a
+match) and still rejects any unsupported draw. No port code changed: the renderer was already exact on these frames,
+including record 0's camera at t=141/157 (SetCam 140 9) and crdfln at levels 50 and 98.
+
+Checks (`node web/tools/test-sceneframe-run.mjs CAPTURE /tmp/tribes-agent/clocksr47.json`): fb16..fb23 all
+**64000/64000**, exit 0 (8 flips: records 5, 0, 6; times 27.84 / 69.96 / 83.28 / 141.03 / 157.23 / 258.85 / 273.11 /
+320.54; steps 0, 1, 2; levels 144, 92, 194, 50, 98, 0, 0, 0). `node web/tools/test-sceneframe.mjs`: record 5 at the
+reference shot 64000/64000. `node web/tools/test-scenestate.mjs`: ALL EXACT. Browser test not re-run (no web code
+changed). Not compared: the other 251 live frames, scenes 2..7, title/credits, audio; Chrome not run.

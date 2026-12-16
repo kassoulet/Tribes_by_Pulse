@@ -4016,3 +4016,68 @@ Checks (`node web/tools/test-sceneframe-run.mjs CAPTURE /tmp/tribes-agent/clocks
 320.54; steps 0, 1, 2; levels 144, 92, 194, 50, 98, 0, 0, 0). `node web/tools/test-sceneframe.mjs`: record 5 at the
 reference shot 64000/64000. `node web/tools/test-scenestate.mjs`: ALL EXACT. Browser test not re-run (no web code
 changed). Not compared: the other 251 live frames, scenes 2..7, title/credits, audio; Chrome not run.
+
+## Session 95 (2026-12-16) - the particle update 0x1167d8 and its emitter 0x116674, measured on the demo's one particle
+
+**Where the particle path stands.** `re/partref.py 37.0` shows the demo's only particle (`[0x1a1490]` = 1 from vt 35.33
+to 44.29, 9569 vertices, size 3, mode 0x6f) is in scene 1 under the TitleParticles loop. Its record is already created
+with 9569 vertices at the first update call (vt 35.3259), and `[0x194300]` (the `ParticlesOn` switch) is 0 there, so the
+emitter 0x116674 appends nothing in production; the countdowns decay and the vertices move every frame.
+
+**Read from the listing.** 0x115496 is a two-call wrapper (not the object builder): it calls 0x1156c8, which returns 1,
+then 0x1258d0 on `[arg+0x80]`'s vtable entry [ebx+4] (`mov eax,[eax+0x80]; mov ebx,[eax]; call [ebx+4]`). The second driver
+0x1187dc (the TitleParticles entry and scenes 2..6's loop, entry loop field 0x1187dc) runs the same clock, light chain,
+particle update, 0x358 mesh pass, 0xf4 key record pass and walk 0x132608 as 0x119338, but has no palette fade 0x132e82:
+instead it handles a white flash at [0x1942f4] with a level from `(tick - start) * rate * 0.04`, clamped at 255, passed
+to the 0x1159c0 white pass (0x118970..0x118a18). That explains the clocksr47 log's 219 camera calls after 35 s with no
+0x119588 fade calls. 0x1154d7 is a wrapper calling 0x1258e8 then 0x1259b3 (not ported).
+
+**0x1167d8.** Order: (1) transform the record's three local vectors +0x04..+0x24 into the world ones +0x28..+0x48:
+if +0x4c (a record with a 4x4 at +0x2e8, translation in its last row) maps all three; else if +0x50 (a record with a
+position at +0x14..+0x1c) copies that position into both the local and the world position and zeroes the two direction
+vectors; else copies the nine floats 0x04..0x24 to 0x28..0x48 (the branch the demo's particle takes: both pointers 0).
+(2) if `time < lastTime` (+0x90), lastTime is set to time; dt = float32(time - lastTime) at [esp+0x20]. (3) per vertex
+(+0x1c bytes, seven floats x,y,z,vx,vy,vz,life): life = float32(life - dt); if life < 0 the count decrements and the
+last live vertex is copied over the slot without advancing the index; else x/y/z += v*d and vx/vy/vz += accel*dt with
+each store float32. (4) one emission draw `r = table[(index + 7) & 0x3ff]` (0x1165d0), `n = fistp((r * rateRandom +
+rateBase) * dt)` (nearest even), call 0x116674(record, n). (5) lastTime = time. 0x116674 appends n vertices: for each,
+six table draws (index +7 each, 0x3ff masked) build position `worldPos + worldA*(r1*0.5+0.5) + worldB*(r2*0.5+0.5)`
+(r1/r2 are the first two draws), velocity `velBase + table * velRandom`, life `lifeBase + table * lifeRandom`, then
+0x1297d2 advances the LCG at [0x195d7c] (seed = seed*0x41c64e6d + 0x3039, return (seed >> 16) & 0x7fff; 0x1297cc returns
+the seed address) and XORs its 0x400 bit into the table index for the next vertex. It returns at once when the flag
+[0x194300] is 0 (0x11668b `je`), leaving the count alone; when n is 0 it still adds 0 and leaves the index.
+
+**Ported.** `web/js/data/particleTable.js` (the static 1024-float table at 0x19499c; equal to the emulator's memory
+4096/4096 bytes, and to `re/rc/flat.bin` at that offset) and `web/js/render/particles.js` (`updateParticle`,
+`spawnParticles`, `nextTableFloat`, `lcgNext`; the pointer branches use dd.js for the x87 transform). `billboard.js`
+now reads a vertex's +0x18 as `life` when `row` is absent (the update names it `life`; the billboard draw reads the same
+dword). The `partupd.py` probe (`re/partupd.py SECONDS OUT.json [CALLS]`) dumps the record head + vertices + RNG
+before/after every 0x1167d8 call, the spawn calls, and once the table and constants. Forcing options:
+`FORCE=1` after call 0 writes flag [0x194300]=1 and rates 2.0/0.5 into the record, so call 1 emits vertices;
+`FORCE_LIFE=i,j,...` writes 0.5 into those vertices' countdowns, so call 1 removes them.
+
+| capture | calls | what it covers | result |
+|---|---|---|---|
+| `re/partupd.py 35.7 partupd.json 16` (~70 s) | 5 (vt 35.33..35.63) | call 0 dt=0 (lastTime 342.24 > time 172.51 -> lowered, dt 0, 9-float copy), calls 1..4 dt 1.24/1.085/1.24/1.24 over 9569 moving vertices; no spawn (n=0) | **0 differing**, 66983 dwords x 5 |
+| `re/partupd.py 35.45 partupd2.json 4` | 2 | dt 0 and dt 1.24, RNG index 668 -> +7 per update | **0 differing** |
+| `FORCE=1 re/partupd.py 35.45 partupd3.json 2` | 2 | call 1: `n = 2`, count 9569 -> 9571, two appended vertices, RNG index 682 -> 1790, seed c46b9b3d -> 95fb7483 | **0 differing** |
+| `FORCE_LIFE=0,3,9568 re/partupd.py 35.45 partupd4.json 2` | 2 | call 1: three removals (count 9569 -> 9566), last live vertex copied into each removed slot, rest moved | **0 differing** |
+
+`node web/tools/test-partupd.mjs partupd.json partupd2.json partupd3.json partupd4.json`: **11 calls, 736806 vertex
+floats checked, 2 spawned vertices, 0 differing, ALL EXACT**. The vertex update matched with plain double products +
+one float32 store per value (each of 66983 dwords x 4 moving frames exact); spawn positions/velocities/lifetimes also
+matched with double + one fround (2 vertices only, so the extended-precision edge cases are not exercised there).
+`re/partref.py 37.0 /tmp/tribes-agent/partref.json` was re-run after the billboard.js edit and `node
+web/tools/test-part.mjs` gives **3 frames, 0 differing, ALL EXACT** (8154/8154/8199 blits).
+
+**Not covered.** The transform (+0x4c) and anchor (+0x50) pointer branches and the matrix layout at +0x2e8 never fire
+(both pointers 0 for the particle) - read from the listing only. The record's creation 0x1165ec and what fills its
+9569 initial vertices before vt 35.33 are not ported (no 0x116674 call with n>0 runs in the unforced demo). The scene
+walk still passes the particle list in empty, and the live player window ends at 35.24 s before the particle starts. No
+web player code changed (only `billboard.js`'s vertex-lifetime fallback and a driver.js comment), so the browser test
+was not re-run.
+
+Commands: `~/venv/bin/python -I re/partupd.py 35.7 /tmp/tribes-agent/partupd.json 16`;
+`FORCE=1 ... 35.45 partupd3.json 2`; `FORCE_LIFE=0,3,9568 ... 35.45 partupd4.json 2`;
+`node web/tools/test-partupd.mjs ...`; `~/venv/bin/python -I re/partref.py 37.0 /tmp/tribes-agent/partref.json`;
+`node web/tools/test-part.mjs /tmp/tribes-agent/partref.json`.

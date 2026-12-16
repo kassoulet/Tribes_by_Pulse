@@ -62,7 +62,8 @@ missing, with what is measured about each:
    0x13110c never ran there - `render/modelmat.js` says so, and its test forces the word to exercise it.)
 2. **The driver 0x119338 and the script's clock.** Clock, the pending test and the fade level are ported
    (`render/driver.js`, `render/creditFade.js`, `render/colour.js`), and so are the two animation passes; the picture
-   setup 0x115496, the particle update 0x1167d8 and the scene update 0x1154d7 are not. The script state is now
+   setup 0x115496 and the scene update 0x1154d7 are not. The particle update 0x1167d8 and its emitter 0x116674 are
+   ported (`render/particles.js`, measured below) but are not wired into a live driver yet. The script state is now
    derived (`render/scenestate.js`): from SCRIPT.UNR + BEGIN.XM at a demo time it gives the scene, the camera record,
    the camera's start time and rate (`SetCam <record> <start> <rate>`, start fn 0x1100c8: `tick = trunc(start *
    [0x190004] / rate)` with [0x190004] = 100.0) and the credit step (`showcredit` increments [0x194308], the pass
@@ -84,7 +85,10 @@ missing, with what is measured about each:
    (0x119521), and the port does not derive that frame yet.
 3. **Lights, particles and flares.** `walk.js lightNode` (0x13284f) and `render/billboard.js` (0x116ae4) are ported,
    and the light chain now comes from the archive (`render/scenelights.js`); the particle list (walk's kind-2 nodes)
-   is not built from the archive yet, so `sceneframe.js` passes it in empty. The flare draw 0x129808 is not ported.
+   is not built from the archive yet, so `sceneframe.js` passes it in empty. The update and emitter of the demo's one
+   particle (9569 vertices, scene 1 from vt 35.33 s) are ported (`render/particles.js`), but the record's own creation
+   (0x1165ec and what fills its initial vertices) and the TitleParticles loop that drives it are not. The flare draw
+   0x129808 is not ported.
 4. **Sound.** No audio is modelled or played. The project rule is the original module through libopenmpt, not the
    original MIDAS player, and that is not wired into the player yet.
 5. **Texture-binding branches.** `data/mattex.js` models the 14 scenes' 82 flat and 184 named materials; the 8-bit
@@ -140,7 +144,8 @@ Each number is a bit-for-bit comparison against the emulator or a standalone ora
 | `data/ramp.js` | 0x140270 (the flat material's 0x200-byte shade table), 0x115242 (float -> 16-bit word) and 0x11a8fc (integer power by squaring) | **9 argument sets x 256 entries: 2304/2304 words and 2304/2304 ramp factors bit-exact** (`re/rampdeep.py`, each entry's colours read out of the original's own frame at the pack call); the float32 colours are 6761/6912 bit-exact, 147 within 1 ulp and 4 within 2 ulps (x87 rounds 64 bits then 53, a double rounds once). Through 0x12e40e on a synthetic flat material: **256/256 words** |
 | `render/objectinst.js` | 0x13083c's composition (the two per-key slerps, the `t*(2-2t)` blend and 0x134aa0's basis), 0x130248 (the per-object key cursor), the tail's Hermite position and the +0xe8/+0x168/+0x128 matrices | **45 captured calls** with all five call sites dumped (`re/objstack.py`): slerp1 **45/45**, slerp2 **45/45**, the blend weight **45/45**, the blended quaternion **45/45**, the basis **45/45** (9 written slots), bit-exact. Cursor (`keyCursor`), **45/45** captured calls: the index and the factor bit-exact, and the span it stores ([rec+0xd4/+0xd8/+0xdc]) **45/45**; the `[rec+0x1b9]` bit-4 warp is ported from the listing (objphase.js `seekQuat`) but has never fired - flag 0 in all 45 captured calls and in all 2093 poses of `test-objrecord.mjs` - so its arithmetic is untested. `objectinst.js` (the mesh-side cursor, used only by its own test) still lacks it. Position (`tailPosition`): **45/45**, all three coordinates read back at the stores (0x130a79 and 0x130ae1). Matrices (`tailMatrices`): **45/45 records**, +0x168, +0xe8 and +0x128 bit-exact, all 16 floats each - 7 with no class call and **38 through the vtable call at 0x130b53**, where `+0x168 = +0x168 * [slot+5]` (the slot matrix read after the call, rewritten by the update in 5 of the 38) reproduces the store at 0x130b6a bit-exactly. The wider capture also exposed an order bug: +0xe8 is the +0x44 product of the matrix *before* the scale product (0x130b7d precedes 0x130b8a), which the unit-scale class-free records had hidden |
 | `data/mattex.js` (flat tables over the real archive) | 0x140270 / 0x115242 driven with the demo's own materials | `re/flatref.py` captures every 0x12e40e call whose material is flat; the port rebuilds the same eight arguments from the archive and the whole table matches: **13/13 captured calls, 3328/3328 words bit-exact** over the 48 s run (`re/flatref.py 48`, 24 s sees 4 calls), 13 of the archive's 82 flat materials in 14 scenes |
-| `render/billboard.js` | 0x116ae4 | 3 frames, 9569 vertices, **8154 / 8154 / 8199 blits** identical |
+| `render/billboard.js` | 0x116ae4 | 3 frames, 9569 vertices, **8154 / 8154 / 8199 blits** identical (`re/partref.py 37.0`, re-run after the `life` fallback edit: ALL EXACT) |
+| `render/particles.js`, `data/particleTable.js` | 0x1167d8 particle update, 0x116674 emitter, 0x1165d0 table draw, 0x1297d2 LCG; the static 1024-float table at 0x19499c | `re/partupd.py` dumps the record before/after, the vertices and the RNG at every update of the demo's one particle: **11 calls, 736806 vertex floats, 0 differing** (`node web/tools/test-partupd.mjs CAPTURE...`). The unforced runs (`partupd.json` 5 calls, `partupd2.json` 2) cover the copy/collapse branch, dt 0 and dt != 0 (the 9569 vertices' x/y/z/vx/vy/vz/life, the world vectors and lastTime all exact) and the RNG index +7 per update. `FORCE=1` patches the `ParticlesOn` flag [0x194300] and the rate after call 0: call 1 emits **n = 2** vertices through 0x116674 (count 9569 -> 9571, the two vertices' 14 floats exact, final index 1790, seed 0x95fb7483). `FORCE_LIFE=0,3,9568` lowers three countdowns: call 1 removes **3 vertices** (count 9569 -> 9566, each slot receives the last live vertex, all remaining vertices exact). The table at 0x19499c equals the emulator's memory **4096/4096 bytes**. The transform/anchor pointer branches (+0x4c/+0x50) never fire (both 0 for this particle) and are read from the listing only |
 | `render/objtable.js` | 0x15a824's depth/key/insert | 1200/1200 w, 400/400 depths and keys |
 | `render/scene.js`, `objshade.js` | 0x15a824 + the material tails | kind 1 **174/174**, kind 3 **226/226**, forced kind 4 **120/120**, kind 2 **120/120**; the per-frame pass 0 keys and 0 chains differ |
 | `render/modelmat.js` | 0x131157..0x131224 | **20/20** positions bit-exact on the forced-class capture (`model5.json`); the production has no class, so the block never runs unforced |
@@ -168,7 +173,7 @@ Each number is a bit-for-bit comparison against the emulator or a standalone ora
 
 Reference harnesses: `re/animref.py`, `re/matref.py`, `re/projref.py`, `re/edgeref.py`, `re/rowref.py`, `re/fbwr.py`,
 `re/lightref.py`, `re/chainref.py`, `re/partref.py`, `re/depthref.py`, `re/tailsref.py`, `re/classref.py`,
-`re/objphase.py`, `re/drivref.py`, `re/dispref.py`, `re/clipref.py`, `re/creditref.py`, `re/dithref.py`, `re/tabprobe.py`,
+`re/objphase.py`, `re/drivref.py`, `re/dispref.py`, `re/clipref.py`, `re/creditref.py`, `re/dithref.py`, `re/tabprobe.py`, `re/partupd.py`,
 `re/xfmref.py`, `re/fillref.py`, `re/modelref.py`. Most are Unicorn runs of the original (minutes each); the per-module
 invocations are in `re/NOTES.md`.
 
@@ -351,6 +356,15 @@ invocations are in `re/NOTES.md`.
   demo runs to 252 s. The old still frames fb13/fb14/fb15 were removed because their PNGs no longer matched the
   current port (stale exports from before the affine fixes); fb12 was re-exported. Live frame cost in node after setup:
   10-15 ms (setup 265 ms); the browser test does not time frames.
+- **The particle update 0x1167d8 and its emitter 0x116674 are ported and measured, but not in the player.**
+  `render/particles.js` runs the transform/collapse branches, the dt clamp, the vertex update and removal, the
+  emission draw, the spawner and the two random helpers with `data/particleTable.js` (the 1024-entry static table at
+  0x19499c). Against `re/partupd.py`'s captures: **11 calls, 736806 vertex floats, 0 differing** (the 736806 counts
+  every vertex of every call; the unforced runs cover dt 0 and the four moving frames, the `FORCE=1` run emits 2
+  vertices through 0x116674 and the `FORCE_LIFE=0,3,9568` run removes 3, count 9569 -> 9566, copying the last live
+  vertex into each removed slot). The transform/anchor pointer branches (+0x4c/+0x50) never fire (both are 0 for the
+  demo's one particle) and are read from the listing only; the record's creation (0x1165ec and what fills its 9569
+  initial vertices before the first update at vt 35.33) is not ported; the player does not run the particle system.
 - Audio, the title/credits sequences' own draws, and Chrome were never run; headless checks use snap Firefox over
   WebDriver BiDi. `perf-span.mjs` is node, not a browser.
 
@@ -433,6 +447,12 @@ node web/tools/test-sceneframe-run.mjs /tmp/tribes-agent/fb23.json /tmp/tribes-a
 node web/tools/export-sceneframes.mjs /tmp/tribes-agent/clocksr47.json      # -> web/assets/timeline/scene1-frames.json
 node web/tools/test-dispatch.mjs CAPTURE && node web/tools/test-clip.mjs CAPTURE
 node web/tools/test-driver.mjs /tmp/tribes-agent/driv.json
+~/venv/bin/python -I re/partupd.py 35.7 /tmp/tribes-agent/partupd.json 16          # the particle update, 5 calls (~70 s)
+~/venv/bin/python -I re/partupd.py 35.45 /tmp/tribes-agent/partupd2.json 4        # shorter unforced run, 2 calls
+FORCE=1 ~/venv/bin/python -I re/partupd.py 35.45 /tmp/tribes-agent/partupd3.json 2  # next update emits 2 vertices
+FORCE_LIFE=0,3,9568 ~/venv/bin/python -I re/partupd.py 35.45 /tmp/tribes-agent/partupd4.json 2  # next update removes 3
+node web/tools/test-partupd.mjs /tmp/tribes-agent/partupd.json /tmp/tribes-agent/partupd2.json /tmp/tribes-agent/partupd3.json /tmp/tribes-agent/partupd4.json
+~/venv/bin/python -I re/partref.py 37.0 /tmp/tribes-agent/partref.json && node web/tools/test-part.mjs /tmp/tribes-agent/partref.json
 node web/tools/perf-span.mjs
 
 # player

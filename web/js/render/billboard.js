@@ -75,8 +75,11 @@ export function billboardVertices(frame, constants, rec, near = NEAR_320x200) {
     const x = roundInt32(constants.focalX * X * invW + constants.centreX);   // 0x116c35..0x116c43
     const y = roundInt32(constants.focalY * Y * invW + constants.centreY);   // 0x116c4b..0x116c5b
     if (x < 0 || y < 0 || x > maxX || y > maxY) { out.push(null); continue; }  // 0x116c61..0x116c76
-    out.push({ x, y, stride2, row: mode2 ? roundInt32(v.row) : 0,
-               pixels: (rec.pixels >>> 0) + (mode2 ? 2 * n * n * roundInt32(v.row) : 0) });
+    // particles.js names +0x18 `life` (it is the countdown 0x1167d8 decays); the billboard draw reads the same dword
+    // as the sprite row, and test-part.mjs's capture records call it `row`.
+    const rv = v.row !== undefined ? v.row : v.life;
+    out.push({ x, y, stride2, row: mode2 ? roundInt32(rv) : 0,
+               pixels: (rec.pixels >>> 0) + (mode2 ? 2 * n * n * roundInt32(rv) : 0) });
   }
   return out;
 }

@@ -28,8 +28,9 @@
 // (0x130785..0x1307bd) calls `[slot+0x49]`, and so does 0x13110c's (0x13115d..0x13116f) - classslot.js dispatches on
 // that function pointer, so a slot holding 0x13083c runs the object phase and one holding 0x130434 runs the mesh
 // animation, exactly as the original's pointer does.  The 0x1c0 objects' own pose is the scene load's work
-// (scenebuild.js `buildScene`, the loaders' 0x130018), not a driver pass.  The rest of the phases - the credit setup
-// 0x115496, the particle update 0x1167d8, the walk 0x132608 - are still replayed by frame.js.
+// (scenebuild.js `buildScene`, the loaders' 0x130018), not a driver pass.  The credit setup 0x115496 and the walk
+// 0x132608 are still replayed by frame.js; the particle update 0x1167d8 (with its emitter 0x116674) is ported in
+// particles.js but is not wired into a live driver yet.
 
 import { frameMeshes } from './meshanim.js';
 import { modelBlock } from './modelmat.js';

@@ -4229,3 +4229,63 @@ Commands: `~/venv/bin/python -I re/clocksref.py 142.0 /tmp/tribes-agent/clocksr1
 `node web/tools/test-driverframes.mjs /tmp/tribes-agent/fbS6a.json /tmp/tribes-agent/clocksr142.json`;
 `node web/tools/test-anim.mjs /tmp/tribes-agent/anim.json`; `node web/tools/test-mat.mjs /tmp/tribes-agent/mat.json`;
 `cd tribesfi/web && python3 -m http.server 8123` then `node web/tools/fftest.mjs http://127.0.0.1:8123/index.html`.
+
+## Session 99 (2026-12-16) - scene 6 later cameras live; objphase's narrow h1; tatoomorph/DOF not ported
+
+**Captures.** `re/clocksref.py 197.5 /tmp/tribes-agent/clocksr197.json` (~16 min) logs the camera calls through 196.9 s
+(scene 6 690 calls, last at vt 196.919221 time 885.5999755859375).  A new lightweight capture tool, `re/fbcap.py`,
+hooks only the page flip (0x180880) and saves the 320x200 RGB565 page at the first flip at or after each target vt, so
+it runs at clocksref speed (~14 min to 198 s) instead of fbwr2's memory-write logging.  `re/fbcap.py 198.0
+/tmp/tribes-agent/fbS6late.json 143.8,152.75,161.65,170.55,179.45,188.35,197.05` gives seven frames.  The flip-only
+frame belongs to the **last** camera call before the flip (fbwr2's frame starts at one flip and is captured at the
+next, which is why `test-driverframes` uses the first camera call after its `vt`); `web/tools/test-fbcap.mjs` encodes
+that rule and renders SCENE6.EXP at the probe's record and time.
+
+**Scene 6 later cameras.** `node web/tools/test-fbcap.mjs fbS6late.json clocksr197.json 143.8,152.75,188.35`:
+- 143.8 s (flip 143.8595, camera call 143.780907, record 3, rate 12, time 313.0799865722656): **64000/64000**;
+- 152.75 s (flip 152.7587, camera call 152.730142, record 2, rate 30, time 262.79998779296875): **64000/64000**;
+- 188.35 s (flip 188.4199, camera call 188.334241, record 6, rate 45, time 499.9499816894531): **64000/64000**.
+The unported effects show up as expected: 161.65 s (camera call 161.565101, record 4, time 295, after `tatoomorph` at
+152.66 s) is **53235/64000** (diff bbox x 23..316 y 114..199; geometry covered, colours differ); 170.55 s (camera call
+170.507193, record 2, time 458.3699951171875, after `initdof1`/`normaltokiddof1` at 170.44 s) is **1/64000**; 179.45 s
+has no camera call within 0.25 s before the flip (depth-of-field frames); 197.05 s is an all-black frame (eyetun starts
+at 196.97 s, refLit 0).
+
+**Objphase's inlined position track.** Re-running the documented `test-objphase` capture (`TIMES=1.3,4.7,9.9,2.5,6.1,11.4
+re/objphase.py 18.0 objphase_doc.json 14.0 12 4`) gave 1941 pass / 3 differ, all the same x translation of object
+0x40fb980 at t=1.3 (want -664.1848754882812, got -664.1849365234375).  The cause is a real difference between the two
+copies of the Hermite evaluation: the mesh animation 0x1305d7..0x130707 and standalone 0x130fd0 keep h1 in the x87
+register (`fst` at 0x13065d/0x13107d), while the object phase's inlined copy 0x1309b3..0x130adb stores h1 with `fstp`
+at 0x130a3c and reloads it with `fld` at 0x130a45, so its p0.x multiply uses the float32 copy; h0, h2 and h3 stay wide.
+`anim.js trackPosition` now takes `narrowH1` (default false; `objphase.js` passes true).  Results: `test-objphase`
+**1944 pass, 0 differ**; `test-animpos` on fresh `re/objref.py 21 animpos.json 14.0 40` **40/40 forced** and on
+`re/objref.py 21 objref.json` **20/20 plain**, coefficients 40/40 and 20/20; `test-meshanim` on `re/classref.py 18
+m3.json 17.0 1 40` **567 pass, 0 differ** (40 rows, 9 mesh animations); `test-driverframes fbS6a.json clocksr142.json`
+still **4/4 frames 64000/64000**.
+
+**Live table and player.** `export-sceneframes.mjs` now keeps scene-6 camera calls at SetCam/effect boundaries with the
+probe's own `rec` and `time` (the script state has already moved to the next line while the probe camera call still
+belongs to the previous camera), and filters scene 6 to the live ranges `[0, 152.773]` and `[188.22, 196.97]` (the
+tatoomorph/DOF stretch is not ported).  `export-sceneframes.mjs clocksr197.json` writes **2,122** frames: 260 fade,
+179 title, 325 scene 2, 98 scene 3, 251 scene 4, 571 scene 5 and **438 scene 6** (340 at 133.910..152.773 s, 98 at
+188.334..196.919 s).  `live.js` uses `f.rec ?? scriptShot.camera` and `f.time ?? cameraTime(...)`, and reports the
+actual camera in `shot` so the player label is right on the transition frames.  `fftest.mjs` now also checks 143.80 s
+(record 3, t=313.0799865722656, hash 4098451192), 152.74 s (record 2, t=262.79998779296875, hash 2166074098), 188.35 s
+(record 6, t=499.9499816894531, hash 299486113) and that 160.00 s falls back to a capture; **ALL CHECKS PASSED**.
+
+**Not covered.** Tatoomorph (0x110870 and the 0x115958 texture upload), the depth-of-field commands (0x111964..0x111df8),
+eyetun/eyepeop (from 196.97 s), audio and Chrome were not ported/run.  The other live frames are the same code but were
+not each compared with the emulator.
+
+Commands: `~/venv/bin/python -I re/clocksref.py 197.5 /tmp/tribes-agent/clocksr197.json`;
+`~/venv/bin/python -I re/fbcap.py 198.0 /tmp/tribes-agent/fbS6late.json 143.8,152.75,161.65,170.55,179.45,188.35,197.05`;
+`node web/tools/test-fbcap.mjs /tmp/tribes-agent/fbS6late.json /tmp/tribes-agent/clocksr197.json 143.8,152.75,188.35`;
+`TIMES=1.3,4.7,9.9,2.5,6.1,11.4 ~/venv/bin/python -I re/objphase.py 18.0 /tmp/tribes-agent/objphase_doc.json 14.0 12 4`;
+`~/venv/bin/python -I re/objref.py 21 /tmp/tribes-agent/animpos.json 14.0 40`;
+`~/venv/bin/python -I re/objref.py 21 /tmp/tribes-agent/objref.json`;
+`~/venv/bin/python -I re/classref.py 18 /tmp/tribes-agent/m3.json 17.0 1 40`;
+`node web/tools/export-sceneframes.mjs /tmp/tribes-agent/clocksr197.json`;
+`node web/tools/test-objphase.mjs /tmp/tribes-agent/objphase_doc.json`;
+`node web/tools/test-animpos.mjs /tmp/tribes-agent/animpos.json`;
+`node web/tools/test-meshanim.mjs /tmp/tribes-agent/m3.json`;
+`cd tribesfi/web && python3 -m http.server 8123` then `node web/tools/fftest.mjs http://127.0.0.1:8123/index.html`.

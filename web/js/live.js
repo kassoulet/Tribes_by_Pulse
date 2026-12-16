@@ -16,9 +16,11 @@
 //                     through the chain walk's kind-2 node;
 //   * mode 'scene2'..'scene6' - SCENE2..6.EXP under the same 0x1187dc driver (no fade, no particle; camera at the
 //                     measured time).  Scenes 4, 5 and 6 are verified against emulator flips (fbS4a 4/4, fbS5a 4/4,
-//                     fbS6a 4/4, 64000/64000 each, web/tools/test-driverframes.mjs); the other measured camera frames
-//                     (scene 5's cameras 1,2,3,4,7,6,5 and scene 6's 6/3) run the same ported path but were not each
-//                     compared with the emulator.
+//                     fbS6a 4/4, 64000/64000 each, web/tools/test-driverframes.mjs); scene 6's later camera 3, 2 and 6
+//                     frames were sampled against re/fbcap.py captures (143.86, 152.76 and 188.42 s, 64000/64000 each).
+//                     Scene 6 is live through 152.77 s and again from 188.22 to 196.97 s; the tatoomorph and
+//                     depth-of-field frames between them are not ported yet and fall back to the captures.  The other
+//                     measured camera frames run the same ported path but were not each compared with the emulator.
 
 import { Tp7 } from './data/tp7.js';
 import { parseUexp } from './data/exp.js';
@@ -180,9 +182,11 @@ export async function createLive(base = '.') {
       const file = scriptShot.scene ? scriptShot.scene.toUpperCase() : '';
       if (!/^SCENE[2-6]\.EXP$/.test(file)) return null;
       const sc = playScene(file);
-      if (scriptShot.camera < 0 || scriptShot.camera >= sc.parsed.scenes.length) return null;
+      const camera = f.rec ?? scriptShot.camera;
+      if (camera < 0 || camera >= sc.parsed.scenes.length) return null;
+      shot = { ...scriptShot, camera };
       time = f.time ?? cameraTime(scriptShot, f.tick);
-      const cam = freshCam(sc.parsed, `${file}:${scriptShot.camera}`, scriptShot.camera, time);
+      const cam = freshCam(sc.parsed, `${file}:${camera}`, camera, time);
       info.stats = renderSceneFrame(out, sc.scene, cam, sc.materials, {
         time, stamp: 4, normalScale: 127, normalBias: 128, clear: 0,
         lights: sceneLights(sc.parsed.lights, time),

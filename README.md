@@ -9,9 +9,10 @@ Originals (`Tribes.exe`, `TRIBES.TP7`, NFOs) are untouched and git-ignored in th
 seek, and **all six scenes, including the TitleParticles loop, drawn live by the readable port** from an archive copy
 (`web/assets/tribes.tp7`): 260 scene-1 fade frames (18.7-35.2 s), 179 TitleParticles frames (35.3-44.3 s), 325
 scene-2 frames (45.3-61.5 s), 98 scene-3 frames (64.1-70.7 s), 251 scene-4 frames (71.9-87.6 s), 571 scene-5 frames
-(88.6-130.1 s) and 105 scene-6 frames (133.9-141.9 s), at the script's camera record, rate and credit step and the
-measured scene clock ticks. Over the load gaps between scenes and outside those ranges it shows 32 one-per-second
-emulator captures and one verified still frame, and its label says which source is on screen.
+(88.6-130.1 s) and 438 scene-6 frames (133.9-152.8 s and 188.3-196.9 s), at the script's camera record, rate and
+credit step and the measured scene clock ticks. Over the load gaps between scenes, the scene-6 tatoomorph/depth-of-field
+stretch (152.8-188.2 s) and outside those ranges it shows 32 one-per-second emulator captures and one verified still
+frame, and its label says which source is on screen.
 
 ## Status
 
@@ -127,11 +128,11 @@ missing, with what is measured about each:
 6. **The fill's unmodelled records.** A mesh with a scalar track ([mesh+0x20c] != 0) makes `scenebuild.js` throw rather
    than guess; scene 1 has none. The fill's pointer fields (+0x210/+0x214 and the object record's +0xa4/+0xa8) are kept
    as arrays, not addresses.
-7. **The player.** `web/index.html` now draws seven modes live through `js/live.js` (1,789 measured frames total):
+7. **The player.** `web/index.html` now draws seven modes live through `js/live.js` (2,122 measured frames total):
    scene 1 under 0x119338 (260 fade frames, 18.74-35.24 s), scene 1's TitleParticles under 0x1187dc (179 frames,
    35.34-44.29 s; the particle record is built from `tribes.pic` and updated once per measured camera frame, reset on
    backward seek), scene 2 (325 frames, 45.27-61.48 s), scene 3 (98 frames, 64.14-70.66 s), scene 4 (251 frames,
-   71.93-87.60 s), scene 5 (571 frames, 88.56-130.05 s) and scene 6 (105 frames, 133.92-141.91 s) under the same
+   71.93-87.60 s), scene 5 (571 frames, 88.56-130.05 s) and scene 6 (438 frames, 133.91-152.77 s and 188.33-196.92 s) under the same
    0x1187dc driver; the load gaps between scenes fall back to captures. Outside those ranges it shows 32 one-per-second
    emulator captures covering the demo's first 60 s (`frames/gold/`, from `re/gold2.py` + `re/goldframes.py`) and one
    verified still frame, and the label says which is up. Each frame is inside the 40 ms budget in node for scene 1
@@ -144,9 +145,10 @@ missing, with what is measured about each:
    record 5, time 59.03999710083008): **64000/64000 pixels bit-identical**, with the EXP's light chain and the colour
    pass at the script's step 0 and level 0 from `creditLevel(r 717, t0 389)` (equal to the capture's eax). Frames
    have been compared across 13 scene-1 flips, one TitleParticles frame, one scene-2 frame, four scene-3 frames, four
-   scene-4 frames, four scene-5 frames and four scene-6 frames (all 64000/64000); the other live frames (other times,
-   camera times and fade levels, and the rest of TitleParticles and scenes 2-6) are the same code but were not
-   compared with the emulator.
+   scene-4 frames, four scene-5 frames, four scene-6 frames and three later scene-6 camera samples (143.86, 152.76 and
+   188.42 s, all 64000/64000); the other live frames (other times, camera times and fade levels, and the rest of
+   TitleParticles and scenes 2-6) are the same code but were not compared with the emulator. The scene-6 tatoomorph
+   (from 152.8 s) and depth-of-field (170.4-188.2 s) frames are not ported and fall back to captures.
 
 ## What is exact (measured, never extrapolated)
 
@@ -161,7 +163,7 @@ Each number is a bit-for-bit comparison against the emulator or a standalone ora
 | `data/scenefill.js` chaining | 0x134894 cumulative products + 0x12f2f0 control quaternions | 6288 key floats: **6073 exact**, 215 differ - every one a control (+0x20/+0x30) within 2 ULP; the chained quaternions and the key times are exact |
 | `data/scenefill.js` tangents | the position keys' spline pass 0x12d64c calling 0x130bd8 | SCENE1, 10 key slots / **130 floats: 128 exact**, 2 differ (one slot's in-tangent x and z, 1 ULP each - x87 extended precision) |
 | `test-rebuild.mjs` | SCENE1 rebuilt from the archive, object phase at every flip's time | **30902 of 33488** matrix floats bit-exact over 300 flips, 2586 within 1..1278 ULP (1251 of them 1 ULP) |
-| `render/anim.js` | 0x12f90c key search, 0x12f180 slerp, 0x134aa0 basis, 0x130fd0 position track | slerp **38/38**, key search **30/30 + 30/30**, basis **11/12** (the 12th is a documented 1-ULP case), track **156/156** + **40/40** forced (the capture predates the 64-bit x87 key-factor/weight rewrite of `trackPosition`; `test-animpos` was not re-run after it, scene 6's four frames are 64000/64000 with it) |
+| `render/anim.js` | 0x12f90c key search, 0x12f180 slerp, 0x134aa0 basis, 0x130fd0 position track | slerp **38/38**, key search **30/30 + 30/30**, basis **11/12** (the 12th is a documented 1-ULP case), track **40/40 forced + 20/20 plain** on fresh `re/objref.py` captures with the 64-bit x87 key-factor/weights (`test-animpos.mjs`; the earlier 156/156 capture predates the rewrite). The object phase's inlined copy 0x1309b3..0x130adb stores/reloads h1 as float32 (`narrowH1`), while the mesh animation 0x1305d7.. and 0x130fd0 keep it wide; both variants are exact |
 | `render/matrix.js` | 0x1334dc/0x1339b0/0x133258/0x133298/0x13354c/0x133cd8/0x133ee4/0x133e50 and products 0x133b2c/0x1339f4 | **every case bit-exact**, both products on all 24 aliasing cases |
 | `render/camera.js` | 0x1312d4: the four key tracks, the focals, the roll and the view matrix | **every stage bit-exact**: key search **39/39**; focals +0x38/+0x3c **18/18** and roll +0x40 **18/18** on the calls that run those blocks (21 of 39 have fraction <= 1e-4, the original's own guard); position +0x98 **39/39**; axis +0x128 **39/39**; matrix +0xa8 **39/39 calls 16/16, 624/624 floats, 0 ULP**, and the same with the captured pose fed to the tail alone. In between keys (record 6 at t=320.54, `re/camprobe.py` at vt 34.5402) the original's focals are 729.970947265625/608.3091430664062 and position -799.4910278320312/-23.057268142700195/59.010467529296875: our x87 register model of the scalar Hermite gives the same three. The vector key search and Hermite weights now use `render/x87.js`'s 64-bit pair arithmetic too: against `inst25.json` (the first 30 mesh-stage calls at vt 25.5267/25.5339) campos 3/3, cammat 16/16, m268 16/16 and m2a8 16/16 are 0 bad, which removed the last wrong pixel of fb25 |
 | `render/objectlist.js` | the 0x3c triangle records 0x12c060..0x12c1b3 builds, from the fill's own triangles | re/tailsref.py's 226 kind-3 objects of SCENE1, each found by its three vertices among the archive's 767: **678/678 vertex coordinates, 678/678 vertex normals and 226/226 face normals bit-exact**; the material is the triangle's 4th dword (`imul esi,[ecx-4],0xb9` -> `[obj+0]`) and the kind nibble agrees on every row that dumps it |
@@ -187,19 +189,19 @@ Each number is a bit-for-bit comparison against the emulator or a standalone ora
 | `render/modelmat.js` | 0x131157..0x131224 | **20/20** positions bit-exact on the forced-class capture (`model5.json`); the production has no class, so the block never runs unforced |
 | `render/classanim.js` | 0x1300f8 / 0x12fa88 | **350/350 fields**, **1000/1000** 0x12fa88 calls |
 | `render/morph.js` | 0x12fbb8 | 48 calls, **10368 values** bit-exact |
-| `render/meshanim.js` | 0x130434 whole | **189 values, 0 differ** |
-| `render/objphase.js` | 0x130018 + 0x13083c | **12 phases (16 stages) + 4 loads, 1944 values, 0 differ**; the third slerp's argument order (0x13096e) was fixed from scene 3's rotating objects: `slerpQuat(out1, out2, out3, t3)`, matching the mesh animation; scene 3's four captured frames are 64000/64000 |
+| `render/meshanim.js` | 0x130434 whole | **567 values, 0 differ** (`m3.json`, 40 rows, 9 mesh animations) |
+| `render/objphase.js` | 0x130018 + 0x13083c | **12 phases (16 stages) + 4 loads, 1944 values, 0 differ**; the third slerp's argument order (0x13096e) was fixed from scene 3's rotating objects: `slerpQuat(out1, out2, out3, t3)`, matching the mesh animation; the inlined position track's h1 is narrowed (`narrowH1`, 0x130a3c/0x130a45); scene 3's four captured frames are 64000/64000 |
 | `render/classslot.js` | class table 0x12db5f + dispatch | **27/27** on SCENE1 |
 | `test-objframes.mjs` | the object phase on the demo's flips | **1800 values, 0 differ** over **300 flips** (17.16..34.96 s) |
 | `render/driver.js` | clock 0x119360, pending 0x119396, fade 0x11952c, the two passes | clock **120/120**, pending **120/120**, fade **77/77**, wiring **14/14** |
-| `js/live.js`, `js/player.js`, `tools/export-sceneframes.mjs` | the player: 1,789 measured frames drawn live by the readable port from `assets/tribes.tp7` - 260 scene-1 fade frames (18.74..35.24 s), 179 TitleParticles frames under 0x1187dc (35.34..44.29 s, particle setup + per-frame update + reset on backward seek), 325 scene-2 frames (45.27..61.48 s), 98 scene-3 frames (64.14..70.66 s), 251 scene-4 frames (71.93..87.60 s), 571 scene-5 frames (88.56..130.05 s) and 105 scene-6 frames (133.92..141.91 s); camera record/rate/credit step from the script, time/fade from the measured clock table; emulator captures over the load gaps and outside | headless Firefox (`web/tools/fftest.mjs`): canvas 320x200 laid out 1056x792 = 4:3, live renderer loaded (1789 frames), **22.10 s drawn live at record 5, t=59.03999710083008, credit step 0, fade level 0, canvas hash 647785075 = the node frame fb12**, 24.0 s a different live frame, **38.20 s drawn live by TitleParticles (9569 particles, t=432.7599792480469, hash 3421847149 = node fbT1)**, seek back/forward replays to the same hash, **49.43 s drawn live as scene 2 (record 0, t=112.31999969482422, hash 1973706742 = node fbS2a)**, 46.60 s another live scene-2 frame, **64.21 s drawn live as scene 3 (record 0, t=2.3999998569488525, hash 1654902647 = node fbS3a)**, **71.98 s drawn live as scene 4 (record 0, t=0.11999999731779099, hash 1170452517 = node fbS4a)**, **88.77 s drawn live as scene 5 (record 0, t=16.279998779296875, hash 1821956291 = node fbS5a)**, **134.15 s drawn live as scene 6 (record 0, t=5.87999963760376, hash 1795606875 = node fbS6a)**, 44.60 s (load gap) and 63.00 s fall back to captures, pause freezes, play advances, seek clamps at 252.01 s, 0 console errors; node setup 265 ms, 10-15 ms/frame for scene 1 |
+| `js/live.js`, `js/player.js`, `tools/export-sceneframes.mjs` | the player: 2,122 measured frames drawn live by the readable port from `assets/tribes.tp7` - 260 scene-1 fade frames (18.74..35.24 s), 179 TitleParticles frames under 0x1187dc (35.34..44.29 s, particle setup + per-frame update + reset on backward seek), 325 scene-2 frames (45.27..61.48 s), 98 scene-3 frames (64.14..70.66 s), 251 scene-4 frames (71.93..87.60 s), 571 scene-5 frames (88.56..130.05 s) and 438 scene-6 frames (340 at 133.91..152.77 s and 98 at 188.33..196.92 s); camera record/rate/credit step from the script (transition frames carry the probe's own record/time), time/fade from the measured clock table; emulator captures over the load gaps, the unported tatoomorph/DOF stretch and outside | headless Firefox (`web/tools/fftest.mjs`): canvas 320x200 laid out 1056x792 = 4:3, live renderer loaded (2122 frames), **22.10 s drawn live at record 5, t=59.03999710083008, credit step 0, fade level 0, canvas hash 647785075 = the node frame fb12**, 24.0 s a different live frame, **38.20 s drawn live by TitleParticles (9569 particles, t=432.7599792480469, hash 3421847149 = node fbT1)**, seek back/forward replays to the same hash, **49.43 s drawn live as scene 2 (record 0, t=112.31999969482422, hash 1973706742 = node fbS2a)**, 46.60 s another live scene-2 frame, **64.21 s drawn live as scene 3 (record 0, t=2.3999998569488525, hash 1654902647 = node fbS3a)**, **71.98 s drawn live as scene 4 (record 0, t=0.11999999731779099, hash 1170452517 = node fbS4a)**, **88.77 s drawn live as scene 5 (record 0, t=16.279998779296875, hash 1821956291 = node fbS5a)**, **134.15 s drawn live as scene 6 (record 0, t=5.87999963760376, hash 1795606875 = node fbS6a)**, **143.80 s scene 6 record 3 (t=313.0799865722656, hash 4098451192)**, **152.74 s scene 6 record 2 (t=262.79998779296875, hash 2166074098)**, **188.35 s scene 6 record 6 (t=499.9499816894531, hash 299486113)**, 44.60 s (load gap), 63.00 s and 160.00 s (tatoomorph/DOF) fall back to captures, pause freezes, play advances, seek clamps at 252.01 s, 0 console errors; node setup 265 ms, 10-15 ms/frame for scene 1 |
 | `test-objrecord.mjs` | every dword of the 0x1c0 object record 0x13083c reads or writes, rebuilt from the archive | 300 flips, 2093 poses: **all cursor/scalar fields exact** (+0xac, +0xbc, +0xcc, +0xd0, +0xd4, +0xd8, +0xdc, +0xe0, +0xe4, +0x1ba, +0x1bc, and the read fields +0x44, +0x84.., +0x90..); the matrices inherit the rebuilt scene's drift (+0x168 30902/33488, worst 1278 ULP; +0xe8 30876/33488, worst 1022; +0x128 29350/33488, worst 4974; the position row 8008/8372, worst 8); the only non-reproduced words are the pointer fields +0xa4/+0xa8 (kept as arrays) and +0x0 (a heap pointer); **every other dword identical** |
 | `render/dispatch.js` | 10 drawing entries + insert 0x1325b4 | **11 frames, 0 differing** (the five unreachable entries forced) |
 | `render/clip.js` | clipper 0x142370, 0x15a6f0, 0x14c7fc | 3 frames: 1452 lists, **0 differing** (records and rasteriser links) |
 | `render/builder.js` | polygon dispatch 0x131f00, fan 0x142ddc, prep 0x131b00 | u/v **284/284**, fan **50/50** |
 | `render/creditFade.js` | 0x11952c..0x119588 | **263/263** calls |
 | `test-sceneframe-run.mjs` | a whole archive frame at the script-derived shot, multi-frame capture | flips at vt 19.4558, 22.9627, 24.0840, 27.2194, 29.0193, 32.5476, 33.0118 and 34.5402, plus the four new flips at vt 23.5555, 25.7267, 28.0265 and 29.4621: **13 flips, 64000/64000 each** (camera records 5, 0 and 6; credit steps 0, 1 and 2; fade levels 144, 92, 194, 50, 98, 0, 0, 0, 210, 0, 212, 10 = capture eax; the record-0 references leave 5 and 8 black pixels, which the port reproduces - the check compares every pixel, not only lit ones; the colour pass is paired by its r/t0/step/level and the camera call is the last one at or before it; the counter read at the camera call can be one tick ahead of the driver's time, checked against the call's argument) |
-| `web/tools/test-driverframes.mjs` | the no-fade driver 0x1187dc: a TitleParticles frame, a scene-2 flip and four scene-3 flips from the probe clock | TitleParticles at vt 38.168507 (record 6, time 432.7599792480469, setup lastTime 342.239990234375, 37 updates, count 9569, 9235 billboard blits, 0 unported draws): **64000/64000**; scene 2 at vt 49.417546 (record 0, time 112.31999969482422, 31 meshes, 20 materials, 2 lights, 0 unported draws): **64000/64000**; scene 3 at vt 64.209138, 64.273418, 64.337699, 64.401979 (record 0, rate 40, times 2.4, 5.2, 7.6, 10.4, 41 meshes, 15 materials, 3 lights, 0 unported draws): **4/4 frames 64000/64000** (`fbT1.json`, `fbS2a.json`, `fbS3a.json`, `clocksr63.json`, `clocksr71.json`); scene 4 at vt 71.965618..72.087036 (times 0.12..0.48, 62 meshes, 19 materials, 2 lights), scene 5 at vt 88.757040..88.907027 (times 16.28..22.88, 80 meshes, 47 materials, 1 light) and scene 6 at vt 134.138874..134.288861 (times 5.88..10.08, 97 meshes, 53 materials, 1 light): **4/4 frames 64000/64000 each** (`fbS4a.json`, `fbS5a.json`, `fbS6a.json`, `clocksr142.json`) |
+| `web/tools/test-driverframes.mjs` | the no-fade driver 0x1187dc: a TitleParticles frame, a scene-2 flip and four scene-3 flips from the probe clock | TitleParticles at vt 38.168507 (record 6, time 432.7599792480469, setup lastTime 342.239990234375, 37 updates, count 9569, 9235 billboard blits, 0 unported draws): **64000/64000**; scene 2 at vt 49.417546 (record 0, time 112.31999969482422, 31 meshes, 20 materials, 2 lights, 0 unported draws): **64000/64000**; scene 3 at vt 64.209138, 64.273418, 64.337699, 64.401979 (record 0, rate 40, times 2.4, 5.2, 7.6, 10.4, 41 meshes, 15 materials, 3 lights, 0 unported draws): **4/4 frames 64000/64000** (`fbT1.json`, `fbS2a.json`, `fbS3a.json`, `clocksr63.json`, `clocksr71.json`); scene 4 at vt 71.965618..72.087036 (times 0.12..0.48, 62 meshes, 19 materials, 2 lights), scene 5 at vt 88.757040..88.907027 (times 16.28..22.88, 80 meshes, 47 materials, 1 light) and scene 6 at vt 134.138874..134.288861 (times 5.88..10.08, 97 meshes, 53 materials, 1 light): **4/4 frames 64000/64000 each** (`fbS4a.json`, `fbS5a.json`, `fbS6a.json`, `clocksr142.json`). `re/fbcap.py` (flip-only capture, no write logging) samples later scene-6 frames: 143.86 s (record 3, t=313.08), 152.76 s (record 2, t=262.80) and 188.42 s (record 6, t=499.95) are **64000/64000**; 161.65 s (record 4, t=295, tatoomorph) is 53235/64000 and 170.55 s (depth-of-field) 1/64000, both unported |
 | `render/colour.js`, `fadeTables.js`, `creditImages.js` | 0x132e82, the two tables, the three sources | level-250 frame 5630/5630 stores and 58370/58370 skips; levels 172 and 150 also ALL EXACT; tables **131104/131104 bytes**; sources 192000/192000 each |
 | `render/normals.js` | 0x13fa30..0x13fdda | matrix 512/512, vertices **1740/1740**, normals **1740/1740** |
 | `render/flatsetup.js` | 0x142876 | 2231 runs, dst/count/scanline all equal, 0 differing |
@@ -373,8 +375,8 @@ invocations are in `re/NOTES.md`.
   An earlier note said the original handed 0x132e82 a level the listing's mirror would not produce; that came from
   reading the wrong counter (the fade's `r` [0x194380], not the tick counter), not from a different law.
 - `objphase.py`'s flip dump is capped (128 meshes / 64 objects / 128 slots). Only scene 1's frames were captured.
-- **The browser player draws all six scenes live (1,789 measured frames); captures cover only the load gaps and times outside them.**
-  `js/live.js` runs the readable port's renderer on `assets/tribes.tp7` for 1,789 measured frames:
+- **The browser player draws all six scenes live (2,122 measured frames); captures cover the load gaps, the unported scene-6 tatoomorph/DOF stretch and times outside them.**
+  `js/live.js` runs the readable port's renderer on `assets/tribes.tp7` for 2,122 measured frames:
   * 260 scene-1 fade frames, 18.74..35.24 s (the probe's driver before TitleParticles; 3 fade pairs skipped at the
     script's showcredit boundaries). Camera record, start, rate and credit step come from SCRIPT.UNR + BEGIN.XM; camera
     time and fade level come from the measured clock phase (`assets/timeline/scene1-frames.json`, exported by
@@ -392,16 +394,20 @@ invocations are in `re/NOTES.md`.
     load and falls back to captures.
   * 251 scene-4 frames at 71.930..87.600 s (SCENE4.EXP, camera record 0, measured times 0..470.25, no fade).
   * 571 scene-5 frames at 88.557..130.054 s (SCENE5.EXP, camera record 0, measured times 0..824.55, no fade).
-  * 105 scene-6 frames at 133.917..141.910 s (SCENE6.EXP, camera record 0, measured times 0..290.64, no fade).
+  * 438 scene-6 frames: 340 at 133.910..152.773 s (SCENE6.EXP, camera records 0, 6, 3 and 2, measured times 0..314.28,
+    no fade) and 98 at 188.334..196.919 s (camera record 6, times 499.95..885.60). The tatoomorph (from 152.8 s) and
+    depth-of-field (170.4-188.2 s) frames are not ported and fall back to captures; eyetun/eyepeop (from 196.97 s) are
+    not ported.
   Thirteen scene-1 flips are verified pixel-exact (the reference fb12 and the twelve flips listed above), plus the
   TitleParticles frame fbT1, the scene-2 flip fbS2a, four scene-3 flips (fbS3a), four scene-4 flips (fbS4a), four
-  scene-5 flips (fbS5a) and four scene-6 flips (fbS6a), all 64000/64000. The other live frames (other fade levels and
-  camera times, and the rest of TitleParticles and scenes 2-6) are the same code but their pixels were not compared
-  with the emulator. The live player builds a fresh camera state per frame, so a
-  seek is a pure function of the clock (a reused record would keep its key index and an updated focal from the
-  previous frame). Before 18.74 s, over the load gaps and after 141.91 s the player falls back to
-  emulator captures (32, one per second to 60.0 s) and one verified still frame; past 60 s it holds the last capture,
-  and the demo runs to 252 s. The old still frames fb13/fb14/fb15 were removed because their PNGs no longer matched the
+  scene-5 flips (fbS5a), four scene-6 flips (fbS6a) and three later scene-6 samples (143.86, 152.76 and 188.42 s,
+  `re/fbcap.py`), all 64000/64000. The other live frames (other fade levels and camera times, and the rest of
+  TitleParticles and scenes 2-6) are the same code but their pixels were not compared with the emulator. The live
+  player builds a fresh camera state per frame, so a seek is a pure function of the clock (a reused record would keep
+  its key index and an updated focal from the previous frame). Before 18.74 s, over the load gaps, over the unported
+  scene-6 tatoomorph/depth-of-field stretch (152.8-188.2 s) and after 196.92 s the player falls back to emulator
+  captures (32, one per second to 60.0 s) and one verified still frame; past 60 s it holds the last capture, and the
+  demo runs to 252 s. The old still frames fb13/fb14/fb15 were removed because their PNGs no longer matched the
   current port (stale exports from before the affine fixes); fb12 was re-exported. Live frame cost in node after
   setup: 10-15 ms for scene 1 (setup 265 ms); the browser test does not time frames.
 - **The particle system is ported and in the player; its untested branches stay listed.** `render/particles.js` runs
@@ -509,7 +515,10 @@ node web/tools/test-driverframes.mjs /tmp/tribes-agent/fbS2a.json /tmp/tribes-ag
 ~/venv/bin/python -I re/partinit.py /tmp/tribes-agent/partinit.json 35.6
 node web/tools/export-sceneframes.mjs /tmp/tribes-agent/clocksr71.json      # 862 frames (through scene 3)
 ~/venv/bin/python -I re/clocksref.py 142.0 /tmp/tribes-agent/clocksr142.json # camera calls to 141.9 s (scenes 4-6)
-node web/tools/export-sceneframes.mjs /tmp/tribes-agent/clocksr142.json     # -> web/assets/timeline/scene1-frames.json (1789 frames)
+~/venv/bin/python -I re/clocksref.py 197.5 /tmp/tribes-agent/clocksr197.json # camera calls to 196.9 s (scene 6 later cameras)
+node web/tools/export-sceneframes.mjs /tmp/tribes-agent/clocksr197.json     # -> web/assets/timeline/scene1-frames.json (2122 frames)
+~/venv/bin/python -I re/fbcap.py 198.0 /tmp/tribes-agent/fbS6late.json 143.8,152.75,161.65,170.55,179.45,188.35,197.05
+node web/tools/test-fbcap.mjs /tmp/tribes-agent/fbS6late.json /tmp/tribes-agent/clocksr197.json 143.8,152.75,188.35
 ~/venv/bin/python -I re/fbwr2.py 73.0 /tmp/tribes-agent/fbS4a.json 71.95 4  # four scene-4 flips
 ~/venv/bin/python -I re/fbwr2.py 89.5 /tmp/tribes-agent/fbS5a.json 88.74 4  # four scene-5 flips
 ~/venv/bin/python -I re/fbwr2.py 136.0 /tmp/tribes-agent/fbS6a.json 134.1 4 # four scene-6 flips

@@ -159,6 +159,20 @@ check(liveS6.source === 'live' && liveS6.live && liveS6.live.mode === 'scene6' &
       `134.15 s is drawn live by scene 6's 0x1187dc driver (mode ${liveS6.live && liveS6.live.mode}, ` +
       `record ${liveS6.live && liveS6.live.record}, t=${liveS6.live && liveS6.live.time})`);
 check(hashS6 === 1795606875, `live scene 6 canvas pixels equal the node-rendered fbS6a frame (${hashS6} vs 1795606875)`);
+// scene 6's later cameras: 143.80 s (record 3, t=313.08), 152.74 s (record 2, t=262.80) and 188.35 s (record 6,
+// t=499.95), each sampled against re/fbcap.py captures at 64000/64000 pixels
+for (const [t, rec, time, want] of [[143.80, 3, 313.0799865722656, 4098451192],
+                                     [152.74, 2, 262.79998779296875, 2166074098],
+                                     [188.35, 6, 499.9499816894531, 299486113]]) {
+  await ev(`PLAYER.seek(${t})`);
+  await sleep(300);
+  const st = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
+  const h = await ev('PLAYER.hash()');
+  check(st.source === 'live' && st.live && st.live.mode === 'scene6' && st.live.record === rec &&
+        Math.abs(st.live.time - time) < 1e-3,
+        `${t.toFixed(2)} s is drawn live by scene 6 (record ${st.live && st.live.record}, t=${st.live && st.live.time})`);
+  check(h === want, `live scene 6 at ${t.toFixed(2)} s equals the node-rendered frame (${h} vs ${want})`);
+}
 let bad = 0, checked = 0;
 for (const f of frames) {
   if (f.t >= 18.74 && f.t <= 35.40) continue;   // covered by the live renderer, checked above at 22.10
@@ -192,6 +206,9 @@ await ev('PLAYER.seek(63.0)');
 const xs = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
 check(xs.source === 'gold' && xs.sourceTime <= 63.0 && xs.sourceTime >= 59.0,
       `63.00 s (past the measured scene-2 frames) falls back to the last captured frame (${xs.source} at ${xs.sourceTime} s)`);
+await ev('PLAYER.seek(160.0)');
+const dof = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
+check(dof.source === 'gold', `160.00 s (tatoomorph/depth-of-field, not ported) falls back to a capture (${dof.source})`);
 
 await ev(`PLAYER.seek(${frames[0].t})`);
 await ev('PLAYER.pause()');

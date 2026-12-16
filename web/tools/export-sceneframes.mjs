@@ -38,6 +38,11 @@ const clock = rowClock(parseXm(tp7.open('begin.xm')));
 const frames = [];
 let ci = 0, paired = 0, scene1 = 0, badState = 0, badTime = 0, badLevel = 0, other = 0;
 let lastScene1Time = null;
+// Scene 6 is live only where the readable port draws it exactly: through the last camera call before tatoomorph takes
+// effect (152.773 s) and again from the SetCam 6 / Play 32 entry at 188.22 s to the eyetun handoff at 196.97 s.  The
+// tatoomorph and depth-of-field frames in between are not ported yet, so they stay on the captured fallback.
+const SCENE6_LIVE = [[0, 152.773], [188.22, 196.97]];
+const scene6Live = (vt) => SCENE6_LIVE.some(([a, b]) => vt >= a && vt < b);
 
 /** The measured tick relative to the scene reset whose sceneTime is the call's time argument.  The probe reads
  * [0x19437c] at the camera call, which can be 1-2 ahead of the tick the driver computed time with when PIT ticks
@@ -121,6 +126,13 @@ for (const cam of cams) {
                     st.scene && /^scene[2-6]\.exp$/.test(st.scene);
   if (!isTitle && !playScene) continue;
   if (!stateMatches(st, cam)) {
+    // At a SetCam/effect boundary the script state has already moved to the next line while the probe's camera call
+    // still belongs to the previous camera (one frame).  Keep scene-6 frames with the probe's own record and time.
+    if (!isTitle && st.scene === 'scene6.exp' && scene6Live(cam.vt)) {
+      frames.push({ vt: cam.vt, time: cam.time, rec: cam.rec, mode: 'scene6' });
+      sceneCounts.scene6 = (sceneCounts.scene6 || 0) + 1;
+      continue;
+    }
     badOtherState++;
     if (badOtherState <= 5) console.log(`  skip ${isTitle ? 'title' : st.scene} cam vt ${cam.vt.toFixed(4)}: script ${st.camera}/${st.rate ?? st.cameraRate}/count ${st.credit} != probe ${cam.rec}/${cam.rate}/${cam.step}`);
     continue;
@@ -132,6 +144,7 @@ for (const cam of cams) {
     continue;
   }
   const mode = isTitle ? 'title' : st.scene.replace(/\.exp$/, '');
+  if (mode === 'scene6' && !scene6Live(cam.vt)) continue;
   frames.push({ vt: cam.vt, tick: mt.rel, time: mt.time, mode });
   if (isTitle) titleFrames++;
   else sceneCounts[mode] = (sceneCounts[mode] || 0) + 1;

@@ -169,8 +169,8 @@ export function objectPhase(o, time) {
 
   const search = keySearch(o.posKeys, time, o.posIndex);    // 0x1309ae
   o.posIndex = search.index;                                // 0x1309c1 ([0x1c3c98] -> +0xd0)
-  const [x, y, z] = trackPosition(o.posKeys, search.index, time,   // 0x1309b3..0x130adb
-                                  HERMITE.c, HERMITE.a0, HERMITE.a4);
+  const [x, y, z] = trackPosition(o.posKeys, search.index, time,   // 0x1309b3..0x130adb (inlined copy: h1 narrow)
+                                  HERMITE.c, HERMITE.a0, HERMITE.a4, true);
   o.work[12] = x; o.work[13] = y; o.work[14] = z; o.work[15] = 1;  // 0x130a73, 0x130ab1, 0x130adb, 0x130acd
 
   const scaleM = new Float32Array(16);                      // 0x130b06..0x130b2d

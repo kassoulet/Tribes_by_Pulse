@@ -65,14 +65,17 @@ function trackTerms(keys, i, time, c, a0, a4) {
 
 /** The evaluation itself, in order: key i's position (+0x4) and out tangent (+0x1c), key i+1's in tangent (+0x10)
  *  and position (+0x4).  x uses the 64-bit weight registers (0x13063b..0x130696); y and z reload the float32 copies
- *  (0x13069c..0x130707).  The store to +0x14/+0x18/+0x1c narrows to float32. */
-export function trackPosition(keys, i, time, c, a0, a4) {
+ *  (0x13069c..0x130707).  The store to +0x14/+0x18/+0x1c narrows to float32.
+ *  `narrowH1` is the one difference of the object phase's inlined copy (0x1309b3..0x130adb): there h1 is stored with
+ *  `fstp` at 0x130a3c and reloaded with `fld` at 0x130a45 before the p0.x multiply, while h0, h2 and h3 stay wide. */
+export function trackPosition(keys, i, time, c, a0, a4, narrowH1 = false) {
   const T = trackTerms(keys, i, time, c, a0, a4);
   const { p0, p1, h } = T;
   const out = [0, 0, 0];
-  // x: ((h1*p0 + h0*p1) + h2*m0) + h3*m1, every multiply/add in x87 64-bit
-  let x = X.mul(h[1], X.from(keys[p0 + 1]));
-  x = X.add(x, X.mul(h[0], X.from(keys[p1 + 1])));
+  // x: ((h0*p1 + h1*p0) + h2*m0) + h3*m1, every multiply/add in x87 64-bit (the register order of 0x13105e..0x1310aa)
+  const h1 = narrowH1 ? [T.weights[1], 0] : h[1];
+  let x = X.mul(h[0], X.from(keys[p1 + 1]));
+  x = X.add(x, X.mul(h1, X.from(keys[p0 + 1])));
   x = X.add(x, X.mul(h[2], X.from(keys[p0 + 7])));
   x = X.add(x, X.mul(h[3], X.from(keys[p1 + 4])));
   out[0] = X.toF32(x);

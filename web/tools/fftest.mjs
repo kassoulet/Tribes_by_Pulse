@@ -72,7 +72,7 @@ check(Math.abs(aspect - 4 / 3) < 0.005, `displayed box ${box.w.toFixed(1)}x${box
 const frames = JSON.parse(await ev('JSON.stringify(PLAYER.frames())'));
 check(frames.length > 0, `${frames.length} verified frames in the manifest`);
 const st0 = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
-check(st0.liveFrames > 0 && !st0.liveError, `live renderer loaded: ${st0.liveFrames} measured frames (scene 1 fade, TitleParticles, scene 2)` + (st0.liveError ? ` (error: ${st0.liveError})` : ''));
+check(st0.liveFrames > 0 && !st0.liveError, `live renderer loaded: ${st0.liveFrames} measured frames (scene 1 fade, TitleParticles, scenes 2 and 3)` + (st0.liveError ? ` (error: ${st0.liveError})` : ''));
 // the live renderer at vt 22.10 must draw the same frame the port rendered in node for fb12 (record 5, t=59.04)
 await ev('PLAYER.seek(22.10)');
 await sleep(250);
@@ -119,6 +119,16 @@ await sleep(250);
 const liveS2 = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
 check(liveS2.source === 'live' && liveS2.live && liveS2.live.mode === 'scene2' && liveS2.live.time > 30,
       `46.60 s is another live scene-2 frame (record ${liveS2.live && liveS2.live.record}, t=${liveS2.live && liveS2.live.time})`);
+// scene 3 at 64.21 s (camera call vt 64.209138, time 2.3999998569488525): node-rendered RGBA hash 1654902647
+await ev('PLAYER.seek(64.21)');
+await sleep(300);
+const liveS3 = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
+const hashS3 = await ev('PLAYER.hash()');
+check(liveS3.source === 'live' && liveS3.live && liveS3.live.mode === 'scene3' && liveS3.live.record === 0 &&
+      Math.abs(liveS3.live.time - 2.3999998569488525) < 1e-3,
+      `64.21 s is drawn live by scene 3's 0x1187dc driver (mode ${liveS3.live && liveS3.live.mode}, ` +
+      `record ${liveS3.live && liveS3.live.record}, t=${liveS3.live && liveS3.live.time})`);
+check(hashS3 === 1654902647, `live scene 3 canvas pixels equal the node-rendered fbS3a frame (${hashS3} vs 1654902647)`);
 let bad = 0, checked = 0;
 for (const f of frames) {
   if (f.t >= 18.74 && f.t <= 35.40) continue;   // covered by the live renderer, checked above at 22.10

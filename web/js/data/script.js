@@ -64,15 +64,22 @@ export function tableOf(entries) {
  *  per second (`sceneTime`).  `Play <rate>` (0x1119e0) writes the same [0x1a1288].  `showcredit` (0x1126bc, start fn
  *  0x110f0c) increments [0x194308]; the colour pass shows the picture for step = count - 1 (0x1194d9). */
 export function statesOf(entries) {
-  const state = { scene: null, camera: null, cameraStart: null, cameraRate: null, play: null, credit: 0, effects: [] };
+  const state = { scene: null, camera: null, cameraStart: null, cameraRate: null, play: null, rate: null,
+                  credit: 0, effects: [] };
   return entries.map((e) => {
     const kind = SCENE_COMMANDS[e.cmd];
-    if (kind === 'scene') state.scene = e.cmd === 'deinit' ? null : (e.args[0] || null);
-    else if (kind === 'play') state.play = parseFloat(e.args[0]);
+    if (kind === 'scene') {
+      state.scene = e.cmd === 'deinit' ? null : (e.args[0] || null);
+      // a loaded scene's clock starts from zero at its first frame (Init's start zeroes the tick counter, and so
+      // does the driver's first-frame reset), so an earlier SetCam's start time no longer applies.  The camera
+      // record and rate the scene begins with are the previous entry's (Scene 3 runs rec 0 at Play's rate 40).
+      if (e.cmd === 'init') state.cameraStart = null;
+    } else if (kind === 'play') { state.play = parseFloat(e.args[0]); state.rate = state.play; }
     else if (kind === 'camera') {
       state.camera = parseInt(e.args[0], 10);
       state.cameraStart = parseFloat(e.args[1]);
       state.cameraRate = parseFloat(e.args[2]);
+      state.rate = state.cameraRate;
     } else if (kind === 'credit') state.credit += 1;
     else state.effects = state.effects.concat(e.cmd);
     return { entry: e, ...state, effects: state.effects.slice() };

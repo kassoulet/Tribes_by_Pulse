@@ -64,7 +64,7 @@ export function scriptStateAt(states, table, clock, vt, musicStart = MUSIC_START
   const s = states[i];
   return {
     entry: s.entry, scene: s.scene, camera: s.camera, cameraStart: s.cameraStart, cameraRate: s.cameraRate,
-    play: s.play, credit: s.credit, creditStep: s.credit - 1,
+    play: s.play, rate: s.rate, credit: s.credit, creditStep: s.credit - 1,
   };
 }
 
@@ -80,7 +80,7 @@ export function stateAt(entries, clock, vt, musicStart = MUSIC_START) {
  * driver stores at 0x1a122c.
  */
 export function cameraTime(state, ticksSinceStart, ticksPerTime = TICKS_PER_TIME) {
-  const rate = state.cameraRate ?? state.play ?? 0;
+  const rate = state.rate ?? state.cameraRate ?? state.play ?? 0;
   const tick = setCamTick(state.cameraStart ?? 0, rate, ticksPerTime) + (ticksSinceStart | 0);
   return sceneTime(tick, rate);
 }

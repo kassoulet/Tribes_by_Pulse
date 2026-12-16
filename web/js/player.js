@@ -87,8 +87,8 @@ function describe(s) {
     if (L.mode === 'title') {
       parts.push(`picture: the port's own renderer, live TitleParticles (vt ${L.vt.toFixed(3)}: camera record ${L.record}, ` +
                  `t=${L.time.toFixed(3)}, ${L.particles} particle vertices, no fade)`);
-    } else if (L.mode === 'scene2') {
-      parts.push(`picture: the port's own renderer, live scene 2 (vt ${L.vt.toFixed(3)}: camera record ${L.record}, ` +
+    } else if (L.mode && L.mode.startsWith('scene')) {
+      parts.push(`picture: the port's own renderer, live scene ${L.mode.slice(5)} (vt ${L.vt.toFixed(3)}: camera record ${L.record}, ` +
                  `t=${L.time.toFixed(3)}, rate ${L.rate}, no fade)`);
     } else {
       parts.push(`picture: the port's own renderer, live (vt ${L.vt.toFixed(3)}: camera record ${L.record}, ` +
@@ -232,15 +232,15 @@ async function init() {
   const gold = goldManifest ? goldManifest.frames.length : 0;
   let baseNote;
   if (live) {
-    const n = { fade: 0, title: 0, scene2: 0 };
-    for (const f of live.frames) n[f.mode || 'fade']++;
+    const modes = [...new Set(live.frames.map((f) => f.mode || 'fade'))];
     const range = (mode) => {
       const fs = live.frames.filter((f) => (f.mode || 'fade') === mode);
-      return fs.length ? `${n[mode]} frames ${fs[0].vt.toFixed(1)}-${fs[fs.length - 1].vt.toFixed(1)} s` : `${n[mode]} frames`;
+      const label = mode === 'fade' ? 'scene 1 fade' : mode === 'title' ? 'TitleParticles' : `scene ${mode.slice(5)}`;
+      return fs.length ? `${label} (${fs.length} frames ${fs[0].vt.toFixed(1)}-${fs[fs.length - 1].vt.toFixed(1)} s)` : label;
     };
-    baseNote = `scene 1 fade (${range('fade')}), TitleParticles (${range('title')}) and scene 2 (${range('scene2')}) ` +
-      `are drawn live by the readable port from the demo's own TRIBES.TP7; outside those ranges and over the scene-2 ` +
-      `load gap ${gold} emulator captures and ${exact} exact still frames show what the port does not render yet`;
+    baseNote = `${modes.map(range).join(', ')} are drawn live by the readable port from the demo's own TRIBES.TP7; ` +
+      `outside those ranges and over the scene load gaps ${gold} emulator captures and ${exact} exact still frames ` +
+      `show what the port does not render yet`;
   } else {
     baseNote = `live renderer unavailable (${liveError}); ${exact} frame${exact === 1 ? '' : 's'} painted by the port and ` +
       `bit-exact against the emulator, and ${gold} emulator capture${gold === 1 ? '' : 's'}`;

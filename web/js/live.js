@@ -8,15 +8,16 @@
 // creditLevel(r, t0), and the pixels from render/sceneframe.js - the same modules the node tools check against the
 // emulator's frames (web/tools/test-sceneframe.mjs, test-sceneframe-run.mjs).  Nothing here is captured footage.
 //
-// Three modes are drawn live, matching the two drivers:
+// Four modes are drawn live, matching the two drivers:
 //   * mode 'fade'   - scene 1 under 0x119338, with the 0x132e82 colour pass (credit picture + palette fade);
 //   * mode 'title'  - scene 1's TitleParticles under the no-fade driver 0x1187dc: the particle record is created from
 //                     SCRIPT.UNR's setup call + tribes.pic (titleParticlesSetup 0x110adc/0x1165ec) and updated once
 //                     per measured camera frame (updateParticle 0x1167d8 at t * 0.5), then drawn with its 3x3 sprites
 //                     through the chain walk's kind-2 node;
-//   * mode 'scene2' - SCENE2.EXP under the same 0x1187dc driver (no fade, no particle; camera at the measured time).
-// The other scenes' loaders and draws are not ported yet, so the player keeps showing the emulator captures there and
-// says so.
+//   * mode 'scene2'..'scene6' - SCENE2..6.EXP under the same 0x1187dc driver (no fade, no particle; camera at the
+//                     measured time).
+// Scenes 4-6 parse and render in node but have no emulator captures yet, so the player keeps showing the emulator
+// captures there and says so.
 
 import { Tp7 } from './data/tp7.js';
 import { parseUexp } from './data/exp.js';
@@ -56,10 +57,19 @@ export async function createLive(base = '.') {
   const materials1 = bindMaterials(parsed1.materials, new TextureCache(tp7));
   for (const b of materials1) b.mode6d = 0;
   const scene1 = buildScene(fillScene(parsed1), CONSTS, 0);
-  const parsed2 = parseUexp(tp7.open('SCENE2.EXP'));
-  const materials2 = bindMaterials(parsed2.materials, new TextureCache(tp7));
-  for (const b of materials2) b.mode6d = 0;
-  const scene2 = buildScene(fillScene(parsed2), CONSTS, 0);
+  const playScenes = new Map();
+  function playScene(file) {
+    let sc = playScenes.get(file);
+    if (!sc) {
+      const parsed = parseUexp(tp7.open(file));
+      const materials = bindMaterials(parsed.materials, new TextureCache(tp7));
+      for (const b of materials) b.mode6d = 0;
+      sc = { parsed, materials, scene: null };
+      playScenes.set(file, sc);
+    }
+    if (!sc.scene) sc.scene = buildScene(fillScene(sc.parsed), CONSTS, 0);
+    return sc;
+  }
   const fadeTab = buildFadeBuffer();
   const creditImages = loadCreditImages(tp7);
   const out = new Uint16Array(320 * 200);
@@ -165,15 +175,18 @@ export async function createLive(base = '.') {
       });
       info.mode = 'title';
       info.particles = titleRec.count;
-    } else if (f.mode === 'scene2') {
-      if (scriptShot.scene !== 'scene2.exp' || scriptShot.camera < 0 || scriptShot.camera >= parsed2.scenes.length) return null;
+    } else if (f.mode && /^scene[2-6]$/.test(f.mode)) {
+      const file = scriptShot.scene ? scriptShot.scene.toUpperCase() : '';
+      if (!/^SCENE[2-6]\.EXP$/.test(file)) return null;
+      const sc = playScene(file);
+      if (scriptShot.camera < 0 || scriptShot.camera >= sc.parsed.scenes.length) return null;
       time = f.time ?? cameraTime(scriptShot, f.tick);
-      const cam = freshCam(parsed2, `s2:${scriptShot.camera}`, scriptShot.camera, time);
-      info.stats = renderSceneFrame(out, scene2, cam, materials2, {
+      const cam = freshCam(sc.parsed, `${file}:${scriptShot.camera}`, scriptShot.camera, time);
+      info.stats = renderSceneFrame(out, sc.scene, cam, sc.materials, {
         time, stamp: 4, normalScale: 127, normalBias: 128, clear: 0,
-        lights: sceneLights(parsed2.lights, time),
+        lights: sceneLights(sc.parsed.lights, time),
       });
-      info.mode = 'scene2';
+      info.mode = f.mode;
     } else {
       if (scriptShot.scene !== 'scene1.exp' || scriptShot.camera < 0 || scriptShot.camera >= parsed1.scenes.length) return null;
       time = cameraTime(scriptShot, f.tick);

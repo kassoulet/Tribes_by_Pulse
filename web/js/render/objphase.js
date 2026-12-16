@@ -19,7 +19,7 @@
 //                                            i+1's quaternions in +0xac/+0xbc and the key times in +0xd8/+0xdc
 //   0x1308b4  0x12f180(chunk[i]+0x04, chunk[i]+0x44, out1, frac)      slerp of the key pair's first quaternion
 //   0x1308f7  0x12f180(chunk[i]+0x30, chunk[i]+0x60, out2, frac)      and of the second
-//   0x13096e  0x12f180(out2, out1, out3, t3)                          t3 = frac*((1-frac)*2), [0x19106c]
+//   0x13096e  0x12f180(out1, out2, out3, t3)                          t3 = frac*((1-frac)*2), [0x19106c]
 //   0x130994  0x134aa0(out3[0..3], +0x168)                            (w,x,y,z) -> the 4x4 at +0x168
 //   0x1309ae  0x12f90c(time, +0xd0, +0xa4)                            the 13-float key search; +0xd0 = its index
 //   0x130a61  the Hermite block: +0x198/+0x19c/+0x1a0 = the position, +0x1a4 = 1 (that is row 3 of the +0x168 4x4)
@@ -162,7 +162,7 @@ export function objectPhase(o, time) {
   slerpQuat(k, i * 16 + 1, k, i * 16 + 17, out1, 0, o.frac, 0);   // 0x1308b4: +0x04 and +0x44
   slerpQuat(k, i * 16 + 12, k, i * 16 + 24, out2, 0, o.frac, 0);  // 0x1308f7: +0x30 and +0x60
   const t3 = Math.fround(o.frac * ((1 - o.frac) * T3_SCALE));     // 0x1308fc..0x130919
-  slerpQuat(out2, 0, out1, 0, out3, 0, t3, 0);                    // 0x13096e
+  slerpQuat(out1, 0, out2, 0, out3, 0, t3, 0);                    // 0x13096e
 
   identity4(o.work, 0);                                     // 0x134aa0 does this before the nine stores
   quatToBasis(out3[0], out3[1], out3[2], out3[3], o.work, 0);     // 0x130994

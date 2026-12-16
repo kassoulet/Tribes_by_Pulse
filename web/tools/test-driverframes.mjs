@@ -98,14 +98,15 @@ for (let i = 0; i < frames.length; i++) {
     });
     console.log(`frame ${i}: TitleParticles camera call vt ${cam.vt.toFixed(6)} at ${time}; setup lastTime ${setupCam.time}, ` +
                 `${updates} updates, count ${setup.rec.count}, billboard blits ${stats.billboardBlits}`);
-  } else if (shot.scene === 'scene2.exp') {
-    mode = 'scene2';
+  } else if (shot.scene && /^scene[2-6]\.exp$/.test(shot.scene)) {
+    mode = shot.scene.replace(/\.exp$/, '');
     time = cam.time;
-    if (shot.camera !== cam.rec || shot.cameraRate !== cam.rate || shot.credit !== cam.step) {
-      console.log(`  FAIL script state record ${shot.camera}/rate ${shot.cameraRate}/count ${shot.credit} != original ${cam.rec}/${cam.rate}/${cam.step}`);
+    const rate = shot.rate ?? shot.cameraRate;
+    if (shot.camera !== cam.rec || rate !== cam.rate || shot.credit !== cam.step) {
+      console.log(`  FAIL script state record ${shot.camera}/rate ${rate}/count ${shot.credit} != original ${cam.rec}/${cam.rate}/${cam.step}`);
       fail++; continue;
     }
-    const sc = loadScene('SCENE2.EXP');
+    const sc = loadScene(shot.scene.toUpperCase());
     if (!sc.scene) sc.scene = buildScene(fillScene(sc.parsed), CONSTS, 0);
     const camRec = sceneCamera(sc.parsed.scenes[shot.camera]);
     updateCamera(camRec, time);
@@ -113,7 +114,7 @@ for (let i = 0; i < frames.length; i++) {
       time, stamp: 4, normalScale: 127, normalBias: 128, clear: 0,
       lights: sceneLights(sc.parsed.lights, time),
     });
-    console.log(`frame ${i}: scene2 camera call vt ${cam.vt.toFixed(6)} at ${time}; ` +
+    console.log(`frame ${i}: ${mode} camera call vt ${cam.vt.toFixed(6)} at ${time}; ` +
                 `${sc.parsed.meshes.length} meshes, ${sc.parsed.materials.length} materials, ${sc.parsed.lights.length} lights`);
   } else {
     console.log(`frame ${i}: FAIL unsupported script state scene ${shot.scene} cmd ${shot.entry.cmd}`);

@@ -4141,6 +4141,33 @@ the light/flare draw 0x129808 is not ported (light nodes wrote no pixels in fbT1
 frames and the other 251 fade frames are the same code but not compared with the emulator; scene-2 load gap and scenes
 3-6 stay captured; no browser timing of TitleParticles; audio and Chrome not run.
 
+## Session 97 (2026-12-16) - scene 3 live: object rotation slerp order fixed, four flips exact
+
+**Scene 3 clock and frames.** `re/clocksref.py 71.0 /tmp/tribes-agent/clocksr71.json` logs 98 scene-3 camera calls
+(vt 64.1449..70.6586, record 0, rate 40, ticks 0..651, times 0..260.4; the handoff call at vt 64.1377 with rate 27 is
+excluded by the script-state match). `re/fbwr2.py 65.2 /tmp/tribes-agent/fbS3a.json 64.20 4` captures four flips at vt
+64.20, 64.27, 64.33, 64.39; the first camera call in each interval is at vt 64.209138, 64.273418, 64.337699, 64.401979
+with times 2.3999998569488525, 5.199999809265137, 7.599999904632568, 10.399999618530273. SCENE3.EXP parses 41 meshes,
+15 materials, 3 lights, 3 objects; 0 unported draws, 662 affine rows.
+
+**The bug.** The first render differed on ~2284 pixels, all on the ships' textured hulls (environment exact). Scene 3 is
+the first scene whose objects have distinct rotation keys (scene 1's objects 1/2 have 24/22 keys that are all
+identical; object 0 has one key), so the object phase's rotation path had never been exercised. `render/objphase.js`
+0x13096e called `slerpQuat(out2, out1, out3, t3)`; the original blends `out1` then `out2` (the same order as the mesh
+animation 0x130560). With static keys out1 == out2, which hid it. Swapping the two arguments gives **64000/64000 on all
+four frames** (`node web/tools/test-driverframes.mjs /tmp/tribes-agent/fbS3a.json /tmp/tribes-agent/clocksr71.json`:
+4/4 frames 64000/64000 bit-identical). The object rotation keys are relative increments (chained by `chainQuatKeys`):
+treating them as absolute was tested and is much worse (14171 differing pixels).
+
+**Live player.** `web/tools/export-sceneframes.mjs /tmp/tribes-agent/clocksr71.json` writes 862 frames to
+`web/assets/timeline/scene1-frames.json`: 260 fade, 179 title, 325 scene2, 98 scene3. `web/js/live.js` already loaded
+SCENE2..6 lazily and labels mode `sceneN`; `web/js/player.js` lists all live modes. `web/tools/fftest.mjs` now checks
+scene 3 at 64.21 s (mode scene3, record 0, t=2.3999998569488525, canvas hash 1654902647 = node fbS3a frame 0).
+
+**Not covered.** Scenes 4-6 parse and render in node (`/tmp/tryscene3.mjs`: 0 unsupported) but have no emulator captures
+or clock logs yet; the other 94 scene-3 frames are the same code but not compared with the emulator; the scene-3 load
+gap 61.48..64.14 s falls back to captures; audio and Chrome not run.
+
 Commands: `~/venv/bin/python -I re/partinit.py /tmp/tribes-agent/partinit.json 35.6`;
 `node /tmp/test-partinit.mjs`; `~/venv/bin/python -I re/clocksref.py 63.0 /tmp/tribes-agent/clocksr63.json`;
 `node web/tools/test-driverframes.mjs /tmp/tribes-agent/fbT1.json /tmp/tribes-agent/clocksr63.json`;

@@ -106,7 +106,8 @@ for (let k = 0; k < cams.length; k++) {
   const sc = sceneOf(file);
   const camRec = sceneCamera(sc.parsed.scenes[cam.rec]);
   updateCamera(camRec, cam.time);
-  const hand = file === 'eyepeop.exp' ? handAt(syncs, cam.vt - MUSIC_START) : 0;
+  const handVt = process.env.HANDPREV ? (k > 0 ? cams[k - 1].vt : cam.vt) : cam.vt - Number(process.env.HANDD || 0);
+  const hand = file === "eyepeop.exp" ? handAt(syncs, handVt - MUSIC_START) : 0;
   if (file === 'eyepeop.exp')
     for (let m = HAND_MESHES[0]; m < HAND_MESHES[1] && m < sc.scene.meshes.length; m++)
       sc.scene.meshes[m].flags28 = hand ? sc.scene.meshes[m].flags28 | 0x10 : sc.scene.meshes[m].flags28 & ~0x10;
@@ -160,7 +161,11 @@ for (const f of ref.frames) {
     else { const x = i % 320, y = (i / 320) | 0; minx = Math.min(minx, x); maxx = Math.max(maxx, x); miny = Math.min(miny, y); maxy = Math.max(maxy, y); }
   }
   n++; if (eq !== 64000) fail++;
-  if (process.env.DUMP) fs.writeFileSync(`${process.env.DUMP}/ours_${f.target}.raw`, Buffer.from(mine.page.buffer.slice(0)));
+  if (process.env.DUMP) {
+    fs.writeFileSync(`${process.env.DUMP}/ours_${f.target}.raw`, Buffer.from(mine.page.buffer.slice(0)));
+    const ri = rendered.indexOf(mine);
+    if (ri > 0) fs.writeFileSync(`${process.env.DUMP}/prev_${f.target}.raw`, Buffer.from(rendered[ri - 1].page.buffer.slice(0)));
+  }
   console.log(`target ${f.target} flip vt ${f.vt.toFixed(4)} -> ${mine.file} cam vt ${mine.vt.toFixed(4)} rec ${mine.rec} time ${mine.time}: ` +
               `${eq}/64000` + (eq === 64000 ? '' : ` bbox x ${minx}..${maxx} y ${miny}..${maxy}`));
 }

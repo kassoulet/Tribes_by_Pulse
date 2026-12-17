@@ -73,7 +73,8 @@ function vertexRecord(rec, stamp, view) {
  * evaluable) at `time`; `materials` is the bound array (mattex.js `bindMaterials`) in the fill's order.
  *
  * opts: { time, width, height, stride, stamp, lights, depth: { base, bias, scale }, normalScale, normalBias,
- *         clear: the 16-bit value the buffer starts at,
+ *         clear: the 16-bit value the buffer starts at (null: keep the page as it is),
+ *         background: a 320x200 picture copied into the page instead of the clear,
  *         fade: { src, tab, t1Off, level } - the driver's colour pass 0x132e82 (colour.js fadePage) after the walk,
  *               with the active credit picture and the fade level; skipped when absent }
  * Returns the per-frame statistics, including which entries were drawn and how many pixels each painted.
@@ -84,7 +85,8 @@ export function renderSceneFrame(out, scene, cam, materials, opts) {
   const time = opts.time ?? 0;
   const lights = opts.lights ?? [];
   const depth = opts.depth ?? { base: 0, bias: 0, scale: 200 };
-  out.fill(opts.clear ?? 0);
+  if (opts.background) out.set(opts.background);   // the eyepeop driver's yellohnd copy (0x118c36) instead of a clear
+  else if (opts.clear !== null) out.fill(opts.clear ?? 0);   // clear: null keeps the page (0x132608 with edx = 0)
 
   const updatedMeshes = frameMeshes(scene.meshes, time);
   // the camera writes +0x38/+0x3c only on a call whose field-of-view track has a fraction above 1e-4 (0x131317); the

@@ -140,14 +140,18 @@ export function sceneCamera(rec, cached = {}) {
   // fraction is at or below 1e-4 leaves them alone, so before the first key of a multi-key track this is the value
   // the frame projects with.
   const f = focals(fov[SCALAR_STRIDE + 1]);
+  // 0x12d223..0x12d232: the same loader copies the roll track's first key value ([array+0x20], slot 1 float 1) to
+  // +0x40, the roll the camera uses until a call's roll fraction is above 1e-4 - with a one-key roll track (eyetun's
+  // -0.8028, scene 5 record 7's -0.244) that is the roll for the whole camera.
+  const roll = scalarTrack(b);
   return {
     fov: { keys: fov, index: cached.fov | 0, count: a.length },
-    roll: { keys: scalarTrack(b), index: cached.roll | 0, count: b.length },
+    roll: { keys: roll, index: cached.roll | 0, count: b.length },
     pos: { keys: vectorTrack(c), index: cached.pos | 0, count: c.length },
     aim: { keys: vectorTrack(d), index: cached.aim | 0, count: d.length },
     focalX: f.x,
     focalY: f.y,
-    rollAngle: 0,
+    rollAngle: roll[SCALAR_STRIDE + 1],
   };
 }
 

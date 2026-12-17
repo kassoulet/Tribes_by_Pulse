@@ -6,13 +6,12 @@
 
 DOS4GW (Watcom) demo, 320x200 16-bit, USS XM player, 3D scenes driven by `SCRIPT.UNR` (XM order/row timeline).
 Originals (`Tribes.exe`, `TRIBES.TP7`, NFOs) are untouched and git-ignored in the root. The player shows 4:3, pause,
-seek, and **all six scenes, including the TitleParticles loop, drawn live by the readable port** from an archive copy
-(`web/assets/tribes.tp7`): 260 scene-1 fade frames (18.7-35.2 s), 179 TitleParticles frames (35.3-44.3 s), 325
-scene-2 frames (45.3-61.5 s), 98 scene-3 frames (64.1-70.7 s), 251 scene-4 frames (71.9-87.6 s), 571 scene-5 frames
-(88.6-130.1 s) and 438 scene-6 frames (133.9-152.8 s and 188.3-196.9 s), at the script's camera record, rate and
-credit step and the measured scene clock ticks. Over the load gaps between scenes, the scene-6 tatoomorph/depth-of-field
-stretch (152.8-188.2 s) and outside those ranges it shows 32 one-per-second emulator captures and one verified still
-frame, and its label says which source is on screen.
+seek, and **every picture drawn live by the readable port** from an archive copy (`web/assets/tribes.tp7`), no
+captured frames: 260 scene-1 fade frames (18.7-35.2 s), 179 TitleParticles frames (35.3-44.3 s), scenes 2-5 (325,
+98, 251, 571 frames), scene 6 (438 frames on the exact path plus 264 tatoomorph-stretch frames drawn without the
+morphing texture), eyetun (36), eyepeop (568), ShowHandy1's still and TheEnd, at the script's camera record, rate and
+credit step and the measured scene clock ticks. Load gaps hold the last frame (the original flips nothing there); the
+depth-of-field stretch (170.4-188.2 s) is not ported and holds too; the label says which is on screen.
 
 ## Status
 
@@ -128,16 +127,21 @@ missing, with what is measured about each:
 6. **The fill's unmodelled records.** A mesh with a scalar track ([mesh+0x20c] != 0) makes `scenebuild.js` throw rather
    than guess; scene 1 has none. The fill's pointer fields (+0x210/+0x214 and the object record's +0xa4/+0xa8) are kept
    as arrays, not addresses.
-7. **The player.** `web/index.html` now draws seven modes live through `js/live.js` (2,122 measured frames total):
-   scene 1 under 0x119338 (260 fade frames, 18.74-35.24 s), scene 1's TitleParticles under 0x1187dc (179 frames,
-   35.34-44.29 s; the particle record is built from `tribes.pic` and updated once per measured camera frame, reset on
-   backward seek), scene 2 (325 frames, 45.27-61.48 s), scene 3 (98 frames, 64.14-70.66 s), scene 4 (251 frames,
-   71.93-87.60 s), scene 5 (571 frames, 88.56-130.05 s) and scene 6 (438 frames, 133.91-152.77 s and 188.33-196.92 s) under the same
-   0x1187dc driver; the load gaps between scenes fall back to captures. Outside those ranges it shows 32 one-per-second
-   emulator captures covering the demo's first 60 s (`frames/gold/`, from `re/gold2.py` + `re/goldframes.py`) and one
-   verified still frame, and the label says which is up. Each frame is inside the 40 ms budget in node for scene 1
-   (10-15 ms; setup 265 ms); whole TitleParticles frames were not timed in the browser. Past the measured ranges the
-   last capture stays up.
+7. **The player.** Every picture in `web/index.html` is drawn live by the readable port (`js/live.js`); no captured
+   or precomputed frames are shipped (the 32 emulator captures and the exported still frame were removed from `web/`
+   on 2026-12-17). The frame table `assets/timeline/scene1-frames.json` (2,992 entries, from `re/clocksref.py 253` and
+   `re/eyeref.py`) holds when each original frame happened and its tick/record/time, not pixels: scene 1 under
+   0x119338 (260 fade frames, 18.74-35.24 s), TitleParticles (179, 35.34-44.29 s), scenes 2-5 (325/98/251/571),
+   scene 6 (438 exact-path frames 133.91-152.77 and 188.33-196.92 s, plus 264 tatoomorph-stretch frames to 170.44 s
+   drawn **without** the morphing texture and labelled so), eyetun (36 frames, 197.1-201.2 s, cross-fade to black),
+   eyepeop (568 frames, 201.5-244.8 s, zoom feedback, the music-synced hand picture, the InitHandy0 fade to
+   handy0.jpg), ShowHandy1's still (handy1.jpg from 244.81 s) and TheEnd (black from 252.36 s). Across a gap (scene
+   loads, where the original flips nothing, and the depth-of-field stretch 170.4-188.2 s, not ported) the last frame
+   is held and the label says so; before the first frame the intro picture comein3.jpg is decoded by the port (its
+   640x480 display is not ported or compared). Each frame is inside the 40 ms budget in node for scene 1 (10-15 ms;
+   setup 265 ms); other scenes were not timed in the browser. The eyepeop feedback makes a frame depend on all earlier
+   eyepeop frames: seeking replays from the scene start or from the snapshot of the trail taken every 32 frames (a
+   cold seek to 241 s replays ~1000 frames; it finished within fftest's 30 s wait, not timed more precisely).
 8. **Seek.** The pose and the mesh animation keep cursor state (key index, fraction) and the class slots keep matrices,
    so a frame is not a pure function of time from a fresh scene; whether a fresh evaluation at a late time reproduces
    the demo's frame has not been tested, and no checkpoint path exists yet - replay from scene load is the only route.
@@ -148,7 +152,15 @@ missing, with what is measured about each:
    scene-4 frames, four scene-5 frames, four scene-6 frames and three later scene-6 camera samples (143.86, 152.76 and
    188.42 s, all 64000/64000); the other live frames (other times, camera times and fade levels, and the rest of
    TitleParticles and scenes 2-6) are the same code but were not compared with the emulator. The scene-6 tatoomorph
-   (from 152.8 s) and depth-of-field (170.4-188.2 s) frames are not ported and fall back to captures.
+   (from 152.8 s) and depth-of-field (170.4-188.2 s) effects are not ported (see item 7).
+   **eyetun / eyepeop** (`web/tools/test-eyes.mjs /tmp/tribes-agent/eyeref.json`, replaying all 604 camera calls
+   from 196.5 s): eyetun 198.7, 199.2, 199.7 s **64000/64000**, 198.2 s **63998/64000** (2 pixels, (234,58) and
+   (249,178), not explained; the eyetun driver does not clear the page, so a pixel the original's rasteriser left
+   uncovered keeps the previous blended value - unverified guess); the fade levels of all 210 measured 0x1159c0 calls
+   are equal to the port's rules (`eyetunLevel`, `handyLevel`); eyepeop **241.0 s 64000/64000**, but 203, 210, 215,
+   220, 225, 228, 230, 233, 236 s differ (2.6k-25k equal pixels): the 3D geometry matches, the feedback trail does
+   not - the music-sync timing of the hand picture (`data/xmsync.js handAt` on the camera call's vt) is the suspect
+   (the 203 s capture still shows the hand 0.04 s after the row-2 "off" sync), not measured yet.
 
 ## What is exact (measured, never extrapolated)
 
@@ -156,6 +168,8 @@ Each number is a bit-for-bit comparison against the emulator or a standalone ora
 
 | module | scope | measured |
 |---|---|---|
+| `render/pageblend.js` | eyetun cross-fade 0x1159c0 (+ setup 0x115958), eyepeop zoom map 0x117818 + feedback 0x118d17, InitHandy0 fade | `test-eyes.mjs eyeref.json`: fade levels 210/210 equal; eyetun 3 flips **64000/64000** + 1 at 63998; eyepeop 241.0 s **64000/64000**, 9 other eyepeop flips differ (see item 9); zoom map at x87 precision 53 (64-bit gave 59140/64000 at 241 s) |
+| `data/scenekeys.js` initial roll | loader 0x12d223..0x12d232 copies the roll track's first key to +0x40 | eyetun (one-key roll -0.8028): 3694 -> 63998/64000 at 198.2 s; scenes 1-6 regression frames unchanged |
 | `data/tp7.js`, `lz.js`, `arith.js` | archive chain, LZSS 0x11db00, arithmetic coder 0x11dc41 | 95 entries; **32/32 decodable exact** (18 LZSS, 5 stored, 9 arithmetic), 0 bytes differ |
 | `data/jpeg.js`, `png.js` | the texture decoders (IJG libjpeg 6a, libpng/zlib paths); JPEG fast path = IJG 6a `JDCT_IFAST` AA&N IDCT `jidctfst.c` + non-fancy box upsampling | ISLOW+fancy: **63/63 textures exact in RGB**, 0 bytes differ (the `test-tex.mjs` reference directory was not on disk in this session); IFAST path against `fb12.json`'s captured tables: **8/8 scene-1 16-bit tables 0 diffs** (131072 bytes each: KIDBODY3, KIDFACE2, SKY7, GRD6TOP, GRD6D/C/A/B.PNG), and the two PNG index tables 65536/65536 bytes + palettes 256/256 entries each; GRD6CLIF.JPG is not bound in this frame and its table not captured |
 | `data/exp.js` | UEXP parser 0x12b7a0 and the loader transforms | **14/14 EXP entries exact**; matrices 10480/10480, vertices 94338/94338, UVs 59616/59616, turn keys 20840/20840, object rot/pos keys 2960/2960 and 1536/1536 |

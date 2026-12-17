@@ -4289,3 +4289,73 @@ Commands: `~/venv/bin/python -I re/clocksref.py 197.5 /tmp/tribes-agent/clocksr1
 `node web/tools/test-animpos.mjs /tmp/tribes-agent/animpos.json`;
 `node web/tools/test-meshanim.mjs /tmp/tribes-agent/m3.json`;
 `cd tribesfi/web && python3 -m http.server 8123` then `node web/tools/fftest.mjs http://127.0.0.1:8123/index.html`.
+
+## Session 100 (2026-12-17) - eyetun, eyepeop, the hand pictures, the initial roll; the player drops every capture
+
+**Drivers read from the listing.** eyetun's loop 0x1195a0 is 0x1187dc's body (time = tick * rate * 0.01, end test
+[0x1a1484] - 0.5, particles at t*0.5, mesh pass, f4 pass, walk 0x132608 with edx = 0 = no clear) followed every frame
+by the cross-fade 0x1159c0 at level `clamp(cos(tick * 0.006) * 255, 0, 255)` (0x119734..0x11979a, consts 0x190c41 =
+0.006, 0x190c49 = 255).  eyepeop's 0x118a30: same body with particles at t*0.3; the walk clears (edx = 1, 0x114b18,
+qword 0 from 0x19472c) unless [0x1959ac] is set, in which case yellohnd.jpg ([0x1c2b9c]) is copied into the page first
+(0x118c36); then the InitHandy0 fade while [0x1942f8] (level (tick - t0) * rate * 0.44642857142857145 * 0.01, t0 =
+the tick of the first driver frame after InitHandy0, 0x118c7b), then while [0x1959a4] (initial data value 1) the zoom
+feedback 0x118d17: `page = (page & 0xf7df) >> 1 + (prev[map] & 0xf7df) >> 1; prev = page` with map from 0x117818
+(0.9 zoom about (160,100)) and prev from 0x1136ac (memset 0xee).  0x1159c0 is self-modifying: 0x115958 patches its
+displacements with A (16-bit page), B (24-bit), the table for B (ecx) and the one for A's fields (ebx); per pixel it is
+the colour pass 0x132e82 without the transparency key (`render/pageblend.js crossfadePage`).  Table roles from the
+builder 0x11019e: [0x1a1254] = (v*(256-L))>>8, [0x1a1258] = (v*L)>>8 (`fadeTables.js`).  Scene loads pass (B: dither,
+A: colour) -> A*L + B*(256-L); InitHandy0 0x110940 passes (B: colour, A: dither) with B = handy0.jpg as 8:8:8.
+ShowHandy1's start 0x110a24 copies handy1.jpg ([0x1a1278]) into a page and flips, and its entry has no loop function;
+TheEnd's start 0x111310 returns 0x4d2.  The music syncs: XM effect 32 ('W') goes to 0x1746a0 (slot byte [0x172a24]),
+the dispatcher 0x11142b calls [0x1a0e20 + 4*param]; the loader 0x117924 installs param 1 = 0x118de8 ([0x1959ac] = 1,
+skip bit on meshes 11..25 = the GRL* meshes) and param 2 = 0x118e20 (undo).  BEGIN.XM has 100 W syncs, orders 26..33.
+
+**Captures.** `re/clocksref.py 253.0 clocksr253.json` (camera calls to the end); `re/fbcap.py 253.0 fbLate.json
+153.5,...,251.9` (18 of 21 targets: no flips after 244.81 s except ShowHandy1's); new `re/eyeref.py 253.0 eyeref.json
+196.5 TARGETS` (camera calls, 0x115958 setups with B dumps, 0x1159c0 calls with level and tick, 0x118d17 feedbacks,
+InitHandy0/ShowHandy1/TheEnd, flips near targets): 610 cams, 2 setups, 210 blends, 567 feedbacks, 14 frames;
+InitHandy0 at 227.367, ShowHandy1 244.808, TheEnd 252.357.  The eyetun B block is **192000 zero bytes** (so eyetun
+fades to black; no stale heap data needed); the page is a single buffer (flip source 0x408a5f8 on every capture).
+
+**The initial roll.** eyetun's first render was 3694/64000 at 198.2 s with the eye rotated: the loader stores the roll
+track's first key at +0x40 (0x12d223..0x12d232, [array+0x20], like the focals), and the camera only overwrites it
+when a call's roll fraction is above 1e-4 - never for a one-key track.  The port started at 0.  With
+`rollAngle: roll[SCALAR_STRIDE + 1]` in `data/scenekeys.js`: 63998/64000.  (Negating the roll applied at 0x133e50
+changed nothing before the fix - the roll was 0 - which is how the missing initial value showed.)  No earlier
+verified frame used a non-zero one-key roll: re-ran fbT1, fbS2a, fbS3a, fbS4a, fbS5a, fbS6a (`test-driverframes`),
+the three fbS6late samples (`test-fbcap`), `test-sceneframe` and fb24/fb27 (`test-sceneframe-run`): all 64000/64000.
+
+**Results** (`node web/tools/test-eyes.mjs /tmp/tribes-agent/eyeref.json`, all 604 eye camera calls replayed in order):
+fade levels 210/210 equal to `eyetunLevel(tick)` / `handyLevel(tick, t0, rate)` (the tick is the 0x1159c0 call's,
+not the camera call's: PIT ticks fall during the walk); feedback presence 567 agree, 1 differs (the first eyepeop
+camera call at 201.533 has no feedback in the capture).  eyetun 198.7 / 199.2 / 199.7 s **64000/64000**, 198.2 s
+**63998/64000** (pixels (234,58), (249,178); unexplained).  eyepeop 241.0 s **64000/64000**; 203, 210, 215, 220, 225,
+228, 230, 233, 236 s differ (2625..25415 equal).  Geometry matches (side-by-side views); the feedback trail does not.
+The 203 s flip (camera call 202.983) shows the hand picture although the row-2 "off" sync is at module time 202.94 by
+`handAt` on the camera vt - the sync timing rule is the suspect.  A second run `re/eyeref.py 245.0 eyeref2.json`
+with hooks on 0x118de8 / 0x118e20 (hand on/off, vt, tick, XM order/row) was started to measure it; it had not
+finished at the end of this session.
+
+**Zoom map precision (negative result first).** The map in x87 64-bit pairs (`truncPair`) made 241 s worse
+(63523 -> 59140/64000); plain doubles (precision control 53) give 64000/64000.  The earlier 63523 version used 64-bit
+pairs rounded to double before the truncation (a mix).  `zoomMap(precision = 53)` is the measured choice; why the
+loader runs at PC53 was not looked up.
+
+**Player.** `web/frames/` (32 gold captures + fb12) removed.  `live.js`: frameAt holds the last frame across any gap
+(`held`), new modes eyetun / eyepeop / handy1 / end, the eyepeop trail replayed from the scene start with snapshots
+every 32 frames, the intro picture comein3.jpg (640x480, 2x1 averaged and row-sampled to 320x200 - not compared),
+scene 6's tatoomorph stretch drawn without the morph (`unported: 'tatoomorph'`).  `player.js` lost the manifest/gold
+paths.  `export-sceneframes.mjs` takes `EYEREF=` for the eye frames (with `lt`, the blend tick) and keeps
+tatoomorph-stretch frames: 2,992 frames.  `fftest.mjs` updated: ALL CHECKS PASSED, including eyetun 199.70 s (hash
+3473241276) and eyepeop 241.00 s (hash 1619752347) equal to the emulator's own flips, 44.80 s held, 160 s tatoomorph
+label, 10 s intro, 248 s handy1.
+
+**Not covered.** The hand sync timing (eyepeop frames other than 241 s), tatoomorph (0x110870), depth of field
+(0x111964..), the eyetun 2 pixels, audio, Chrome, browser timing of the eye scenes.
+
+Commands: `~/venv/bin/python -I re/clocksref.py 253.0 /tmp/tribes-agent/clocksr253.json`;
+`~/venv/bin/python -I re/fbcap.py 253.0 /tmp/tribes-agent/fbLate.json 153.5,158.0,165.0,172.0,176.0,180.0,185.0,197.3,198.0,199.0,200.5,201.5,203.0,210.0,220.0,227.5,235.0,244.0,246.0,250.0,251.9`;
+`~/venv/bin/python -I re/eyeref.py 253.0 /tmp/tribes-agent/eyeref.json 196.5 197.2,197.7,198.2,198.7,199.2,199.7,200.2,200.7,201.1,201.6,203,206,210,215,220,225,227.4,228,230,233,236,239,241,243,245,248,251.5`;
+`node web/tools/test-eyes.mjs /tmp/tribes-agent/eyeref.json` (`ZOOMPC=64`, `NOBLEND=1`, `DUMP=dir` for experiments);
+`EYEREF=/tmp/tribes-agent/eyeref.json node web/tools/export-sceneframes.mjs /tmp/tribes-agent/clocksr253.json`;
+`cd tribesfi/web && python3 -m http.server 8123` then `node web/tools/fftest.mjs http://127.0.0.1:8123/index.html`.

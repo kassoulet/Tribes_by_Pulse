@@ -6,20 +6,15 @@
 // for any second, which scene file the demo had loaded, which camera record it had selected and which script line it
 // was on - the same script that drove the original.
 //
-// The pictures come from three places, and the label says which one is showing:
-//   * the port's own renderer, live (js/live.js): for scene 1, the readable JS port draws the frame from the demo's
-//     own data file and the script timeline - camera, meshes, textures, the walk, the rasterisers and the colour pass
-//     - using the archive copy in assets/tribes.tp7;
-//   * frames/manifest.json - still frames the port painted and that are bit-exact against the emulator
-//     (web/tools/export-frames.mjs only exports a frame when test-frame.mjs finds 0 differing pixels);
-//   * frames/gold/manifest.json - one frame per second copied from the emulator's own screen (re/gold2.py,
-//     re/goldframes.py).  This is footage of the original: scenes the port does not render yet are shown from here.
-// Seeking shows the last picture at or before the requested time, so the demo plays from start to finish as far as the
-// port and the captures go, and the label beside it is the timeline's own description of where the demo is.
+// Every picture is drawn by the readable port, live, in the browser (js/live.js): no captured or precomputed frames
+// are shipped.  For a time, live.frameAt gives the demo frame shown then (the measured per-frame scene clock table,
+// assets/timeline/scene1-frames.json: when each frame happened and its tick, not its pixels), and live.render draws
+// it from TRIBES.TP7.  Across a gap (scene loads, where the original flips nothing, and the depth-of-field stretch the
+// port does not draw) the last frame is held, and the label says so.  Before scene 1's first frame the intro picture
+// comein3.jpg is shown (from the first flip at 2.087 s), decoded by the port.
 //
 // `PLAYER.state()` reports the clock, the script position and which picture is up, `PLAYER.hash()` is an FNV-1a of the
-// painted pixels, `PLAYER.frames()` the port's exact frames (what fftest.mjs checks), `PLAYER.gold()` the captures, and
-// `PLAYER.timeline()` the parsed script.
+// painted pixels and `PLAYER.timeline()` the parsed script.
 
 const ctx = document.getElementById('screen').getContext('2d', { alpha: false, willReadFrequently: true });
 const playButton = document.getElementById('play');
@@ -32,11 +27,7 @@ const state = { position: 0, playing: false, picture: null, duration: 1, entry: 
 let live = null;          // js/live.js: the port's renderer in the browser (null when its assets are missing)
 let liveImage = null;     // the 320x200 ImageData the live renderer paints into
 let liveError = null;
-const images = [];        // decoded exact frames, parallel to manifest.frames
-const goldImages = [];    // decoded captures, parallel to goldManifest.frames
-const entries = [];       // { t, kind: 'exact' | 'gold', i } sorted by time
-let manifest = null;
-let goldManifest = null;
+const FIRST_FLIP = 2.087; // vt of the original's first flip (the intro picture), re/gold.py
 let timeline = null;
 
 // The music starts this long into the demo's virtual clock: measured, not derived - web/tools/test-timeline.mjs takes
@@ -57,21 +48,6 @@ function hash() {
   return h >>> 0;
 }
 
-function buildEntries() {
-  entries.length = 0;
-  manifest.frames.forEach((f, i) => entries.push({ t: f.t, kind: 'exact', i }));
-  (goldManifest ? goldManifest.frames : []).forEach((f, i) => entries.push({ t: f.t, kind: 'gold', i }));
-  // at the same time the port's exact frame wins (pictureAt takes the last entry at or before the time)
-  entries.sort((a, b) => (a.t - b.t) || (a.kind === 'exact' ? 1 : -1));
-}
-
-/** The picture at a time: the last one at or before it (the first, before its time). */
-function pictureAt(t) {
-  let e = entries[0] || null;
-  for (const c of entries) if (c.t <= t) e = c;
-  return e;
-}
-
 /** The script line the demo was on at a time, from the timeline. */
 function entryAtTime(t) {
   if (!timeline) return null;
@@ -89,15 +65,24 @@ function describe(s) {
                  `t=${L.time.toFixed(3)}, ${L.particles} particle vertices, no fade)`);
     } else if (L.mode && L.mode.startsWith('scene')) {
       parts.push(`picture: the port's own renderer, live scene ${L.mode.slice(5)} (vt ${L.vt.toFixed(3)}: camera record ${L.record}, ` +
-                 `t=${L.time.toFixed(3)}, rate ${L.rate}, no fade)`);
+                 `t=${L.time.toFixed(3)}, rate ${L.rate}, no fade)` +
+                 (L.unported ? ` - the ${L.unported} effect is not ported: geometry only, its colours differ from the original` : ''));
+    } else if (L.mode === 'eyetun' || L.mode === 'eyepeop') {
+      parts.push(`picture: the port's own renderer, live ${L.mode} (vt ${L.vt.toFixed(3)}: camera record ${L.record}, ` +
+                 `t=${L.time.toFixed(3)}${L.mode === 'eyetun' ? `, cross-fade level ${L.level}` : ''})`);
+    } else if (L.mode === 'handy1') {
+      parts.push(`picture: ShowHandy1's still handy1.jpg, decoded by the port (vt ${L.vt.toFixed(3)})`);
+    } else if (L.mode === 'end') {
+      parts.push(`picture: TheEnd at vt ${L.vt.toFixed(3)}: the demo exits (black)`);
     } else {
       parts.push(`picture: the port's own renderer, live (vt ${L.vt.toFixed(3)}: camera record ${L.record}, ` +
                  `t=${L.time.toFixed(3)}, rate ${L.rate}, credit step ${L.step}, fade level ${L.level})`);
     }
-  } else if (state.source) {
-    parts.push(state.source === 'exact'
-      ? `picture: the port's frame at ${state.sourceTime.toFixed(2)} s (bit-exact against the emulator)`
-      : `picture: emulator capture at ${state.sourceTime.toFixed(2)} s (the original, not the port's renderer)`);
+    if (L.held) parts.push(`held since ${L.vt.toFixed(2)} s (the original flips nothing here: scene load, or a stretch the port does not draw)`);
+  } else if (state.source === 'intro') {
+    parts.push('picture: the intro picture comein3.jpg, decoded by the port (its 640x480 display is not ported or compared)');
+  } else if (state.source === 'black') {
+    parts.push('picture: black (before the first flip / after TheEnd)');
   }
   if (s) {
     parts.push(`script: order ${s.entry.order} row ${s.entry.row} ${s.entry.cmd}` +
@@ -117,6 +102,7 @@ function paint() {
   const lf = live && timeline ? live.frameAt(state.position) : null;
   const liveKey = lf ? `live${lf.index}` : null;
   if (liveKey && state.picture === liveKey) {
+    if (state.liveInfo) state.liveInfo.held = lf.held;
     note.textContent = describe(s) || note.dataset.base || '';
     return;
   }
@@ -128,19 +114,20 @@ function paint() {
       state.sourceTime = lf.vt;
       state.liveInfo = { vt: lf.vt, tick: lf.tick, time: info.time, record: info.shot.camera,
                          start: info.shot.cameraStart, rate: info.shot.cameraRate, step: info.shot.creditStep,
-                         level: info.level, picture: info.picture, mode: info.mode, particles: info.particles ?? null };
+                         level: info.level, picture: info.picture, mode: info.mode, particles: info.particles ?? null,
+                         unported: info.unported, held: lf.held };
       note.textContent = describe(s) || note.dataset.base || '';
       return;
     }
   }
-  const e = pictureAt(state.position);
-  const key = e ? `${e.kind}${e.i}` : null;
+  const key = !live || state.position < FIRST_FLIP ? 'black' : 'intro';
   if (state.picture !== key) {
     state.picture = key;
-    state.source = e ? e.kind : null;
-    state.sourceTime = e ? e.t : null;
+    state.source = key;
+    state.sourceTime = null;
     state.liveInfo = null;
-    if (e) ctx.drawImage(e.kind === 'exact' ? images[e.i] : goldImages[e.i], 0, 0, 320, 200);
+    if (key === 'intro') { live.introPicture(liveImage); ctx.putImageData(liveImage, 0, 0); }
+    else { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 320, 200); }
   }
   note.textContent = describe(s) || note.dataset.base || '';
 }
@@ -170,15 +157,6 @@ function tick(now) {
   requestAnimationFrame(tick);
 }
 
-function loadImage(src) {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error(`cannot load ${src}`));
-    img.src = src;
-  });
-}
-
 /** The script and the module, out of the demo's own archive. */
 async function loadTimeline() {
   const [S, X] = await Promise.all([import('./data/script.js'), import('./data/xmtiming.js')]);
@@ -197,25 +175,12 @@ async function loadTimeline() {
 }
 
 async function init() {
-  manifest = await (await fetch('frames/manifest.json')).json();
-  for (const f of manifest.frames) images.push(await loadImage(`frames/${f.file}`));
-  state.duration = manifest.frames.length ? manifest.frames[manifest.frames.length - 1].t : 1;
-  try {
-    goldManifest = await (await fetch('frames/gold/manifest.json')).json();
-    for (const f of goldManifest.frames) goldImages.push(await loadImage(`frames/gold/${f.file}`));
-    const end = goldManifest.frames[goldManifest.frames.length - 1].t;
-    if (end) state.duration = Math.max(state.duration, end);
-  } catch (e) {
-    goldManifest = null;
-    note.dataset.base = `no captured footage (${e}); showing the port's exact frames only`;
-  }
-  buildEntries();
+  state.duration = 1;
   try {
     timeline = await loadTimeline();
-    // the timeline knows when the demo ends, which is later than the last picture
-    state.duration = Math.max(state.duration, timeline.end);
+    state.duration = timeline.end;
   } catch (e) {
-    note.dataset.base = `timeline unavailable (${e}); showing the frames only`;
+    note.dataset.base = `timeline unavailable (${e})`;
   }
   if (timeline) {
     try {
@@ -228,22 +193,18 @@ async function init() {
     }
   }
   seekBar.max = String(state.duration);
-  const exact = manifest.frames.length;
-  const gold = goldManifest ? goldManifest.frames.length : 0;
   let baseNote;
   if (live) {
     const modes = [...new Set(live.frames.map((f) => f.mode || 'fade'))];
     const range = (mode) => {
       const fs = live.frames.filter((f) => (f.mode || 'fade') === mode);
-      const label = mode === 'fade' ? 'scene 1 fade' : mode === 'title' ? 'TitleParticles' : `scene ${mode.slice(5)}`;
-      return fs.length ? `${label} (${fs.length} frames ${fs[0].vt.toFixed(1)}-${fs[fs.length - 1].vt.toFixed(1)} s)` : label;
+      const label = mode === 'fade' ? 'scene 1 fade' : mode === 'title' ? 'TitleParticles' :
+        mode.startsWith('scene') ? `scene ${mode.slice(5)}` : mode;
+      return fs.length ? `${label} (${fs.length} frame${fs.length === 1 ? '' : 's'} ${fs[0].vt.toFixed(1)}-${fs[fs.length - 1].vt.toFixed(1)} s)` : label;
     };
-    baseNote = `${modes.map(range).join(', ')} are drawn live by the readable port from the demo's own TRIBES.TP7; ` +
-      `outside those ranges and over the scene load gaps ${gold} emulator captures and ${exact} exact still frames ` +
-      `show what the port does not render yet`;
+    baseNote = `every picture is drawn live by the readable port from the demo's own TRIBES.TP7: ${modes.map(range).join(', ')}`;
   } else {
-    baseNote = `live renderer unavailable (${liveError}); ${exact} frame${exact === 1 ? '' : 's'} painted by the port and ` +
-      `bit-exact against the emulator, and ${gold} emulator capture${gold === 1 ? '' : 's'}`;
+    baseNote = `live renderer unavailable (${liveError})`;
   }
   note.dataset.base = baseNote + `; the line below says which picture is up and where the demo's script is`;
   seek(0);
@@ -253,8 +214,6 @@ async function init() {
 
 window.PLAYER = {
   ready: false,
-  frames: () => (manifest ? manifest.frames : []),
-  gold: () => (goldManifest ? goldManifest.frames : []),
   timeline: () => (timeline ? { entries: timeline.entries, table: timeline.table, end: timeline.end } : null),
   state: () => ({ position: state.position, playing: state.playing, picture: state.picture,
                   source: state.source, sourceTime: state.sourceTime, live: state.liveInfo,

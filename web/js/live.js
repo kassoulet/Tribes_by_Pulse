@@ -37,6 +37,11 @@ import { loadCreditImages, creditPictureFor } from './render/creditImages.js';
 import { creditLevel } from './render/creditFade.js';
 import { scriptStateAt, cameraTime } from './render/scenestate.js';
 import { titleParticlesSetup, updateParticle } from './render/particles.js';
+import { loadTexture } from './data/mattex.js';
+import { parseXm, rowClock, MUSIC_START } from './data/xmtiming.js';
+import { syncEvents, handAt, HAND_MESHES } from './data/xmsync.js';
+import { crossfadePage, rgbFrom565, zoomMap, freshFeedback, feedbackBlend, eyetunLevel, handyLevel }
+  from './render/pageblend.js';
 
 /** A deep copy of a particle record good enough to restore the setup state (the vertices are the only mutable array). */
 function cloneRec(rec) {
@@ -74,6 +79,9 @@ export async function createLive(base = '.') {
     return sc;
   }
   const fadeTab = buildFadeBuffer();
+  // eyetun's B block: the 0x2ee00-byte heap block the eyetun load hands 0x115958 (0x117a2b).  It is not written by
+  // the demo; re/eyeref.py dumped it at the setup call: 192000 zero bytes, so the cross-fade fades to black.
+  const eyetunB = new Uint8Array(0x2ee00);
   const creditImages = loadCreditImages(tp7);
   const out = new Uint16Array(320 * 200);
   const cams = new Map();
@@ -127,7 +135,56 @@ export async function createLive(base = '.') {
   // set by the player's loadTimeline before render (initTitle reads the script state of the first title frame)
   let timelineStates = null;
 
-  /** The last frame whose camera call is at or before time `t` (the frame the demo shows then). */
+  // The last two scenes.  eyetun (0x1195a0) cross-fades each frame with the heap block B the scene load hands
+  // 0x115958 (assets/timeline/eyetun-b.bin: the bytes the original's allocator left there, measured, not computed);
+  // eyepeop (0x118a30) runs the zoom feedback trail (0x118d17) until the InitHandy0 fade (handy0.jpg) completes.  The
+  // feedback makes a frame depend on all earlier eyepeop frames, so the state is replayed from the scene's first
+  // frame, with snapshots of the trail every SNAP_EVERY frames to make seeks cheap.  ShowHandy1 puts handy1.jpg up.
+  const SNAP_EVERY = 32;
+  const endFrames = frames.map((f, i) => ({ f, i })).filter(({ f }) => f.mode === 'eyepeop');
+  const endIndexByFrame = new Map(endFrames.map(({ i }, k) => [i, k]));
+  let end = null;
+  function initEnd() {
+    if (end) return end;
+    end = {
+      map: zoomMap(), handy0: rgbFrom565(loadTexture(tp7, 'handy0.jpg').pixels),
+      handy1: loadTexture(tp7, 'handy1.jpg').pixels, yellohnd: loadTexture(tp7, 'yellohnd.jpg').pixels,
+      syncs: (() => { const xm = parseXm(tp7.open('begin.xm')); return syncEvents(xm, rowClock(xm)); })(),
+      prev: freshFeedback(), at: -1, handyT0: null, handyDone: false, snaps: new Map(),
+    };
+    return end;
+  }
+
+  /** Draw end frame k (index into endFrames) into `out`, replaying the eyepeop feedback state as needed. */
+  function eyepeopFrame(k, drawScene) {
+    const E = initEnd();
+    let best = -1;
+    for (const j of E.snaps.keys()) if (j <= k - 1 && j > best) best = j;
+    if (k <= E.at || best > E.at) {
+      // restart from the nearest snapshot before k (or from the scene's first frame)
+      if (best >= 0) { const sn = E.snaps.get(best); E.prev = sn.prev.slice(); E.handyT0 = sn.handyT0; E.handyDone = sn.handyDone; E.at = best; }
+      else { E.prev = freshFeedback(); E.handyT0 = null; E.handyDone = false; E.at = -1; }
+    }
+    for (let j = E.at + 1; j <= k; j++) {
+      const f = endFrames[j].f;
+      drawScene(f);
+      if (f.handy && !E.handyDone) {
+        // 0x118c7b..0x118c9c: the first driver frame after InitHandy0 takes its tick as the fade's start
+        if (E.handyT0 === null) E.handyT0 = f.lt;
+        const lv = handyLevel(f.lt, E.handyT0, f.rate);
+        if (lv === null) E.handyDone = true;
+        else crossfadePage(out, out, E.handy0, fadeTab, 0, T1_OFFSET, lv);
+      }
+      if (!E.handyDone) feedbackBlend(out, E.prev, E.map);
+      E.at = j;
+      if (j % SNAP_EVERY === 0 && !E.snaps.has(j))
+        E.snaps.set(j, { prev: E.prev.slice(), handyT0: E.handyT0, handyDone: E.handyDone });
+    }
+  }
+
+  /** The last frame whose camera call is at or before time `t` (the frame the demo shows then), or null before the
+   *  first one.  Across a gap (a scene load, where the original flips nothing and the screen keeps its last picture,
+   *  or the depth-of-field stretch the port does not draw) the last frame is held: `held` says so. */
   function frameAt(t) {
     let lo = 0, hi = frames.length - 1, k = -1;
     while (lo <= hi) {
@@ -135,11 +192,27 @@ export async function createLive(base = '.') {
       if (frames[m].vt <= t) { k = m; lo = m + 1; } else hi = m - 1;
     }
     if (k < 0) return null;
-    // The widest measured gap between frames is 0.136 s; the scene-1 fade frames end at 35.240 s, TitleParticles starts
-    // at 35.340 s, and scene 2's first driver frame is at 45.268 s after the ~1 s scene-2 load, so a gap above 0.16 s
-    // falls back to the captures.  Past the last measured frame the table is stale and also falls back.
-    if (t - frames[k].vt > 0.16) return null;
-    return { index: k, ...frames[k] };
+    return { index: k, ...frames[k], held: t - frames[k].vt > 0.16 };
+  }
+
+  /** The intro picture comein3.jpg (640x480; the original shows it from its first flip at vt 2.087 until scene 1's
+   *  first frame), decoded by the port's JPEG decoder and box-averaged 2x2 to 320x240 for the 320x200-shaped canvas -
+   *  how the original's 640x480 mode puts it on screen is not ported, so this picture is not compared. */
+  let intro = null;
+  function introPicture(imageData) {
+    if (!intro) {
+      const t = loadTexture(tp7, 'comein3.jpg');
+      intro = new Uint8ClampedArray(320 * 200 * 4);
+      for (let y = 0; y < 200; y++) for (let x = 0; x < 320; x++) {
+        const sy = Math.floor(y * 480 / 200), sx = 2 * x;
+        for (let c = 0; c < 3; c++) {
+          const a = t.rgb[(sy * 640 + sx) * 3 + c], b = t.rgb[(sy * 640 + sx + 1) * 3 + c];
+          intro[(y * 320 + x) * 4 + c] = (a + b) >> 1;
+        }
+        intro[(y * 320 + x) * 4 + 3] = 255;
+      }
+    }
+    imageData.data.set(intro);
   }
 
   function freshCam(parsed, key, idx, time) {
@@ -178,7 +251,42 @@ export async function createLive(base = '.') {
       });
       info.mode = 'title';
       info.particles = titleRec.count;
+    } else if (f.mode === 'eyetun' || f.mode === 'eyepeop') {
+      const file = f.mode.toUpperCase() + '.EXP';
+      const sc = playScene(file);
+      const draw = (g) => {
+        const cam = freshCam(sc.parsed, `${file}:${g.rec}`, g.rec, g.time);
+        // eyepeop: the music's sync 1/2 (data/xmsync.js) switch the yellohnd background and hide meshes 11..25
+        const E = initEnd();
+        const hand = f.mode === 'eyepeop' ? handAt(E.syncs, g.vt - MUSIC_START) : 0;
+        if (f.mode === 'eyepeop')
+          for (let m = HAND_MESHES[0]; m < HAND_MESHES[1] && m < sc.scene.meshes.length; m++)
+            sc.scene.meshes[m].flags28 = hand ? sc.scene.meshes[m].flags28 | 0x10 : sc.scene.meshes[m].flags28 & ~0x10;
+        return renderSceneFrame(out, sc.scene, cam, sc.materials, {
+          time: g.time, stamp: 4, normalScale: 127, normalBias: 128, clear: f.mode === 'eyetun' ? null : 0,
+          background: hand ? E.yellohnd : null, lights: sceneLights(sc.parsed.lights, g.time),
+        });
+      };
+      if (f.mode === 'eyetun') {
+        info.stats = draw(f);
+        level = eyetunLevel(f.lt);
+        crossfadePage(out, out, eyetunB, fadeTab, T1_OFFSET, 0, level);
+      } else {
+        const k = endIndexByFrame.get(f.index);
+        if (k === undefined) return null;
+        eyepeopFrame(k, (g) => { info.stats = draw(g); });
+      }
+      shot = { ...scriptShot, camera: f.rec };
+      time = f.time;
+      info.mode = f.mode;
+    } else if (f.mode === 'handy1') {
+      out.set(initEnd().handy1);
+      shot = scriptShot; time = 0; info.mode = 'handy1';
+    } else if (f.mode === 'end') {
+      out.fill(0);
+      shot = scriptShot; time = 0; info.mode = 'end';
     } else if (f.mode && /^scene[2-6]$/.test(f.mode)) {
+      info.unported = f.unported || null;
       const file = scriptShot.scene ? scriptShot.scene.toUpperCase() : '';
       if (!/^SCENE[2-6]\.EXP$/.test(file)) return null;
       const sc = playScene(file);
@@ -216,8 +324,8 @@ export async function createLive(base = '.') {
     }
     ctx.putImageData(imageData, 0, 0);
     return { shot, time, level, picture: picture ? picture.name : 'none', stats: info.stats, mode: info.mode,
-             particles: info.particles };
+             particles: info.particles, unported: info.unported || null };
   }
 
-  return { frames, frameAt, render };
+  return { frames, frameAt, render, introPicture };
 }

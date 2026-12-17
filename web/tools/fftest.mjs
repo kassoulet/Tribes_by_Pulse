@@ -5,9 +5,9 @@
 //   node web/tools/fftest.mjs http://127.0.0.1:8123/index.html
 //
 // Checks: the page loads without console errors, the canvas backing store is the original's 320x200 while the element
-// is laid out at 4:3 (the DOS pixel is not square), every frame in frames/manifest.json paints with exactly the pixels
-// the port rendered in node (FNV-1a of the canvas' RGBA against the hash export-frames.mjs recorded), pause freezes the
-// clock, play advances it.  Snap Firefox cannot read the host /tmp, so the profile goes under ~/snap/firefox/common.
+// is laid out at 4:3 (the DOS pixel is not square), the live renderer's canvas at fixed times equals the node-rendered
+// frames (FNV-1a of the canvas' RGBA; all those frames are 64000/64000 against the emulator), load gaps hold the last
+// live frame (no captured frames are shipped), pause freezes the clock, play advances it.  Snap Firefox cannot read the host /tmp, so the profile goes under ~/snap/firefox/common.
 import { spawn } from 'child_process';
 import fs from 'fs';
 import os from 'os';
@@ -69,8 +69,7 @@ check(box.cw === 320 && box.ch === 200, `canvas backing store ${box.cw}x${box.ch
 const aspect = box.w / box.h;
 check(Math.abs(aspect - 4 / 3) < 0.005, `displayed box ${box.w.toFixed(1)}x${box.h.toFixed(1)} = ${aspect.toFixed(4)} (4:3 = 1.3333, DOS pixels are 1.2x taller than wide)`);
 
-const frames = JSON.parse(await ev('JSON.stringify(PLAYER.frames())'));
-check(frames.length > 0, `${frames.length} verified frames in the manifest`);
+const FB12_HASH = 647785075;   // the node-rendered fb12 frame (64000/64000 against the emulator)
 const st0 = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
 check(st0.liveFrames > 0 && !st0.liveError, `live renderer loaded: ${st0.liveFrames} measured frames (scene 1 fade, TitleParticles, scenes 2..6)` + (st0.liveError ? ` (error: ${st0.liveError})` : ''));
 // the live renderer at vt 22.10 must draw the same frame the port rendered in node for fb12 (record 5, t=59.04)
@@ -81,7 +80,7 @@ const liveHash = await ev('PLAYER.hash()');
 check(live22.source === 'live' && live22.live && live22.live.record === 5 && Math.abs(live22.live.time - 59.04) < 1e-3,
       `22.10 s is drawn live by the port (record ${live22.live && live22.live.record}, t=${live22.live && live22.live.time}, ` +
       `credit step ${live22.live && live22.live.step}, fade level ${live22.live && live22.live.level})`);
-check(liveHash === frames[0].hash, `live canvas pixels equal the port's node-rendered frame fb12 (${liveHash} vs ${frames[0].hash})`);
+check(liveHash === FB12_HASH, `live canvas pixels equal the port's node-rendered frame fb12 (${liveHash} vs ${FB12_HASH})`);
 await ev('PLAYER.seek(24.0)');
 await sleep(250);
 const live24 = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
@@ -173,16 +172,17 @@ for (const [t, rec, time, want] of [[143.80, 3, 313.0799865722656, 4098451192],
         `${t.toFixed(2)} s is drawn live by scene 6 (record ${st.live && st.live.record}, t=${st.live && st.live.time})`);
   check(h === want, `live scene 6 at ${t.toFixed(2)} s equals the node-rendered frame (${h} vs ${want})`);
 }
-let bad = 0, checked = 0;
-for (const f of frames) {
-  if (f.t >= 18.74 && f.t <= 35.40) continue;   // covered by the live renderer, checked above at 22.10
-  await ev(`PLAYER.seek(${f.t})`);
-  await sleep(150);
-  const got = await ev('PLAYER.hash()');
-  checked++;
-  if (got !== f.hash) { bad++; console.log(`     t=${f.t}: canvas hash ${got} != port's ${f.hash}`); }
+// eyetun at 199.70 s (camera call 199.6476, record 0, t=211) and eyepeop at 241.00 s (camera call 240.9440, the
+// feedback trail replayed from the scene's first frame, the InitHandy0 fade at its measured level): both
+// re/eyeref.py captures are 64000/64000 in node (web/tools/test-eyes.mjs); the hashes are the captures' own pixels
+for (const [t, mode, want, wait] of [[199.70, 'eyetun', 3473241276, 600], [241.00, 'eyepeop', 1619752347, 30000]]) {
+  await ev(`PLAYER.seek(${t})`);
+  await sleep(wait);
+  const st = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
+  const h = await ev('PLAYER.hash()');
+  check(st.source === 'live' && st.live && st.live.mode === mode, `${t.toFixed(2)} s is drawn live by ${mode} (${st.live && st.live.mode}, t=${st.live && st.live.time})`);
+  check(h === want, `live ${mode} at ${t.toFixed(2)} s equals the emulator's flip (${h} vs ${want})`);
 }
-check(bad === 0, `still frames outside the live range paint what the port rendered in node (${checked - bad}/${checked})`);
 
 // the timeline: the script line the demo was on, from the module's row clock (measured against the emulator in
 // test-timeline.mjs; vt 35.60 was order 2 row 34 - the `2 32 TitleParticles` line)
@@ -197,20 +197,21 @@ check(at.entry && at.entry.cmd === 'titleparticles' && at.entry.scene === 'scene
       `${at.entry ? at.entry.cmd : '-'} in ${at.entry ? at.entry.scene : '-'}`);
 
 // pause and play
-// a time in the scene-2 load gap must show the emulator capture, and an exact frame must win where there is one
-await ev('PLAYER.seek(44.60)');
+// no captured frames: a load gap holds the last live frame, the intro picture comes from the archive
+await ev('PLAYER.seek(44.80)');
 const gs = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
-check(gs.source === 'gold' && Math.abs(gs.sourceTime - 44.6) < 2,
-      `44.60 s (scene-2 load gap) shows a captured frame (${gs.source} at ${gs.sourceTime} s)`);
-await ev('PLAYER.seek(63.0)');
-const xs = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
-check(xs.source === 'gold' && xs.sourceTime <= 63.0 && xs.sourceTime >= 59.0,
-      `63.00 s (past the measured scene-2 frames) falls back to the last captured frame (${xs.source} at ${xs.sourceTime} s)`);
+check(gs.source === 'live' && gs.live && gs.live.held, `44.80 s (scene-2 load gap) holds the last live frame (${gs.source}, held ${gs.live && gs.live.held})`);
 await ev('PLAYER.seek(160.0)');
-const dof = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
-check(dof.source === 'gold', `160.00 s (tatoomorph/depth-of-field, not ported) falls back to a capture (${dof.source})`);
+const tat = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
+check(tat.source === 'live' && tat.live && tat.live.unported === 'tatoomorph', `160.00 s draws scene 6 without the tatoomorph texture (${tat.live && tat.live.unported})`);
+await ev('PLAYER.seek(10.0)');
+const intro = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
+check(intro.source === 'intro', `10.00 s shows the intro picture (${intro.source})`);
+await ev('PLAYER.seek(248.0)');
+const hs = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
+check(hs.source === 'live' && hs.live && hs.live.mode === 'handy1', `248.00 s shows ShowHandy1's still (${hs.live && hs.live.mode})`);
 
-await ev(`PLAYER.seek(${frames[0].t})`);
+await ev('PLAYER.seek(22.10)');
 await ev('PLAYER.pause()');
 const a1 = (await ev('JSON.stringify(PLAYER.state())'));
 await sleep(700);

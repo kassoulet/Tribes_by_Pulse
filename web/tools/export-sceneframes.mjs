@@ -10,6 +10,11 @@
 // plus the measured `time` (and titleSetupTime = the time passed to the TitleParticles setup, from the last scene-1
 // frame before it).  The player derives the rest from the script and the archive (web/js/live.js).
 //
+// With EYEREF=re/eyeref.py's JSON in the environment, the eyetun / eyepeop frames (their camera calls plus the tick
+// of each frame's 0x1159c0 call, `lt`, which the fade levels are computed from), ShowHandy1's still and TheEnd are
+// added, and eyetun's B block is checked to be all zero (live.js uses a zero block).  Scene 6's tatoomorph stretch is kept as
+// `unported: 'tatoomorph'` frames (geometry exact, the morphing texture not ported).
+//
 // usage: node web/tools/export-sceneframes.mjs CLOCKSR.json [OUT.json]
 import fs from 'node:fs';
 import path from 'node:path';
@@ -18,6 +23,7 @@ import { parseScript, tableOf, statesOf } from '../js/data/script.js';
 import { parseXm, rowClock } from '../js/data/xmtiming.js';
 import { scriptStateAt, cameraTime, setCamTick } from '../js/render/scenestate.js';
 import { creditLevel } from '../js/render/creditFade.js';
+import zlib from 'node:zlib';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const inPath = process.argv[2];
@@ -42,6 +48,7 @@ let lastScene1Time = null;
 // effect (152.773 s) and again from the SetCam 6 / Play 32 entry at 188.22 s to the eyetun handoff at 196.97 s.  The
 // tatoomorph and depth-of-field frames in between are not ported yet, so they stay on the captured fallback.
 const SCENE6_LIVE = [[0, 152.773], [188.22, 196.97]];
+const SCENE6_TATOO = [152.773, 170.44];   // tatoomorph until InitDof1 (order 23 row 0)
 const scene6Live = (vt) => SCENE6_LIVE.some(([a, b]) => vt >= a && vt < b);
 
 /** The measured tick relative to the scene reset whose sceneTime is the call's time argument.  The probe reads
@@ -144,10 +151,50 @@ for (const cam of cams) {
     continue;
   }
   const mode = isTitle ? 'title' : st.scene.replace(/\.exp$/, '');
-  if (mode === 'scene6' && !scene6Live(cam.vt)) continue;
+  if (mode === 'scene6' && !scene6Live(cam.vt)) {
+    if (cam.vt >= SCENE6_TATOO[0] && cam.vt < SCENE6_TATOO[1]) {
+      frames.push({ vt: cam.vt, tick: mt.rel, time: mt.time, mode, unported: 'tatoomorph' });
+      sceneCounts.tatoomorph = (sceneCounts.tatoomorph || 0) + 1;
+    }
+    continue;
+  }
   frames.push({ vt: cam.vt, tick: mt.rel, time: mt.time, mode });
   if (isTitle) titleFrames++;
   else sceneCounts[mode] = (sceneCounts[mode] || 0) + 1;
+}
+
+if (process.env.EYEREF) {
+  const ey = JSON.parse(fs.readFileSync(process.env.EYEREF, 'utf8'));
+  const ecams = ey.cams.slice().sort((a, b) => a.vt - b.vt);
+  const blends = ey.blends.slice().sort((a, b) => a.vt - b.vt);
+  const ih = ey.events.find((e) => e.what === 'inithandy0');
+  const sh = ey.events.find((e) => e.what === 'showhandy1');
+  const te = ey.events.find((e) => e.what === 'theend');
+  let bi = 0, ne = 0, np = 0;
+  for (let k = 0; k < ecams.length; k++) {
+    const cam = ecams[k], next = k + 1 < ecams.length ? ecams[k + 1].vt : Infinity;
+    if (sh && cam.vt > sh.vt) break;
+    const st = scriptStateAt(states, table, clock, cam.vt);
+    if (st.scene !== 'eyetun.exp' && st.scene !== 'eyepeop.exp') continue;
+    while (bi < blends.length && blends[bi].vt < cam.vt) bi++;
+    const b = bi < blends.length && blends[bi].vt < next ? blends[bi] : null;
+    const f = { vt: cam.vt, rec: cam.rec, time: cam.time, rate: cam.rate, mode: st.scene.replace(/\.exp$/, '') };
+    if (b) f.lt = b.tick;
+    if (f.mode === 'eyetun') { if (!b) continue; ne++; }
+    else { np++; if (ih && cam.vt > ih.vt) f.handy = true; }
+    frames.push(f);
+  }
+  if (sh) frames.push({ vt: sh.vt, mode: 'handy1' });
+  if (te) frames.push({ vt: te.vt, mode: 'end' });
+  const eyetunSetup = ey.setups.filter((s) => s.b_zhex).find((s) => ecams.some((c) => c.vt > s.vt &&
+    scriptStateAt(states, table, clock, c.vt).scene === 'eyetun.exp'));
+  const lastBefore = ey.setups.filter((s) => s.b_zhex && s.vt < (ecams.find((c) => scriptStateAt(states, table, clock, c.vt).scene === 'eyetun.exp') || {}).vt).pop();
+  const bs = lastBefore || eyetunSetup;
+  // the player takes B as all zero bytes (what this run measured): check that it still is
+  if (bs) { const B = zlib.inflateSync(Buffer.from(bs.b_zhex, 'hex')); const nz = B.reduce((n, v) => n + (v !== 0), 0);
+            console.log(`eyetun B block: ${B.length} bytes, ${nz} non-zero${nz ? ' - live.js assumes zero, fix it' : ''}`); }
+  sceneCounts.eyetun = ne; sceneCounts.eyepeop = np;
+  console.log(`eyeref: ${ne} eyetun, ${np} eyepeop frames, inithandy0 ${ih && ih.vt.toFixed(3)}, showhandy1 ${sh && sh.vt.toFixed(3)}, theend ${te && te.vt.toFixed(3)}, B from setup vt ${bs && bs.vt.toFixed(3)}`);
 }
 
 frames.sort((a, b) => a.vt - b.vt);

@@ -84,7 +84,8 @@ export async function createLive(base = '.') {
   // ([[0x1a1450]+0xb90], 0xfa00 pixels) at level trunc((tick - t0) * rate * 0.04), t0 = the first driver frame's tick
   // after the command, until the level reaches 255 (one last call at 255, then the flag is cleared).  So a frame uses
   // the level of the frame before it; the frame table's `tick` in the stretch is tick - t0.  Measured
-  // (re/NOTES.md Session 101): exact at 158.06, 161.65, 165.00 s (morph finished); 153.58 s (level 41) is not.
+  // (re/NOTES.md Session 101): exact at 158.06, 161.65, 165.00 s (morph finished) and, with the measured levels `tl`,
+  // at 5 mid-fade captures 154.50..157.05 s.
   let tatoo = null;
   // the driver's rate [0x1a1288] is the SetCam rate in force (20 from 152.80 s; the morph ends before the next SetCam)
   const tatooRaw = (tick) => Math.fround(tick * Math.fround(Math.fround(20) * Math.fround(0.04)));

@@ -10,7 +10,7 @@ seek, and **every picture drawn live by the readable port** from an archive copy
 captured frames: 260 scene-1 fade frames (18.7-35.2 s), 179 TitleParticles frames (35.3-44.3 s), scenes 2-5 (325,
 98, 251, 571 frames), scene 6 (438 frames on the exact path plus 264 tatoomorph-stretch frames drawn without the
 morphing texture), eyetun (36), eyepeop (568), ShowHandy1's still and TheEnd, at the script's camera record, rate and
-credit step and the measured scene clock ticks. Load gaps hold the last frame (the original flips nothing there); the
+credit step and the measured scene clock ticks (and, for eyepeop, the measured hand-picture state per frame). Load gaps hold the last frame (the original flips nothing there); the
 depth-of-field stretch (170.4-188.2 s) is not ported and holds too; the label says which is on screen.
 
 ## Status
@@ -157,10 +157,13 @@ missing, with what is measured about each:
    from 196.5 s): eyetun 198.7, 199.2, 199.7 s **64000/64000**, 198.2 s **63998/64000** (2 pixels, (234,58) and
    (249,178), not explained; the eyetun driver does not clear the page, so a pixel the original's rasteriser left
    uncovered keeps the previous blended value - unverified guess); the fade levels of all 210 measured 0x1159c0 calls
-   are equal to the port's rules (`eyetunLevel`, `handyLevel`); eyepeop **241.0 s 64000/64000**, but 203, 210, 215,
-   220, 225, 228, 230, 233, 236 s differ (2.6k-25k equal pixels): the 3D geometry matches, the feedback trail does
-   not - the music-sync timing of the hand picture (`data/xmsync.js handAt` on the camera call's vt) is the suspect
-   (the 203 s capture still shows the hand 0.04 s after the row-2 "off" sync), not measured yet.
+   are equal to the port's rules (`eyetunLevel`, `handyLevel`).  **eyepeop: all 10 captured flips 64000/64000** (203,
+   210, 215, 220, 225, 228, 230, 233, 236, 241 s; `HANDREF=1 node web/tools/test-eyes.mjs
+   /tmp/tribes-agent/eyeref2.json`) once the hand picture's on/off state per frame is the one measured by hooks on
+   the sync handlers 0x118de8 / 0x118e20 (`re/eyeref.py`, 99 handler calls).  That state is **measured, not derived**:
+   the handlers run 0.105-0.198 s after the sync row's time in the port's row clock and no constant delay reproduces
+   all 568 frames (best: 2 differ at 0.105 s); the frame table carries it as `hand` (timing data, like the ticks).
+   With the row times alone (`handAt` on the camera vt, the previous rule) 9 of the 10 differed.
 
 ## What is exact (measured, never extrapolated)
 
@@ -168,7 +171,7 @@ Each number is a bit-for-bit comparison against the emulator or a standalone ora
 
 | module | scope | measured |
 |---|---|---|
-| `render/pageblend.js` | eyetun cross-fade 0x1159c0 (+ setup 0x115958), eyepeop zoom map 0x117818 + feedback 0x118d17, InitHandy0 fade | `test-eyes.mjs eyeref.json`: fade levels 210/210 equal; eyetun 3 flips **64000/64000** + 1 at 63998; eyepeop 241.0 s **64000/64000**, 9 other eyepeop flips differ (see item 9); zoom map at x87 precision 53 (64-bit gave 59140/64000 at 241 s) |
+| `render/pageblend.js` | eyetun cross-fade 0x1159c0 (+ setup 0x115958), eyepeop zoom map 0x117818 + feedback 0x118d17, InitHandy0 fade | `test-eyes.mjs eyeref.json`: fade levels 210/210 equal; eyetun 3 flips **64000/64000** + 1 at 63998; `HANDREF=1 ... eyeref2.json`: eyepeop **10/10 flips 64000/64000** with the hook-measured hand state (see item 9); zoom map at x87 precision 53 (64-bit gave 59140/64000 at 241 s) |
 | `data/scenekeys.js` initial roll | loader 0x12d223..0x12d232 copies the roll track's first key to +0x40 | eyetun (one-key roll -0.8028): 3694 -> 63998/64000 at 198.2 s; scenes 1-6 regression frames unchanged |
 | `data/tp7.js`, `lz.js`, `arith.js` | archive chain, LZSS 0x11db00, arithmetic coder 0x11dc41 | 95 entries; **32/32 decodable exact** (18 LZSS, 5 stored, 9 arithmetic), 0 bytes differ |
 | `data/jpeg.js`, `png.js` | the texture decoders (IJG libjpeg 6a, libpng/zlib paths); JPEG fast path = IJG 6a `JDCT_IFAST` AA&N IDCT `jidctfst.c` + non-fancy box upsampling | ISLOW+fancy: **63/63 textures exact in RGB**, 0 bytes differ (the `test-tex.mjs` reference directory was not on disk in this session); IFAST path against `fb12.json`'s captured tables: **8/8 scene-1 16-bit tables 0 diffs** (131072 bytes each: KIDBODY3, KIDFACE2, SKY7, GRD6TOP, GRD6D/C/A/B.PNG), and the two PNG index tables 65536/65536 bytes + palettes 256/256 entries each; GRD6CLIF.JPG is not bound in this frame and its table not captured |

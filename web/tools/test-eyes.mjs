@@ -107,7 +107,12 @@ for (let k = 0; k < cams.length; k++) {
   const camRec = sceneCamera(sc.parsed.scenes[cam.rec]);
   updateCamera(camRec, cam.time);
   const handVt = process.env.HANDPREV ? (k > 0 ? cams[k - 1].vt : cam.vt) : cam.vt - Number(process.env.HANDD || 0);
-  const hand = file === "eyepeop.exp" ? handAt(syncs, handVt - MUSIC_START) : 0;
+  // HANDREF=1: the hand state measured by the capture's 0x118de8 / 0x118e20 hooks (last one at or before the camera call: the hook and the camera call of a pass share the vt)
+  let hand = file === "eyepeop.exp" ? handAt(syncs, handVt - MUSIC_START) : 0;
+  if (process.env.HANDREF && file === 'eyepeop.exp') {
+    hand = 0;
+    for (const e of events) if (e.vt <= cam.vt && (e.what === 'hand_on' || e.what === 'hand_off')) hand = e.what === 'hand_on' ? 1 : 0;
+  }
   if (file === 'eyepeop.exp')
     for (let m = HAND_MESHES[0]; m < HAND_MESHES[1] && m < sc.scene.meshes.length; m++)
       sc.scene.meshes[m].flags28 = hand ? sc.scene.meshes[m].flags28 | 0x10 : sc.scene.meshes[m].flags28 & ~0x10;

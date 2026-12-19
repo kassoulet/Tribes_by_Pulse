@@ -170,6 +170,7 @@ if (process.env.EYEREF) {
   const ih = ey.events.find((e) => e.what === 'inithandy0');
   const sh = ey.events.find((e) => e.what === 'showhandy1');
   const te = ey.events.find((e) => e.what === 'theend');
+  const handEv = ey.events.filter((e) => e.what === 'hand_on' || e.what === 'hand_off').sort((a, b) => a.vt - b.vt);
   let bi = 0, ne = 0, np = 0;
   for (let k = 0; k < ecams.length; k++) {
     const cam = ecams[k], next = k + 1 < ecams.length ? ecams[k + 1].vt : Infinity;
@@ -181,7 +182,12 @@ if (process.env.EYEREF) {
     const f = { vt: cam.vt, rec: cam.rec, time: cam.time, rate: cam.rate, mode: st.scene.replace(/\.exp$/, '') };
     if (b) f.lt = b.tick;
     if (f.mode === 'eyetun') { if (!b) continue; ne++; }
-    else { np++; if (ih && cam.vt > ih.vt) f.handy = true; }
+    else {
+      np++; if (ih && cam.vt > ih.vt) f.handy = true;
+      // the hand state ([0x1959ac], meshes 11..25 hidden) measured by the 0x118de8 / 0x118e20 hooks: the last sync
+      // handler call at or before this camera call (same pass = same vt).  Only when the capture has the hooks.
+      if (handEv.length) { let h = 0; for (const e of handEv) if (e.vt <= cam.vt) h = e.what === 'hand_on' ? 1 : 0; f.hand = h; }
+    }
     frames.push(f);
   }
   if (sh) frames.push({ vt: sh.vt, mode: 'handy1' });

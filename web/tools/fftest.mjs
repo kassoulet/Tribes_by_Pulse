@@ -175,7 +175,11 @@ for (const [t, rec, time, want] of [[143.80, 3, 313.0799865722656, 4098451192],
 // eyetun at 199.70 s (camera call 199.6476, record 0, t=211) and eyepeop at 241.00 s (camera call 240.9440, the
 // feedback trail replayed from the scene's first frame, the InitHandy0 fade at its measured level): both
 // re/eyeref.py captures are 64000/64000 in node (web/tools/test-eyes.mjs); the hashes are the captures' own pixels
-for (const [t, mode, want, wait] of [[199.70, 'eyetun', 3473241276, 600], [241.00, 'eyepeop', 1619752347, 30000]]) {
+// Session 101: eyepeop at 203.00, 215.00 and 230.00 s too (the hand state per frame from the 0x118de8 / 0x118e20
+// hooks of re/eyeref.py's second run, all 10 eyepeop captures 64000/64000 in node)
+for (const [t, mode, want, wait] of [[199.70, 'eyetun', 3473241276, 600], [241.00, 'eyepeop', 1619752347, 30000],
+                                     [203.00, 'eyepeop', 544293660, 15000], [215.00, 'eyepeop', 216749639, 20000],
+                                     [230.00, 'eyepeop', 2455777488, 25000]]) {
   await ev(`PLAYER.seek(${t})`);
   await sleep(wait);
   const st = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));

@@ -258,7 +258,9 @@ export async function createLive(base = '.') {
         const cam = freshCam(sc.parsed, `${file}:${g.rec}`, g.rec, g.time);
         // eyepeop: the music's sync 1/2 (data/xmsync.js) switch the yellohnd background and hide meshes 11..25
         const E = initEnd();
-        const hand = f.mode === 'eyepeop' ? handAt(E.syncs, g.vt - MUSIC_START) : 0;
+        // the hand state measured per frame (g.hand, re/eyeref.py's 0x118de8 / 0x118e20 hooks) when the table has it;
+        // otherwise the sync rows' own times (handAt), which are 0.10-0.20 s early (re/NOTES.md Session 101)
+        const hand = f.mode !== 'eyepeop' ? 0 : g.hand !== undefined ? g.hand : handAt(E.syncs, g.vt - MUSIC_START);
         if (f.mode === 'eyepeop')
           for (let m = HAND_MESHES[0]; m < HAND_MESHES[1] && m < sc.scene.meshes.length; m++)
             sc.scene.meshes[m].flags28 = hand ? sc.scene.meshes[m].flags28 | 0x10 : sc.scene.meshes[m].flags28 & ~0x10;

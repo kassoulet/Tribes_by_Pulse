@@ -4359,3 +4359,44 @@ Commands: `~/venv/bin/python -I re/clocksref.py 253.0 /tmp/tribes-agent/clocksr2
 `node web/tools/test-eyes.mjs /tmp/tribes-agent/eyeref.json` (`ZOOMPC=64`, `NOBLEND=1`, `DUMP=dir` for experiments);
 `EYEREF=/tmp/tribes-agent/eyeref.json node web/tools/export-sceneframes.mjs /tmp/tribes-agent/clocksr253.json`;
 `cd tribesfi/web && python3 -m http.server 8123` then `node web/tools/fftest.mjs http://127.0.0.1:8123/index.html`.
+
+## Session 101 (2026-12-19) - the eyepeop hand timing: measured, all 10 eyepeop captures exact
+
+**The sync-hook run.** `re/eyeref.py 245.0 eyeref2.json 196.5 ...` (hooks on the sync handlers 0x118de8 hand on /
+0x118e20 hand off already in the script since Session 100; ~12 min wall) gave the same 610 camera calls, 210 blends,
+567 feedbacks as `eyeref.json`, plus 99 handler calls (197.54..236.85 s, the eyetun-time `hand_off` included).
+Each handler call carries the XM order/row the player is on: always 1-2 rows past the sync's own row.
+
+**Delay.** Against the port's row clock (`syncEvents` + `MUSIC_START`) the handlers run 0.105-0.198 s after the
+sync row (`/tmp/tribes-agent/handcmp.mjs`).  A handler call and the camera call of the same pass share the vt (the
+virtual clock only moves at ticks), so the hand state of a camera call is the last handler call at **or before** its
+vt (with `<` instead, 33 of 568 states were wrong).  No constant delay d in `handAt(syncs, cam.vt - MUSIC_START - d)`
+reproduces all 568 eyepeop states: scanned 0.100..0.120 s, best 2 differing at 0.105 s, 5 at 0.112 s
+(`/tmp/tribes-agent/hd2.mjs`); the feasible range from the transitions is empty (lower bound 0.1101 > upper bound
+0.1049).  Using the previous camera call's vt minus d is worse (best 12 differ, d = 0.039).  So the rule is not
+derived; probably the XM player's ticks are delivered at the flip-locked points of this run, quantising the slot write
+- not checked.
+
+**Result.** `HANDREF=1 node web/tools/test-eyes.mjs /tmp/tribes-agent/eyeref2.json` (new option: hand state from the
+hook calls, `<=`): **eyepeop 203, 210, 215, 220, 225, 228, 230, 233, 236, 241 s all 64000/64000**; eyetun unchanged
+(198.7/199.2/199.7 s 64000, 198.2 s 63998).  Without it (`handAt` on the camera vt): 10 of 12 differ, as in Session 100.
+The hand state was the whole eyepeop difference: geometry, feedback, InitHandy0 fade were already exact.
+
+**Player.** `export-sceneframes.mjs` writes `hand` (0/1) on each eyepeop frame when the EYEREF capture has the hook
+calls; `scene1-frames.json` got the 568 `hand` fields merged by vt (the eyeref2 run stops at 245 s, before TheEnd, so
+the rest of the table was kept as is; a full re-export would need `re/eyeref.py 253.0 ...`; 130 of 568 frames have
+the hand on).  `live.js` uses `g.hand` and falls back to `handAt` without it.  `fftest.mjs` adds eyepeop 203.00,
+215.00 and 230.00 s (hashes of the captures' own pixels, 544293660 / 216749639 / 2455777488; 230 s was 3870/64000
+before): **ALL CHECKS PASSED** (snap Firefox).
+
+**Not touched.** `re/rc/x86js.py` / `re/rc/js/tribes.gen.mjs` still carry the uncommitted oracle-generator diff noted in
+Session 44 (8/16-bit `shl` CF = bit `size-k` instead of `32-k`; several patches at one address concatenated).  The
+shl fix is right by x86 semantics (old code made CF always 0 for `shl al,1`, used by `jb` at 0x11dd6f and `sbb` after
+0x13994c), but the generated oracle was not re-verified against the goldens (the snapshots are gone from /tmp), so it
+stays uncommitted as before.
+
+Commands: `~/venv/bin/python -I re/eyeref.py 245.0 /tmp/tribes-agent/eyeref2.json 196.5 197.2,198.2,199.7,201.1,201.6,203,206,210,215,220,225,227.4,228,230,233,236,239,241,243`;
+`HANDREF=1 node web/tools/test-eyes.mjs /tmp/tribes-agent/eyeref2.json`; `HANDD=d node web/tools/test-eyes.mjs ...`;
+`EYEREF=/tmp/tribes-agent/eyeref2.json node web/tools/export-sceneframes.mjs /tmp/tribes-agent/clocksr253.json /tmp/tribes-agent/frames-new.json`
+(then the `hand` fields merged into `web/assets/timeline/scene1-frames.json` by vt);
+`cd web && python3 -m http.server 8123` then `node tools/fftest.mjs http://127.0.0.1:8123/index.html`.

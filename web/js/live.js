@@ -105,7 +105,10 @@ export async function createLive(base = '.') {
         if (frames[k].unported === 'tatoomorph' && tatooRaw(frames[k].tick) >= 255) { tatoo.doneIndex = k; break; }
     }
     let level;
-    if (f.index > tatoo.doneIndex || (f.unported !== 'tatoomorph' && f.vt > tatoo.start)) level = 255;
+    // `tl`: the level of the last 0x1159c0 call before this frame's camera call, measured by re/eyeref.py over the
+    // fade (152.5-157.5 s): the blend's tick is read after the walk, so it is not the frame table's camera tick
+    if (f.tl !== undefined) level = f.tl;
+    else if (f.index > tatoo.doneIndex || (f.unported !== 'tatoomorph' && f.vt > tatoo.start)) level = 255;
     else if (f.unported === 'tatoomorph') {
       const prev = frames[f.index - 1];
       if (!prev || prev.unported !== 'tatoomorph') level = -1;     // the command's first frame: texture untouched
@@ -337,7 +340,7 @@ export async function createLive(base = '.') {
       if (file === 'SCENE6.EXP') {
         tatooMorph(sc, f);
         // the stretch is exact once the morph has finished (level 255); before that the fade is drawn but inexact
-        if (f.unported === 'tatoomorph' && tatoo && tatoo.level === 255) info.unported = null;
+        if (f.unported === 'tatoomorph' && tatoo && (tatoo.level === 255 || f.tl !== undefined)) info.unported = null;
       }
       info.stats = renderSceneFrame(out, sc.scene, cam, sc.materials, {
         time, stamp: 4, normalScale: 127, normalBias: 128, clear: 0,

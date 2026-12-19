@@ -4440,3 +4440,15 @@ before (153.2087, tick 641: 40 * fround(20 * 0.04f) = 31.99999 -> 31), not the p
 blend's tick is not the camera call's) - one sample, 53 pixels still differ, and 32 is far worse (27918), so the
 level is very sensitive; needs a capture of the texture block and of the 0x1159c0 levels in the fade (a
 `re/eyeref.py`-style hook on 0x1159c0 between 152.8 and 157 s) before changing the player.
+
+**Mid-fade settled with measured levels.**  `~/venv/bin/python -I re/eyeref.py 157.5 /tmp/tribes-agent/tatref.json
+152.5 153.2,153.5,...,157.0` (~6.5 min; 46 camera calls, 26 0x1159c0 calls, 5 flips captured: 154.50, 155.02, 155.55,
+156.56, 157.05 s).  The blends: first at 153.023 with level 0 and tick 622 (t0 = 622, i.e. during the stretch's
+**second** frame, tick read after the walk, ~7-8 ticks after the camera call's 614), then 10, 20, 31, 41, ... 252, 255
+at 156.323.  `MORPH=152.80 MORPHREF=/tmp/tribes-agent/tatref.json node web/tools/test-fbcap.mjs
+/tmp/tribes-agent/tatref.json /tmp/tribes-agent/tatref.json` (level = last blend before the camera call): **5/5
+64000/64000**.  So the "two frames before" lead was this offset.  The blend tick is not in the frame table (it is
+the PIT count after the walk), so the 32 fade frames of `scene1-frames.json` got a measured `tl` (texture level, -1
+before the first blend), merged by vt; `live.js` uses it, the formula path remains for frames without it.  fftest
+adds 155.00 s (hash 49095608 = the capture): **ALL CHECKS PASSED (52 ok)**.  The `unported` label is no longer shown
+for any tatoomorph frame.

@@ -205,14 +205,12 @@ check(at.entry && at.entry.cmd === 'titleparticles' && at.entry.scene === 'scene
 await ev('PLAYER.seek(44.80)');
 const gs = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
 check(gs.source === 'live' && gs.live && gs.live.held, `44.80 s (scene-2 load gap) holds the last live frame (${gs.source}, held ${gs.live && gs.live.held})`);
-await ev('PLAYER.seek(154.0)');
-await sleep(500);
-const tat = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
-check(tat.source === 'live' && tat.live && tat.live.unported === 'tatoomorph', `154.00 s is labelled as the inexact tatoomorph fade (${tat.live && tat.live.unported})`);
+// the fade itself, with the measured per-frame levels (tl): re/eyeref.py's capture at 155.02 s
+
 // Session 101: the finished tatoomorph (KID TORSE texture = the level-255 cross-fade of kidbody2/kidbody3): the
 // re/fbcap.py captures at 158.06 and 165.00 s (hashes of the captures' own pixels; the 161.65 s capture's camera call
 // 161.565 is not in the frame table, so the player shows the 161.458 frame there)
-for (const [t, want] of [[158.00, 1373400023], [165.00, 2092944249]]) {
+for (const [t, want] of [[155.00, 49095608], [158.00, 1373400023], [165.00, 2092944249]]) {
   await ev(`PLAYER.seek(${t})`);
   await sleep(800);
   const st = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));

@@ -74,7 +74,12 @@ for (const f of cap.frames || []) {
     const prevCam = before.length > 1 ? before[before.length - 2] : null;
     if (first && prevCam && prevCam.vt >= first.vt) {
       const v = Math.fround((prevCam.tick - Math.fround(first.tick)) * (Math.fround(prevCam.rate) * Math.fround(0.04)));
-      const level = process.env.MLEVEL !== undefined ? Number(process.env.MLEVEL) : v >= 255 ? 255 : Math.trunc(v);
+      let level = process.env.MLEVEL !== undefined ? Number(process.env.MLEVEL) : v >= 255 ? 255 : Math.trunc(v);
+      // MORPHREF=eyeref-style JSON: the level of the last measured 0x1159c0 call before this camera call
+      if (process.env.MORPHREF) {
+        const bl = JSON.parse(fs.readFileSync(process.env.MORPHREF, 'utf8')).blends.filter((b) => b.vt < cam.vt);
+        if (bl.length) level = bl[bl.length - 1].level;
+      }
       const mat = materials[parsed.materials.findIndex((m) => /KIDBODY3/i.test(m.tex[0]))];
       
       const A = loadTexture(tp7, 'kidbody2.jpg').pixels, B = rgbFrom565(loadTexture(tp7, 'kidbody3.jpg').pixels, 64000);

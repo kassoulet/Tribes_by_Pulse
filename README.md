@@ -8,8 +8,8 @@ DOS4GW (Watcom) demo, 320x200 16-bit, USS XM player, 3D scenes driven by `SCRIPT
 Originals (`Tribes.exe`, `TRIBES.TP7`, NFOs) are untouched and git-ignored in the root. The player shows 4:3, pause,
 seek, and **every picture drawn live by the readable port** from an archive copy (`web/assets/tribes.tp7`), no
 captured frames: 260 scene-1 fade frames (18.7-35.2 s), 179 TitleParticles frames (35.3-44.3 s), scenes 2-5 (325,
-98, 251, 571 frames), scene 6 (438 frames on the exact path plus 264 tatoomorph-stretch frames drawn without the
-morphing texture), eyetun (36), eyepeop (568), ShowHandy1's still and TheEnd, at the script's camera record, rate and
+98, 251, 571 frames), scene 6 (438 frames on the exact path plus 264 tatoomorph-stretch frames with the ported
+morphing texture, exact once the morph has finished at ~156.8 s, inexact during its first ~4 s), eyetun (36), eyepeop (568), ShowHandy1's still and TheEnd, at the script's camera record, rate and
 credit step and the measured scene clock ticks (and, for eyepeop, the measured hand-picture state per frame). Load gaps hold the last frame (the original flips nothing there); the
 depth-of-field stretch (170.4-188.2 s) is not ported and holds too; the label says which is on screen.
 
@@ -133,7 +133,8 @@ missing, with what is measured about each:
    `re/eyeref.py`) holds when each original frame happened and its tick/record/time, not pixels: scene 1 under
    0x119338 (260 fade frames, 18.74-35.24 s), TitleParticles (179, 35.34-44.29 s), scenes 2-5 (325/98/251/571),
    scene 6 (438 exact-path frames 133.91-152.77 and 188.33-196.92 s, plus 264 tatoomorph-stretch frames to 170.44 s
-   drawn **without** the morphing texture and labelled so), eyetun (36 frames, 197.1-201.2 s, cross-fade to black),
+   with the KID TORSE texture cross-faded kidbody3 -> kidbody2 by the port (Session 101; the fade's first ~4 s,
+   152.8-156.8 s, are drawn but inexact and labelled so)), eyetun (36 frames, 197.1-201.2 s, cross-fade to black),
    eyepeop (568 frames, 201.5-244.8 s, zoom feedback, the music-synced hand picture, the InitHandy0 fade to
    handy0.jpg), ShowHandy1's still (handy1.jpg from 244.81 s) and TheEnd (black from 252.36 s). Across a gap (scene
    loads, where the original flips nothing, and the depth-of-field stretch 170.4-188.2 s, not ported) the last frame
@@ -152,7 +153,12 @@ missing, with what is measured about each:
    scene-4 frames, four scene-5 frames, four scene-6 frames and three later scene-6 camera samples (143.86, 152.76 and
    188.42 s, all 64000/64000); the other live frames (other times, camera times and fade levels, and the rest of
    TitleParticles and scenes 2-6) are the same code but were not compared with the emulator. The scene-6 tatoomorph
-   (from 152.8 s) and depth-of-field (170.4-188.2 s) effects are not ported (see item 7).
+   (from 152.8 s) is ported (`live.js tatooMorph`; `MORPH=152.80 node web/tools/test-fbcap.mjs CAPTURE
+   clocksr197.json TARGETS`): finished morph **158.06, 161.65, 165.00 s 64000/64000** (were 36566, 53235, 58369
+   without it); mid-fade 153.58 s (level 41) **59092/64000** (24355 without; the level rule or the texture format
+   during the fade is still wrong, scanning fixed levels 0..120 never reaches 64000); the player's frame table lacks
+   the 161.565 s camera call, so the browser shows the 161.458 s frame at 161.6 s.  Depth of field (170.4-188.2 s)
+   is not ported (see item 7).
    **eyetun / eyepeop** (`web/tools/test-eyes.mjs /tmp/tribes-agent/eyeref.json`, replaying all 604 camera calls
    from 196.5 s): eyetun 198.7, 199.2, 199.7 s **64000/64000**, 198.2 s **63998/64000** (2 pixels, (234,58) and
    (249,178), not explained; the eyetun driver does not clear the page, so a pixel the original's rasteriser left

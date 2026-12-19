@@ -15,7 +15,9 @@ import { Tp7 } from '../js/data/tp7.js';
 import { parseUexp } from '../js/data/exp.js';
 import { fillScene } from '../js/data/scenefill.js';
 import { sceneCamera } from '../js/data/scenekeys.js';
-import { TextureCache, bindMaterials } from '../js/data/mattex.js';
+import { TextureCache, bindMaterials, loadTexture } from '../js/data/mattex.js';
+import { crossfadePage, rgbFrom565 } from '../js/render/pageblend.js';
+import { buildFadeBuffer, T1_OFFSET } from '../js/render/fadeTables.js';
 import { buildScene } from '../js/render/scenebuild.js';
 import { CONSTS } from '../js/render/meshanim.js';
 import { updateCamera } from '../js/render/camera.js';
@@ -61,6 +63,25 @@ for (const f of cap.frames || []) {
   if (shot.scene !== 'scene6.exp') {
     console.log(`target ${f.target} flip vt ${f.vt.toFixed(4)}: script scene ${shot.scene}, not scene6 (skipped)`);
     skipped++; continue;
+  }
+  // MORPH=VT (experiment, Session 101): tatoomorph 0x110870 issued at VT.  The scene-6 driver (0x118970..0x118a18)
+  // blends, after each frame's walk, A = kidbody2.jpg (colour table) and B = kidbody3.jpg as 8:8:8 (dither table) into
+  // the texture [[0x1a1450]+0xb90] at level trunc((tick - t0) * rate * 0.04), t0 = tick of the first driver frame after
+  // the command; so the frame drawn at camera call k uses the level of call k-1.
+  if (process.env.MORPH) {
+    const mvt = Number(process.env.MORPH);
+    const first = cams.find((c) => c.vt > mvt);
+    const prevCam = before.length > 1 ? before[before.length - 2] : null;
+    if (first && prevCam && prevCam.vt >= first.vt) {
+      const v = Math.fround((prevCam.tick - Math.fround(first.tick)) * (Math.fround(prevCam.rate) * Math.fround(0.04)));
+      const level = process.env.MLEVEL !== undefined ? Number(process.env.MLEVEL) : v >= 255 ? 255 : Math.trunc(v);
+      const mat = materials[parsed.materials.findIndex((m) => /KIDBODY3/i.test(m.tex[0]))];
+      
+      const A = loadTexture(tp7, 'kidbody2.jpg').pixels, B = rgbFrom565(loadTexture(tp7, 'kidbody3.jpg').pixels, 64000);
+      const target = mat ? mat.base : null;
+      console.log(`  morph level ${level} (ticks ${prevCam.tick}-${first.tick}), material ${mat ? 'found' : 'MISSING'}`);
+      if (target) crossfadePage(target, A, B, buildFadeBuffer(), T1_OFFSET, 0, level, Math.min(64000, target.length));
+    }
   }
   const camRec = sceneCamera(parsed.scenes[cam.rec]);
   updateCamera(camRec, cam.time);

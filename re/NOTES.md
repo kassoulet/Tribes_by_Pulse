@@ -4403,3 +4403,32 @@ Commands: `~/venv/bin/python -I re/eyeref.py 245.0 /tmp/tribes-agent/eyeref2.jso
 `EYEREF=/tmp/tribes-agent/eyeref2.json node web/tools/export-sceneframes.mjs /tmp/tribes-agent/clocksr253.json /tmp/tribes-agent/frames-new.json`
 (then the `hand` fields merged into `web/assets/timeline/scene1-frames.json` by vt);
 `cd web && python3 -m http.server 8123` then `node tools/fftest.mjs http://127.0.0.1:8123/index.html`.
+
+**Tatoomorph (same session).**  Read from the listing: 0x110800 (loader) puts kidbody2.jpg in [0x1a1284] and
+kidbody3.jpg in [0x1a1274] (strings 0x190224 / 0x190234, loader 0x114f64).  0x110870 (`tatoomorph`) sets
+[0x1942f4] = 1, converts [0x1a1274] (RGB565) to an 8:8:8 block (r = (p>>11 & 31) << 3, g = (p>>5 & 63) << 2,
+b = (p & 31) << 3; = `rgbFrom565`), stores it in [0x1a1270], and calls the cross-fade setup 0x115958 with A =
+[0x1a1284] (colour table [0x1a1258] on A's fields, ebx) and B = the 8:8:8 block (dither table [0x1a1254], ecx).
+The scene-6 driver after its walk (0x118970..0x118a18): flag 1 -> t0 = [0x19437c], flag = 2; level = (tick - t0) *
+[0x1a1288] * 0.04f (0x190b57), compared with 255.0 (0x190b5b): below, truncated by 0x11338e (frndint at RC=chop)
+and passed to 0x1159c0 with edx = [[0x1a1450] + 0xb90], ebx = 0xfa00 pixels; at or above, one last call at 255 and
+the flag cleared.  The destination is the KID TORSE material's texture (SCENE6.EXP material 16, KIDBODY3.JPG,
+256x256, 64000 of its 65536 pixels blended).  So a frame draws with the level of the frame before it.  The SetCam at
+152.80 re-bases the tick counter (setcam_after tick 600) and sets the rate to 20; t0 = 601 (first driver frame,
+152.8158); the frame table's `tick` there is already tick - 601.
+
+Measured (`MORPH=152.80 node web/tools/test-fbcap.mjs /tmp/tribes-agent/fbLate.json /tmp/tribes-agent/clocksr197.json
+153.5,158,165` and `... fbS6late.json ...`; new MORPH/MLEVEL options): 158.06 s (level 255) **64000/64000** (36566
+without the morph), 161.65 s **64000/64000** (53235), 165.00 s **64000/64000** (58369), 143.8 / 152.75 / 188.35 s
+still 64000/64000.  **153.58 s (level 41 by the rule): 59092/64000** (24355 without).  Fixed levels 0, 20, 35, 38, 40,
+41, 42, 44, 48, 60, 80, 120 give 24355, 50790, 59472, 59596, 46234, 59092, 57636, 52655, 34277, 51691, 32940, 42700:
+none exact, and not monotonic, so it is not only the level; not investigated further (a capture of the texture
+itself mid-fade would settle it).  With MORPH=152.66 (t0 = the rec-2 call's tick 873) the levels go negative: wrong.
+
+Player: `live.js tatooMorph` sets the texture before each scene-6 frame: untouched before the stretch and on its first
+frame, level from the previous frame's tick during the fade, 255 from the first frame that reaches it on (the flag is
+cleared, so the later SetCam re-basing at 161.75 s does not restart it), 255 for later scene-6 frames.  The `unported`
+label stays only on the frames still fading (152.8-~156.8 s), with its own wording.  `fftest.mjs`: 154.00 s labelled;
+158.00 and 165.00 s equal to the captures' hashes (1373400023, 2092944249); **ALL CHECKS PASSED** (51 ok).  The
+161.65 capture is not in fftest: its camera call 161.565101 is missing from `scene1-frames.json` (161.458 then
+161.765), cause not looked at.

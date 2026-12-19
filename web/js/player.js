@@ -66,7 +66,7 @@ function describe(s) {
     } else if (L.mode && L.mode.startsWith('scene')) {
       parts.push(`picture: the port's own renderer, live scene ${L.mode.slice(5)} (vt ${L.vt.toFixed(3)}: camera record ${L.record}, ` +
                  `t=${L.time.toFixed(3)}, rate ${L.rate}, no fade)` +
-                 (L.unported ? ` - the ${L.unported} effect is not ported: geometry only, its colours differ from the original` : ''));
+                 (L.unported === 'tatoomorph' ? ' - the tatoomorph fade is in progress: drawn by the port but not exact (measured 59092/64000 at 153.58 s)' : L.unported ? ` - the ${L.unported} effect is not ported: geometry only, its colours differ from the original` : ''));
     } else if (L.mode === 'eyetun' || L.mode === 'eyepeop') {
       parts.push(`picture: the port's own renderer, live ${L.mode} (vt ${L.vt.toFixed(3)}: camera record ${L.record}, ` +
                  `t=${L.time.toFixed(3)}${L.mode === 'eyetun' ? `, cross-fade level ${L.level}` : ''})`);

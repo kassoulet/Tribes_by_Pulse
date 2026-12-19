@@ -79,6 +79,43 @@ export async function createLive(base = '.') {
     return sc;
   }
   const fadeTab = buildFadeBuffer();
+  // tatoomorph (0x110870 + the scene-6 driver 0x118970..0x118a18): after each frame's walk the driver cross-fades
+  // A = kidbody2.jpg (colour table) and B = kidbody3.jpg as 8:8:8 (dither table) into the KID TORSE texture
+  // ([[0x1a1450]+0xb90], 0xfa00 pixels) at level trunc((tick - t0) * rate * 0.04), t0 = the first driver frame's tick
+  // after the command, until the level reaches 255 (one last call at 255, then the flag is cleared).  So a frame uses
+  // the level of the frame before it; the frame table's `tick` in the stretch is tick - t0.  Measured
+  // (re/NOTES.md Session 101): exact at 158.06, 161.65, 165.00 s (morph finished); 153.58 s (level 41) is not.
+  let tatoo = null;
+  // the driver's rate [0x1a1288] is the SetCam rate in force (20 from 152.80 s; the morph ends before the next SetCam)
+  const tatooRaw = (tick) => Math.fround(tick * Math.fround(Math.fround(20) * Math.fround(0.04)));
+  function tatooMorph(sc, f) {
+    if (!tatoo) {
+      const i = sc.parsed.materials.findIndex((m) => /KIDBODY3/i.test(m.tex[0]));
+      if (i < 0) return;
+      const base = sc.materials[i].base;
+      tatoo = { base, orig: base.slice(), a: loadTexture(tp7, 'kidbody2.jpg').pixels,
+                b: rgbFrom565(loadTexture(tp7, 'kidbody3.jpg').pixels, 0xfa00), level: -1,
+                start: (frames.find((g) => g.unported === 'tatoomorph') || { vt: Infinity }).vt };
+    }
+    if (tatoo.doneIndex === undefined) {
+      // the first stretch frame whose level reaches 255: from the frame after it on, the morph is over (the flag is
+      // cleared, so the later SetCam re-basing the tick counter no longer matters)
+      tatoo.doneIndex = Infinity;
+      for (let k = 0; k < frames.length; k++)
+        if (frames[k].unported === 'tatoomorph' && tatooRaw(frames[k].tick) >= 255) { tatoo.doneIndex = k; break; }
+    }
+    let level;
+    if (f.index > tatoo.doneIndex || (f.unported !== 'tatoomorph' && f.vt > tatoo.start)) level = 255;
+    else if (f.unported === 'tatoomorph') {
+      const prev = frames[f.index - 1];
+      if (!prev || prev.unported !== 'tatoomorph') level = -1;     // the command's first frame: texture untouched
+      else level = Math.min(255, Math.trunc(tatooRaw(prev.tick)));
+    } else level = -1;
+    if (level === tatoo.level) return;
+    tatoo.level = level;
+    if (level < 0) tatoo.base.set(tatoo.orig);
+    else crossfadePage(tatoo.base, tatoo.a, tatoo.b, fadeTab, T1_OFFSET, 0, level, 0xfa00);
+  }
   // eyetun's B block: the 0x2ee00-byte heap block the eyetun load hands 0x115958 (0x117a2b).  It is not written by
   // the demo; re/eyeref.py dumped it at the setup call: 192000 zero bytes, so the cross-fade fades to black.
   const eyetunB = new Uint8Array(0x2ee00);
@@ -297,6 +334,11 @@ export async function createLive(base = '.') {
       shot = { ...scriptShot, camera };
       time = f.time ?? cameraTime(scriptShot, f.tick);
       const cam = freshCam(sc.parsed, `${file}:${camera}`, camera, time);
+      if (file === 'SCENE6.EXP') {
+        tatooMorph(sc, f);
+        // the stretch is exact once the morph has finished (level 255); before that the fade is drawn but inexact
+        if (f.unported === 'tatoomorph' && tatoo && tatoo.level === 255) info.unported = null;
+      }
       info.stats = renderSceneFrame(out, sc.scene, cam, sc.materials, {
         time, stamp: 4, normalScale: 127, normalBias: 128, clear: 0,
         lights: sceneLights(sc.parsed.lights, time),

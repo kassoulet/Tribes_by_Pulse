@@ -4432,3 +4432,11 @@ label stays only on the frames still fading (152.8-~156.8 s), with its own wordi
 158.00 and 165.00 s equal to the captures' hashes (1373400023, 2092944249); **ALL CHECKS PASSED** (51 ok).  The
 161.65 capture is not in fftest: its camera call 161.565101 is missing from `scene1-frames.json` (161.458 then
 161.765), cause not looked at.
+
+**Mid-fade lead (not applied).**  Finer scan at 153.58 s: L = 28, 30, 31, 32, 33, 34, 36, 37, 39 give 53785, 62002,
+**63947**, 27918, 59370, 58617, 54269, 61115, 60328.  31 is what the rule gives for the camera call **two** frames
+before (153.2087, tick 641: 40 * fround(20 * 0.04f) = 31.99999 -> 31), not the previous one (153.3372, tick 653 ->
+41).  So the texture a frame samples may lag the blend by one more frame than the listing reading suggests (or the
+blend's tick is not the camera call's) - one sample, 53 pixels still differ, and 32 is far worse (27918), so the
+level is very sensitive; needs a capture of the texture block and of the 0x1159c0 levels in the fade (a
+`re/eyeref.py`-style hook on 0x1159c0 between 152.8 and 157 s) before changing the player.

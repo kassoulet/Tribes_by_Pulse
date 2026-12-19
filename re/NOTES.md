@@ -4380,6 +4380,9 @@ derived; probably the XM player's ticks are delivered at the flip-locked points 
 **Result.** `HANDREF=1 node web/tools/test-eyes.mjs /tmp/tribes-agent/eyeref2.json` (new option: hand state from the
 hook calls, `<=`): **eyepeop 203, 210, 215, 220, 225, 228, 230, 233, 236, 241 s all 64000/64000**; eyetun unchanged
 (198.7/199.2/199.7 s 64000, 198.2 s 63998).  Without it (`handAt` on the camera vt): 10 of 12 differ, as in Session 100.
+`HANDD=0.105` (the row clock delayed by a constant 0.105 s, no hook data) also gives the 10 eyepeop captures
+64000/64000, although 2 of the 568 per-frame states differ from the hooks' (frames not among the captures, and the
+feedback trail had decayed or been redrawn by the next capture); the player uses the measured states, not this fit.
 The hand state was the whole eyepeop difference: geometry, feedback, InitHandy0 fade were already exact.
 
 **Player.** `export-sceneframes.mjs` writes `hand` (0/1) on each eyepeop frame when the EYEREF capture has the hook

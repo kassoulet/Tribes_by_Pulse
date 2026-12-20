@@ -4490,3 +4490,25 @@ a 140 Hz ISR accumulator, so neither is "the" hardware clock; the measured offse
 +-0.02 s over 76 s) cannot separate a 1.8e-4 drift (0.014 s over 76 s). The player therefore maps the music
 position to demo time with the ratio port duration / libopenmpt duration (below), so the picture follows the row the
 listener hears.
+
+**Wired (player.js).** `web/vendor/` = chiptune3 + libopenmpt worklet + LICENSE copied from moral hard candy. On the
+first Play the AudioContext and the module (`assets/timeline/begin.xm`, the port-decoded TP7 entry) are created
+(repeatCount 0, libopenmpt's default interpolation). The clock: wall clock before MUSIC_START; from it the music
+(last posted libopenmpt position + AudioContext time since - 128 samples - outputLatency, MHC's rule), wall fallback
+if no position arrives within 1 s. Mapping row by row: libopenmpt's row starts are modelled as whole-sample ticks,
+`floor(rate*2.5/BPM)` samples per tick; at 48 kHz this model reproduces the system libopenmpt's row starts to 1 ms
+(`/tmp/tribes-agent/cmp3.mjs`: max |mpt - model| 0.0010 s = mptrows.py's block; `round` instead gives 0.0197 s), so
+demo time <-> music position is linear inside each row between the two row tables. A first try with one global ratio
+(port length / libopenmpt duration = 1.000184) put the mapped row one row late at 200 s (26:32 vs libopenmpt's 26:31),
+because the drift is per BPM, not uniform. The player's end is now the end of the last row (252.24 s, was the start
+of 33:63, 252.01 s): the dispatcher steps onto `34 0 TheEnd` there and the music stops (0x1133e8).
+`window.clockSource()` reports the source, libopenmpt's position/order/row and the mapped demo time;
+`PLAYER.rowAt(t)` the port's row.
+
+`node web/tools/fftest.mjs http://127.0.0.1:8123/index.html` (autoplay prefs in the profile's user.js):
+**ALL CHECKS PASSED, 66 ok**, of which the new ones: 5.0 s + play -> audio ready, clock `wall`; seek 14.2 s while
+playing, 2.5 s later clock `music` (picture 16.79 s, music 2.04 s); AudioContext 48000 Hz, latency ~40 ms,
+libopenmpt duration 237.40775 = the row model's song end 237.40775; seeks to 30/90/150/200/240 s while playing: clock
+`music`, picture 1.5-2.0 s past the seek, libopenmpt (order,row) = the port's row at the mapped time **5/5** (2:4,
+11:26, 20:55, 26:31, 33:11); pause freezes libopenmpt's position. Seek clamps at 252.24 s. Not done: listening (nobody
+heard it), a non-48 kHz context (the model takes `ac.sampleRate`, untested at 44.1 kHz), Chrome, part 2 (ALEX.XM).

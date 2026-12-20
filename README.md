@@ -6,7 +6,8 @@
 
 DOS4GW (Watcom) demo, 320x200 16-bit, USS XM player, 3D scenes driven by `SCRIPT.UNR` (XM order/row timeline).
 Originals (`Tribes.exe`, `TRIBES.TP7`, NFOs) are untouched and git-ignored in the root. The player shows 4:3, pause,
-seek, and **every picture drawn live by the readable port** from an archive copy (`web/assets/tribes.tp7`), no
+seek, plays the music (BEGIN.XM through libopenmpt, not the original's XM player; the picture follows its position;
+never listened to by ear, see Status 4), and **every picture drawn live by the readable port** from an archive copy (`web/assets/tribes.tp7`), no
 captured frames: 260 scene-1 fade frames (18.7-35.2 s), 179 TitleParticles frames (35.3-44.3 s), scenes 2-5 (325,
 98, 251, 571 frames), scene 6 (438 frames on the exact path plus 264 tatoomorph-stretch frames with the ported
 morphing texture; the fade's per-frame levels are measured, like the clock ticks), eyetun (36), eyepeop (568), ShowHandy1's still and TheEnd, at the script's camera record, rate and
@@ -118,8 +119,26 @@ missing, with what is measured about each:
    pair sums/products and `render/camera.js` now searches and weighs the vector tracks with them; against the first
    30 mesh-stage calls at vt 25.5267/25.5339 (`inst25.json`) campos, cammat and the two matrices are 0 bad, and the
    fb25 flip that had one wrong pixel is now 64000/64000.
-4. **Sound.** No audio is modelled or played. The project rule is the original module through libopenmpt, not the
-   original MIDAS player, and that is not wired into the player yet.
+4. **Sound.** The player plays BEGIN.XM (the TP7 entry, decoded by the port: `web/assets/timeline/begin.xm`) through
+   **libopenmpt** (chiptune3 AudioWorklet, `web/vendor/`), **not the original's own XM player** (USS, 0x173xxx-0x178xxx),
+   whose mixer is not ported: what you hear is libopenmpt's rendering of the module, with its interpolation and
+   volume ramping, not the 1997 mix. What the EXE does (listing, `re/NOTES.md` Session 102): part 1 starts BEGIN.XM at
+   order 0 with SCRIPT.UNR's first line (0x113454) and stops it (0x1133e8) when the dispatcher steps onto `34 0
+   TheEnd`; nothing plays before (the loader's 14.79 s). Then, unless ESC was pressed, the EXE loads SCRIPT2.UNR and
+   **ALEX.XM** and plays a second part (travel.exp, the temple scene7, ...) that is **not ported** and that no emulator
+   run here has reached; the player stops at part 1's end (252.24 s).
+   The picture clock is the music while it plays (libopenmpt's position + AudioContext time since that block - one
+   block - output latency, as in the moral hard candy player); before 14.79 s, and if no audio arrives within 1 s, it
+   is the wall clock. Seek sets the module position, pause pauses it. libopenmpt plays the same 1829 rows in the same
+   (order, row) order as the port's row clock (`mptrows.py` vs `rowClock`: 1829/1829; the module has no E6x/EEx/Bxx
+   cell), but with whole-sample ticks (floor(rate x 2.5 / BPM) samples), so at 48 kHz its rows run up to 0.0435 s
+   early by the song's end; the player maps music position and demo time row by row through that model, which gives
+   libopenmpt's own duration exactly (237.40775 s at 48 kHz in Firefox). Measured in headless Firefox
+   (`web/tools/fftest.mjs`): before 14.79 s the clock is the wall clock; crossing 14.79 s while playing starts the
+   module; after seeks to 30/90/150/200/240 s while playing the clock source is the music and libopenmpt's
+   (order,row) equals the port's row at the mapped time 5/5; pause stops the module. **Nobody has listened to it**
+   (headless only), and the original's own mix and its 140 Hz tick quantisation are not compared; the residual of
+   the script against the original's music position stays the measured +-0.02 s around MUSIC_START (Session 45).
 5. **Texture-binding branches.** `data/mattex.js` models the 14 scenes' 82 flat and 184 named materials; the 8-bit
    packer 0x1163f0, the mips 0x12e2a0 / 0x116364, the global texture 0x12ea8f and the second/third-name paths are read
    but not ported. Scene 1 uses none of them (16/16 bind `textured`), which is why the measured frame is unaffected;
@@ -136,7 +155,7 @@ missing, with what is measured about each:
    with the KID TORSE texture cross-faded kidbody3 -> kidbody2 by the port (Session 101; during the fade, 153.0-156.3 s,
    the per-frame level is the one measured on the original's 0x1159c0 calls, field `tl`)), eyetun (36 frames, 197.1-201.2 s, cross-fade to black),
    eyepeop (568 frames, 201.5-244.8 s, zoom feedback, the music-synced hand picture, the InitHandy0 fade to
-   handy0.jpg), ShowHandy1's still (handy1.jpg from 244.81 s) and TheEnd (black from 252.36 s). Across a gap (scene
+   handy0.jpg), ShowHandy1's still (handy1.jpg from 244.81 s) and TheEnd (black from 252.36 s; TheEnd is where part 1 ends and the music stops, the EXE then goes on to an unported part 2 on ALEX.XM, see 4. Sound). Across a gap (scene
    loads, where the original flips nothing, and the depth-of-field stretch 170.4-188.2 s, not ported) the last frame
    is held and the label says so; before the first frame the intro picture comein3.jpg is decoded by the port (its
    640x480 display is not ported or compared). Each frame is inside the 40 ms budget in node for scene 1 (10-15 ms;
@@ -219,7 +238,7 @@ Each number is a bit-for-bit comparison against the emulator or a standalone ora
 | `render/classslot.js` | class table 0x12db5f + dispatch | **27/27** on SCENE1 |
 | `test-objframes.mjs` | the object phase on the demo's flips | **1800 values, 0 differ** over **300 flips** (17.16..34.96 s) |
 | `render/driver.js` | clock 0x119360, pending 0x119396, fade 0x11952c, the two passes | clock **120/120**, pending **120/120**, fade **77/77**, wiring **14/14** |
-| `js/live.js`, `js/player.js`, `tools/export-sceneframes.mjs` | the player: 2,122 measured frames drawn live by the readable port from `assets/tribes.tp7` - 260 scene-1 fade frames (18.74..35.24 s), 179 TitleParticles frames under 0x1187dc (35.34..44.29 s, particle setup + per-frame update + reset on backward seek), 325 scene-2 frames (45.27..61.48 s), 98 scene-3 frames (64.14..70.66 s), 251 scene-4 frames (71.93..87.60 s), 571 scene-5 frames (88.56..130.05 s) and 438 scene-6 frames (340 at 133.91..152.77 s and 98 at 188.33..196.92 s); camera record/rate/credit step from the script (transition frames carry the probe's own record/time), time/fade from the measured clock table; emulator captures over the load gaps, the unported tatoomorph/DOF stretch and outside | headless Firefox (`web/tools/fftest.mjs`): canvas 320x200 laid out 1056x792 = 4:3, live renderer loaded (2122 frames), **22.10 s drawn live at record 5, t=59.03999710083008, credit step 0, fade level 0, canvas hash 647785075 = the node frame fb12**, 24.0 s a different live frame, **38.20 s drawn live by TitleParticles (9569 particles, t=432.7599792480469, hash 3421847149 = node fbT1)**, seek back/forward replays to the same hash, **49.43 s drawn live as scene 2 (record 0, t=112.31999969482422, hash 1973706742 = node fbS2a)**, 46.60 s another live scene-2 frame, **64.21 s drawn live as scene 3 (record 0, t=2.3999998569488525, hash 1654902647 = node fbS3a)**, **71.98 s drawn live as scene 4 (record 0, t=0.11999999731779099, hash 1170452517 = node fbS4a)**, **88.77 s drawn live as scene 5 (record 0, t=16.279998779296875, hash 1821956291 = node fbS5a)**, **134.15 s drawn live as scene 6 (record 0, t=5.87999963760376, hash 1795606875 = node fbS6a)**, **143.80 s scene 6 record 3 (t=313.0799865722656, hash 4098451192)**, **152.74 s scene 6 record 2 (t=262.79998779296875, hash 2166074098)**, **188.35 s scene 6 record 6 (t=499.9499816894531, hash 299486113)**, 44.60 s (load gap), 63.00 s and 160.00 s (tatoomorph/DOF) fall back to captures, pause freezes, play advances, seek clamps at 252.01 s, 0 console errors; node setup 265 ms, 10-15 ms/frame for scene 1 |
+| `js/live.js`, `js/player.js`, `tools/export-sceneframes.mjs` | the player: 2,122 measured frames drawn live by the readable port from `assets/tribes.tp7` - 260 scene-1 fade frames (18.74..35.24 s), 179 TitleParticles frames under 0x1187dc (35.34..44.29 s, particle setup + per-frame update + reset on backward seek), 325 scene-2 frames (45.27..61.48 s), 98 scene-3 frames (64.14..70.66 s), 251 scene-4 frames (71.93..87.60 s), 571 scene-5 frames (88.56..130.05 s) and 438 scene-6 frames (340 at 133.91..152.77 s and 98 at 188.33..196.92 s); camera record/rate/credit step from the script (transition frames carry the probe's own record/time), time/fade from the measured clock table; emulator captures over the load gaps, the unported tatoomorph/DOF stretch and outside | headless Firefox (`web/tools/fftest.mjs`): canvas 320x200 laid out 1056x792 = 4:3, live renderer loaded (2122 frames), **22.10 s drawn live at record 5, t=59.03999710083008, credit step 0, fade level 0, canvas hash 647785075 = the node frame fb12**, 24.0 s a different live frame, **38.20 s drawn live by TitleParticles (9569 particles, t=432.7599792480469, hash 3421847149 = node fbT1)**, seek back/forward replays to the same hash, **49.43 s drawn live as scene 2 (record 0, t=112.31999969482422, hash 1973706742 = node fbS2a)**, 46.60 s another live scene-2 frame, **64.21 s drawn live as scene 3 (record 0, t=2.3999998569488525, hash 1654902647 = node fbS3a)**, **71.98 s drawn live as scene 4 (record 0, t=0.11999999731779099, hash 1170452517 = node fbS4a)**, **88.77 s drawn live as scene 5 (record 0, t=16.279998779296875, hash 1821956291 = node fbS5a)**, **134.15 s drawn live as scene 6 (record 0, t=5.87999963760376, hash 1795606875 = node fbS6a)**, **143.80 s scene 6 record 3 (t=313.0799865722656, hash 4098451192)**, **152.74 s scene 6 record 2 (t=262.79998779296875, hash 2166074098)**, **188.35 s scene 6 record 6 (t=499.9499816894531, hash 299486113)**, 44.60 s (load gap), 63.00 s and 160.00 s (tatoomorph/DOF) fall back to captures, pause freezes, play advances, seek clamps at the song's end (252.01 s then; 252.24 s since Session 102), 0 console errors; node setup 265 ms, 10-15 ms/frame for scene 1 |
 | `test-objrecord.mjs` | every dword of the 0x1c0 object record 0x13083c reads or writes, rebuilt from the archive | 300 flips, 2093 poses: **all cursor/scalar fields exact** (+0xac, +0xbc, +0xcc, +0xd0, +0xd4, +0xd8, +0xdc, +0xe0, +0xe4, +0x1ba, +0x1bc, and the read fields +0x44, +0x84.., +0x90..); the matrices inherit the rebuilt scene's drift (+0x168 30902/33488, worst 1278 ULP; +0xe8 30876/33488, worst 1022; +0x128 29350/33488, worst 4974; the position row 8008/8372, worst 8); the only non-reproduced words are the pointer fields +0xa4/+0xa8 (kept as arrays) and +0x0 (a heap pointer); **every other dword identical** |
 | `render/dispatch.js` | 10 drawing entries + insert 0x1325b4 | **11 frames, 0 differing** (the five unreachable entries forced) |
 | `render/clip.js` | clipper 0x142370, 0x15a6f0, 0x14c7fc | 3 frames: 1452 lists, **0 differing** (records and rasteriser links) |
@@ -445,8 +464,9 @@ invocations are in `re/NOTES.md`.
   0 diff, 999/999 sprite words, 9569 x 7 vertex floats, RNG index 668 / seed 0xc46b9b3d. The transform/anchor pointer
   branches (+0x4c/+0x50) never fire (both are 0 for the demo's one particle) and are read from the listing only; the
   light/flare draw 0x129808 is not ported (the light nodes wrote no pixels in the measured TitleParticles frame).
-- Audio, the other scenes' live draws, and Chrome were never run; headless checks use snap Firefox over
-  WebDriver BiDi. `perf-span.mjs` is node, not a browser.
+- The music has never been listened to (headless Firefox only: clock source, positions and rows are checked, not the
+  sound); the other scenes' live draws were not compared, and Chrome was never run; headless checks use snap Firefox
+  over WebDriver BiDi. `perf-span.mjs` is node, not a browser.
 
 ## Reproduce
 

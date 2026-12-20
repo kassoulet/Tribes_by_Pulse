@@ -156,7 +156,9 @@ models the pair arithmetic and <code>camera.js</code> now matches the captured m
 both matrices 16/16). The other live frames are the same code but were not compared with the emulator.</p>
 <p>What is <b>not</b> done yet: the scene's 0xf4 objects and picture setup <code>0x115496</code>, the light/flare draw
 <code>0x129808</code> (the light nodes wrote no pixels in the measured TitleParticles frame), the scene-cycle update
-<code>0x1154d7</code> and audio. The scene-6 tatoomorph (from 152.8 s) and depth-of-field (170.4-188.2 s) effects and the
+<code>0x1154d7</code> and the original's own XM player (the music you hear is BEGIN.XM played by libopenmpt, its
+position driving the picture; nobody has listened to it, see the README's Sound section). The second part the EXE
+plays after TheEnd (SCRIPT2.UNR on ALEX.XM) is not ported. The scene-6 tatoomorph (from 152.8 s) and depth-of-field (170.4-188.2 s) effects and the
 final eyetun/eyepeop scenes (from 196.97 s) are not ported yet. Over the load gaps between scenes, the unported
 scene-6 stretch, before 18.74 s and after 196.92 s the player shows emulator captures, labelled as such, and one
 verified still frame.</p>

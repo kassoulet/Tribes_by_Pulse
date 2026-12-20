@@ -18,7 +18,9 @@ if (!url) { console.error('usage: node web/tools/fftest.mjs URL'); process.exit(
 const port = 9900 + Math.floor(Math.random() * 90);
 const snapDir = path.join(os.homedir(), 'snap/firefox/common');
 const prof = fs.mkdtempSync(path.join(fs.existsSync(snapDir) ? snapDir : os.tmpdir(), 'ffprof-'));
-fs.writeFileSync(path.join(prof, 'user.js'), 'user_pref("browser.shell.checkDefaultBrowser", false);\n');
+// autoplay allowed, so the script-called play() can start the AudioContext (the music clock is checked below)
+fs.writeFileSync(path.join(prof, 'user.js'), 'user_pref("browser.shell.checkDefaultBrowser", false);\n' +
+  'user_pref("media.autoplay.default", 0);\nuser_pref("media.autoplay.blocking_policy", 0);\n');
 const ff = spawn('firefox', ['--headless', '--no-remote', '--profile', prof, `--remote-debugging-port=${port}`, '--width=1100', '--height=900'], { stdio: 'ignore' });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -240,6 +242,38 @@ await ev('PLAYER.pause()');
 await ev(`PLAYER.seek(1000)`);
 const end = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
 check(Math.abs(end.position - end.duration) < 1e-9, `seek clamps to the end (${end.position.toFixed(2)} s)`);
+
+// the music (Session 102): BEGIN.XM through libopenmpt from MUSIC_START.  Before it the clock is the wall clock; while it
+// plays the picture follows the music, and libopenmpt's (order,row) equals the port's row clock at the mapped time.
+await ev('PLAYER.seek(5.0)');
+await ev('PLAYER.play()');
+await sleep(2500);
+let cs = JSON.parse(await ev('JSON.stringify(clockSource())'));
+check(cs.audio === 'ready' && cs.source === 'wall', `5.0 s + play (before the music): audio ${cs.audio} ${cs.error || ''}, clock ${cs.source}`);
+await ev('PLAYER.seek(14.2)');
+await sleep(2500);
+cs = JSON.parse(await ev('JSON.stringify(clockSource())'));
+check(cs.source === 'music' && cs.picture > 15.0, `crossing MUSIC_START while playing starts the module: clock ${cs.source}, picture ${cs.picture.toFixed(3)} s, music ${cs.musicPos.toFixed(3)} s`);
+console.log(`     ctx ${cs.ctx} at ${cs.rate} Hz, latency ${(cs.latency * 1000).toFixed(1)} ms, libopenmpt duration ${cs.libopenmptDuration}, row model's song end ${cs.songEnd}`);
+check(Math.abs(cs.libopenmptDuration - cs.songEnd) < 0.002, `libopenmpt's duration equals the row model's (whole-sample ticks) song end: ${cs.libopenmptDuration} vs ${cs.songEnd}`);
+for (const t of [30.0, 90.0, 150.0, 200.0, 240.0]) {
+  await ev(`PLAYER.seek(${t})`);
+  await sleep(1500);
+  const c = JSON.parse(await ev('JSON.stringify(clockSource())'));
+  const mapped = JSON.parse(await ev(`JSON.stringify(PLAYER.rowAt(${c.mappedTime}))`));
+  const atPic = JSON.parse(await ev(`JSON.stringify(PLAYER.rowAt(${c.picture}))`));
+  const st = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
+  check(c.source === 'music' && c.picture > t && c.picture < t + 2.5 && st.playing,
+        `seek ${t.toFixed(1)} s while playing: clock ${c.source}, picture ${c.picture.toFixed(3)} s`);
+  check(mapped && mapped.order === c.order && mapped.row === c.row,
+        `  libopenmpt at ${c.musicPos.toFixed(3)} s is on ${c.order}:${c.row}, the port's row clock at the mapped time ${mapped && mapped.order}:${mapped && mapped.row}` +
+        ` (picture's row ${atPic.order}:${atPic.row})`);
+}
+await ev('PLAYER.pause()');
+const p1 = JSON.parse(await ev('JSON.stringify(clockSource())'));
+await sleep(600);
+const p2 = JSON.parse(await ev('JSON.stringify(clockSource())'));
+check(p1.source === 'paused' && p1.musicPos === p2.musicPos, `pause stops the module (music ${p1.musicPos.toFixed(3)} -> ${p2.musicPos.toFixed(3)} s)`);
 
 console.log(fails ? `FAILED: ${fails} check(s)` : 'ALL CHECKS PASSED');
 ff.kill();

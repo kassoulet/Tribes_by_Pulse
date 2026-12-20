@@ -4532,3 +4532,8 @@ blocks posted while the main thread's ac.currentTime stayed at 36.2202, i.e. the
 burst; posting the worklet's own `currentTime` with each block (tried, reverted) did not change it, so the context's
 clock itself jumped. Not seen at 48 kHz in any run; cause not found (headless null sink + resampler is a guess).
 The seek went to the right row (seekRow 1759 = 32:58 for 240.0 s). Vendor files are byte-identical to MHC's.
+
+Sustained-play check added to fftest (8 s from 100 s, 16 samples): picture advanced 7.905 s in 7.906 s wall (rate
+0.9998), monotonic, last rendered block's demo time minus picture -0.049..+0.036 s (a first bound "block ahead, 0..0.2
+s" was wrong: the picture extrapolates past the last block by the context time since its message). fftest **ALL
+CHECKS PASSED, 69 ok**.

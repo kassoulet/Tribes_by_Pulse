@@ -285,6 +285,22 @@ async function musicChecks(wantRate) {
   await ev('PLAYER.seek(240.0)');
   await ev('PLAYER.play()');
   await sleep(1000);
+  // sustained play (no seek): 8 s from 100 s, sampled every 0.5 s; the picture must advance with the wall clock and
+  // sit on the music: picture = last block's demo time - one block - latency + context time since that block's message,
+  // so it stays within a block + latency + message delay of the last rendered block, either side (|d| < 0.1 s)
+  await ev('PLAYER.seek(100.0)');
+  await sleep(800);
+  const smp = [];
+  for (let i = 0; i < 16; i++) {
+    smp.push(JSON.parse(await ev('JSON.stringify({w: performance.now() / 1000, c: clockSource()})')));
+    await sleep(500);
+  }
+  const dw = smp.at(-1).w - smp[0].w, dp = smp.at(-1).c.picture - smp[0].c.picture;
+  const lags = smp.map((x) => x.c.renderedTime - x.c.picture);
+  const mono = smp.every((x, i) => !i || x.c.picture >= smp[i - 1].c.picture);
+  check(smp.every((x) => x.c.source === 'music') && mono && Math.abs(dp / dw - 1) < 0.02 && Math.max(...lags.map(Math.abs)) < 0.1,
+        `8 s of play from 100 s: picture advanced ${dp.toFixed(3)} s in ${dw.toFixed(3)} s wall (rate ${(dp / dw).toFixed(4)}), monotonic ${mono}, ` +
+        `last rendered block minus picture ${Math.min(...lags).toFixed(3)}..${Math.max(...lags).toFixed(3)} s`);
   const rs = JSON.parse(await ev('JSON.stringify(clockSource())'));
   check(rs.resyncs === 0, `every libopenmpt row change fell where the whole-sample tick model puts it (+-1 ms): ${rs.resyncs} resyncs`);
   await ev('PLAYER.pause()');

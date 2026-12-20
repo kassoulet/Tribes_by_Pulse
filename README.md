@@ -127,17 +127,23 @@ missing, with what is measured about each:
    TheEnd`; nothing plays before (the loader's 14.79 s). Then, unless ESC was pressed, the EXE loads SCRIPT2.UNR and
    **ALEX.XM** and plays a second part (travel.exp, the temple scene7, ...) that is **not ported** and that no emulator
    run here has reached; the player stops at part 1's end (252.24 s).
-   The picture clock is the music while it plays (libopenmpt's position + AudioContext time since that block - one
-   block - output latency, as in the moral hard candy player); before 14.79 s, and if no audio arrives within 1 s, it
-   is the wall clock. Seek sets the module position, pause pauses it. libopenmpt plays the same 1829 rows in the same
-   (order, row) order as the port's row clock (`mptrows.py` vs `rowClock`: 1829/1829; the module has no E6x/EEx/Bxx
-   cell), but with whole-sample ticks (floor(rate x 2.5 / BPM) samples), so at 48 kHz its rows run up to 0.0435 s
-   early by the song's end; the player maps music position and demo time row by row through that model, which gives
-   libopenmpt's own duration exactly (237.40775 s at 48 kHz in Firefox). Measured in headless Firefox
-   (`web/tools/fftest.mjs`): before 14.79 s the clock is the wall clock; crossing 14.79 s while playing starts the
-   module; after seeks to 30/90/150/200/240 s while playing the clock source is the music and libopenmpt's
-   (order,row) equals the port's row at the mapped time 5/5; pause stops the module. **Nobody has listened to it**
-   (headless only), and the original's own mix and its 140 Hz tick quantisation are not compared; the residual of
+   The picture clock is the music while it plays: libopenmpt's (order, row) and the samples rendered since that
+   row's start, plus the AudioContext time since the last block arrived, minus one block and the output latency (the
+   moral hard candy player's rule); before 14.79 s, and if no audio arrives within 1 s, it is the wall clock. A seek while playing restarts the module at the start of the row that holds the seek time
+   (`set_position_order_row`), pause pauses it. libopenmpt plays the same 1829 rows in the same (order, row) order as
+   the port's row clock (`mptrows.py` vs `rowClock`: 1829/1829; the module has no E6x/EEx/Bxx cell), but with
+   whole-sample ticks (floor(rate x 2.5 / BPM) samples), so its rows run early against the nominal 2.5/BPM s (at
+   48 kHz by up to 0.0435 s at the song's end, at 44.1 kHz by 0.19 s); the player follows the rows themselves and
+   scales the time inside a row, so the picture is on the row being heard. libopenmpt's own seconds are not used:
+   its duration (and set_position_seconds) follow a fixed estimate, 237.40775 s at 44.1 kHz too. Measured in
+   headless Firefox (`web/tools/fftest.mjs`, 48 kHz context): before 14.79 s the clock is the wall clock; crossing 14.79 s while playing starts the module; after seeks to 30/90/150/200/240 s while
+   playing the clock source is the music and libopenmpt's (order,row) equals the port's row at the last block's
+   demo time; every row change fell where the whole-sample model puts it (0 resyncs); playing into 252.24 s stops
+   player and module; pause stops the module. With a forced 44.1 kHz context (`FF_44K=1`) the 30/90/150/200 s
+   seeks pass the same checks, but after the 240 s seek the context's clock ran the module to its end within ~0.1 s
+   (currentTime frozen while ~40 blocks rendered, then catching up): not understood, not seen at 48 kHz, so the
+   44.1 kHz case is **not verified**. **Nobody has listened to it** (headless only), and the original's own
+   mix and its 140 Hz tick quantisation are not compared; the residual of
    the script against the original's music position stays the measured +-0.02 s around MUSIC_START (Session 45).
 5. **Texture-binding branches.** `data/mattex.js` models the 14 scenes' 82 flat and 184 named materials; the 8-bit
    packer 0x1163f0, the mips 0x12e2a0 / 0x116364, the global texture 0x12ea8f and the second/third-name paths are read

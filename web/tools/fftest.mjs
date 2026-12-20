@@ -245,35 +245,65 @@ check(Math.abs(end.position - end.duration) < 1e-9, `seek clamps to the end (${e
 
 // the music (Session 102): BEGIN.XM through libopenmpt from MUSIC_START.  Before it the clock is the wall clock; while it
 // plays the picture follows the music, and libopenmpt's (order,row) equals the port's row clock at the mapped time.
-await ev('PLAYER.seek(5.0)');
-await ev('PLAYER.play()');
-await sleep(2500);
-let cs = JSON.parse(await ev('JSON.stringify(clockSource())'));
-check(cs.audio === 'ready' && cs.source === 'wall', `5.0 s + play (before the music): audio ${cs.audio} ${cs.error || ''}, clock ${cs.source}`);
-await ev('PLAYER.seek(14.2)');
-await sleep(2500);
-cs = JSON.parse(await ev('JSON.stringify(clockSource())'));
-check(cs.source === 'music' && cs.picture > 15.0, `crossing MUSIC_START while playing starts the module: clock ${cs.source}, picture ${cs.picture.toFixed(3)} s, music ${cs.musicPos.toFixed(3)} s`);
-console.log(`     ctx ${cs.ctx} at ${cs.rate} Hz, latency ${(cs.latency * 1000).toFixed(1)} ms, libopenmpt duration ${cs.libopenmptDuration}, row model's song end ${cs.songEnd}`);
-check(Math.abs(cs.libopenmptDuration - cs.songEnd) < 0.002, `libopenmpt's duration equals the row model's (whole-sample ticks) song end: ${cs.libopenmptDuration} vs ${cs.songEnd}`);
-for (const t of [30.0, 90.0, 150.0, 200.0, 240.0]) {
-  await ev(`PLAYER.seek(${t})`);
-  await sleep(1500);
-  const c = JSON.parse(await ev('JSON.stringify(clockSource())'));
-  const mapped = JSON.parse(await ev(`JSON.stringify(PLAYER.rowAt(${c.mappedTime}))`));
-  const atPic = JSON.parse(await ev(`JSON.stringify(PLAYER.rowAt(${c.picture}))`));
-  const st = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
-  check(c.source === 'music' && c.picture > t && c.picture < t + 2.5 && st.playing,
-        `seek ${t.toFixed(1)} s while playing: clock ${c.source}, picture ${c.picture.toFixed(3)} s`);
-  check(mapped && mapped.order === c.order && mapped.row === c.row,
-        `  libopenmpt at ${c.musicPos.toFixed(3)} s is on ${c.order}:${c.row}, the port's row clock at the mapped time ${mapped && mapped.order}:${mapped && mapped.row}` +
-        ` (picture's row ${atPic.order}:${atPic.row})`);
+async function musicChecks(wantRate) {
+  await ev('PLAYER.seek(5.0)');
+  await ev('PLAYER.play()');
+  await sleep(2500);
+  let cs = JSON.parse(await ev('JSON.stringify(clockSource())'));
+  check(cs.audio === 'ready' && cs.source === 'wall', `5.0 s + play (before the music): audio ${cs.audio} ${cs.error || ''}, clock ${cs.source}`);
+  await ev('PLAYER.seek(14.2)');
+  await sleep(2500);
+  cs = JSON.parse(await ev('JSON.stringify(clockSource())'));
+  check(cs.source === 'music' && cs.picture > 15.0, `crossing MUSIC_START while playing starts the module: clock ${cs.source}, picture ${cs.picture.toFixed(3)} s, music ${cs.musicPos.toFixed(3)} s`);
+  console.log(`     ctx ${cs.ctx} at ${cs.rate} Hz, latency ${(cs.latency * 1000).toFixed(1)} ms, libopenmpt duration ${cs.libopenmptDuration}, row model's song end ${cs.songEnd}`);
+  // libopenmpt's duration is its own estimate at 48 kHz whatever the output rate (237.40775 s at 44.1 kHz too, Session
+  // 102), so it can only be compared with the model at 48 kHz; at 44.1 kHz the rows themselves are the check
+  if (cs.rate === 48000) check(Math.abs(cs.libopenmptDuration - cs.songEnd) < 0.002, `libopenmpt's duration equals the row model's (whole-sample ticks) song end: ${cs.libopenmptDuration} vs ${cs.songEnd}`);
+  else check(cs.rate === wantRate, `context rate ${cs.rate} Hz as asked; row model's song end ${cs.songEnd} s (libopenmpt's 48 kHz estimate ${cs.libopenmptDuration})`);
+  for (const t of [30.0, 90.0, 150.0, 200.0, 240.0]) {
+    await ev(`PLAYER.seek(${t})`);
+    await sleep(1500);
+    const c = JSON.parse(await ev('JSON.stringify(clockSource())'));
+    const mapped = JSON.parse(await ev(`JSON.stringify(PLAYER.rowAt(${c.renderedTime}))`));
+    const atPic = JSON.parse(await ev(`JSON.stringify(PLAYER.rowAt(${c.picture}))`));
+    const st = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
+    check(c.source === 'music' && c.picture > t && c.picture < t + 2.5 && st.playing,
+          `seek ${t.toFixed(1)} s while playing: clock ${c.source}, picture ${c.picture.toFixed(3)} s`);
+    check(mapped && mapped.order === c.order && mapped.row === c.row,
+          `  libopenmpt at ${(c.musicPos || 0).toFixed(3)} s is on ${c.order}:${c.row}, the port's row clock at the last block's demo time ${c.renderedTime === null ? '-' : c.renderedTime.toFixed(3)} s is ${mapped && mapped.order}:${mapped && mapped.row}` +
+          ` (picture's row ${atPic.order}:${atPic.row})`);
+  }
+  // the end of part 1 (TheEnd, the original stops the music there): the player pauses and so does the module
+  await ev('PLAYER.seek(251.6)');
+  await sleep(2500);
+  const e1 = JSON.parse(await ev('JSON.stringify(clockSource())'));
+  const es = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
+  await sleep(400);
+  const e2 = JSON.parse(await ev('JSON.stringify(clockSource())'));
+  check(!es.playing && Math.abs(es.position - es.duration) < 1e-9 && e1.musicPos === e2.musicPos,
+        `playing into the end stops at ${es.position.toFixed(3)} s with the module paused (music ${e1.musicPos.toFixed(3)} -> ${e2.musicPos.toFixed(3)} s)`);
+  await ev('PLAYER.seek(240.0)');
+  await ev('PLAYER.play()');
+  await sleep(1000);
+  const rs = JSON.parse(await ev('JSON.stringify(clockSource())'));
+  check(rs.resyncs === 0, `every libopenmpt row change fell where the whole-sample tick model puts it (+-1 ms): ${rs.resyncs} resyncs`);
+  await ev('PLAYER.pause()');
+  const p1 = JSON.parse(await ev('JSON.stringify(clockSource())'));
+  await sleep(600);
+  const p2 = JSON.parse(await ev('JSON.stringify(clockSource())'));
+  check(p1.source === 'paused' && p1.musicPos === p2.musicPos, `pause stops the module (music ${p1.musicPos.toFixed(3)} -> ${p2.musicPos.toFixed(3)} s)`);
 }
-await ev('PLAYER.pause()');
-const p1 = JSON.parse(await ev('JSON.stringify(clockSource())'));
-await sleep(600);
-const p2 = JSON.parse(await ev('JSON.stringify(clockSource())'));
-check(p1.source === 'paused' && p1.musicPos === p2.musicPos, `pause stops the module (music ${p1.musicPos.toFixed(3)} -> ${p2.musicPos.toFixed(3)} s)`);
+await musicChecks(48000);
+// FF_44K=1: the same at 44.1 kHz (whole-sample ticks differ: the song runs 237.265 s instead of 237.408 s).  Not in
+// the default run: in headless Firefox the forced 44.1 kHz context passed the 30/90/150/200 s seeks and then, after the
+// 240 s seek, its clock ran the module to the song's end within ~0.1 s (ac.currentTime frozen while ~40 blocks were
+// rendered, then catching up; re/NOTES.md Session 102), cause not found; the 48 kHz context never did.
+if (process.env.FF_44K) {
+await send('browsingContext.navigate', { context: ctx, url: url + (url.includes('?') ? '&' : '?') + 'rate=44100', wait: 'complete' });
+for (let i = 0; i < 60; i++) { await sleep(250); if (await ev('window.PLAYER && window.PLAYER.ready') === true) break; }
+await musicChecks(44100);
+check(logs.length === 0, `no console errors after the 44.1 kHz run (${logs.length})`);
+}
 
 console.log(fails ? `FAILED: ${fails} check(s)` : 'ALL CHECKS PASSED');
 ff.kill();

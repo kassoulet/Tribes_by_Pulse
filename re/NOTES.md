@@ -4512,3 +4512,23 @@ libopenmpt duration 237.40775 = the row model's song end 237.40775; seeks to 30/
 `music`, picture 1.5-2.0 s past the seek, libopenmpt (order,row) = the port's row at the mapped time **5/5** (2:4,
 11:26, 20:55, 26:31, 33:11); pause freezes libopenmpt's position. Seek clamps at 252.24 s. Not done: listening (nobody
 heard it), a non-48 kHz context (the model takes `ac.sampleRate`, untested at 44.1 kHz), Chrome, part 2 (ALEX.XM).
+
+**Follow the rows, not libopenmpt's seconds (same session, later).** A forced 44.1 kHz context (`?rate=44100`, new
+in player.js for tests) showed that libopenmpt's *seconds* are not a song position the page can use: its duration is
+a fixed estimate (237.40775 s at 44.1 kHz too, while it actually renders the song in 237.2645 s: `mptrows.py` with
+SR=44100, end 0:0 at 237.26476; floor model 237.26449, max |mpt - model| 0.0010 s, `round` 0.217 s), and
+set_position_seconds follows that estimate. So the player now follows libopenmpt's reported (order, row): row k is at
+MUSIC_START + rows[k].t on the demo clock; the samples since the row's start (first block after a seek = the row's
+start, since the seek is `set_position_order_row`; later rows chained with the floor model, a resync counted if a
+row change falls outside its block +-1 ms) are scaled by the port's row length / libopenmpt's. A seek while playing
+restarts at the row's start (the picture jumps back by less than a row).
+
+`node web/tools/fftest.mjs http://127.0.0.1:8123/index.html` (48 kHz): **ALL CHECKS PASSED, 68 ok**: 30/90/150/200/240
+s seeks clock `music`, libopenmpt's row = the port's row at the last block's demo time 5/5 (2:3, 11:24, 20:54, 26:30,
+33:11), **0 resyncs** over the run, playing into the end stops at 252.241 s with the module paused, pause freezes it.
+**44.1 kHz not verified** (`FF_44K=1`): 30/90/150/200 s pass the same checks (11:25, 20:55, 26:32 ...), but after the
+240 s seek the module ran to the song's end within ~0.1 s. A probe of the worklet messages after that seek: ~40
+blocks posted while the main thread's ac.currentTime stayed at 36.2202, i.e. the forced-rate context rendered in a
+burst; posting the worklet's own `currentTime` with each block (tried, reverted) did not change it, so the context's
+clock itself jumped. Not seen at 48 kHz in any run; cause not found (headless null sink + resampler is a guess).
+The seek went to the right row (seekRow 1759 = 32:58 for 240.0 s). Vendor files are byte-identical to MHC's.

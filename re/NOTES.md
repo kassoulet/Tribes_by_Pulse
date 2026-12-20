@@ -4452,3 +4452,41 @@ the PIT count after the walk), so the 32 fade frames of `scene1-frames.json` got
 before the first blend), merged by vt; `live.js` uses it, the formula path remains for frames without it.  fftest
 adds 155.00 s (hash 49095608 = the capture): **ALL CHECKS PASSED (52 ok)**.  The `unported` label is no longer shown
 for any tatoomorph frame.
+
+## Session 102 (2026-12-20) - the music: what the original plays, and libopenmpt against the port's row clock
+
+**What the EXE does with the two modules** (listing `re/rc/code.dis`; strings in the data object: `script.unr`
+0x1905dc, `begin.xm` 0x1905e8, `script2.unr` 0x190600, `alex.xm` 0x19060c):
+- Part 1, 0x11303e..0x113114: load `script.unr` (0x112bb8 parses it into the table at 0x198790), `begin.xm` (0x114f64
+  reads the TP7 entry), 0x113410 loads it into the USS XM player (0x177d9c, mixing setup 0x175800 with 200), 0x113768
+  frees the file buffer; 0x113454 starts it: 0x173a07 (play from the start) and 0x177b3e adds the scene tick timer
+  0x1133b0 (period 0x2e9b = 11931). Then the dispatcher loop `call 0x111368; test al,al; je` (0x113114).
+- The dispatcher returns 1 in two cases: the entry it just stepped to has fnLoop == 0x111310 (TheEnd's three function
+  pointers, written by the `theend` parser 0x112478; 0x1114c8) - i.e. part 1 ends **at** SCRIPT.UNR's `34 0 TheEnd`,
+  it does not run TheEnd as a scene - or ESC (key 0x1b at 0x111583 -> 0x1116e0, which also sets [0x194360] = 1).
+- 0x1133e8 then stops the music: removes timer 0x1133b0 (0x177bc0), 0x173b44 (stop) and 0x17393a (free module).
+- **Part 2**: unless [0x194360] (ESC) is set (0x11313b), the EXE goes on: clears the scene state, loads `script2.unr`
+  (0x11319e), `alex.xm` (0x1131fb, same 0x113410/0x113454 start from order 0), and runs the dispatcher again
+  (0x113222) over SCRIPT2.UNR (`Init travel.exp`, scene7 temple, ... ), stops the music (0x11322b), then the end
+  screens (0x110214 ..) and a key flush before exit. [0x194360] has one writer (0x1116f6, the ESC path), so without a
+  key the demo **does** play a second part on ALEX.XM after TheEnd. Nobody has run the emulator that far (the captures
+  stop at ~245-253 s), and nothing of part 2 is ported; the earlier README wording "TheEnd: the demo exits" is wrong
+  for an uninterrupted run (it is where part 1 ends).
+
+**Effects that move the row clock** (step 2 of the MHC lesson, Sessions 29-30 there): over the 35 played orders of
+BEGIN.XM there is **no E6x (pattern loop) and no EEx (pattern delay) cell at all** (scan in
+`/tmp/tribes-agent/cmp2.mjs`), no Bxx; only Fxx and 18 Dxx. So the port's EEx rule (`xmtiming.js` adds x *ticks*,
+whereas FT2/libopenmpt repeat the row x times) is never exercised here, and whether USS loops E6x does not matter for
+this module.
+
+**libopenmpt vs the port's row clock**: `python3 ../moralhardcandy-patched/tools/mptrows.py web/assets/timeline/begin.xm`
+(system libopenmpt, 48 kHz, 1 ms blocks) vs `rowClock(parseXm(begin.xm))`: **1829/1829 rows in the same
+(order,row) sequence** (libopenmpt then restarts at 0:0 at 237.408 s: order 34 holds pattern 67, which does not
+exist, i.e. the song end; the port's clock stops at 33:63, t 237.220). Row start times differ by a steady drift,
+libopenmpt early by 0.0021 s every ~21 s at BPM 108 (-0.0020 at 2:34, -0.0105 at 15:53, -0.0189 at 26:53, **-0.0435
+s max at 33:63**), i.e. ~1.8e-4: libopenmpt's whole-sample tick length (48000 * 2.5/108 = 1111.1 -> 1111 samples)
+against the port's exact 2.5/BPM. The port's clock is the module's nominal tempo; the original's USS ticks come from
+a 140 Hz ISR accumulator, so neither is "the" hardware clock; the measured offset MUSIC_START = 14.790 (residual
++-0.02 s over 76 s) cannot separate a 1.8e-4 drift (0.014 s over 76 s). The player therefore maps the music
+position to demo time with the ratio port duration / libopenmpt duration (below), so the picture follows the row the
+listener hears.

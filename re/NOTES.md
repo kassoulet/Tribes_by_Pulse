@@ -4630,3 +4630,21 @@ before 187 s: the targets 174.20 / 176.00 got the 179.47 flip and 183.00 / 186.0
 held, as dofFrames assumes; their pixels (the base level under the text) were not captured by this run.
 fftest with five of those levels checked in the player (`PLAYER.findDof(phase, level)`, the captures' own hashes:
 kid 11/144/243, girl 15/205): **ALL CHECKS PASSED, 100 ok**.
+
+Text frames, first try (`re/fbcap.py 183.5 /tmp/tribes-agent/fbDofTxt.json 173.30,173.55,182.20,182.45`): 173.30 ->
+flip 2506 at 173.3070 = an empty flip after t >= 255 showing kid level **254** (64000/64000); 173.55 -> the 179.4707
+flip (so the kidsays flip lies in 173.307..173.55); 182.20 -> flip 2769 at 182.2062, an empty flip showing girl level
+**251** (64000/64000: the two pages hold different last levels on the emulator); 182.45 -> no flip before 183.5. So
+which level lies under each text depends on which page the overlay lands on; the model uses 254 (on a machine
+drawing faster than the tick both pages end at 254).
+
+Text frames, dense run (`re/fbcap.py 182.6 /tmp/tribes-agent/fbDofTxt2.json 173.32,...,173.52,182.22,...,182.42`):
+flips 2514..2576 (173.32-173.44) are the same empty-flip page (crc e204c5ba = kid 254); **flip 2586 at 173.4927 is
+the kidsays frame: `node web/tools/test-dof.mjs /tmp/tribes-agent/fbDofTxt2.json 173.48 kidtext 240 254` = level 254
++ doftxt1 overlay, 64000/64000** (253 gives 56534), exactly what dofFrames draws; the next flip is 179.4707. The
+grlsays frame (flips 2839..2842, between 182.3419 and 182.38 s) was not captured (targets too coarse); its base level
+(254 in the model, while the emulator's last empty flip at 182.34 showed 251) is unchecked. Not re-run in fftest
+(no code change after the 100-ok run).
+
+Left: the grlsays frame; the 0.143-0.149 s emulator lag of every row-triggered change is modelled as 0 (a choice);
+eyetun/eyepeop loads; part 2 (SCRIPT2.UNR + ALEX.XM).

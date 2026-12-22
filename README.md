@@ -26,7 +26,9 @@ level is pinned), and a capture run over the stretch (`re/fbcap.py 187.0 /tmp/tr
 more cross-fade frames, each **64000/64000** at one level (kid 11, 64, 144, 243; girl 15, 84, 205; levels = ticks
 since each loop's start, which the emulator reaches 0.143-0.149 s after the row, the model at the row). The
 original flips nothing between the `kidsays` flip and 179.47 s, nor after `grlsays` before 187 s (the text frames are
-held); the pixels of the two text frames (which level lies under the text) are a model (level 254), not compared. **Part 2** (SCRIPT2.UNR on ALEX.XM, after TheEnd) is not ported: the
+held); the `kidsays` frame was then captured (flip 173.4927): level 254 + doftxt1, **64000/64000**, as the model draws it;
+the `grlsays` frame was not captured (the emulator's last empty girl flip showed level 251, so its base level is
+unchecked). **Part 2** (SCRIPT2.UNR on ALEX.XM, after TheEnd) is not ported: the
 player stops where part 1 ends.
 
 ## Scene loads (Session 103): a fast-machine model, not a measurement

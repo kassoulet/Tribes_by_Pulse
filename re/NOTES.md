@@ -4617,3 +4617,16 @@ the last written level 254 under the text, a model), wired in live.js as mode 'd
 24:0 row) is kidtogirldof1's first frame. fftest: 179.33 s (the model's level-0 frame) hash 3119656091 = the capture;
 **ALL CHECKS PASSED, 95 ok**. A capture run over the stretch (`re/fbcap.py 187.0 /tmp/tribes-agent/fbDof.json
 170.70,...,186.00`) was started to check the other levels and the text frames.
+
+The capture run over the stretch (`~/venv/bin/python -I re/fbcap.py 187.0 /tmp/tribes-agent/fbDof.json
+170.70,171.20,172.00,173.00,174.20,176.00,179.60,180.30,181.50,183.00,186.00`, ~7 min) and `node
+web/tools/test-dof.mjs /tmp/tribes-agent/fbDof.json T PHASE 0 255`: **every cross-fade frame captured is exact at one
+level**: kid 170.7000 L11, 171.2286 L64, 172.0285 L144, 173.0141 L243; girl 179.6207 L15, 180.3064 L84, 181.5205
+L205 (plus 179.4707 L0 above), all **64000/64000**. Level = ticks since the loop start, which falls at 170.587 and
+179.47 s on the emulator, 0.149 / 0.143 s after the 23:0 / 24:0 rows (the same lag as its on-time SetCams); the
+player's model starts them at the rows. No flip between the kidsays flip (~173.5-173.6) and 179.4707 (flip 2415 at
+173.0141, 2587 at 179.4707: ~170 empty fast flips after t >= 255 at ~173.14, then none), and none after grlsays
+before 187 s: the targets 174.20 / 176.00 got the 179.47 flip and 183.00 / 186.00 none. So the text frames are
+held, as dofFrames assumes; their pixels (the base level under the text) were not captured by this run.
+fftest with five of those levels checked in the player (`PLAYER.findDof(phase, level)`, the captures' own hashes:
+kid 11/144/243, girl 15/205): **ALL CHECKS PASSED, 100 ok**.

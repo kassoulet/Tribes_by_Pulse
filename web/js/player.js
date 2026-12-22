@@ -375,6 +375,9 @@ window.PLAYER = {
                   liveError }),
   seek, play, pause, hash, MUSIC_START,
   /** The demo times of the live frames with this mode, camera record and scene time (fftest seeks to them). */
+  /** The demo time of the depth-of-field frame with this phase and level (and no text overlay). */
+  findDof: (phase, level) => (live ? live.frames.filter((f) => f.mode === 'dof' && f.phase === phase && f.level === level &&
+    !f.text).map((f) => f.vt) : []),
   findLive: (mode, rec, time) => (live ? live.frames.filter((f) => f.mode === mode && f.rec === rec && f.time === time)
     .map((f) => f.vt) : []),
   /** The port's row clock at demo time t: the (order, row) the script sees (for the music check in fftest). */

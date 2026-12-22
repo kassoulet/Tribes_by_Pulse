@@ -357,6 +357,19 @@ for (const [t, mode, want] of [[38.20, 'title', 3421847149], [143.80, 'scene6', 
 }
 // the depth-of-field stretch (js/render/dof.js): kidtogirldof1's first frame (level 0) is the 179.45 s fbcap capture
 // (flip 179.4707), hash of the capture's own pixels 3119656091
+// Session 103 capture run fbDof.json: every captured cross-fade frame is exact at one level (test-dof.mjs); here the
+// player's frames at those levels against the captures' own hashes
+for (const [phase, level, want] of [['kid', 11, 4217755091], ['kid', 144, 2424861869], ['kid', 243, 2720600265],
+                                    ['girl', 15, 1213130767], ['girl', 205, 316174066]]) {
+  const vts = JSON.parse(await ev(`JSON.stringify(PLAYER.findDof('${phase}', ${level}))`));
+  if (!vts.length) { check(false, `fast: a DOF ${phase} frame at level ${level}`); continue; }
+  await ev(`PLAYER.seek(${vts[0] + 0.002})`);
+  await sleep(300);
+  const st = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
+  const h = await ev('PLAYER.hash()');
+  check(st.live && st.live.mode === 'dof' && st.live.time === level && h === want,
+        `fast: DOF ${phase} level ${level} at ${vts[0].toFixed(3)} s equals the fbcap capture (${h} vs ${want})`);
+}
 for (const [t, phase, want] of [[179.33, 'girl', 3119656091], [172.00, 'kid', null]]) {
   await ev(`PLAYER.seek(${t})`);
   await sleep(300);

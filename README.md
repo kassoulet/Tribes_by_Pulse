@@ -22,7 +22,11 @@ full-screen cross-fades of the archive's kag_p1/p2/p3.raw pictures (kag_p2/p3 co
 `grlsays` (0x110f28 / 0x110f90, key 0x07e0); its frame times are the same fast-machine model (one per tick from each
 row). Measured: the 179.45 s fbcap capture (flip 179.4707) is kidtogirldof1's level-0 frame, **64000/64000**
 (`node web/tools/test-dof.mjs /tmp/tribes-agent/fbS6late.json 179.45 girl`; levels 1-3 give 38531-38790, so the
-level is pinned); the other levels and the text frames were not compared when this was written. **Part 2** (SCRIPT2.UNR on ALEX.XM, after TheEnd) is not ported: the
+level is pinned), and a capture run over the stretch (`re/fbcap.py 187.0 /tmp/tribes-agent/fbDof.json ...`) gives 7
+more cross-fade frames, each **64000/64000** at one level (kid 11, 64, 144, 243; girl 15, 84, 205; levels = ticks
+since each loop's start, which the emulator reaches 0.143-0.149 s after the row, the model at the row). The
+original flips nothing between the `kidsays` flip and 179.47 s, nor after `grlsays` before 187 s (the text frames are
+held); the pixels of the two text frames (which level lies under the text) are a model (level 254), not compared. **Part 2** (SCRIPT2.UNR on ALEX.XM, after TheEnd) is not ported: the
 player stops where part 1 ends.
 
 ## Scene loads (Session 103): a fast-machine model, not a measurement

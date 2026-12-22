@@ -158,8 +158,9 @@ both matrices 16/16). The other live frames are the same code but were not compa
 <code>0x129808</code> (the light nodes wrote no pixels in the measured TitleParticles frame), the scene-cycle update
 <code>0x1154d7</code> and the original's own XM player (the music you hear is BEGIN.XM played by libopenmpt, its
 position driving the picture; nobody has listened to it, see the README's Sound section). The second part the EXE
-plays after TheEnd (SCRIPT2.UNR on ALEX.XM) is not ported. The scene-6 depth-of-field stretch (170.4-188.2 s) is not ported: the player holds the last frame there. No
-captured frames are shipped.</p>
+plays after TheEnd (SCRIPT2.UNR on ALEX.XM) is not ported. The scene-6 "depth of field" stretch (170.4-188.2 s) turned out to be two full-screen cross-fades of prepared
+pictures (kag_p1/p2/p3.raw) with two text overlays, not a 3D effect; it is drawn by <code>render/dof.js</code>, one frame
+of it checked against the emulator so far. No captured frames are shipped.</p>
 <p><b>Scene loads (a model).</b> The per-frame clock table was measured on an emulator at a virtual 50 MIPS, where each
 <code>Init sceneN.exp</code> line spends 1-3.5 s loading while the screen keeps its last picture. Nothing in the code
 waits for a time there (Init's start loads the scene, selects camera record 0 at <code>0x117b1b</code> and zeroes the

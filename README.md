@@ -15,8 +15,14 @@ credit step and the measured scene clock ticks (and, for eyepeop, the measured h
 loads are modelled as instant** (a fast machine; Session 103, `js/render/loadmodel.js`, see "Scene loads" below): the
 emulator's 1-3.5 s load pauses for scenes 1-6 are gone, each scene starts at its script row with its clock derived from
 SCRIPT.UNR; that timing is a model, no capture backs it (`?loads=measured` gives the emulator's timing). The eyetun and
-eyepeop loads (0.6 s, 1.5 s) still hold the last frame; the depth-of-field stretch (170.4-188.2 s) is not ported and
-holds too; the label says which is on screen. **Part 2** (SCRIPT2.UNR on ALEX.XM, after TheEnd) is not ported: the
+eyepeop loads (0.6 s, 1.5 s) still hold the last frame; the label says which is on screen. The **depth-of-field
+stretch** (170.44-188.22 s, orders 23-24) is drawn by `js/render/dof.js` (Session 103): it is not 3D but two
+full-screen cross-fades of the archive's kag_p1/p2/p3.raw pictures (kag_p2/p3 converted to RGB565 by 0x110444 through
+0x115242) at level trunc(rate*0.01*tick) (0x1106cc / 0x110768), plus the doftxt1/2.raw overlays of `kidsays` /
+`grlsays` (0x110f28 / 0x110f90, key 0x07e0); its frame times are the same fast-machine model (one per tick from each
+row). Measured: the 179.45 s fbcap capture (flip 179.4707) is kidtogirldof1's level-0 frame, **64000/64000**
+(`node web/tools/test-dof.mjs /tmp/tribes-agent/fbS6late.json 179.45 girl`; levels 1-3 give 38531-38790, so the
+level is pinned); the other levels and the text frames were not compared when this was written. **Part 2** (SCRIPT2.UNR on ALEX.XM, after TheEnd) is not ported: the
 player stops where part 1 ends.
 
 ## Scene loads (Session 103): a fast-machine model, not a measurement
@@ -210,7 +216,8 @@ missing, with what is measured about each:
    eyepeop (568 frames, 201.5-244.8 s, zoom feedback, the music-synced hand picture, the InitHandy0 fade to
    handy0.jpg), ShowHandy1's still (handy1.jpg from 244.81 s) and TheEnd (black from 252.36 s; TheEnd is where part 1 ends and the music stops, the EXE then goes on to an unported part 2 on ALEX.XM, see 4. Sound). Scenes 1-6's loads are
    replaced by the fast-machine model (see "Scene loads" at the top; `?loads=measured` keeps them). Across a gap (the
-   eyetun/eyepeop loads, where the original flips nothing, and the depth-of-field stretch 170.4-188.2 s, not ported) the last frame
+   eyetun/eyepeop loads, where the original flips nothing; the depth-of-field stretch 170.44-188.22 s is drawn by
+   `render/dof.js` since Session 103) the last frame
    is held and the label says so; before the first frame the intro picture comein3.jpg is decoded by the port (its
    640x480 display is not ported or compared). Each frame is inside the 40 ms budget in node for scene 1 (10-15 ms;
    setup 265 ms); other scenes were not timed in the browser. The eyepeop feedback makes a frame depend on all earlier

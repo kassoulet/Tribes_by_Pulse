@@ -355,6 +355,16 @@ for (const [t, mode, want] of [[38.20, 'title', 3421847149], [143.80, 'scene6', 
   const h = await ev('PLAYER.hash()');
   check(st.live && st.live.mode === mode && !st.live.model && h === want, `fast: ${t.toFixed(2)} s keeps the measured ${mode} frame (${h} vs ${want})`);
 }
+// the depth-of-field stretch (js/render/dof.js): kidtogirldof1's first frame (level 0) is the 179.45 s fbcap capture
+// (flip 179.4707), hash of the capture's own pixels 3119656091
+for (const [t, phase, want] of [[179.33, 'girl', 3119656091], [172.00, 'kid', null]]) {
+  await ev(`PLAYER.seek(${t})`);
+  await sleep(300);
+  const st = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
+  const h = await ev('PLAYER.hash()');
+  check(st.source === 'live' && st.live && st.live.mode === 'dof' && (want === null || h === want),
+        `fast: ${t.toFixed(2)} s drawn as the DOF ${phase} cross-fade (level ${st.live && st.live.time}${want === null ? '' : `, hash ${h} vs ${want}`})`);
+}
 await ev('PLAYER.seek(10.0)');
 await sleep(150);
 check(JSON.parse(await ev('JSON.stringify(PLAYER.state())')).source === 'intro', 'fast: 10.00 s still shows the intro picture');

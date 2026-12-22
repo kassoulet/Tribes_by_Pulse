@@ -71,6 +71,8 @@ function describe(s) {
     } else if (L.mode === 'eyetun' || L.mode === 'eyepeop') {
       parts.push(`picture: the port's own renderer, live ${L.mode} (vt ${L.vt.toFixed(3)}: camera record ${L.record}, ` +
                  `t=${L.time.toFixed(3)}${L.mode === 'eyetun' ? `, cross-fade level ${L.level}` : ''})`);
+    } else if (L.mode === 'dof') {
+      parts.push(`picture: the depth-of-field stretch, drawn by the port: kag picture cross-fade at level ${L.time} (vt ${L.vt.toFixed(3)})`);
     } else if (L.mode === 'handy1') {
       parts.push(`picture: ShowHandy1's still handy1.jpg, decoded by the port (vt ${L.vt.toFixed(3)})`);
     } else if (L.mode === 'end') {

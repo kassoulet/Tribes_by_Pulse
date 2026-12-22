@@ -4598,3 +4598,22 @@ http://127.0.0.1:8123/index.html` **ALL CHECKS PASSED, 93 ok** (sustained play 0
 161.60 s check (record 4, t=295, hash 1160757297 = the capture) and the fast section: fbS2a/fbS3a/fbS4a/fbS5a hashes at
 their new times, 14.84 / 16.0 / 44.24 / 61.74 / 62.50 / 70.90 / 87.85 / 130.35 / 132.0 s drawn live as derived frames,
 38.20 s title and 143.80 s scene 6 unchanged, 10.0 s intro, 0 console errors.
+
+**Depth of field (same session).** Not a 3D effect. Listing: scene 6's preload 0x1103b8 reads kag_p1/p2/p3.raw (TP7,
+192000 bytes = 320x200x3 each) into [0x1a1250]/[0x1a1244]/[0x1a124c] and converts p2/p3 to RGB565 pages
+[0x1a123c]/[0x1a1248] (0x110444..0x110532: bytes 0,1,2 times f32 1/255 at 0x190207 into st0,st1,st2 -> 0x115242 =
+ramp.js packShade). Script: `23 0 initdof1` (start 0x1105e4: copies the page into [0x1a1240], tick 0, pops the rate
+100; no loop), `23 0 normaltokiddof1 100` (start 0x111318 = tick 0, loop 0x1106cc), `23 22 kidsays` (start 0x110f28,
+loop 0: doftxt1.raw's words over the page except key 0x07e0, one flip), `24 0 kidtogirldof1 100` (loop 0x110768),
+`24 22 grlsays` (0x110f90, doftxt2.raw). Loops: t = f32(rate * f32 0.01 * tick) (0x190213/0x19021b), while t < 255
+(0x190217/0x19021f): 0x115958 + 0x1159c0 at trunc(t) into the page; 0x1106cc A = [0x1a123c] (p2 565), B = kag_p1;
+0x110768 A = [0x1a1248] (p3 565), B = kag_p2; both with ecx (B table) = 0x1a1254, ebx (A table) = 0x1a1258, i.e.
+output = A*L + B*(256-L) (pageblend.js, eyetun's table order). camtonormaldof1's 0x110654 (1/255 factor) is not in
+the script. doftxt*.raw: 128000 bytes of RGB565 then a 12-byte trailer (320, 200, 2).
+Port: `web/js/render/dof.js` (kagTo565, dofLevel, dofFrame, dofText, dofFrames: one frame per tick from each row,
+the last written level 254 under the text, a model), wired in live.js as mode 'dof'. Test:
+`node web/tools/test-dof.mjs /tmp/tribes-agent/fbS6late.json 179.45 girl 0 60`: **level 0 = 64000/64000** (levels
+1..3: 38531, 38790, 38781; kid 245..254 at most 9211), i.e. the 179.45 s capture (flip 179.4707, 0.144 s after the
+24:0 row) is kidtogirldof1's first frame. fftest: 179.33 s (the model's level-0 frame) hash 3119656091 = the capture;
+**ALL CHECKS PASSED, 95 ok**. A capture run over the stretch (`re/fbcap.py 187.0 /tmp/tribes-agent/fbDof.json
+170.70,...,186.00`) was started to check the other levels and the text frames.

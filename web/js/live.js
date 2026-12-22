@@ -41,6 +41,8 @@ import { loadTexture } from './data/mattex.js';
 import { parseXm, rowClock, MUSIC_START } from './data/xmtiming.js';
 import { parseScript, tableOf, statesOf } from './data/script.js';
 import { fastLoadFrames } from './render/loadmodel.js';
+import { loadDof, dofFrame, dofText, dofFrames } from './render/dof.js';
+import { TICK_HZ } from './render/scenestate.js';
 import { syncEvents, handAt, HAND_MESHES } from './data/xmsync.js';
 import { crossfadePage, rgbFrom565, zoomMap, freshFeedback, feedbackBlend, eyetunLevel, handyLevel }
   from './render/pageblend.js';
@@ -137,7 +139,12 @@ export async function createLive(base = '.', { loads = 'fast' } = {}) {
     loadModel = fastLoadFrames(frames, { table: tableOf(entries), states: statesOf(entries),
                                          clock: rowClock(parseXm(tp7.open('begin.xm'))) });
     frames = loadModel.frames;
+    // the depth-of-field stretch (orders 23-24): picture cross-fades, a pure function of the ticks since each row
+    const clk = rowClock(parseXm(tp7.open('begin.xm')));
+    const rowTime = (o, r) => MUSIC_START + clk.rows.find((x) => x.order > o || (x.order === o && x.row >= r)).t;
+    frames = frames.concat(dofFrames(rowTime, TICK_HZ)).sort((a, b) => a.vt - b.vt);
   }
+  let dof = null;
   const titleFrames = frames.filter((f) => f.mode === 'title');
   const titleIndexByVt = new Map();
   titleFrames.forEach((f, i) => titleIndexByVt.set(f.vt, i));
@@ -333,6 +340,12 @@ export async function createLive(base = '.', { loads = 'fast' } = {}) {
       shot = { ...scriptShot, camera: f.rec };
       time = f.time;
       info.mode = f.mode;
+    } else if (f.mode === 'dof') {
+      if (!dof) dof = loadDof(tp7);
+      dofFrame(out, dof, fadeTab, f.phase, f.level);
+      if (f.text === 1) dofText(out, dof.txt1);
+      if (f.text === 2) dofText(out, dof.txt2);
+      shot = scriptShot; time = f.level; info.mode = 'dof';
     } else if (f.mode === 'handy1') {
       out.set(initEnd().handy1);
       shot = scriptShot; time = 0; info.mode = 'handy1';

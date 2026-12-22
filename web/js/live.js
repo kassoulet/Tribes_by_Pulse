@@ -39,6 +39,8 @@ import { scriptStateAt, cameraTime } from './render/scenestate.js';
 import { titleParticlesSetup, updateParticle } from './render/particles.js';
 import { loadTexture } from './data/mattex.js';
 import { parseXm, rowClock, MUSIC_START } from './data/xmtiming.js';
+import { parseScript, tableOf, statesOf } from './data/script.js';
+import { fastLoadFrames } from './render/loadmodel.js';
 import { syncEvents, handAt, HAND_MESHES } from './data/xmsync.js';
 import { crossfadePage, rgbFrom565, zoomMap, freshFeedback, feedbackBlend, eyetunLevel, handyLevel }
   from './render/pageblend.js';
@@ -54,8 +56,10 @@ function cloneRec(rec) {
   };
 }
 
-/** Load the archive asset and the per-frame clock table, and set up the ported scenes once. */
-export async function createLive(base = '.') {
+/** Load the archive asset and the per-frame clock table, and set up the ported scenes once.  `loads` = 'fast' (default)
+ *  replaces the emulator's scene-load windows with render/loadmodel.js's fast-machine frames; 'measured' keeps the
+ *  measured table as it is (the emulator's 50 MIPS load times). */
+export async function createLive(base = '.', { loads = 'fast' } = {}) {
   const [tp7buf, clockJson] = await Promise.all([
     fetch(`${base}/assets/tribes.tp7`).then((r) => { if (!r.ok) throw new Error(`assets/tribes.tp7: ${r.status}`); return r.arrayBuffer(); }),
     fetch(`${base}/assets/timeline/scene1-frames.json`).then((r) => { if (!r.ok) throw new Error(`assets/timeline/scene1-frames.json: ${r.status}`); return r.json(); }),
@@ -126,7 +130,14 @@ export async function createLive(base = '.') {
   const creditImages = loadCreditImages(tp7);
   const out = new Uint16Array(320 * 200);
   const cams = new Map();
-  const frames = clockJson.frames || [];
+  let frames = clockJson.frames || [];
+  let loadModel = null;
+  if (loads === 'fast') {
+    const entries = parseScript(tp7.open('script.unr'));
+    loadModel = fastLoadFrames(frames, { table: tableOf(entries), states: statesOf(entries),
+                                         clock: rowClock(parseXm(tp7.open('begin.xm'))) });
+    frames = loadModel.frames;
+  }
   const titleFrames = frames.filter((f) => f.mode === 'title');
   const titleIndexByVt = new Map();
   titleFrames.forEach((f, i) => titleIndexByVt.set(f.vt, i));
@@ -349,9 +360,12 @@ export async function createLive(base = '.') {
       });
       info.mode = f.mode;
     } else {
-      if (scriptShot.scene !== 'scene1.exp' || scriptShot.camera < 0 || scriptShot.camera >= parsed1.scenes.length) return null;
-      time = cameraTime(scriptShot, f.tick);
-      const cam = freshCam(parsed1, `s1:${scriptShot.camera}`, scriptShot.camera, time);
+      // fast-machine frames (render/loadmodel.js) carry their own record and time; measured ones take the script's
+      const camera = f.rec ?? scriptShot.camera;
+      if (scriptShot.scene !== 'scene1.exp' || camera === null || camera < 0 || camera >= parsed1.scenes.length) return null;
+      shot = { ...scriptShot, camera };
+      time = f.time ?? cameraTime(scriptShot, f.tick);
+      const cam = freshCam(parsed1, `s1:${camera}`, camera, time);
       picture = scriptShot.creditStep >= 0 ? creditPictureFor(creditImages, scriptShot.creditStep) : null;
       level = creditLevel(f.r, f.t0);
       fade = picture ? { src: picture.bytes, tab: fadeTab, t1Off: T1_OFFSET, level } : null;
@@ -375,5 +389,5 @@ export async function createLive(base = '.') {
              particles: info.particles, unported: info.unported || null };
   }
 
-  return { frames, frameAt, render, introPicture };
+  return { frames, frameAt, render, introPicture, loadModel };
 }

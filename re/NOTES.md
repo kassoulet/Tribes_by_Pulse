@@ -4537,3 +4537,64 @@ Sustained-play check added to fftest (8 s from 100 s, 16 samples): picture advan
 0.9998), monotonic, last rendered block's demo time minus picture -0.049..+0.036 s (a first bound "block ahead, 0..0.2
 s" was wrong: the picture extrapolates past the last block by the context time since its message). fftest **ALL
 CHECKS PASSED, 69 ok**.
+
+## Session 103 (2026-12-22) - scene loads as a fast machine; the 161.565 s camera call
+
+User feedback on the live player: "transitions are too slow", "the end of scene 6 is incorrect", "the second part
+is missing" (part 2 = SCRIPT2.UNR + ALEX.XM, Session 102: not addressed here, the README says it is missing).
+
+**How a scene change is scheduled (listing).** The dispatcher 0x111368 enters the next SCRIPT.UNR line when the XM
+position passes its (order,row), one line per call. `Init sceneN.exp`'s start loads the file *inside* the start
+function (the dispatcher and the screen stop meanwhile), sets the camera pointer [0x1a13e8] = [0x1a144c] (record 0,
+0x117b0e..0x117b1b), pops the scene rate (0x117c7a) and zeroes [0x19437c]; the driver's first frame zeroes it again
+(0x119350/0x1187f4). SetCam's start 0x1100c8: record (0x1100fa), rate (0x110112 when non-zero), tick =
+trunc(start*[0x190004]/rate) (0x110117..0x110135). The tick runs from the PIT callback 0x1133b0 at 100.00687 Hz. No
+code waits on a time across the load: its length is CPU speed only (the emulator's virtual 50 MIPS).
+
+**What the measured table shows** (`/tmp/tribes-agent/segs.mjs`: segments of the table by tick restarts vs script
+rows): after each Init the first frame comes 1.07-3.6 s after the row (scene 1 17.13 vs 14.79, scene 2 45.268 vs
+44.188, scene 3 64.145 vs 61.688, scene 4 71.930 vs 70.855, scene 5 88.557 vs 87.799, scene 6 133.910 vs 130.299); for
+scenes 2 and 6 the first SetCam (entered after the load) was then overwritten by the driver's first-frame reset:
+scene 2 ran from t=0 (rate 27) instead of 20, scene 6 from t=0 (rate 28) instead of 48 (it reached t=29.4 before
+SetCam 6). On-time SetCams inside a scene show the first new-camera frame 0.13-0.28 s after the row (the emulator's
+slow frame after a camera change; kept). Rows past a pattern's end: `3 65 Init scene2.exp`, `6 64 Init scene4.exp`
+and `18 41 SetCam` are entered at the next order's row 0 (the dispatcher's `order > next.order` test); the measured
+scene-6 SetCam 6 frame (135.025) sits 0.142 s after 19:0 (134.883), like the other on-time SetCams, not 0.28 s after
+18:40.
+
+**Model (web/js/render/loadmodel.js, default in the player; `?loads=measured` = old behaviour).** For each Init of
+scene 1-6, from its pass time to the first reset the emulator also took on time (its second SetCam or DeInit), the
+measured frames are dropped (plus the window camera's late frames after it, which carry the probe's own `rec`) and
+frames are derived one per tick: record 0 at Init's rate from the Init row, then the first SetCam's record/rate with
+tick = setCamTick + ticks since its row; scene 1's credit fade gets r = ticks since the Init row, t0 = r at the first
+frame of each `showcredit` step. live.js's fade mode now takes `f.rec`/`f.time` when a frame has them.
+`node /tmp/tribes-agent/lm.mjs`: 2,992 (2,994 after the fix below) -> 7,474 frames, 713 dropped, 5,193 derived;
+windows 14.790-27.105, 44.188-61.549, 61.688-70.716, 70.855-74.049, 87.799-93.216, 130.299-134.883 s. Same (record,
+time) as verified captures, at new times: fbS2a 47.608 s, fbS3a 61.748 s, fbS4a 70.895 s, fbS5a 88.088 s; fbS6a
+(t=5.88 at rate 28) has no counterpart (the model's scene 6 runs Init's rate 42 for 0.14 s, then 47.88+), and fb12
+neither (scene 1's camera now runs 2.2 s ahead of the credit fades). Not modelled: the eyetun (0.62 s) and eyepeop
+(1.51 s) loads (stateful scenes: per-frame trail, measured hand state and `lt`), the 12.7 s intro before the music
+(the loader before 14.79 s; MUSIC_START anchors the whole clock).
+
+**161.565 s.** The camera calls 161.565101 (rec 4, t=295) and 161.665092 (rec 4, t=297) come after the `22 0 SetCam
+2 170 33` row (161.549) and were dropped by export-sceneframes.mjs (script state already rec 2; the probe-rec rule
+only covered the live ranges). The tool now keeps them in the tatoomorph range too; the two frames were inserted into
+the shipped table from `/tmp/tribes-agent/clocksr253.json` (a regeneration of the whole table from clocksr253 +
+eyeref2 does not reproduce the shipped one: 33 entries differ, the `tl` levels and TheEnd come from other steps, so
+the table was patched, not regenerated). The 161.65 s fbcap capture (flip 161.6508) is that frame: capture hash
+1160757297 (LE RGB565 -> RGBA FNV, `/tmp/tribes-agent/caphash.mjs`; the same rule gives 4098451192 / 2166074098 /
+299486113 for 143.8 / 152.75 / 188.35, the fftest values).
+
+Commands: `node /tmp/tribes-agent/segs.mjs`; `node /tmp/tribes-agent/lm.mjs`;
+`node web/tools/test-driverframes.mjs /tmp/tribes-agent/fbS4a.json /tmp/tribes-agent/clocksr142.json` (4/4
+64000/64000, unchanged); `cd web && python3 -m http.server 8123` then `node web/tools/fftest.mjs
+http://127.0.0.1:8123/index.html` (the capture checks now run on `?loads=measured`, then a fast-model section).
+
+fftest: on HEAD (before this session, `git worktree` copy) the run failed one check, the sustained-play bound
+(|last block - picture| < 0.1 s: measured 0.074..0.159 s with a reported output latency of 159 ms; this session's
+first run 0.038..0.134 s at 105 ms; Session 102 had ~40 ms). The picture is the block time minus the latency, so the
+bound now adds the context's reported latency. With everything above: `node web/tools/fftest.mjs
+http://127.0.0.1:8123/index.html` **ALL CHECKS PASSED, 93 ok** (sustained play 0.023..0.193 s), including the new
+161.60 s check (record 4, t=295, hash 1160757297 = the capture) and the fast section: fbS2a/fbS3a/fbS4a/fbS5a hashes at
+their new times, 14.84 / 16.0 / 44.24 / 61.74 / 62.50 / 70.90 / 87.85 / 130.35 / 132.0 s drawn live as derived frames,
+38.20 s title and 143.80 s scene 6 unchanged, 10.0 s intro, 0 console errors.

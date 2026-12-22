@@ -9,8 +9,9 @@
 // Every picture is drawn by the readable port, live, in the browser (js/live.js): no captured or precomputed frames
 // are shipped.  For a time, live.frameAt gives the demo frame shown then (the measured per-frame scene clock table,
 // assets/timeline/scene1-frames.json: when each frame happened and its tick, not its pixels), and live.render draws
-// it from TRIBES.TP7.  Across a gap (scene loads, where the original flips nothing, and the depth-of-field stretch the
-// port does not draw) the last frame is held, and the label says so.  Before scene 1's first frame the intro picture
+// it from TRIBES.TP7.  Scenes 1-6's load pauses are replaced by a fast-machine model (js/render/loadmodel.js; the
+// emulator's timing with ?loads=measured).  Across a gap (the eyetun/eyepeop loads, where the original flips nothing,
+// and the depth-of-field stretch the port does not draw) the last frame is held, and the label says so.  Before scene 1's first frame the intro picture
 // comein3.jpg is shown (from the first flip at 2.087 s), decoded by the port.
 //
 // `PLAYER.state()` reports the clock, the script position and which picture is up, `PLAYER.hash()` is an FNV-1a of the
@@ -78,6 +79,7 @@ function describe(s) {
       parts.push(`picture: the port's own renderer, live (vt ${L.vt.toFixed(3)}: camera record ${L.record}, ` +
                  `t=${L.time.toFixed(3)}, rate ${L.rate}, credit step ${L.step}, fade level ${L.level})`);
     }
+    if (L.model === 'fast') parts.push('when: the fast-machine load model (scene loads taken as instant), not a measured frame time');
     if (L.held) parts.push(`held since ${L.vt.toFixed(2)} s (the original flips nothing here: scene load, or a stretch the port does not draw)`);
   } else if (state.source === 'intro') {
     parts.push('picture: the intro picture comein3.jpg, decoded by the port (its 640x480 display is not ported or compared)');
@@ -112,7 +114,7 @@ function paint() {
       state.picture = liveKey;
       state.source = 'live';
       state.sourceTime = lf.vt;
-      state.liveInfo = { vt: lf.vt, tick: lf.tick, time: info.time, record: info.shot.camera,
+      state.liveInfo = { vt: lf.vt, tick: lf.tick, time: info.time, record: info.shot.camera, model: lf.model || null,
                          start: info.shot.cameraStart, rate: info.shot.cameraRate, step: info.shot.creditStep,
                          level: info.level, picture: info.picture, mode: info.mode, particles: info.particles ?? null,
                          unported: info.unported, held: lf.held };
@@ -331,7 +333,10 @@ async function init() {
   if (timeline) {
     try {
       const { createLive } = await import('./live.js');
-      live = await createLive('.');
+      // ?loads=measured keeps the emulator's scene-load times (the measured table as it is); the default models a
+      // fast machine whose loads take no time (js/render/loadmodel.js)
+      const loads = new URLSearchParams(location.search).get('loads') === 'measured' ? 'measured' : 'fast';
+      live = await createLive('.', { loads });
       liveImage = ctx.createImageData(320, 200);
     } catch (e) {
       live = null;
@@ -364,8 +369,12 @@ window.PLAYER = {
   state: () => ({ position: state.position, playing: state.playing, picture: state.picture,
                   source: state.source, sourceTime: state.sourceTime, live: state.liveInfo,
                   duration: state.duration, entry: state.entry, liveFrames: live ? live.frames.length : 0,
+                  loads: live ? (live.loadModel ? 'fast' : 'measured') : null,
                   liveError }),
   seek, play, pause, hash, MUSIC_START,
+  /** The demo times of the live frames with this mode, camera record and scene time (fftest seeks to them). */
+  findLive: (mode, rec, time) => (live ? live.frames.filter((f) => f.mode === mode && f.rec === rec && f.time === time)
+    .map((f) => f.vt) : []),
   /** The port's row clock at demo time t: the (order, row) the script sees (for the music check in fftest). */
   rowAt: (t) => { const p = timeline ? timeline.clock.positionAt(t - MUSIC_START) : null; return p ? { order: p.order, row: p.row, t: p.t } : null; },
 };

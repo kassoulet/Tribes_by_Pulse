@@ -135,8 +135,12 @@ for (const cam of cams) {
   if (!stateMatches(st, cam)) {
     // At a SetCam/effect boundary the script state has already moved to the next line while the probe's camera call
     // still belongs to the previous camera (one frame).  Keep scene-6 frames with the probe's own record and time.
-    if (!isTitle && st.scene === 'scene6.exp' && scene6Live(cam.vt)) {
-      frames.push({ vt: cam.vt, time: cam.time, rec: cam.rec, mode: 'scene6' });
+    // Session 103: also inside the tatoomorph stretch (the SetCam 2 at 161.549 s: camera calls 161.565 and 161.665
+    // still drew record 4, and the 161.65 s capture is the first of them)
+    const inTatoo = cam.vt >= SCENE6_TATOO[0] && cam.vt < SCENE6_TATOO[1];
+    if (!isTitle && st.scene === 'scene6.exp' && (scene6Live(cam.vt) || inTatoo)) {
+      frames.push(inTatoo ? { vt: cam.vt, time: cam.time, rec: cam.rec, mode: 'scene6', unported: 'tatoomorph' }
+                          : { vt: cam.vt, time: cam.time, rec: cam.rec, mode: 'scene6' });
       sceneCounts.scene6 = (sceneCounts.scene6 || 0) + 1;
       continue;
     }

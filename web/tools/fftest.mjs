@@ -56,7 +56,10 @@ const ev = async (e) => {
 let fails = 0;
 const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL ') + msg); if (!ok) fails++; };
 
-await send('browsingContext.navigate', { context: ctx, url, wait: 'complete' });
+// The checks below against emulator captures run on the measured table (?loads=measured: the emulator's own scene-load
+// times); the default page (fast-machine loads, js/render/loadmodel.js) is checked after the music section.
+const withQ = (u, q) => u + (u.includes('?') ? '&' : '?') + q;
+await send('browsingContext.navigate', { context: ctx, url: withQ(url, 'loads=measured'), wait: 'complete' });
 let up = false;
 for (let i = 0; i < 60; i++) { await sleep(250); if (await ev('window.PLAYER && window.PLAYER.ready') === true) { up = true; break; } }
 const err = await ev('window.PLAYER && window.PLAYER.error');
@@ -210,9 +213,10 @@ check(gs.source === 'live' && gs.live && gs.live.held, `44.80 s (scene-2 load ga
 // the fade itself, with the measured per-frame levels (tl): re/eyeref.py's capture at 155.02 s
 
 // Session 101: the finished tatoomorph (KID TORSE texture = the level-255 cross-fade of kidbody2/kidbody3): the
-// re/fbcap.py captures at 158.06 and 165.00 s (hashes of the captures' own pixels; the 161.65 s capture's camera call
-// 161.565 is not in the frame table, so the player shows the 161.458 frame there)
-for (const [t, want] of [[155.00, 49095608], [158.00, 1373400023], [165.00, 2092944249]]) {
+// re/fbcap.py captures at 158.06, 161.65 and 165.00 s (hashes of the captures' own pixels)
+// Session 103: the camera call 161.565101 (record 4, t=295, after the SetCam 2 row) is in the table now; the 161.65 s
+// capture (flip 161.6508) is its frame: hash of the capture's own pixels 1160757297
+for (const [t, want] of [[155.00, 49095608], [158.00, 1373400023], [161.60, 1160757297], [165.00, 2092944249]]) {
   await ev(`PLAYER.seek(${t})`);
   await sleep(800);
   const st = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
@@ -287,7 +291,8 @@ async function musicChecks(wantRate) {
   await sleep(1000);
   // sustained play (no seek): 8 s from 100 s, sampled every 0.5 s; the picture must advance with the wall clock and
   // sit on the music: picture = last block's demo time - one block - latency + context time since that block's message,
-  // so it stays within a block + latency + message delay of the last rendered block, either side (|d| < 0.1 s)
+  // so it stays within a block + latency + message delay of the last rendered block, either side (|d| < 0.1 s + the
+  // context's reported output latency: Session 103 saw 105-159 ms latencies and lags up to 0.159 s, on HEAD too)
   await ev('PLAYER.seek(100.0)');
   await sleep(800);
   const smp = [];
@@ -298,7 +303,7 @@ async function musicChecks(wantRate) {
   const dw = smp.at(-1).w - smp[0].w, dp = smp.at(-1).c.picture - smp[0].c.picture;
   const lags = smp.map((x) => x.c.renderedTime - x.c.picture);
   const mono = smp.every((x, i) => !i || x.c.picture >= smp[i - 1].c.picture);
-  check(smp.every((x) => x.c.source === 'music') && mono && Math.abs(dp / dw - 1) < 0.02 && Math.max(...lags.map(Math.abs)) < 0.1,
+  check(smp.every((x) => x.c.source === 'music') && mono && Math.abs(dp / dw - 1) < 0.02 && Math.max(...lags.map(Math.abs)) < 0.1 + (cs.latency || 0),
         `8 s of play from 100 s: picture advanced ${dp.toFixed(3)} s in ${dw.toFixed(3)} s wall (rate ${(dp / dw).toFixed(4)}), monotonic ${mono}, ` +
         `last rendered block minus picture ${Math.min(...lags).toFixed(3)}..${Math.max(...lags).toFixed(3)} s`);
   const rs = JSON.parse(await ev('JSON.stringify(clockSource())'));
@@ -310,6 +315,50 @@ async function musicChecks(wantRate) {
   check(p1.source === 'paused' && p1.musicPos === p2.musicPos, `pause stops the module (music ${p1.musicPos.toFixed(3)} -> ${p2.musicPos.toFixed(3)} s)`);
 }
 await musicChecks(48000);
+
+// The default page: scene loads modelled as instant (js/render/loadmodel.js, Session 103).  The derived frames carry the
+// same (record, time) values as the measured ones where both exist, so the verified captures must come out again
+// at their new times; scene 1's fast frames pair the camera with a different fade level (nothing to compare with).
+await send('browsingContext.navigate', { context: ctx, url, wait: 'complete' });
+let upF = false;
+for (let i = 0; i < 60; i++) { await sleep(250); if (await ev('window.PLAYER && window.PLAYER.ready') === true) { upF = true; break; } }
+const stF = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
+check(upF && stF.loads === 'fast' && stF.liveFrames > 7000, `default page: fast-machine loads, ${stF.liveFrames} live frames`);
+for (const [mode, rec, time, want, label] of [['scene2', 0, 112.31999969482422, 1973706742, 'fbS2a'],
+                                               ['scene3', 0, 2.3999998569488525, 1654902647, 'fbS3a'],
+                                               ['scene4', 0, 0.11999999731779099, 1170452517, 'fbS4a'],
+                                               ['scene5', 0, 16.279998779296875, 1821956291, 'fbS5a']]) {
+  const vts = JSON.parse(await ev(`JSON.stringify(PLAYER.findLive('${mode}', ${rec}, ${time}))`));
+  if (!vts.length) { check(false, `fast table has a ${mode} frame at record ${rec}, t=${time}`); continue; }
+  await ev(`PLAYER.seek(${vts[0] + 0.002})`);
+  await sleep(300);
+  const st = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
+  const h = await ev('PLAYER.hash()');
+  check(st.source === 'live' && st.live && st.live.mode === mode && st.live.model === 'fast' && st.live.time === time,
+        `fast: ${mode} record ${rec} t=${time} is a derived frame at ${vts[0].toFixed(3)} s (${st.live && st.live.model})`);
+  check(h === want, `fast: that frame's pixels equal the node-rendered ${label} (${h} vs ${want})`);
+}
+// the old load gaps are drawn: each scene's first frame comes at its Init row (0.05 s after it here)
+for (const [t, mode] of [[14.84, 'fade'], [16.0, 'fade'], [44.24, 'scene2'], [61.74, 'scene3'], [62.50, 'scene3'],
+                         [70.90, 'scene4'], [87.85, 'scene5'], [130.35, 'scene6'], [132.0, 'scene6']]) {
+  await ev(`PLAYER.seek(${t})`);
+  await sleep(200);
+  const st = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
+  check(st.source === 'live' && st.live && st.live.mode === mode && st.live.model === 'fast' && !st.live.held,
+        `fast: ${t.toFixed(2)} s drawn live as ${mode} (${st.source}, ${st.live && st.live.mode}, record ${st.live && st.live.record}, t=${st.live && st.live.time})`);
+}
+// outside the windows the measured frames are unchanged
+for (const [t, mode, want] of [[38.20, 'title', 3421847149], [143.80, 'scene6', 4098451192]]) {
+  await ev(`PLAYER.seek(${t})`);
+  await sleep(300);
+  const st = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
+  const h = await ev('PLAYER.hash()');
+  check(st.live && st.live.mode === mode && !st.live.model && h === want, `fast: ${t.toFixed(2)} s keeps the measured ${mode} frame (${h} vs ${want})`);
+}
+await ev('PLAYER.seek(10.0)');
+await sleep(150);
+check(JSON.parse(await ev('JSON.stringify(PLAYER.state())')).source === 'intro', 'fast: 10.00 s still shows the intro picture');
+check(logs.length === 0, `no console errors on the default page (${logs.length})`);
 // FF_44K=1: the same at 44.1 kHz (whole-sample ticks differ: the song runs 237.265 s instead of 237.408 s).  Not in
 // the default run: in headless Firefox the forced 44.1 kHz context passed the 30/90/150/200 s seeks and then, after the
 // 240 s seek, its clock ran the module to the song's end within ~0.1 s (ac.currentTime frozen while ~40 blocks were

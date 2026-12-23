@@ -7,7 +7,7 @@
 import fs from 'fs';
 import { vertex, divide, edgeDiffs, sortByY, edgeReciprocal, edgeParameter, scanCoefficients, PIW, PUW, PVW } from '../js/render/edge.js';
 
-const cap = JSON.parse(fs.readFileSync(process.argv[2] || '/tmp/tribes-agent/edge12.json'));
+const cap = JSON.parse(fs.readFileSync(process.argv[2] || process.env.HOME + '/tmp/claude/tribes-agent/edge12.json'));
 const by = {};
 for (const r of cap.recs) (by[r.at] ||= []).push(r);
 

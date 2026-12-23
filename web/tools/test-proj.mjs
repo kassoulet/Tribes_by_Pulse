@@ -1,9 +1,9 @@
 // Compares web/js/render/project.js against re/projref.py's dump of the original's own vertex stage.
-//   node web/tools/test-proj.mjs [dump.json]      (default /tmp/tribes-agent/proj.json)
+//   node web/tools/test-proj.mjs [dump.json]      (default ~/tmp/claude/tribes-agent/proj.json)
 import { readFileSync } from 'node:fs';
 import { projectVertex, V, VERTEX_FLOATS, VIEW_320x200 } from '../js/render/project.js';
 
-const path = process.argv[2] || '/tmp/tribes-agent/proj.json';
+const path = process.argv[2] || process.env.HOME + '/tmp/claude/tribes-agent/proj.json';
 const d = JSON.parse(readFileSync(path, 'utf8'));
 const f32 = Math.fround;
 const asF = v => { const b = new DataView(new ArrayBuffer(4)); b.setUint32(0, v >>> 0, true); return b.getFloat32(0, true); };

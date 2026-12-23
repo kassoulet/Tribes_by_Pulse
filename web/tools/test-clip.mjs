@@ -7,11 +7,11 @@
 // not write keep whatever the bump allocator's block held before: the pool is recycled, so those bytes are pool
 // residue (0xEEEEEEEE on a virgin block, an earlier record's leftovers otherwise) and are not something a port can
 // recompute.  A record that survives a pass is compared as all 96 bytes.
-// usage: node web/tools/test-clip.mjs [/tmp/tribes-agent/clip15.json]
+// usage: node web/tools/test-clip.mjs [~/tmp/claude/tribes-agent/clip15.json]
 import fs from 'fs';
 import { clipList, planeT, PASSES, PLANE } from '../js/render/clip.js';
 
-const cap = JSON.parse(fs.readFileSync(process.argv[2] || '/tmp/tribes-agent/clip15.json', 'utf8'));
+const cap = JSON.parse(fs.readFileSync(process.argv[2] || process.env.HOME + '/tmp/claude/tribes-agent/clip15.json', 'utf8'));
 
 const FL = { vx: 6, vy: 7, sx: 8, sy: 9, w: 10, u: 11, v: 12, flags: 15, iw: 17, invW: 23 };
 const recOf = (hex) => {

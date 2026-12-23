@@ -6,14 +6,14 @@
 // materials with data/mattex.js, and matches each captured call to the material with the same nine float bit patterns
 // and the same exponent - so the table is compared without trusting the probe's bookkeeping.
 //
-// usage: node web/tools/test-flat.mjs [/tmp/tribes-agent/flat.json] [ROOT]
+// usage: node web/tools/test-flat.mjs [~/tmp/claude/tribes-agent/flat.json] [ROOT]
 import fs from 'node:fs';
 import path from 'node:path';
 import { Tp7 } from '../js/data/tp7.js';
 import { parseUexp } from '../js/data/exp.js';
 import { TextureCache, bindMaterials } from '../js/data/mattex.js';
 
-const refPath = process.argv[2] || '/tmp/tribes-agent/flat.json';
+const refPath = process.argv[2] || process.env.HOME + '/tmp/claude/tribes-agent/flat.json';
 const root = path.resolve(import.meta.dirname, '..', '..');
 if (!fs.existsSync(refPath)) {
   console.error(`missing ${refPath} - run: ~/venv/bin/python -I re/flatref.py 24 ${refPath} 200`);

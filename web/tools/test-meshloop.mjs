@@ -4,11 +4,11 @@
 //   * every mesh, in order: the three globals 0x1c5d00 / 0x1c5d04 / 0x1c5d08 the loop stored, bit for bit, against the
 //     corner `meshLoop` builds from the record's +0x1e8 / +0x1ec / +0x1f0
 //
-// usage: node web/tools/test-meshloop.mjs [/tmp/tribes-agent/meshloop.json]
+// usage: node web/tools/test-meshloop.mjs [~/tmp/claude/tribes-agent/meshloop.json]
 import fs from 'node:fs';
 import { meshLoop } from '../js/render/walk.js';
 
-const path = process.argv[2] || '/tmp/tribes-agent/meshloop.json';
+const path = process.argv[2] || process.env.HOME + '/tmp/claude/tribes-agent/meshloop.json';
 if (!fs.existsSync(path)) {
   console.error(`missing ${path} - run: ~/venv/bin/python -I re/meshloopref.py 24.0 ${path} 4`);
   process.exit(2);

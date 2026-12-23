@@ -9,7 +9,7 @@ import fs from 'fs';
 import { vertex } from '../js/render/edge.js';
 import { drawTriangle, ROW_STRIDE } from '../js/render/rowLoop.js';
 
-const REF = process.argv[2] || '/tmp/tribes-agent/rows15.json';
+const REF = process.argv[2] || process.env.HOME + '/tmp/claude/tribes-agent/rows15.json';
 const d = JSON.parse(fs.readFileSync(REF, 'utf8'));
 const buf = fs.readFileSync(REF + '.buf');
 const tabBytes = fs.readFileSync(REF + '.tab');

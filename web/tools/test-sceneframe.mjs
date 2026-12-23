@@ -1,6 +1,6 @@
 // tribesfi -- the archive frame (render/sceneframe.js) against the demo's own frame.
 //
-// The reference is the frame fbwr.py captured in /tmp/tribes-agent/fb12.json: the first flip after vt 22.0, drawn by the
+// The reference is the frame fbwr.py captured in ~/tmp/claude/tribes-agent/fb12.json: the first flip after vt 22.0, drawn by the
 // camera call at vt 22.0485 whose time argument is 59.04 scene units (12.0 units/s from vt 17.1346, re/camwalk.py) on
 // camera record 5 ([0x1a13e8] = 0x40fcbf8 = [0x1a144c] + 0x138*5, re/camref.py).  At record 5, time 59.04, that is the
 // shot the demo drew.
@@ -27,7 +27,7 @@
 // 58.2 with record 5 (the flip at 22.0056) where the port painted 288 pixels.  The per-record table is printed as a
 // diagnostic; the script's record (5) must match 64000/64000.
 //
-// usage: node web/tools/test-sceneframe.mjs [/tmp/tribes-agent/fb12.json] [/tmp/tribes-agent/clocksr.json]
+// usage: node web/tools/test-sceneframe.mjs [~/tmp/claude/tribes-agent/fb12.json] [~/tmp/claude/tribes-agent/clocksr.json]
 import fs from 'node:fs';
 import path from 'node:path';
 import { inflateSync } from 'node:zlib';
@@ -49,8 +49,8 @@ import { parseXm, rowClock } from '../js/data/xmtiming.js';
 import { scriptStateAt, cameraTime } from '../js/render/scenestate.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
-const capPath = process.argv[2] || '/tmp/tribes-agent/fb12.json';
-const clockPath = process.argv[3] || '/tmp/tribes-agent/clocksr.json';
+const capPath = process.argv[2] || process.env.HOME + '/tmp/claude/tribes-agent/fb12.json';
+const clockPath = process.argv[3] || process.env.HOME + '/tmp/claude/tribes-agent/clocksr.json';
 // re/clocksref.py 23.0: the 0x1312d4 call that drew this flip (the frame's own shot) is at vt 22.048456983092212 with
 // the tick counter [0x19437c] = 492.  Everything else about the shot is derived from the script below.
 const REF_VT = 22.048456983092212;

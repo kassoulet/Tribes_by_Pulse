@@ -10,11 +10,11 @@
 //
 // all bit for bit.  Cases whose key span leaves the dumped key array are skipped and counted.
 //
-// usage: node web/tools/test-objinst.mjs [/tmp/tribes-agent/objstack.json]
+// usage: node web/tools/test-objinst.mjs [~/tmp/claude/tribes-agent/objstack.json]
 import fs from 'node:fs';
 import { composeObject, keyCursor, tailPosition, tailMatrices } from '../js/render/objectinst.js';
 
-const path = process.argv[2] || '/tmp/tribes-agent/objstack.json';
+const path = process.argv[2] || process.env.HOME + '/tmp/claude/tribes-agent/objstack.json';
 if (!fs.existsSync(path)) {
   console.error(`missing ${path} - run: ~/venv/bin/python -I re/objstack.py 24 ${path} 60 4`);
   process.exit(2);

@@ -1,6 +1,6 @@
 // Check web/js/render/classanim.js against re/classref.py captures.
 //
-//   node web/tools/test-classseek.mjs /tmp/tribes-agent/cl_3.7.json ...
+//   node web/tools/test-classseek.mjs ~/tmp/claude/tribes-agent/cl_3.7.json ...
 //
 // For every captured class animation the capture holds the block's state at entry (the key array, the index, the cached
 // span/times/quaternions, the flags byte) and again right after 0x1300f8 returned (`seek`), so the port is re-run from

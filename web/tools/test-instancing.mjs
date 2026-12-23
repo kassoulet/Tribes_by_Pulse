@@ -12,11 +12,11 @@
 // and as pointers: the base and end (base + 60 * count) the original passed to 0x15a824, and the bias it stored to
 // 0x196c8c.
 //
-// usage: node web/tools/test-instancing.mjs [/tmp/tribes-agent/inst3.json]
+// usage: node web/tools/test-instancing.mjs [~/tmp/claude/tribes-agent/inst3.json]
 import fs from 'node:fs';
 import { meshStage, objectList, transform4x3 } from '../js/render/instancing.js';
 
-const path = process.argv[2] || '/tmp/tribes-agent/inst3.json';
+const path = process.argv[2] || process.env.HOME + '/tmp/claude/tribes-agent/inst3.json';
 if (!fs.existsSync(path)) {
   console.error(`missing ${path} - run: ~/venv/bin/python -I re/instref.py 24.0 ${path} 40`);
   process.exit(2);

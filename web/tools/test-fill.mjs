@@ -19,7 +19,7 @@ import { parseUexp } from '../js/data/exp.js';
 import { fillScene, MATERIAL_SIZE, MESH_SIZE, OBJECT_SIZE } from '../js/data/scenefill.js';
 
 const ROOT = new URL('../../', import.meta.url).pathname;
-const CAP = process.argv[2] || '/tmp/tribes-agent/fill4.json';
+const CAP = process.argv[2] || process.env.HOME + '/tmp/claude/tribes-agent/fill4.json';
 const ref = JSON.parse(fs.readFileSync(CAP, 'utf8'));
 const tp7 = new Tp7(new Uint8Array(fs.readFileSync(ROOT + 'TRIBES.TP7')));
 

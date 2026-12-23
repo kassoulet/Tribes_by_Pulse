@@ -1,6 +1,6 @@
 // Check web/js/render/morph.js against re/morphref.py captures (the original's own 0x12fbb8 output on forced inputs).
 //
-//   node web/tools/test-morph.mjs /tmp/tribes-agent/morph.json
+//   node web/tools/test-morph.mjs ~/tmp/claude/tribes-agent/morph.json
 import fs from 'node:fs';
 import { morphMesh, MORPH_STRIDE } from '../js/render/morph.js';
 

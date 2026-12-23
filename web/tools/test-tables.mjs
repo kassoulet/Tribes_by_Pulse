@@ -1,12 +1,12 @@
 // Does the port's fade-table builder reproduce the tables the colour pass reads?  re/fbwr.py dumps the pair the pass
 // addresses (dither, 32-byte gap, colour) straight out of the emulator's memory; this builds the same layout from the
 // two ramps and compares every byte.
-//   node web/tools/test-tables.mjs [/tmp/tribes-agent/fb12.json]
+//   node web/tools/test-tables.mjs [~/tmp/claude/tribes-agent/fb12.json]
 import fs from 'fs';
 import { inflateSync } from 'zlib';
 import { buildFadeBuffer, T1_OFFSET, TABLE_BYTES } from '../js/render/fadeTables.js';
 
-const REF = process.argv[2] || '/tmp/tribes-agent/fb12.json';
+const REF = process.argv[2] || process.env.HOME + '/tmp/claude/tribes-agent/fb12.json';
 const d = JSON.parse(fs.readFileSync(REF, 'utf8'));
 const call = d.dith && d.dith[0];
 if (!call) { console.log('no colour-pass dump in this capture'); process.exit(1); }

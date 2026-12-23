@@ -1,14 +1,14 @@
 // node web/tools/test-data.mjs [REFDIR] : decode TRIBES.TP7 with the readable port (web/js/data) and compare every packed entry
 // byte for byte with the original decoder's own output: LZSS ('2') against re/lzref.py and arithmetic-coded ('3') against
-// re/acref.py (default dirs /tmp/tribes-agent/lzref and /tmp/tribes-agent/acref, override with REF= / ACREF=).
+// re/acref.py (default dirs ~/tmp/claude/tribes-agent/lzref and ~/tmp/claude/tribes-agent/acref, override with REF= / ACREF=).
 // '0' entries are stored, so they must come out as the archive bytes themselves. Prints one line per entry and a summary;
 // exits 1 if anything differs.
 import fs from 'fs';
 import { Tp7 } from '../js/data/tp7.js';
 
 const ROOT = new URL('../../', import.meta.url).pathname;
-const REF = process.env.REF || process.argv[2] || '/tmp/tribes-agent/lzref';
-const ACREF = process.env.ACREF || '/tmp/tribes-agent/acref';
+const REF = process.env.REF || process.argv[2] || process.env.HOME + '/tmp/claude/tribes-agent/lzref';
+const ACREF = process.env.ACREF || process.env.HOME + '/tmp/claude/tribes-agent/acref';
 const bytes = new Uint8Array(fs.readFileSync(ROOT + 'TRIBES.TP7'));
 const tp7 = new Tp7(bytes);
 let exact = 0, bad = 0, skipped = 0;

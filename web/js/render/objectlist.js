@@ -17,7 +17,7 @@
 // writes (+0x2c / +0x30 / +0x44 / +0x48) start at zero: the fill does not write them.
 //
 // Measured against re/tailsref.py's dump of 0x15a824 (the objects it read at 0x15a82d, scene 1): for the 226 kind-3
-// objects in /tmp/tribes-agent/tails1.json, all 678 vertex coordinates, all 678 vertex normals and all 226 face normals
+// objects in ~/tmp/claude/tribes-agent/tails1.json, all 678 vertex coordinates, all 678 vertex normals and all 226 face normals
 // are bit-exact, each triangle found by its three vertices among the archive's 767; the material's +0x6b and the kind
 // nibble of +0x6c agree on all 226.  `web/tools/test-objectlist.mjs` redoes that comparison.
 

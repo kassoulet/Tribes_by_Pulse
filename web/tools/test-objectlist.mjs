@@ -10,7 +10,7 @@
 //   * the material's +0x6b and the kind nibble of +0x6c
 //
 // usage: node web/tools/test-objectlist.mjs SCENE1_COUNTS_CAPTURE TAILS.json
-//   e.g. node web/tools/test-objectlist.mjs /tmp/tribes-agent/objframes.json /tmp/tribes-agent/tails1.json
+//   e.g. node web/tools/test-objectlist.mjs ~/tmp/claude/tribes-agent/objframes.json ~/tmp/claude/tribes-agent/tails1.json
 import fs from 'node:fs';
 import { Tp7 } from '../js/data/tp7.js';
 import { parseUexp } from '../js/data/exp.js';
@@ -18,8 +18,8 @@ import { fillScene } from '../js/data/scenefill.js';
 import { sceneObjectLists } from '../js/render/objectlist.js';
 
 const ROOT = new URL('../../', import.meta.url).pathname;
-const framesFile = process.argv[2] || '/tmp/tribes-agent/objframes.json';
-const tailsFile = process.argv[3] || '/tmp/tribes-agent/tails1.json';
+const framesFile = process.argv[2] || process.env.HOME + '/tmp/claude/tribes-agent/objframes.json';
+const tailsFile = process.argv[3] || process.env.HOME + '/tmp/claude/tribes-agent/tails1.json';
 if (!fs.existsSync(framesFile) || !fs.existsSync(tailsFile)) {
   console.error(`missing capture - run re/objphase.py FLIPS=1 and re/tailsref.py, or pass the paths`);
   process.exit(2);

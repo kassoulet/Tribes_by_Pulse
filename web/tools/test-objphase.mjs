@@ -1,6 +1,6 @@
 // Check web/js/render/objphase.js against re/objphase.py captures of 0x130018 / 0x13083c.
 //
-//   node web/tools/test-objphase.mjs /tmp/tribes-agent/objphase.json
+//   node web/tools/test-objphase.mjs ~/tmp/claude/tribes-agent/objphase.json
 //
 // Each captured row carries the object record at 0x13083c's entry (all 0x1c0 bytes, so nothing is assumed), the two key
 // arrays it walks, its two class slots ([0x1a145c] + class*0x4d) and, at every stage, the routine's own 0xdc stack frame

@@ -2,16 +2,16 @@
 //   * the object->world matrix at mesh+0x1a8 (0x13416c on the file's twelve floats) - 16 floats,
 //   * every vertex record's +0x00/+0x04/+0x08 (the transform at 0x12bf13),
 //   * every vertex record's +0x0c/+0x10/+0x14 (the normal pass at 0x13fa30).
-// Reference: ~/venv/bin/python -I re/xfmref.py 16.5 /tmp/tribes-agent/xfm.json 14.5  (hooks 0x12be8a / 0x12bf13 /
+// Reference: ~/venv/bin/python -I re/xfmref.py 16.5 ~/tmp/claude/tribes-agent/xfm.json 14.5  (hooks 0x12be8a / 0x12bf13 /
 // 0x13fba5 / 0x13fdd2 during a real scene-1 load; the frame capture is not needed).
-//   node web/tools/test-normals.mjs [/tmp/tribes-agent/xfm.json]
+//   node web/tools/test-normals.mjs [~/tmp/claude/tribes-agent/xfm.json]
 import fs from 'fs';
 import { Tp7 } from '../js/data/tp7.js';
 import { parseUexp, meshVertex } from '../js/data/exp.js';
 import { computeVertexNormals } from '../js/render/normals.js';
 
 const ROOT = new URL('../../', import.meta.url).pathname;
-const REF = process.argv[2] || '/tmp/tribes-agent/xfm.json';
+const REF = process.argv[2] || process.env.HOME + '/tmp/claude/tribes-agent/xfm.json';
 const SCENE = process.env.SCENE || 'SCENE1.EXP';
 const d = JSON.parse(fs.readFileSync(REF, 'utf8'));
 const tp7 = new Tp7(new Uint8Array(fs.readFileSync(ROOT + 'TRIBES.TP7')));

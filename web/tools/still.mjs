@@ -8,7 +8,7 @@ import { Tp7 } from '../js/data/tp7.js';
 import { parseUexp, meshVertex } from '../js/data/exp.js';
 
 const ROOT = new URL('../../', import.meta.url).pathname;
-const OUT = process.argv[2] || '/tmp/tribes-agent/scene1-preview.ppm';
+const OUT = process.argv[2] || process.env.HOME + '/tmp/claude/tribes-agent/scene1-preview.ppm';
 const W = 320, H = 200;
 const tp7 = new Tp7(new Uint8Array(fs.readFileSync(ROOT + 'TRIBES.TP7')));
 const exp = [...tp7.entries.values()].find(e => e.name.toUpperCase() === 'SCENE1.EXP');

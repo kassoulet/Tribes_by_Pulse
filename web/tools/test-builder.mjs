@@ -5,7 +5,7 @@
 import fs from 'fs';
 import { prepAttributes, fanTriangle } from '../js/render/builder.js';
 
-const cap = JSON.parse(fs.readFileSync(process.argv[2] || '/tmp/tribes-agent/builder22.json'));
+const cap = JSON.parse(fs.readFileSync(process.argv[2] || process.env.HOME + '/tmp/claude/tribes-agent/builder22.json'));
 const prep = cap.recs.filter(r => r.at === 'prep');
 const ras = cap.recs.filter(r => r.at === 'raster');
 

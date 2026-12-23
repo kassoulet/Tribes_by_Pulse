@@ -11,7 +11,7 @@
 // writes them, only the camera's own search does, so the capture's value at each call's entry is fed in (they are 1,1,0,0
 // at these calls - with the first two slots both at time 0, the demo's search had already moved to the first real key).
 //
-// usage: node web/tools/test-camera-archive.mjs [/tmp/tribes-agent/scenetracks.json]
+// usage: node web/tools/test-camera-archive.mjs [~/tmp/claude/tribes-agent/scenetracks.json]
 import fs from 'node:fs';
 import { Tp7 } from '../js/data/tp7.js';
 import { parseUexp } from '../js/data/exp.js';
@@ -19,7 +19,7 @@ import { sceneCamera } from '../js/data/scenekeys.js';
 import { updateCamera } from '../js/render/camera.js';
 
 const ROOT = new URL('../../', import.meta.url).pathname;
-const path = process.argv[2] || '/tmp/tribes-agent/scenetracks.json';
+const path = process.argv[2] || process.env.HOME + '/tmp/claude/tribes-agent/scenetracks.json';
 if (!fs.existsSync(path)) {
   console.error(`missing ${path} - run: ~/venv/bin/python -I re/scenetrackref.py 22.0 ${path} 40`);
   process.exit(2);

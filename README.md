@@ -21,8 +21,8 @@ full-screen cross-fades of the archive's kag_p1/p2/p3.raw pictures (kag_p2/p3 co
 0x115242) at level trunc(rate*0.01*tick) (0x1106cc / 0x110768), plus the doftxt1/2.raw overlays of `kidsays` /
 `grlsays` (0x110f28 / 0x110f90, key 0x07e0); its frame times are the same fast-machine model (one per tick from each
 row). Measured: the 179.45 s fbcap capture (flip 179.4707) is kidtogirldof1's level-0 frame, **64000/64000**
-(`node web/tools/test-dof.mjs /tmp/tribes-agent/fbS6late.json 179.45 girl`; levels 1-3 give 38531-38790, so the
-level is pinned), and a capture run over the stretch (`re/fbcap.py 187.0 /tmp/tribes-agent/fbDof.json ...`) gives 7
+(`node web/tools/test-dof.mjs ~/tmp/claude/tribes-agent/fbS6late.json 179.45 girl`; levels 1-3 give 38531-38790, so the
+level is pinned), and a capture run over the stretch (`re/fbcap.py 187.0 ~/tmp/claude/tribes-agent/fbDof.json ...`) gives 7
 more cross-fade frames, each **64000/64000** at one level (kid 11, 64, 144, 243; girl 15, 84, 205; levels = ticks
 since each loop's start, which the emulator reaches 0.143-0.149 s after the row, the model at the row). The
 original flips nothing between the `kidsays` flip and 179.47 s, nor after `grlsays` before 187 s (the text frames are
@@ -241,19 +241,19 @@ missing, with what is measured about each:
    TitleParticles and scenes 2-6) are the same code but were not compared with the emulator. The scene-6 tatoomorph
    (from 152.8 s) is ported (`live.js tatooMorph`; `MORPH=152.80 node web/tools/test-fbcap.mjs CAPTURE
    clocksr197.json TARGETS`): finished morph **158.06, 161.65, 165.00 s 64000/64000** (were 36566, 53235, 58369
-   without it); mid-fade: with the level of the last measured 0x1159c0 call (`MORPHREF=/tmp/tribes-agent/tatref.json`, from
+   without it); mid-fade: with the level of the last measured 0x1159c0 call (`MORPHREF=~/tmp/claude/tribes-agent/tatref.json`, from
    `re/eyeref.py 157.5 tatref.json 152.5 ...`) **154.50, 155.02, 155.55, 156.56, 157.05 s 5/5 64000/64000**; the level
    rule from the frame table's camera ticks alone gives 59092/64000 at 153.58 s (the blend reads the tick after the
    walk), so the player carries the measured levels; the player's frame table lacks
    the 161.565 s camera call, so the browser shows the 161.458 s frame at 161.6 s.  Depth of field (170.4-188.2 s)
    is not ported (see item 7).
-   **eyetun / eyepeop** (`web/tools/test-eyes.mjs /tmp/tribes-agent/eyeref.json`, replaying all 604 camera calls
+   **eyetun / eyepeop** (`web/tools/test-eyes.mjs ~/tmp/claude/tribes-agent/eyeref.json`, replaying all 604 camera calls
    from 196.5 s): eyetun 198.7, 199.2, 199.7 s **64000/64000**, 198.2 s **63998/64000** (2 pixels, (234,58) and
    (249,178), not explained; the eyetun driver does not clear the page, so a pixel the original's rasteriser left
    uncovered keeps the previous blended value - unverified guess); the fade levels of all 210 measured 0x1159c0 calls
    are equal to the port's rules (`eyetunLevel`, `handyLevel`).  **eyepeop: all 10 captured flips 64000/64000** (203,
    210, 215, 220, 225, 228, 230, 233, 236, 241 s; `HANDREF=1 node web/tools/test-eyes.mjs
-   /tmp/tribes-agent/eyeref2.json`) once the hand picture's on/off state per frame is the one measured by hooks on
+   ~/tmp/claude/tribes-agent/eyeref2.json`) once the hand picture's on/off state per frame is the one measured by hooks on
    the sync handlers 0x118de8 / 0x118e20 (`re/eyeref.py`, 99 handler calls).  That state is **measured, not derived**:
    the handlers run 0.105-0.198 s after the sync row's time in the port's row clock and no constant delay reproduces
    all 568 frames (best: 2 differ at 0.105 s); the frame table carries it as `hand` (timing data, like the ticks).
@@ -540,113 +540,113 @@ invocations are in `re/NOTES.md`.
 ```sh
 # archive + decoders, textures, scenes, fill (no demo boot for the first three)
 node web/tools/test-data.mjs && node web/tools/test-tex.mjs && node web/tools/test-exp.mjs
-node web/tools/test-fill.mjs /tmp/tribes-agent/fills5.json
-node web/tools/test-fillkeys.mjs /tmp/tribes-agent/fillkeys.json   # the chaining pass, after 0x12db5f's hook
-node web/tools/test-tangents.mjs /tmp/tribes-agent/tangents.json   # the tangent pass, right after 0x12d85a
-~/venv/bin/python -I re/fptanref.py /tmp/tribes-agent/fptan-ref.json && node web/tools/test-fptan.mjs  # the x87 fptan
-node web/tools/test-rebuild.mjs /tmp/tribes-agent/objframes.json      # archive alone vs the flips (see "not exact")
-node web/tools/test-objrecord.mjs /tmp/tribes-agent/objframes.json   # every dword of the 0x1c0 object record
+node web/tools/test-fill.mjs ~/tmp/claude/tribes-agent/fills5.json
+node web/tools/test-fillkeys.mjs ~/tmp/claude/tribes-agent/fillkeys.json   # the chaining pass, after 0x12db5f's hook
+node web/tools/test-tangents.mjs ~/tmp/claude/tribes-agent/tangents.json   # the tangent pass, right after 0x12d85a
+~/venv/bin/python -I re/fptanref.py ~/tmp/claude/tribes-agent/fptan-ref.json && node web/tools/test-fptan.mjs  # the x87 fptan
+node web/tools/test-rebuild.mjs ~/tmp/claude/tribes-agent/objframes.json      # archive alone vs the flips (see "not exact")
+node web/tools/test-objrecord.mjs ~/tmp/claude/tribes-agent/objframes.json   # every dword of the 0x1c0 object record
 
 # animation chain on the archive's own scene
-~/venv/bin/python -I re/tangentref.py 32 /tmp/tribes-agent/tangents.json   # the tangent pass + its constants
-~/venv/bin/python -I re/camwalk.py 22 /tmp/tribes-agent/camwalk.json 40     # the camera record, before and after each call
-~/venv/bin/python -I re/camtrack.py 22 /tmp/tribes-agent/camtrack.json 40   # the same, plus each track's value as it is computed
+~/venv/bin/python -I re/tangentref.py 32 ~/tmp/claude/tribes-agent/tangents.json   # the tangent pass + its constants
+~/venv/bin/python -I re/camwalk.py 22 ~/tmp/claude/tribes-agent/camwalk.json 40     # the camera record, before and after each call
+~/venv/bin/python -I re/camtrack.py 22 ~/tmp/claude/tribes-agent/camtrack.json 40   # the same, plus each track's value as it is computed
 node re/camtracks.mjs                                                     # the tracks' roles vs that dump (needs its file)
-~/venv/bin/python -I re/cameraref.py 22 /tmp/tribes-agent/camref.json 40    # the four tracks' key pairs + the record after each call
+~/venv/bin/python -I re/cameraref.py 22 ~/tmp/claude/tribes-agent/camref.json 40    # the four tracks' key pairs + the record after each call
 node web/tools/test-camera.mjs                                            # the port vs that dump (needs its file)
-~/venv/bin/python -I re/cammat.py 19 /tmp/tribes-agent/cammat.json 4        # the matrix tail stage by stage (axis, 3x3s, 3 products)
-~/venv/bin/python -I re/camweights.py 18.6 /tmp/tribes-agent/camw5.json 40  # the C/D weights, sums and keys, read after their stores
-~/venv/bin/python -I re/instref.py 24 /tmp/tribes-agent/inst3.json 60       # 0x14c3d0 in and out, per mesh, plus the cull
-node web/tools/test-instancing.mjs /tmp/tribes-agent/inst3.json            # the per-mesh stage and the cull vs that dump
-~/venv/bin/python -I re/scenetrackref.py 22 /tmp/tribes-agent/scenetracks.json 40  # the scene records' key arrays + the calls
+~/venv/bin/python -I re/cammat.py 19 ~/tmp/claude/tribes-agent/cammat.json 4        # the matrix tail stage by stage (axis, 3x3s, 3 products)
+~/venv/bin/python -I re/camweights.py 18.6 ~/tmp/claude/tribes-agent/camw5.json 40  # the C/D weights, sums and keys, read after their stores
+~/venv/bin/python -I re/instref.py 24 ~/tmp/claude/tribes-agent/inst3.json 60       # 0x14c3d0 in and out, per mesh, plus the cull
+node web/tools/test-instancing.mjs ~/tmp/claude/tribes-agent/inst3.json            # the per-mesh stage and the cull vs that dump
+~/venv/bin/python -I re/scenetrackref.py 22 ~/tmp/claude/tribes-agent/scenetracks.json 40  # the scene records' key arrays + the calls
 node web/tools/test-camera-archive.mjs                                    # the expansion and the camera driven from the archive
-~/venv/bin/python -I re/cull718ref.py 22 /tmp/tribes-agent/cull718.json 400 4     # 0x14c718's mask + the eleven resets
-node web/tools/test-cull718.mjs /tmp/tribes-agent/cull718.json             # both vs that dump
-~/venv/bin/python -I re/cull718ref.py 24 /tmp/tribes-agent/cull718f.json 800 4 "-4,-1,-1e-07,0,1e-09,0.25,0.5"
-node web/tools/test-cull718.mjs /tmp/tribes-agent/cull718f.json            # the forced behind-the-eye run
-~/venv/bin/python -I re/meshloopref.py 24 /tmp/tribes-agent/meshloop.json 4       # 0x1327ce: the mesh loop's corners
-node web/tools/test-meshloop.mjs /tmp/tribes-agent/meshloop.json
-~/venv/bin/python -I re/tex555ref.py /tmp/tribes-agent/tex555.json               # 0x136728, the 24->16-bit row
-node web/tools/test-mattex.mjs /tmp/tribes-agent/tex555.json                     # the converter + the 14 scenes' materials
-~/venv/bin/python -I re/rampdeep.py /tmp/tribes-agent/rampdeep.json             # 0x140270 per entry, integer exponents
-node web/tools/test-ramp.mjs /tmp/tribes-agent/rampdeep.json                     # the flat shade table vs that dump
-~/venv/bin/python -I re/synthtex.py /tmp/tribes-agent/synthtex.json              # 0x12e40e on synthetic texture records
-node web/tools/test-synthtex.mjs /tmp/tribes-agent/synthtex.json                 # binder + flat table vs that dump
-~/venv/bin/python -I re/objstack.py 24 /tmp/tribes-agent/objstack.json 60 4     # 0x13083c's five call sites
-node web/tools/test-objinst.mjs /tmp/tribes-agent/objstack.json                 # the composition vs that dump
-node web/tools/test-classslot.mjs /tmp/tribes-agent/classslot.json
-node web/tools/test-wiring.mjs /tmp/tribes-agent/m2.json
+~/venv/bin/python -I re/cull718ref.py 22 ~/tmp/claude/tribes-agent/cull718.json 400 4     # 0x14c718's mask + the eleven resets
+node web/tools/test-cull718.mjs ~/tmp/claude/tribes-agent/cull718.json             # both vs that dump
+~/venv/bin/python -I re/cull718ref.py 24 ~/tmp/claude/tribes-agent/cull718f.json 800 4 "-4,-1,-1e-07,0,1e-09,0.25,0.5"
+node web/tools/test-cull718.mjs ~/tmp/claude/tribes-agent/cull718f.json            # the forced behind-the-eye run
+~/venv/bin/python -I re/meshloopref.py 24 ~/tmp/claude/tribes-agent/meshloop.json 4       # 0x1327ce: the mesh loop's corners
+node web/tools/test-meshloop.mjs ~/tmp/claude/tribes-agent/meshloop.json
+~/venv/bin/python -I re/tex555ref.py ~/tmp/claude/tribes-agent/tex555.json               # 0x136728, the 24->16-bit row
+node web/tools/test-mattex.mjs ~/tmp/claude/tribes-agent/tex555.json                     # the converter + the 14 scenes' materials
+~/venv/bin/python -I re/rampdeep.py ~/tmp/claude/tribes-agent/rampdeep.json             # 0x140270 per entry, integer exponents
+node web/tools/test-ramp.mjs ~/tmp/claude/tribes-agent/rampdeep.json                     # the flat shade table vs that dump
+~/venv/bin/python -I re/synthtex.py ~/tmp/claude/tribes-agent/synthtex.json              # 0x12e40e on synthetic texture records
+node web/tools/test-synthtex.mjs ~/tmp/claude/tribes-agent/synthtex.json                 # binder + flat table vs that dump
+~/venv/bin/python -I re/objstack.py 24 ~/tmp/claude/tribes-agent/objstack.json 60 4     # 0x13083c's five call sites
+node web/tools/test-objinst.mjs ~/tmp/claude/tribes-agent/objstack.json                 # the composition vs that dump
+node web/tools/test-classslot.mjs ~/tmp/claude/tribes-agent/classslot.json
+node web/tools/test-wiring.mjs ~/tmp/claude/tribes-agent/m2.json
 
 # object phase: stage capture, then the golden flips
-TIMES=1.3,4.7,9.9,2.5,6.1,11.4 ~/venv/bin/python -I re/objphase.py 18.0 /tmp/tribes-agent/objphase.json 14.0 12 4
-node web/tools/test-objphase.mjs /tmp/tribes-agent/objphase.json
-FLIPS=1 FLIP_FROM=14 FLIP_MAX=300 ~/venv/bin/python -I re/objphase.py 48.0 /tmp/tribes-agent/objframes.json 14.0 12 8
-node web/tools/test-objframes.mjs /tmp/tribes-agent/objframes.json
+TIMES=1.3,4.7,9.9,2.5,6.1,11.4 ~/venv/bin/python -I re/objphase.py 18.0 ~/tmp/claude/tribes-agent/objphase.json 14.0 12 4
+node web/tools/test-objphase.mjs ~/tmp/claude/tribes-agent/objphase.json
+FLIPS=1 FLIP_FROM=14 FLIP_MAX=300 ~/venv/bin/python -I re/objphase.py 48.0 ~/tmp/claude/tribes-agent/objframes.json 14.0 12 8
+node web/tools/test-objframes.mjs ~/tmp/claude/tribes-agent/objframes.json
 
 # renderer
 node web/tools/test-mat.mjs && node web/tools/test-inv.mjs && node web/tools/test-anim.mjs
-node web/tools/test-meshanim.mjs /tmp/tribes-agent/m3.json && node web/tools/test-modelmat.mjs /tmp/tribes-agent/model5.json
+node web/tools/test-meshanim.mjs ~/tmp/claude/tribes-agent/m3.json && node web/tools/test-modelmat.mjs ~/tmp/claude/tribes-agent/model5.json
 node web/tools/test-proj.mjs && node web/tools/test-edge.mjs && node web/tools/test-rows.mjs
 node web/tools/test-triangles.mjs && node web/tools/test-span.mjs && node web/tools/test-frame.mjs
-~/venv/bin/python -I re/fbwr.py 24 /tmp/tribes-agent/fb12.json 22     # the demo's own frame (first flip after vt 22.0)
-node web/tools/sceneframe.mjs 59.04 /tmp/tribes-agent/sceneframe.png 5   # the archive frame, the demo's own shot -> PNG
-node web/tools/sceneframe.mjs --vt 22.048456983092212 492 /tmp/tribes-agent/sceneframe.png 0   # the same, shot derived from the script + tick
-~/venv/bin/python -I re/clocksref.py 23.0 /tmp/tribes-agent/clocksr.json    # script/clock events + camera calls (~2 min)
-node web/tools/test-scenestate.mjs /tmp/tribes-agent/clocksr.json           # the script's state/clock vs that run
+~/venv/bin/python -I re/fbwr.py 24 ~/tmp/claude/tribes-agent/fb12.json 22     # the demo's own frame (first flip after vt 22.0)
+node web/tools/sceneframe.mjs 59.04 ~/tmp/claude/tribes-agent/sceneframe.png 5   # the archive frame, the demo's own shot -> PNG
+node web/tools/sceneframe.mjs --vt 22.048456983092212 492 ~/tmp/claude/tribes-agent/sceneframe.png 0   # the same, shot derived from the script + tick
+~/venv/bin/python -I re/clocksref.py 23.0 ~/tmp/claude/tribes-agent/clocksr.json    # script/clock events + camera calls (~2 min)
+node web/tools/test-scenestate.mjs ~/tmp/claude/tribes-agent/clocksr.json           # the script's state/clock vs that run
 node web/tools/test-sceneframe.mjs                                        # it vs the demo's frame in fb12.json (script record 5, derived time)
-~/venv/bin/python -I re/fbwr2.py 23.0 /tmp/tribes-agent/fb16.json 22.93 1   # flip at vt 22.9627, level 92, step 1
-~/venv/bin/python -I re/clocksref.py 47.0 /tmp/tribes-agent/clocksr47.json  # all of scene 1 (~3 min, includes the 0x132e82 calls)
-node web/tools/test-sceneframe-run.mjs /tmp/tribes-agent/fb16.json /tmp/tribes-agent/clocksr47.json
-~/venv/bin/python -I re/fbwr2.py 25.0 /tmp/tribes-agent/fb17.json 24.05 1   # flip at vt 24.084, record 5, level 194
-node web/tools/test-sceneframe-run.mjs /tmp/tribes-agent/fb17.json /tmp/tribes-agent/clocksr47.json
-~/venv/bin/python -I re/fbwr2.py 34.0 /tmp/tribes-agent/fb18.json 33.0 1    # flip at vt 33.0118, record 6, step 2
-node web/tools/test-sceneframe-run.mjs /tmp/tribes-agent/fb18.json /tmp/tribes-agent/clocksr47.json
-~/venv/bin/python -I re/fbwr2.py 36.0 /tmp/tribes-agent/fb19.json 34.5 1    # flip at vt 34.5402, record 6 between fov keys
-node web/tools/test-sceneframe-run.mjs /tmp/tribes-agent/fb19.json /tmp/tribes-agent/clocksr47.json
-~/venv/bin/python -I re/fbwr2.py 20.4 /tmp/tribes-agent/fb20.json 19.40 1    # flip at vt 19.4558, record 5, level 144
-node web/tools/test-sceneframe-run.mjs /tmp/tribes-agent/fb20.json /tmp/tribes-agent/clocksr47.json
-~/venv/bin/python -I re/fbwr2.py 28.2 /tmp/tribes-agent/fb21.json 27.20 1    # flip at vt 27.2194, record 0, level 50
-node web/tools/test-sceneframe-run.mjs /tmp/tribes-agent/fb21.json /tmp/tribes-agent/clocksr47.json
-~/venv/bin/python -I re/fbwr2.py 30.0 /tmp/tribes-agent/fb22.json 29.00 1    # flip at vt 29.0193, record 0, level 98
-node web/tools/test-sceneframe-run.mjs /tmp/tribes-agent/fb22.json /tmp/tribes-agent/clocksr47.json
-~/venv/bin/python -I re/fbwr2.py 33.5 /tmp/tribes-agent/fb23.json 32.50 1    # flip at vt 32.5476, record 6, level 0
-node web/tools/test-sceneframe-run.mjs /tmp/tribes-agent/fb23.json /tmp/tribes-agent/clocksr47.json
-~/venv/bin/python -I re/fbwr2.py 24.5 /tmp/tribes-agent/fb24.json 23.5 1     # flip at vt 23.5483, record 5, level 210
-~/venv/bin/python -I re/fbwr2.py 26.7 /tmp/tribes-agent/fb25.json 25.7 1     # flip at vt 25.7196, record 5, level 0
-~/venv/bin/python -I re/fbwr2.py 29.1 /tmp/tribes-agent/fb26.json 28.0 1     # flip at vt 28.0194, record 0, level 212
-~/venv/bin/python -I re/fbwr2.py 30.5 /tmp/tribes-agent/fb27.json 29.45 1    # flip at vt 29.4550, record 0, level 10
-~/venv/bin/python -I re/clocksref.py 63.0 /tmp/tribes-agent/clocksr63.json    # 818 camera calls to 61.5 s
-node web/tools/test-sceneframe-run.mjs /tmp/tribes-agent/fb24.json /tmp/tribes-agent/clocksr63.json
-node web/tools/test-sceneframe-run.mjs /tmp/tribes-agent/fb25.json /tmp/tribes-agent/clocksr63.json
-node web/tools/test-sceneframe-run.mjs /tmp/tribes-agent/fb26.json /tmp/tribes-agent/clocksr63.json
-node web/tools/test-sceneframe-run.mjs /tmp/tribes-agent/fb27.json /tmp/tribes-agent/clocksr63.json
-~/venv/bin/python -I re/fbwr2.py 39.2 /tmp/tribes-agent/fbT1.json 38.15 1     # TitleParticles flip at vt 38.1542
-~/venv/bin/python -I re/fbwr2.py 50.6 /tmp/tribes-agent/fbS2a.json 49.40 1    # scene 2 flip at vt 49.4104
-node web/tools/test-driverframes.mjs /tmp/tribes-agent/fbT1.json /tmp/tribes-agent/clocksr63.json
-node web/tools/test-driverframes.mjs /tmp/tribes-agent/fbS2a.json /tmp/tribes-agent/clocksr63.json
-~/venv/bin/python -I re/partinit.py /tmp/tribes-agent/partinit.json 35.6
-node web/tools/export-sceneframes.mjs /tmp/tribes-agent/clocksr71.json      # 862 frames (through scene 3)
-~/venv/bin/python -I re/clocksref.py 142.0 /tmp/tribes-agent/clocksr142.json # camera calls to 141.9 s (scenes 4-6)
-~/venv/bin/python -I re/clocksref.py 197.5 /tmp/tribes-agent/clocksr197.json # camera calls to 196.9 s (scene 6 later cameras)
-node web/tools/export-sceneframes.mjs /tmp/tribes-agent/clocksr197.json     # -> web/assets/timeline/scene1-frames.json (2122 frames)
-~/venv/bin/python -I re/fbcap.py 198.0 /tmp/tribes-agent/fbS6late.json 143.8,152.75,161.65,170.55,179.45,188.35,197.05
-node web/tools/test-fbcap.mjs /tmp/tribes-agent/fbS6late.json /tmp/tribes-agent/clocksr197.json 143.8,152.75,188.35
-~/venv/bin/python -I re/fbwr2.py 73.0 /tmp/tribes-agent/fbS4a.json 71.95 4  # four scene-4 flips
-~/venv/bin/python -I re/fbwr2.py 89.5 /tmp/tribes-agent/fbS5a.json 88.74 4  # four scene-5 flips
-~/venv/bin/python -I re/fbwr2.py 136.0 /tmp/tribes-agent/fbS6a.json 134.1 4 # four scene-6 flips
-node web/tools/test-driverframes.mjs /tmp/tribes-agent/fbS4a.json /tmp/tribes-agent/clocksr142.json
-node web/tools/test-driverframes.mjs /tmp/tribes-agent/fbS5a.json /tmp/tribes-agent/clocksr142.json
-node web/tools/test-driverframes.mjs /tmp/tribes-agent/fbS6a.json /tmp/tribes-agent/clocksr142.json
-~/venv/bin/python -I re/fbwr2.py 65.2 /tmp/tribes-agent/fbS3a.json 64.20 4    # four scene-3 flips
-node web/tools/test-driverframes.mjs /tmp/tribes-agent/fbS3a.json /tmp/tribes-agent/clocksr71.json
+~/venv/bin/python -I re/fbwr2.py 23.0 ~/tmp/claude/tribes-agent/fb16.json 22.93 1   # flip at vt 22.9627, level 92, step 1
+~/venv/bin/python -I re/clocksref.py 47.0 ~/tmp/claude/tribes-agent/clocksr47.json  # all of scene 1 (~3 min, includes the 0x132e82 calls)
+node web/tools/test-sceneframe-run.mjs ~/tmp/claude/tribes-agent/fb16.json ~/tmp/claude/tribes-agent/clocksr47.json
+~/venv/bin/python -I re/fbwr2.py 25.0 ~/tmp/claude/tribes-agent/fb17.json 24.05 1   # flip at vt 24.084, record 5, level 194
+node web/tools/test-sceneframe-run.mjs ~/tmp/claude/tribes-agent/fb17.json ~/tmp/claude/tribes-agent/clocksr47.json
+~/venv/bin/python -I re/fbwr2.py 34.0 ~/tmp/claude/tribes-agent/fb18.json 33.0 1    # flip at vt 33.0118, record 6, step 2
+node web/tools/test-sceneframe-run.mjs ~/tmp/claude/tribes-agent/fb18.json ~/tmp/claude/tribes-agent/clocksr47.json
+~/venv/bin/python -I re/fbwr2.py 36.0 ~/tmp/claude/tribes-agent/fb19.json 34.5 1    # flip at vt 34.5402, record 6 between fov keys
+node web/tools/test-sceneframe-run.mjs ~/tmp/claude/tribes-agent/fb19.json ~/tmp/claude/tribes-agent/clocksr47.json
+~/venv/bin/python -I re/fbwr2.py 20.4 ~/tmp/claude/tribes-agent/fb20.json 19.40 1    # flip at vt 19.4558, record 5, level 144
+node web/tools/test-sceneframe-run.mjs ~/tmp/claude/tribes-agent/fb20.json ~/tmp/claude/tribes-agent/clocksr47.json
+~/venv/bin/python -I re/fbwr2.py 28.2 ~/tmp/claude/tribes-agent/fb21.json 27.20 1    # flip at vt 27.2194, record 0, level 50
+node web/tools/test-sceneframe-run.mjs ~/tmp/claude/tribes-agent/fb21.json ~/tmp/claude/tribes-agent/clocksr47.json
+~/venv/bin/python -I re/fbwr2.py 30.0 ~/tmp/claude/tribes-agent/fb22.json 29.00 1    # flip at vt 29.0193, record 0, level 98
+node web/tools/test-sceneframe-run.mjs ~/tmp/claude/tribes-agent/fb22.json ~/tmp/claude/tribes-agent/clocksr47.json
+~/venv/bin/python -I re/fbwr2.py 33.5 ~/tmp/claude/tribes-agent/fb23.json 32.50 1    # flip at vt 32.5476, record 6, level 0
+node web/tools/test-sceneframe-run.mjs ~/tmp/claude/tribes-agent/fb23.json ~/tmp/claude/tribes-agent/clocksr47.json
+~/venv/bin/python -I re/fbwr2.py 24.5 ~/tmp/claude/tribes-agent/fb24.json 23.5 1     # flip at vt 23.5483, record 5, level 210
+~/venv/bin/python -I re/fbwr2.py 26.7 ~/tmp/claude/tribes-agent/fb25.json 25.7 1     # flip at vt 25.7196, record 5, level 0
+~/venv/bin/python -I re/fbwr2.py 29.1 ~/tmp/claude/tribes-agent/fb26.json 28.0 1     # flip at vt 28.0194, record 0, level 212
+~/venv/bin/python -I re/fbwr2.py 30.5 ~/tmp/claude/tribes-agent/fb27.json 29.45 1    # flip at vt 29.4550, record 0, level 10
+~/venv/bin/python -I re/clocksref.py 63.0 ~/tmp/claude/tribes-agent/clocksr63.json    # 818 camera calls to 61.5 s
+node web/tools/test-sceneframe-run.mjs ~/tmp/claude/tribes-agent/fb24.json ~/tmp/claude/tribes-agent/clocksr63.json
+node web/tools/test-sceneframe-run.mjs ~/tmp/claude/tribes-agent/fb25.json ~/tmp/claude/tribes-agent/clocksr63.json
+node web/tools/test-sceneframe-run.mjs ~/tmp/claude/tribes-agent/fb26.json ~/tmp/claude/tribes-agent/clocksr63.json
+node web/tools/test-sceneframe-run.mjs ~/tmp/claude/tribes-agent/fb27.json ~/tmp/claude/tribes-agent/clocksr63.json
+~/venv/bin/python -I re/fbwr2.py 39.2 ~/tmp/claude/tribes-agent/fbT1.json 38.15 1     # TitleParticles flip at vt 38.1542
+~/venv/bin/python -I re/fbwr2.py 50.6 ~/tmp/claude/tribes-agent/fbS2a.json 49.40 1    # scene 2 flip at vt 49.4104
+node web/tools/test-driverframes.mjs ~/tmp/claude/tribes-agent/fbT1.json ~/tmp/claude/tribes-agent/clocksr63.json
+node web/tools/test-driverframes.mjs ~/tmp/claude/tribes-agent/fbS2a.json ~/tmp/claude/tribes-agent/clocksr63.json
+~/venv/bin/python -I re/partinit.py ~/tmp/claude/tribes-agent/partinit.json 35.6
+node web/tools/export-sceneframes.mjs ~/tmp/claude/tribes-agent/clocksr71.json      # 862 frames (through scene 3)
+~/venv/bin/python -I re/clocksref.py 142.0 ~/tmp/claude/tribes-agent/clocksr142.json # camera calls to 141.9 s (scenes 4-6)
+~/venv/bin/python -I re/clocksref.py 197.5 ~/tmp/claude/tribes-agent/clocksr197.json # camera calls to 196.9 s (scene 6 later cameras)
+node web/tools/export-sceneframes.mjs ~/tmp/claude/tribes-agent/clocksr197.json     # -> web/assets/timeline/scene1-frames.json (2122 frames)
+~/venv/bin/python -I re/fbcap.py 198.0 ~/tmp/claude/tribes-agent/fbS6late.json 143.8,152.75,161.65,170.55,179.45,188.35,197.05
+node web/tools/test-fbcap.mjs ~/tmp/claude/tribes-agent/fbS6late.json ~/tmp/claude/tribes-agent/clocksr197.json 143.8,152.75,188.35
+~/venv/bin/python -I re/fbwr2.py 73.0 ~/tmp/claude/tribes-agent/fbS4a.json 71.95 4  # four scene-4 flips
+~/venv/bin/python -I re/fbwr2.py 89.5 ~/tmp/claude/tribes-agent/fbS5a.json 88.74 4  # four scene-5 flips
+~/venv/bin/python -I re/fbwr2.py 136.0 ~/tmp/claude/tribes-agent/fbS6a.json 134.1 4 # four scene-6 flips
+node web/tools/test-driverframes.mjs ~/tmp/claude/tribes-agent/fbS4a.json ~/tmp/claude/tribes-agent/clocksr142.json
+node web/tools/test-driverframes.mjs ~/tmp/claude/tribes-agent/fbS5a.json ~/tmp/claude/tribes-agent/clocksr142.json
+node web/tools/test-driverframes.mjs ~/tmp/claude/tribes-agent/fbS6a.json ~/tmp/claude/tribes-agent/clocksr142.json
+~/venv/bin/python -I re/fbwr2.py 65.2 ~/tmp/claude/tribes-agent/fbS3a.json 64.20 4    # four scene-3 flips
+node web/tools/test-driverframes.mjs ~/tmp/claude/tribes-agent/fbS3a.json ~/tmp/claude/tribes-agent/clocksr71.json
 node web/tools/test-dispatch.mjs CAPTURE && node web/tools/test-clip.mjs CAPTURE
-node web/tools/test-driver.mjs /tmp/tribes-agent/driv.json
-~/venv/bin/python -I re/partupd.py 35.7 /tmp/tribes-agent/partupd.json 16          # the particle update, 5 calls (~70 s)
-~/venv/bin/python -I re/partupd.py 35.45 /tmp/tribes-agent/partupd2.json 4        # shorter unforced run, 2 calls
-FORCE=1 ~/venv/bin/python -I re/partupd.py 35.45 /tmp/tribes-agent/partupd3.json 2  # next update emits 2 vertices
-FORCE_LIFE=0,3,9568 ~/venv/bin/python -I re/partupd.py 35.45 /tmp/tribes-agent/partupd4.json 2  # next update removes 3
-node web/tools/test-partupd.mjs /tmp/tribes-agent/partupd.json /tmp/tribes-agent/partupd2.json /tmp/tribes-agent/partupd3.json /tmp/tribes-agent/partupd4.json
-~/venv/bin/python -I re/partref.py 37.0 /tmp/tribes-agent/partref.json && node web/tools/test-part.mjs /tmp/tribes-agent/partref.json
+node web/tools/test-driver.mjs ~/tmp/claude/tribes-agent/driv.json
+~/venv/bin/python -I re/partupd.py 35.7 ~/tmp/claude/tribes-agent/partupd.json 16          # the particle update, 5 calls (~70 s)
+~/venv/bin/python -I re/partupd.py 35.45 ~/tmp/claude/tribes-agent/partupd2.json 4        # shorter unforced run, 2 calls
+FORCE=1 ~/venv/bin/python -I re/partupd.py 35.45 ~/tmp/claude/tribes-agent/partupd3.json 2  # next update emits 2 vertices
+FORCE_LIFE=0,3,9568 ~/venv/bin/python -I re/partupd.py 35.45 ~/tmp/claude/tribes-agent/partupd4.json 2  # next update removes 3
+node web/tools/test-partupd.mjs ~/tmp/claude/tribes-agent/partupd.json ~/tmp/claude/tribes-agent/partupd2.json ~/tmp/claude/tribes-agent/partupd3.json ~/tmp/claude/tribes-agent/partupd4.json
+~/venv/bin/python -I re/partref.py 37.0 ~/tmp/claude/tribes-agent/partref.json && node web/tools/test-part.mjs ~/tmp/claude/tribes-agent/partref.json
 node web/tools/perf-span.mjs
 
 # player

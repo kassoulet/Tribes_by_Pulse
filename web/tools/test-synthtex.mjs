@@ -10,11 +10,11 @@
 //   8-bit 256x256      the 0x400 palette table 0x116148 built, and the texel table behind [mat+0]
 //   type 7, no name    the routine writes nothing
 //
-// usage: node web/tools/test-synthtex.mjs [/tmp/tribes-agent/synthtex.json]
+// usage: node web/tools/test-synthtex.mjs [~/tmp/claude/tribes-agent/synthtex.json]
 import fs from 'node:fs';
 import { bindMaterial, paletteTable } from '../js/data/mattex.js';
 
-const path = process.argv[2] || '/tmp/tribes-agent/synthtex.json';
+const path = process.argv[2] || process.env.HOME + '/tmp/claude/tribes-agent/synthtex.json';
 if (!fs.existsSync(path)) {
   console.error(`missing ${path} - run: ~/venv/bin/python -I re/synthtex.py ${path}`);
   process.exit(2);

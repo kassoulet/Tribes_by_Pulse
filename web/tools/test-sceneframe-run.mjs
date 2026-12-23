@@ -9,7 +9,7 @@
 // (0x1959bc), the probe's count and the curve's level must equal the capture's pass level, and then the frame is drawn
 // from TRIBES.TP7 + the script alone and every one of the 64000 pixels is compared.
 //
-// usage: node web/tools/test-sceneframe-run.mjs CAPTURE.json CLOCKSR.json [/tmp/tribes-agent/fb12.json ...]
+// usage: node web/tools/test-sceneframe-run.mjs CAPTURE.json CLOCKSR.json [~/tmp/claude/tribes-agent/fb12.json ...]
 import fs from 'node:fs';
 import path from 'node:path';
 import { Tp7 } from '../js/data/tp7.js';

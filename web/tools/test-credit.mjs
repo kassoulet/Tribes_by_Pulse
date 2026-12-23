@@ -15,7 +15,7 @@ const args = process.argv.slice(2);
 const given = args.filter((a) => a.endsWith('.json'));
 const TP7 = args.find((a) => !a.endsWith('.json')) || new URL('../../TRIBES.TP7', import.meta.url).pathname;
 const REFS = given.length ? given
-  : ['/tmp/tribes-agent/fb12.json', '/tmp/tribes-agent/fb13.json', '/tmp/tribes-agent/fb14.json'];
+  : [process.env.HOME + '/tmp/claude/tribes-agent/fb12.json', process.env.HOME + '/tmp/claude/tribes-agent/fb13.json', process.env.HOME + '/tmp/claude/tribes-agent/fb14.json'];
 
 const tp7 = new Tp7(new Uint8Array(fs.readFileSync(TP7)));
 const images = loadCreditImages(tp7);

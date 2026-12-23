@@ -1,13 +1,13 @@
 // Check the demo's timeline against the emulator: the parsed SCRIPT.UNR against the loader's own dispatch table, the
 // dispatcher (0x111368) against the entry index it was on at every frame, and the module's row clock against the
 // music positions the emulator was actually at.
-// usage: node web/tools/test-timeline.mjs [/tmp/tribes-agent/script75.json]
+// usage: node web/tools/test-timeline.mjs [~/tmp/claude/tribes-agent/script75.json]
 import fs from 'fs';
 import { Tp7 } from '../js/data/tp7.js';
 import { parseScript, tableOf, statesOf, entryAt, dispatch } from '../js/data/script.js';
 import { parseXm, rowClock, MUSIC_START } from '../js/data/xmtiming.js';
 
-const cap = JSON.parse(fs.readFileSync(process.argv[2] || '/tmp/tribes-agent/script75.json', 'utf8'));
+const cap = JSON.parse(fs.readFileSync(process.argv[2] || process.env.HOME + '/tmp/claude/tribes-agent/script75.json', 'utf8'));
 const ROOT = new URL('../../', import.meta.url).pathname;
 const tp7 = new Tp7(new Uint8Array(fs.readFileSync(ROOT + 'TRIBES.TP7')));
 

@@ -1,13 +1,13 @@
 // Focused check of the colour pass 0x132e82: run web/js/render/colour.js from the state the capture dumped at the
 // call (the page before the pass, the 24-bit source image, both fade tables, the fade level) and compare every store
 // the original made - address and value - with the framebuffer write log.
-//   node web/tools/test-fade.mjs [/tmp/tribes-agent/fb11.json]
+//   node web/tools/test-fade.mjs [~/tmp/claude/tribes-agent/fb11.json]
 import fs from 'fs';
 import { inflateSync } from 'zlib';
 import { fadePage, TRANSPARENT } from '../js/render/colour.js';
 import { buildFadeBuffer } from '../js/render/fadeTables.js';
 
-const REF = process.argv[2] || '/tmp/tribes-agent/fb11.json';
+const REF = process.argv[2] || process.env.HOME + '/tmp/claude/tribes-agent/fb11.json';
 const d = JSON.parse(fs.readFileSync(REF, 'utf8'));
 const call = d.dith[0];
 if (!call) { console.log('FAIL the capture has no dumped call of 0x132e82'); process.exit(1); }

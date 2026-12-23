@@ -7,14 +7,14 @@
 //      run for this half (its texture path still cannot decode under the oracle harness - see re/NOTES.md), so these are
 //      archive and code-reading checks, not a byte comparison with the binary.
 //
-// usage: node web/tools/test-mattex.mjs [/tmp/tribes-agent/tex555.json] [ROOT]
+// usage: node web/tools/test-mattex.mjs [~/tmp/claude/tribes-agent/tex555.json] [ROOT]
 import fs from 'node:fs';
 import path from 'node:path';
 import { Tp7 } from '../js/data/tp7.js';
 import { parseUexp } from '../js/data/exp.js';
 import { TextureCache, bindMaterials, rgb555, paletteTable } from '../js/data/mattex.js';
 
-const refPath = process.argv[2] || '/tmp/tribes-agent/tex555.json';
+const refPath = process.argv[2] || process.env.HOME + '/tmp/claude/tribes-agent/tex555.json';
 const root = path.resolve(import.meta.dirname, '..', '..');
 const bad = [];
 const f32 = (v) => Math.fround(v);

@@ -1,10 +1,10 @@
 // Compares web/js/render/matrix.js against re/matref.py's dump of the original's own routines.
-//   node web/tools/test-mat.mjs [dump.json]      (default /tmp/tribes-agent/mat.json)
+//   node web/tools/test-mat.mjs [dump.json]      (default ~/tmp/claude/tribes-agent/mat.json)
 import { readFileSync } from 'node:fs';
 import { zero3, zero4, identity4, copy4, embed3to4, rotXFromSinCos, rotZFromSinCos, rotFromAngle4, mul4, mul3 }
   from '../js/render/matrix.js';
 
-const path = process.argv[2] || '/tmp/tribes-agent/mat.json';
+const path = process.argv[2] || process.env.HOME + '/tmp/claude/tribes-agent/mat.json';
 const d = JSON.parse(readFileSync(path, 'utf8'));
 const f32 = Math.fround;
 let bad = 0;

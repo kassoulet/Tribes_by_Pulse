@@ -1,8 +1,8 @@
 #!/bin/sh
-# mkall.sh: regenerate every emulator file the checks need into $TR (default /tmp/tr): goldens g20 (1001 flips), g300 (500), g1020 (2000) with their tick files,
+# mkall.sh: regenerate every emulator file the checks need into $TR (default ~/tmp/claude/tr): goldens g20 (1001 flips), g300 (500), g1020 (2000) with their tick files,
 # the patch-site snapshots s1150/s1165/s1400/s1700/s2000 and the union tick file gU2.tk.json for gen.sh (GTKF). Deterministic; ~1 h wall with all jobs in parallel
 # (g1020 is the long one). Needs Python with unicorn (~/venv).
-TR=${TR:-/tmp/tr}; mkdir -p $TR; export PATH=$HOME/venv/bin:$PATH
+TR=${TR:-$HOME/tmp/claude/tr}; mkdir -p $TR; export PATH=$HOME/venv/bin:$PATH
 cd "$(dirname "$0")/.."
 python3 snap.py 20 $TR/g20 1001 > $TR/g20snap.log 2>&1 &
 python3 tkpos.py 20 1001 $TR/g20 > $TR/g20tk.log 2>&1 &

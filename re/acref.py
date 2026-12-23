@@ -35,7 +35,7 @@ def hk3(uc, a, s, u):
               'freq': [struct.unpack('<H', bytes(E.mu.mem_read(off + 0x11e052 + 2*i, 2)))[0] for i in range(512)],
               'cum': [struct.unpack('<H', bytes(E.mu.mem_read(off + 0x11ea50 + 2*i, 2)))[0] for i in range(511)],
               'symmap': [struct.unpack('<H', bytes(E.mu.mem_read(off + 0x11e850 + 2*i, 2)))[0] for i in range(256)]})
-        open(os.environ.get('DUMPTO', '/tmp/tribes-agent/orig_model.json'), 'w').write(J.dumps(d))
+        open(os.environ.get('DUMPTO', os.path.expanduser('~/tmp/claude/tribes-agent/orig_model.json')), 'w').write(J.dumps(d))
 raw=[]
 def hkr(uc, a, s, u):
     if len(raw) < 8:

@@ -27,7 +27,7 @@ let pass = 0, fail = 0;
 const bad = [];
 const ok = (name, cond, detail) => { if (cond) pass++; else { fail++; bad.push(`${name}${detail ? ': ' + detail : ''}`); } };
 
-const file = process.argv[2] || '/tmp/tribes-agent/m3.json';
+const file = process.argv[2] || process.env.HOME + '/tmp/claude/tribes-agent/m3.json';
 const cap = JSON.parse(fs.readFileSync(file, 'utf8'));
 const k = cap.consts;
 

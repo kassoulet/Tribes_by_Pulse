@@ -2,14 +2,14 @@
 # (the emulator's x87 transcendental helpers call the host libm), so it is the curve the port has to agree with, plus the
 # camera's own 39 captured arguments as the ground truth that matters.
 #
-# usage: fptanref.py OUT.json   (reads /tmp/tribes-agent/camtrack.json if it is there, for the camera cases)
+# usage: fptanref.py OUT.json   (reads ~/tmp/claude/tribes-agent/camtrack.json if it is there, for the camera cases)
 import sys, os, json, math, random
 from decimal import Decimal, getcontext, ROUND_HALF_EVEN
 
 PI = Decimal('3.14159265358979323846264338327950288419716939937510582097494459230781640628620899862803482534211706798')
 
 out = sys.argv[1]
-CAP = '/tmp/tribes-agent/camtrack.json'
+CAP = os.path.expanduser('~/tmp/claude/tribes-agent/camtrack.json')
 
 rand = []
 random.seed(20261210)

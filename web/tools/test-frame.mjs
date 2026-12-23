@@ -9,7 +9,7 @@
 // The other two writers are still replayed from the capture's starting states: the byte-texture span of 0x1438da and
 // the second perspective walk 0x145386.  Ordered by the number of framebuffer writes each writer had made
 // when it started, then the colour pass 0x132e82, which is the frame's last writer.
-//   node web/tools/test-frame.mjs [/tmp/tribes-agent/fb12.json]
+//   node web/tools/test-frame.mjs [~/tmp/claude/tribes-agent/fb12.json]
 import fs from 'fs';
 import { inflateSync } from 'zlib';
 import { paintFrame, mergeEvents } from '../js/render/frame.js';
@@ -24,7 +24,7 @@ import { loadCreditImages, creditPictureFor } from '../js/render/creditImages.js
 import { creditLevel } from '../js/render/creditFade.js';
 import { encodePng, fnv1a } from './png.mjs';
 
-const REF = process.argv[2] || '/tmp/tribes-agent/fb11.json';
+const REF = process.argv[2] || process.env.HOME + '/tmp/claude/tribes-agent/fb11.json';
 const d = JSON.parse(fs.readFileSync(REF, 'utf8'));
 const unz = (b64) => inflateSync(Buffer.from(b64, 'base64'));
 

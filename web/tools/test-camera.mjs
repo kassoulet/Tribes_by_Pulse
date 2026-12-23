@@ -17,11 +17,11 @@
 // The test passes when every stage is bit-exact on every captured call (the state measured on 2026-12-11, see
 // README's exactness table).
 //
-// usage: node web/tools/test-camera.mjs [/tmp/tribes-agent/camref.json]
+// usage: node web/tools/test-camera.mjs [~/tmp/claude/tribes-agent/camref.json]
 import fs from 'node:fs';
 import { updateCamera, cameraMatrix } from '../js/render/camera.js';
 
-const path = process.argv[2] || '/tmp/tribes-agent/camref.json';
+const path = process.argv[2] || process.env.HOME + '/tmp/claude/tribes-agent/camref.json';
 if (!fs.existsSync(path)) {
   console.error(`missing ${path} - run: ~/venv/bin/python -I re/cameraref.py 22 ${path} 40`);
   process.exit(2);

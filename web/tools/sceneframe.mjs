@@ -48,7 +48,7 @@ let time, outPath, camIndex, level, creditStep = 0, derived = null;
 const tp7 = new Tp7(new Uint8Array(fs.readFileSync(path.join(ROOT, 'TRIBES.TP7'))));
 if (fromTimeline) {
   const vt = Number(args[1]), ticks = Number(args[2]);
-  outPath = args[3] || '/tmp/tribes-agent/sceneframe.png';
+  outPath = args[3] || process.env.HOME + '/tmp/claude/tribes-agent/sceneframe.png';
   level = Number(args[4] ?? 0);
   const entries = parseScript(tp7.open('script.unr'));
   const state = scriptStateAt(statesOf(entries), tableOf(entries), rowClock(parseXm(tp7.open('begin.xm'))), vt);
@@ -59,7 +59,7 @@ if (fromTimeline) {
   derived = { vt, ticks, state, time };
 } else {
   time = args[0] !== undefined ? Number(args[0]) : 58.2;
-  outPath = args[1] || '/tmp/tribes-agent/sceneframe.png';
+  outPath = args[1] || process.env.HOME + '/tmp/claude/tribes-agent/sceneframe.png';
   camIndex = args[2] !== undefined ? Number(args[2]) : 5;
   level = Number(args[3] ?? 0);
 }

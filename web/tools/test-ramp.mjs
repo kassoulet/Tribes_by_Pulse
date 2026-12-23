@@ -5,11 +5,11 @@
 //     (0x14048f), bit for bit - so a rounding slip that happens not to change a word still fails;
 //   * the case list covers colours pushed past 1.0, exponent 0, and a ramp that reaches Infinity.
 //
-// usage: node web/tools/test-ramp.mjs [/tmp/tribes-agent/rampdeep.json]
+// usage: node web/tools/test-ramp.mjs [~/tmp/claude/tribes-agent/rampdeep.json]
 import fs from 'node:fs';
 import { shadeTable, rampArray } from '../js/data/ramp.js';
 
-const path = process.argv[2] || '/tmp/tribes-agent/rampdeep.json';
+const path = process.argv[2] || process.env.HOME + '/tmp/claude/tribes-agent/rampdeep.json';
 if (!fs.existsSync(path)) {
   console.error(`missing ${path} - run: ~/venv/bin/python -I re/rampdeep.py ${path}`);
   process.exit(2);

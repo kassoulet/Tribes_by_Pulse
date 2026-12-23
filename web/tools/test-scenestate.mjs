@@ -1,6 +1,6 @@
 // tribesfi -- the script's scene state against the demo's own clock.
 //
-// Reference: /tmp/tribes-agent/clocksr.json from `re/clocksref.py 23.0` (one Unicorn run of the original).  It holds
+// Reference: ~/tmp/claude/tribes-agent/clocksr.json from `re/clocksref.py 23.0` (one Unicorn run of the original).  It holds
 // every dispatcher entry change, every SetCam/showcredit start function, every driver tick reset and every 0x1312d4
 // camera call with vt, the time argument, the tick counter [0x19437c], the rate [0x1a1288], the credit counter
 // [0x194308], plus the clock constants and the PIT timer table.
@@ -22,7 +22,7 @@
 //      gives for the probe's counter r and step start t0 at that call (creditLevel(r, t0)) is 0, the value the
 //      capture's colour pass was called with.
 //
-// usage: node web/tools/test-scenestate.mjs [/tmp/tribes-agent/clocksr.json]
+// usage: node web/tools/test-scenestate.mjs [~/tmp/claude/tribes-agent/clocksr.json]
 import fs from 'node:fs';
 import path from 'node:path';
 import { Tp7 } from '../js/data/tp7.js';
@@ -33,7 +33,7 @@ import { sceneTime } from '../js/render/driver.js';
 import { creditLevel } from '../js/render/creditFade.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
-const capPath = process.argv[2] || '/tmp/tribes-agent/clocksr.json';
+const capPath = process.argv[2] || process.env.HOME + '/tmp/claude/tribes-agent/clocksr.json';
 if (!fs.existsSync(capPath)) {
   console.error(`missing ${capPath} - run: ~/venv/bin/python -I re/clocksref.py 23.0 ${capPath}`);
   process.exit(2);

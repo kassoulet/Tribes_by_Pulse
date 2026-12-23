@@ -1,4 +1,4 @@
-// The four camera tracks' roles, checked against /tmp/tribes-agent/camtrack.json (re/camtrack.py dumps it).
+// The four camera tracks' roles, checked against ~/tmp/claude/tribes-agent/camtrack.json (re/camtrack.py dumps it).
 //
 // Each 0x1312d4 call is one camera record (0x138 bytes, five of them 0x138 apart in the scene, one per frame here):
 //
@@ -12,7 +12,7 @@
 // usage: node re/camtracks.mjs
 import fs from 'node:fs';
 
-const txt = fs.readFileSync('/tmp/tribes-agent/camtrack.json', 'utf8').replace(/-?(Infinity|NaN)/g, 'null');
+const txt = fs.readFileSync(process.env.HOME + '/tmp/claude/tribes-agent/camtrack.json', 'utf8').replace(/-?(Infinity|NaN)/g, 'null');
 const { frames } = JSON.parse(txt);
 const f32 = Math.fround;
 const K = 15 * 160 * 0.5 * Math.PI / 180;      // [0x1910bc] / [0x1910c4] * [0x1910cc] * [0x1910d4] * [0x1910dc]

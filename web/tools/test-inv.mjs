@@ -5,7 +5,7 @@
 import fs from 'fs';
 import { matrixInverse } from '../js/data/exp.js';
 
-const CAP = process.argv[2] || '/tmp/tribes-agent/inv.json';
+const CAP = process.argv[2] || process.env.HOME + '/tmp/claude/tribes-agent/inv.json';
 const ref = JSON.parse(fs.readFileSync(CAP, 'utf8'));
 console.log(`0x13416c: ${ref.pairs.length} pairs, x87 control word ${ref.fpcw === null ? 'unknown' : '0x' + ref.fpcw.toString(16)}` +
   ` (PC ${ref.fpcw === null ? '?' : [24, 53, 64][(ref.fpcw >> 8) & 3]})`);

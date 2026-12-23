@@ -1,6 +1,6 @@
 // Check web/js/render/meshanim.js against re/classref.py captures of 0x130434.
 //
-//   node web/tools/test-meshanim.mjs /tmp/tribes-agent/m2.json
+//   node web/tools/test-meshanim.mjs ~/tmp/claude/tribes-agent/m2.json
 //
 // Each captured row carries the record's state at entry (key array with 28 floats per key, the +0x210 position keys,
 // +0x1e8/+0x1f4, the +0x2e8/+0x268/+0x1a8/+0x2a8 matrices, the stamp, the class word and its slot matrix) and, at the

@@ -10,12 +10,12 @@
 //   3. the camera's focal curve: 160/tan and 133.3333/tan from the captured key values, bit-for-bit against the focals
 //      the original left in the record, with the angle in double and (the x87's own case) in double-double.
 //
-// usage: node web/tools/test-fptan.mjs [REF.json]      (default /tmp/tribes-agent/fptan-ref.json)
+// usage: node web/tools/test-fptan.mjs [REF.json]      (default ~/tmp/claude/tribes-agent/fptan-ref.json)
 import fs from 'node:fs';
 import { fptan, fptanD, fptanF32 } from '../js/render/libm.js';
 import { ddDiv, ddMul, toF32 } from '../js/render/dd.js';
 
-const REF = process.argv[2] || '/tmp/tribes-agent/fptan-ref.json';
+const REF = process.argv[2] || process.env.HOME + '/tmp/claude/tribes-agent/fptan-ref.json';
 const ref = JSON.parse(fs.readFileSync(REF, 'utf8'));
 
 const f32 = Math.fround;

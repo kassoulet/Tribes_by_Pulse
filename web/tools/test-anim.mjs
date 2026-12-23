@@ -1,9 +1,9 @@
 // Compares web/js/render/anim.js against re/animref.py's dump of the original's own routines.
-//   node web/tools/test-anim.mjs [dump.json]      (default /tmp/tribes-agent/anim.json)
+//   node web/tools/test-anim.mjs [dump.json]      (default ~/tmp/claude/tribes-agent/anim.json)
 import { readFileSync } from 'node:fs';
 import { keySearch, slerpQuat, quatToBasis } from '../js/render/anim.js';
 
-const path = process.argv[2] || '/tmp/tribes-agent/anim.json';
+const path = process.argv[2] || process.env.HOME + '/tmp/claude/tribes-agent/anim.json';
 const d = JSON.parse(readFileSync(path, 'utf8'));
 const f32 = Math.fround;
 const buf = new Float32Array(4096);

@@ -1,6 +1,6 @@
 # Turn a gold2.py run into the player's fallback filmstrip: one 320x200 PNG per captured flip time.
 #
-#   ~/venv/bin/python re/goldframes.py /tmp/tribes-agent/gold60 web/frames/gold
+#   ~/venv/bin/python re/goldframes.py ~/tmp/claude/tribes-agent/gold60 web/frames/gold
 #
 # gold2.py saves every 25th flip as `full/NNNNN.png` in the *screen* mode it is in (640x480 for mode 0x111),
 # with `flips.json` listing every flip as [vt, tick, crc, bytes, order, row].  The demo's own page is 320x200, so a

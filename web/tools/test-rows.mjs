@@ -17,7 +17,7 @@ import { walkRows, ROW_STRIDE, BLOCK_PIXELS } from '../js/render/rowLoop.js';
 
 const f32 = Math.fround;
 
-const REF = process.argv[2] || '/tmp/tribes-agent/rows14.json';
+const REF = process.argv[2] || process.env.HOME + '/tmp/claude/tribes-agent/rows14.json';
 const d = JSON.parse(fs.readFileSync(REF, 'utf8'));
 const hex = (s) => new Uint8Array(Buffer.from(s, 'hex'));
 const view = (r) => new DataView(hex(r.ws).buffer);

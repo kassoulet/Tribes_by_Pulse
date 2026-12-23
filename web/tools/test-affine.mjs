@@ -16,7 +16,7 @@
 import fs from 'fs';
 import { affineVertex, affineMaterial, affineSetup, affineRows } from '../js/render/affine.js';
 
-const REF = process.argv[2] || '/tmp/tribes-agent/fb15.json';
+const REF = process.argv[2] || process.env.HOME + '/tmp/claude/tribes-agent/fb15.json';
 const ENTRY = Number(process.argv[3] || 0x145386);
 const FROM_RUNS = ENTRY === 0x1438da;
 const d = JSON.parse(fs.readFileSync(REF, 'utf8'));

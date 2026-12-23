@@ -1,5 +1,5 @@
 // node web/tools/test-exp.mjs [REFDIR] : decode every .EXP entry of TRIBES.TP7 with the readable UEXP parser and compare
-// it field by field with the original parser's own structures (re/uexpref2.py, default dir /tmp/tribes-agent/uexp2).
+// it field by field with the original parser's own structures (re/uexpref2.py, default dir ~/tmp/claude/tribes-agent/uexp2).
 // Header, materials, meshes, objects, scenes and key lists are all compared; the mesh vertex/UV transforms and the
 // keyframe arrays are compared numerically because the dumps hold the post-transform memory.
 import fs from 'fs';
@@ -7,7 +7,7 @@ import { Tp7 } from '../js/data/tp7.js';
 import { parseUexp, matrixIdentity, matrixCopy, meshVertex, meshUV, meshMatrix, matrixInverse } from '../js/data/exp.js';
 
 const ROOT = new URL('../../', import.meta.url).pathname;
-const REF = process.env.REF || process.argv[2] || '/tmp/tribes-agent/uexp2';
+const REF = process.env.REF || process.argv[2] || process.env.HOME + '/tmp/claude/tribes-agent/uexp2';
 const tp7 = new Tp7(new Uint8Array(fs.readFileSync(ROOT + 'TRIBES.TP7')));
 const names = [...tp7.entries.values()].filter(e => e.name.toUpperCase().endsWith('.EXP'));
 const gf = (b, o) => new DataView(b.buffer, b.byteOffset + o, 4).getFloat32(0, true);

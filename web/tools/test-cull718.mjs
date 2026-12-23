@@ -5,11 +5,11 @@
 //     probe's fifth argument) is compared with that w, and must leave +0x20 / +0x24 untouched when it comes out behind
 //   * every captured frame: the eleven globals the resets write, in call order, against `beginFrame`
 //
-// usage: node web/tools/test-cull718.mjs [/tmp/tribes-agent/cull718.json]
+// usage: node web/tools/test-cull718.mjs [~/tmp/claude/tribes-agent/cull718.json]
 import fs from 'node:fs';
 import { project, beginFrame, FRAME_RESETS } from '../js/render/walk.js';
 
-const path = process.argv[2] || '/tmp/tribes-agent/cull718.json';
+const path = process.argv[2] || process.env.HOME + '/tmp/claude/tribes-agent/cull718.json';
 if (!fs.existsSync(path)) {
   console.error(`missing ${path} - run: ~/venv/bin/python -I re/cull718ref.py 22.0 ${path} 400 4`);
   process.exit(2);

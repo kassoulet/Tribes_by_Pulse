@@ -1,12 +1,12 @@
 // Checks the span pixel loops in web/js/render/span.js against re/fbwr.py's capture of one scene-1 frame: every
 // iteration of the three hot span loops (0x145276, 0x145364, 0x145eb7) with its registers, its texture table, its
 // written pixel and address, and the steps patched into the immediate loop.
-//   node web/tools/test-span.mjs [/tmp/tribes-agent/fb6.json]
+//   node web/tools/test-span.mjs [~/tmp/claude/tribes-agent/fb6.json]
 import { readFileSync } from 'fs';
 import { inflateSync } from 'zlib';
 import { drawBlockTexelFold, drawBlockImmediate, texel } from '../js/render/span.js';
 
-const path = process.argv[2] || '/tmp/tribes-agent/fb6.json';
+const path = process.argv[2] || process.env.HOME + '/tmp/claude/tribes-agent/fb6.json';
 const d = JSON.parse(readFileSync(path, 'utf8'));
 const lo = d.fb.lo;
 const tables = {};

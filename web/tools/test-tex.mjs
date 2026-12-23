@@ -7,7 +7,7 @@ import { Tp7 } from '../js/data/tp7.js';
 import { decodeJpeg } from '../js/data/jpeg.js';
 import { decodePng } from '../js/data/png.js';
 
-const REF = process.argv[2] || '/tmp/tribes-agent/texref';
+const REF = process.argv[2] || process.env.HOME + '/tmp/claude/tribes-agent/texref';
 const root = path.resolve(import.meta.dirname, '../..');
 const tp7 = new Tp7(fs.readFileSync(path.join(root, 'TRIBES.TP7')));
 

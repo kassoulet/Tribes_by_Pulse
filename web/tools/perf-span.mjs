@@ -8,7 +8,7 @@
 // a plain Uint16Array reused across runs, so this is the cost of the ported pixel code alone.  It does not include
 // presentation, and it does not include the parts of the frame that are still unported (the edge walk's scanline
 // coefficients, the fade-table builder, the image loader).
-//   node web/tools/perf-span.mjs [/tmp/tribes-agent/fb12.json] [TRIALS] [REPEATS]
+//   node web/tools/perf-span.mjs [~/tmp/claude/tribes-agent/fb12.json] [TRIALS] [REPEATS]
 import fs from 'fs';
 import { inflateSync } from 'zlib';
 import { performance } from 'perf_hooks';
@@ -17,7 +17,7 @@ import { drawBlockTexelFold, drawBlockImmediate } from '../js/render/span.js';
 import { fadePage } from '../js/render/colour.js';
 import { vertex, edgeSetup } from '../js/render/edge.js';
 
-const REF = process.argv[2] || '/tmp/tribes-agent/fb12.json';
+const REF = process.argv[2] || process.env.HOME + '/tmp/claude/tribes-agent/fb12.json';
 const TRIALS = +(process.argv[3] || 21);
 const REPEATS = +(process.argv[4] || 5);          // frames per trial, to get past the timer's resolution
 const d = JSON.parse(fs.readFileSync(REF, 'utf8'));
@@ -48,7 +48,7 @@ const src = call && unz(call.src), tab = call && unz(call.tab);
 const out = new Uint16Array(64000);                 // reused: no allocation inside the timed loops
 
 // re/edgeref.py's walks, if that capture is on disk
-const EDGE = process.env.EDGE || '/tmp/tribes-agent/edge12.json';
+const EDGE = process.env.EDGE || process.env.HOME + '/tmp/claude/tribes-agent/edge12.json';
 const edgeRecs = fs.existsSync(EDGE) ? JSON.parse(fs.readFileSync(EDGE, 'utf8')).recs.filter((r) => r.at === 'entry') : null;
 const edgeVerts = edgeRecs && edgeRecs.map((r) => ['EAX', 'EDX', 'EBX'].map((k) => vertex(Uint8Array.from(Buffer.from(r.verts[k].hex, 'hex')))));
 

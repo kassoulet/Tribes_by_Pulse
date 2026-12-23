@@ -11,7 +11,7 @@
 //   * how often [obj+0x1b9] bit 4 (the looping warp) is set anywhere in the capture, since the warp's arithmetic is
 //     ported from the listing but has never fired in a capture.
 //
-// usage: node web/tools/test-objrecord.mjs /tmp/tribes-agent/objframes.json
+// usage: node web/tools/test-objrecord.mjs ~/tmp/claude/tribes-agent/objframes.json
 import fs from 'node:fs';
 import { Tp7 } from '../js/data/tp7.js';
 import { parseUexp } from '../js/data/exp.js';
@@ -20,7 +20,7 @@ import { buildScene } from '../js/render/scenebuild.js';
 import { objectPhase } from '../js/render/objphase.js';
 
 const ROOT = new URL('../../', import.meta.url).pathname;
-const cap = JSON.parse(fs.readFileSync(process.argv[2] || '/tmp/tribes-agent/objframes.json', 'utf8'));
+const cap = JSON.parse(fs.readFileSync(process.argv[2] || process.env.HOME + '/tmp/claude/tribes-agent/objframes.json', 'utf8'));
 const flips = cap.flips || [];
 if (!flips.length) throw new Error('capture has no flips - run re/objphase.py FLIPS=1');
 

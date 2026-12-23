@@ -1,6 +1,6 @@
 // Export the frames the readable port paints exactly, for the player (`web/index.html`) to show.
 //
-//   node web/tools/export-frames.mjs [/tmp/tribes-agent/fb12.json ...]
+//   node web/tools/export-frames.mjs [~/tmp/claude/tribes-agent/fb12.json ...]
 //
 // Each capture is run through test-frame.mjs, which recomposes the whole 320x200 page from the port's own writers and
 // says how many of the 64000 pixels differ from the emulator's copy.  A frame is exported only if it is exact: the

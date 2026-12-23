@@ -4,7 +4,7 @@
 import fs from 'fs';
 import { creditLevel } from '../js/render/creditFade.js';
 
-const cap = JSON.parse(fs.readFileSync(process.argv[2] || '/tmp/tribes-agent/cr46.json'));
+const cap = JSON.parse(fs.readFileSync(process.argv[2] || process.env.HOME + '/tmp/claude/tribes-agent/cr46.json'));
 const calls = cap.calls || [];
 let exact = 0, differs = 0;
 const bad = [];

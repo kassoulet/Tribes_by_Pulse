@@ -43,6 +43,7 @@ import { parseScript, tableOf, statesOf } from './data/script.js';
 import { fastLoadFrames } from './render/loadmodel.js';
 import { loadDof, dofFrame, dofText, dofFrames } from './render/dof.js';
 import { TICK_HZ } from './render/scenestate.js';
+import { createPart2Live } from './render/part2live.js';
 import { syncEvents, handAt, HAND_MESHES } from './data/xmsync.js';
 import { crossfadePage, rgbFrom565, zoomMap, freshFeedback, feedbackBlend, eyetunLevel, handyLevel }
   from './render/pageblend.js';
@@ -145,6 +146,18 @@ export async function createLive(base = '.', { loads = 'fast' } = {}) {
     frames = frames.concat(dofFrames(rowTime, TICK_HZ)).sort((a, b) => a.vt - b.vt);
   }
   let dof = null;
+  // The second part (render/part2live.js), on the same clock.  Between the parts the listing only loads files (0x11311d..
+  // 0x113222: SCRIPT2.UNR and ALEX.XM), and loading takes no time here, so its music starts where part 1's script ends.
+  const part2 = createPart2Live(tp7);
+  {
+    const begin = rowClock(parseXm(tp7.open('begin.xm'))).rows.at(-1);
+    part2.start = MUSIC_START + begin.t + begin.speed * 2.5 / begin.bpm;
+    for (const f of part2.frames) { f.vt = part2.start + f.t; f.part = 2; f.model = 'fast'; }
+    frames = frames.concat(part2.frames);
+  }
+  const page2 = new Uint16Array(320 * 200);       // part 2's own page: it draws over its last picture
+  const FAR = 25;                                 // playing never skips this many frames; more is a jump
+  let page2At = -1;                               // the part 2 frame it holds
   const titleFrames = frames.filter((f) => f.mode === 'title');
   const titleIndexByVt = new Map();
   titleFrames.forEach((f, i) => titleIndexByVt.set(f.vt, i));
@@ -288,14 +301,23 @@ export async function createLive(base = '.', { loads = 'fast' } = {}) {
 
   /**
    * Draw frame `f` (one entry of `frames`) into canvas context `ctx`.  `timeline` is the player's parsed script
-   * ({ states, table, clock }).  Returns null when the frame's script state cannot be drawn by the ported driver/loaders.
+   * ({ states, table, clock }).  `jump` says the clock was moved, not played, to this frame.  Returns null when the
+   * frame's script state cannot be drawn by the ported driver/loaders.
    */
-  function render(f, timeline, ctx, imageData) {
+  function render(f, timeline, ctx, imageData, jump = false) {
     timelineStates = timeline;
     const scriptShot = scriptStateAt(timeline.states, timeline.table, timeline.clock, f.vt);
     let shot = scriptShot, time, fade = null, level = null, picture = null;
     let info = { mode: f.mode || 'fade' };
-    if (f.mode === 'title') {
+    if (f.part === 2) {
+      if (jump || page2At < 0 || f.i <= page2At || f.i > page2At + FAR) info.stats = part2.drawAfterJump(page2, f);
+      else info.stats = part2.draw(page2, f);
+      page2At = f.i;
+      out.set(page2);
+      shot = { camera: f.rec ?? null, cameraStart: null, cameraRate: f.rate ?? null, creditStep: null };
+      time = f.time ?? f.tick;
+      info.mode = f.mode;
+    } else if (f.mode === 'title') {
       if (!titleFrames.length) return null;
       const ti = titleIndexByVt.get(f.vt);
       if (ti === undefined) return null;
@@ -402,5 +424,5 @@ export async function createLive(base = '.', { loads = 'fast' } = {}) {
              particles: info.particles, unported: info.unported || null };
   }
 
-  return { frames, frameAt, render, introPicture, loadModel };
+  return { frames, frameAt, render, introPicture, loadModel, part2 };
 }

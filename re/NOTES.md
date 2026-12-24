@@ -4767,3 +4767,37 @@ girl 20 -> 6.9, scene9 118 -> 8.3, creds 33 -> 3.1. The slowest frame of each sc
 `test-part2.mjs --hashes FILE` writes a CRC per frame: **17540 of 17540 frames identical** to the code before (3053 of `p2f`, 14487 of `p3f`).
 Part 1: `test-driverframes` fbS2a..fbS6a, fbT1 and `test-fbcap` fbS6late all exact, `test-partupd` exact, `test-eyes` as before (11/12, the known
 198.2 s miss), fftest 100 ok.
+
+**Clock** (`render/part2clock.js`). SCRIPT2.UNR's entries on ALEX.XM's rows, loads instant, a frame per tick (2 ticks in scene7 and girl, a
+choice: births are rounded per frame, so the step decides where the dots are). 24040 frames, end 356.318 s after the module's start. Each
+shot's start time and rate equals the emulator's camera calls in `p2f`. Between the parts (0x1133e8, 0x11311d..0x113222) the listing loads
+files and waits for nothing, so part 2 starts at 252.24 s, where part 1's script ends; whole demo 608.56 s.
+`mptrows.py` + `web/tools/cmp-rows.mjs`: libopenmpt plays 1793/1793 rows in the clock's sequence, row starts within 1.0 ms of the
+whole-sample model (which is up to 31.3 ms off the nominal tempo), duration 363.370 s.
+
+**Seek** (`render/part2live.js`). Three things carry over from frame to frame: the trails, the cameras, and the page: travel, scene7 and
+scene8 never clear it, and tiny gaps show older pictures (travel 90 of 1230 frames, 1-10 px; scene8's first frames up to
+5146 px of scene7's last picture). A jump restores the state saved every 100 frames, advances, draws over black and over white to find the
+gaps, and looks back for the frames that painted them. Scene7 starts from the random state part 1's title particles leave (index 897,
+seed 0xc46b9b3d), girl from scene7's (index 1635, seed 0x644dd254); the test recomputes both.
+`test-part2seek.mjs --every 10 --targets 80`: 82/82 jumps equal in all 7 stages; mean ms per jump travel 44, scene7 40, scene8 44 (worst 758),
+girl 11, scene9 12, creds 5, end screens 0. (In that run the constant for girl was still wrong and its check failed; with the right one,
+`--every 200 --targets 6 --cold`, scenes not loaded: all passed, worst jump 1076 ms.)
+After the refactoring for this, `test-part2 --hashes` on `p2f` and `p3f --from 36.8`: every CRC as before.
+`test-part2live.mjs`: the player's own frames against the flips with the same record and time: README's numbers.
+
+**Player.** Two libopenmpt instances on one AudioContext, `parts` in `player.js`; the clock is capped at part 1's end, then the other module
+starts. Scenes are loaded ahead while the picture stands still. A bug found on the way: `play()` while already playing restarted
+the row that was sounding and lost its start (1 resync in fftest); it now does nothing.
+
+**The Firefox freeze, found.** The fftest hang of Session 104 is `AudioContext.outputLatency`, read by the clock on every refresh; kkowboy
+had met it too. Same page, same script (load, seek 22.1 s, play, ask for the state 6 times): with the read 13 of 13 loads stop answering,
+without it 0 of 60. The player published until now had it: 7 of its first 11 loads froze. It is not read in Firefox any more; the
+picture is then early by the output delay, unmeasured. Why Firefox freezes is not known.
+
+**fftest and the row check.** One run of the extended test failed on "scene7 from 352.2 s: 9:48 NOT as the row clock". Sampled on every refresh for 20 s at
+four places: 20 of 4591 samples disagree, all where a block ends exactly (0.000 ms) on a row's start; the check looked up the first sample
+of the next block. It now looks up the last sample rendered. No tolerance added.
+
+`fftest.mjs` complete runs of the final player: 4 clean (144 ok), 1 failed on the row check above, no freeze. Table in the README. `test-part2seek.mjs --every
+200 --targets 30` with the right girl state: all passed.

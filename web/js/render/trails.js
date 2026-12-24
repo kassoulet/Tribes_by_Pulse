@@ -40,3 +40,33 @@ export function advanceTrails(trails, time, particlesOn) {
   for (const rec of trails.emitters) updateParticle(rec, t, trails.rng, { particlesOn });
   for (const a of trails.anchors) a.pos = lightPosition(a.light, time);
 }
+
+/** The trails' whole state between two frames: the particles, the random state and where each flare was. */
+export function saveTrails({ anchors, rng, emitters }) {
+  return {
+    rng: { ...rng },
+    anchors: anchors.map((a) => Array.from(a.pos)),
+    emitters: emitters.map(({ count, lastTime, verts }) => {
+      const packed = new Float32Array(count * 7);              // every field of a particle is a float32
+      for (let i = 0, o = 0; i < count; i++) {
+        const v = verts[i];
+        packed[o++] = v.x; packed[o++] = v.y; packed[o++] = v.z;
+        packed[o++] = v.vx; packed[o++] = v.vy; packed[o++] = v.vz; packed[o++] = v.life;
+      }
+      return { count, lastTime, packed };
+    }),
+  };
+}
+
+/** Put a saved state back. */
+export function restoreTrails(trails, saved) {
+  Object.assign(trails.rng, saved.rng);
+  trails.anchors.forEach((a, i) => { a.pos = saved.anchors[i].slice(); });
+  trails.emitters.forEach((rec, i) => {
+    const { count, lastTime, packed } = saved.emitters[i];
+    rec.count = count; rec.lastTime = lastTime;
+    rec.verts.length = 0;
+    for (let k = 0, o = 0; k < count; k++)
+      rec.verts.push({ x: packed[o++], y: packed[o++], z: packed[o++], vx: packed[o++], vy: packed[o++], vz: packed[o++], life: packed[o++] });
+  });
+}

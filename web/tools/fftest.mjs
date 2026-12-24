@@ -12,6 +12,7 @@ import { spawn } from 'child_process';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { part2Checks } from './ff-part2.mjs';
 
 const url = process.argv[2];
 if (!url) { console.error('usage: node web/tools/fftest.mjs URL'); process.exit(2); }
@@ -277,15 +278,17 @@ async function musicChecks(wantRate) {
           `  libopenmpt at ${(c.musicPos || 0).toFixed(3)} s is on ${c.order}:${c.row}, the port's row clock at the last block's demo time ${c.renderedTime === null ? '-' : c.renderedTime.toFixed(3)} s is ${mapped && mapped.order}:${mapped && mapped.row}` +
           ` (picture's row ${atPic.order}:${atPic.row})`);
   }
-  // the end of part 1 (TheEnd, the original stops the music there): the player pauses and so does the module
+  // the end of part 1 (TheEnd, the original stops the music there): the module changes to part 2's.  (The stop at the end of the
+  // demo, which this check covered while part 1 was all there was, is in ff-part2.mjs.)
+  const part2Start = await ev('PLAYER.parts()[1].start');
   await ev('PLAYER.seek(251.6)');
   await sleep(2500);
   const e1 = JSON.parse(await ev('JSON.stringify(clockSource())'));
   const es = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
   await sleep(400);
   const e2 = JSON.parse(await ev('JSON.stringify(clockSource())'));
-  check(!es.playing && Math.abs(es.position - es.duration) < 1e-9 && e1.musicPos === e2.musicPos,
-        `playing into the end stops at ${es.position.toFixed(3)} s with the module paused (music ${e1.musicPos.toFixed(3)} -> ${e2.musicPos.toFixed(3)} s)`);
+  check(es.playing && es.position > part2Start && es.position < part2Start + 2.5 && e1.module === 'ALEX.XM' && e1.source === 'music' && e2.musicPos > e1.musicPos,
+        `playing over part 1's end goes on in ${e1.module} (${es.position.toFixed(3)} s, music ${e1.musicPos.toFixed(3)} -> ${e2.musicPos.toFixed(3)} s)`);
   await ev('PLAYER.seek(240.0)');
   await ev('PLAYER.play()');
   await sleep(1000);
@@ -382,6 +385,7 @@ await ev('PLAYER.seek(10.0)');
 await sleep(150);
 check(JSON.parse(await ev('JSON.stringify(PLAYER.state())')).source === 'intro', 'fast: 10.00 s still shows the intro picture');
 check(logs.length === 0, `no console errors on the default page (${logs.length})`);
+await part2Checks({ ev, check, sleep, logs });
 // FF_44K=1: the same at 44.1 kHz (whole-sample ticks differ: the song runs 237.265 s instead of 237.408 s).  Not in
 // the default run: in headless Firefox the forced 44.1 kHz context passed the 30/90/150/200 s seeks and then, after the
 // 240 s seek, its clock ran the module to the song's end within ~0.1 s (ac.currentTime frozen while ~40 blocks were

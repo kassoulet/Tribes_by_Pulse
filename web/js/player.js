@@ -14,6 +14,9 @@
 // and the depth-of-field stretch the port does not draw) the last frame is held, and the label says so.  Before scene 1's first frame the intro picture
 // comein3.jpg is shown (from the first flip at 2.087 s), decoded by the port.
 //
+// The demo has two parts, each with its own script and module: SCRIPT.UNR on BEGIN.XM, then SCRIPT2.UNR on ALEX.XM
+// (js/render/part2clock.js, part2live.js).  They share one time bar; `parts` below says which one a time belongs to.
+//
 // `PLAYER.state()` reports the clock, the script position and which picture is up, `PLAYER.hash()` is an FNV-1a of the
 // painted pixels and `PLAYER.timeline()` the parsed script.
 
@@ -30,6 +33,7 @@ let liveImage = null;     // the 320x200 ImageData the live renderer paints into
 let liveError = null;
 const FIRST_FLIP = 2.087; // vt of the original's first flip (the intro picture), re/gold.py
 let timeline = null;
+let parts = [];           // { module, start, end, xm, clock, states, indexAt }: the demo's two parts, in order
 
 // The music starts this long into the demo's virtual clock: measured, not derived - web/tools/test-timeline.mjs takes
 // the median of `vt - t(order,row)` over the 385 music positions the emulator was sampled at (14.790 s), and the
@@ -49,19 +53,27 @@ function hash() {
   return h >>> 0;
 }
 
+/** The part a time belongs to. */
+const partAt = (t) => (parts.length > 1 && t >= parts[1].start ? parts[1] : parts[0]);
+
 /** The script line the demo was on at a time, from the timeline. */
 function entryAtTime(t) {
-  if (!timeline) return null;
-  const pos = timeline.clock.positionAt(t - MUSIC_START);
-  const i = timeline.indexAt(pos.order, pos.row);
-  return timeline.states[i];
+  const part = partAt(t);
+  if (!part) return null;
+  const pos = part.clock.positionAt(t - part.start);
+  const i = part.indexAt(pos.order, pos.row);
+  return part.states[i];
 }
 
 function describe(s) {
   const parts = [];
   if (state.source === 'live' && state.liveInfo) {
     const L = state.liveInfo;
-    if (L.mode === 'title') {
+    if (L.mode === 'endscreen') {
+      parts.push(`picture: part 2's end screens, drawn by the port (fade tick ${L.time})`);
+    } else if (L.part === 2) {
+      parts.push(`picture: part 2, ${L.mode}.exp drawn by the port (camera record ${L.record}, t=${L.time.toFixed(3)}, rate ${L.rate})`);
+    } else if (L.mode === 'title') {
       parts.push(`picture: the port's own renderer, live TitleParticles (vt ${L.vt.toFixed(3)}: camera record ${L.record}, ` +
                  `t=${L.time.toFixed(3)}, ${L.particles} particle vertices, no fade)`);
     } else if (L.mode && L.mode.startsWith('scene')) {
@@ -76,7 +88,7 @@ function describe(s) {
     } else if (L.mode === 'handy1') {
       parts.push(`picture: ShowHandy1's still handy1.jpg, decoded by the port (vt ${L.vt.toFixed(3)})`);
     } else if (L.mode === 'end') {
-      parts.push(`picture: TheEnd at vt ${L.vt.toFixed(3)}: part 1 ends (black; the original goes on to a second part on ALEX.XM, not ported)`);
+      parts.push(`picture: TheEnd at vt ${L.vt.toFixed(3)}: part 1 ends (black)`);
     } else {
       parts.push(`picture: the port's own renderer, live (vt ${L.vt.toFixed(3)}: camera record ${L.record}, ` +
                  `t=${L.time.toFixed(3)}, rate ${L.rate}, credit step ${L.step}, fade level ${L.level})`);
@@ -111,14 +123,16 @@ function paint() {
     return;
   }
   if (liveKey) {
-    const info = live.render(lf, timeline, ctx, liveImage);
+    const t0 = performance.now();
+    const info = live.render(lf, timeline, ctx, liveImage, state.picture === null);
     if (info) {
+      if (state.playing) countFrame(info.mode, performance.now() - t0);
       state.picture = liveKey;
       state.source = 'live';
       state.sourceTime = lf.vt;
       state.liveInfo = { vt: lf.vt, tick: lf.tick, time: info.time, record: info.shot.camera, model: lf.model || null,
                          start: info.shot.cameraStart, rate: info.shot.cameraRate, step: info.shot.creditStep,
-                         level: info.level, picture: info.picture, mode: info.mode, particles: info.particles ?? null,
+                         level: info.level, picture: info.picture, mode: info.mode, part: lf.part ?? 1, particles: info.particles ?? null,
                          unported: info.unported, held: lf.held };
       note.textContent = describe(s) || note.dataset.base || '';
       return;
@@ -136,7 +150,24 @@ function paint() {
   note.textContent = describe(s) || note.dataset.base || '';
 }
 
+// Live statistics per scene, for web/tools/fftest.mjs: pictures painted while playing, what they cost, and how many came more than
+// LATE_MS after the one before.
+const LATE_MS = 50;
+const played = new Map();
+let paintedAt = 0, paintedMode = null;
+function countFrame(mode, ms) {
+  const now = performance.now();
+  const s = played.get(mode) || played.set(mode, { painted: 0, late: 0, ms: 0, worst: 0, gap: 0 }).get(mode);
+  s.painted++; s.ms += ms; s.worst = Math.max(s.worst, ms);
+  if (paintedMode === mode) {
+    if (now - paintedAt > LATE_MS) s.late++;
+    s.gap = Math.max(s.gap, now - paintedAt);
+  }
+  paintedAt = now; paintedMode = mode;
+}
+
 function seek(seconds) {
+  paintedMode = null;
   state.position = Math.max(0, Math.min(state.duration, seconds));
   tBase = state.position; wall0 = nowS();
   if (state.playing) syncMusic(true);
@@ -150,7 +181,8 @@ function seek(seconds) {
 // The original plays BEGIN.XM with its own USS/MIDAS-era XM player from SCRIPT.UNR's first line (0x113454, re/NOTES.md
 // Session 102) and stops it when the script reaches `34 0 TheEnd` (0x1133e8).  Here the same module (the TP7 entry,
 // decoded by the port: assets/timeline/begin.xm) is played by libopenmpt (chiptune3 worklet, web/vendor), not by the
-// original player.  libopenmpt plays the same 1829 rows in the same (order, row) sequence as the port's row clock
+// original player.  Part 2 does the same with ALEX.XM and its own player node; only the current part's runs.
+// For BEGIN.XM libopenmpt plays the same 1829 rows in the same (order, row) sequence as the port's row clock
 // (Session 102), but renders whole-sample ticks: floor(rate * 2.5 / BPM) samples, so its rows run early against the
 // module's nominal 2.5/BPM s per tick that the port's row clock and the script use (at 48 kHz by up to 0.0435 s at
 // the song's end, at 44.1 kHz by 0.19 s).  libopenmpt's own seconds are not usable as a song position either: its
@@ -164,19 +196,23 @@ function seek(seconds) {
 // the sound heard now is that position + the AudioContext time since, minus that block and the output latency (the
 // moral hard candy player's rule).  Before MUSIC_START (the loader's part: the original plays nothing) and with no
 // audio at all for 1 s (no AudioContext, autoplay refused, headless) the clock is the wall clock.
-let ac = null, cp = null, audioState = 'off', audioError = null, rowOf = null, resyncs = 0;
+let ac = null, audioState = 'off', audioError = null, resyncs = 0;
+let song = null;          // the part whose module is playing or was last; part.cp is its libopenmpt player, part.rowOf its rows
 let musicOn = false, anc = null, seekRow = -1, waitSince = 0, wallMode = false, tBase = 0, wall0 = 0;
 const nowS = () => performance.now() / 1000;
 const block = () => 128 / ac.sampleRate;
-const lat = () => block() + (ac.outputLatency || ac.baseLatency || 0);
+// Reading outputLatency froze the page for good in Firefox (13 loads of 13, against 0 of 60 without; re/NOTES.md Session 105),
+// so it is not read there, and the picture runs ahead of the sound by the output's delay, which is then unknown.
+const ASK_LATENCY = !/Firefox/.test(navigator.userAgent);
+const lat = () => block() + ((ASK_LATENCY && ac.outputLatency) || ac.baseLatency || 0);
 const rearm = () => { anc = null; waitSince = nowS(); wall0 = nowS(); wallMode = false; };
 
 /** Row k's length: the port's (nominal ticks) and libopenmpt's (whole-sample ticks at the context's rate). */
-const portLen = (k) => { const r = timeline.clock.rows[k]; return r.speed * 2.5 / r.bpm; };
-const mptLen = (k) => { const r = timeline.clock.rows[k], rate = ac.sampleRate; return r.speed * Math.floor(rate * 2.5 / r.bpm) / rate; };
-/** The port's row index that contains demo time t (t >= MUSIC_START). */
-function rowAtTime(t) {
-  const rows = timeline.clock.rows, x = t - MUSIC_START;
+const portLen = (k) => { const r = song.clock.rows[k]; return r.speed * 2.5 / r.bpm; };
+const mptLen = (k) => { const r = song.clock.rows[k], rate = ac.sampleRate; return r.speed * Math.floor(rate * 2.5 / r.bpm) / rate; };
+/** The row index of `part` that contains demo time t (t >= part.start). */
+function rowAtTime(part, t) {
+  const rows = part.clock.rows, x = t - part.start;
   let lo = 0, hi = rows.length - 1;
   while (lo < hi) { const m = (lo + hi + 1) >> 1; if (rows[m].t <= x) lo = m; else hi = m - 1; }
   return lo;
@@ -185,24 +221,24 @@ function rowAtTime(t) {
 /** Demo time of the sound heard now, from the last block's row and the samples since its start. */
 function heardTime() {
   const heard = anc.pos + (ac.currentTime - anc.at) - lat();
-  return MUSIC_START + timeline.clock.rows[anc.k].t + (heard - anc.start) * portLen(anc.k) / mptLen(anc.k);
+  return song.start + song.clock.rows[anc.k].t + (heard - anc.start) * portLen(anc.k) / mptLen(anc.k);
 }
 
 /** The clock: the music when it plays, the wall clock otherwise. */
 function cur() {
   if (!state.playing) return tBase;
   if (musicOn) {
-    if (anc) return Math.min(state.duration, Math.max(tBase, heardTime()));
+    if (anc) return Math.min(song.end, Math.max(tBase, heardTime()));
     if (!wallMode && nowS() - waitSince > 1) { wallMode = true; wall0 = nowS(); }
-    return wallMode ? Math.min(state.duration, tBase + (nowS() - wall0)) : tBase;
+    return wallMode ? Math.min(song.end, tBase + (nowS() - wall0)) : tBase;
   }
   return Math.min(state.duration, tBase + (nowS() - wall0));
 }
 
-/** One block rendered: follow libopenmpt's (order, row). */
-function onBlock(d) {
-  if (!state.playing || !musicOn) return;
-  const k = rowOf.get(d.order * 256 + d.row);
+/** One block of `part`'s module rendered: follow libopenmpt's (order, row). */
+function onBlock(part, d) {
+  if (!state.playing || !musicOn || part !== song) return;
+  const k = part.rowOf.get(d.order * 256 + d.row);
   if (k === undefined) return;
   const at = ac.currentTime;
   if (seekRow >= 0) {                                    // the first block after a seek starts at the row's start
@@ -219,23 +255,26 @@ function onBlock(d) {
   anc = { k, start, pos: d.pos, at };
 }
 
-/** Create the AudioContext and the module on the first Play (a user gesture). */
+/** Create the AudioContext and the modules on the first Play (a user gesture). */
 async function initAudio() {
-  if (audioState !== 'off' || !timeline || !timeline.xm) return;
+  if (audioState !== 'off' || !parts.length) return;
   audioState = 'loading';
   try {
     const { ChiptuneJsPlayer } = await import('../vendor/chiptune3.js');
     // `?rate=44100` forces the context's sample rate (fftest checks the row model at 48 and 44.1 kHz)
     const rate = Number(new URLSearchParams(location.search).get('rate')) || 0;
     ac = rate ? new AudioContext({ sampleRate: rate }) : new AudioContext();
-    cp = new ChiptuneJsPlayer({ context: ac, repeatCount: 0 });
-    cp.gain.connect(ac.destination);
-    await new Promise((r) => cp.onInitialized(r));
-    cp.onProgress(onBlock);
-    cp.onError((e) => { audioError = JSON.stringify(e); });
-    rowOf = new Map(timeline.clock.rows.map((r, k) => [r.order * 256 + r.row, k]));
-    cp.play(timeline.xm.slice().buffer);
-    cp.pause();
+    for (const part of parts) {
+      const cp = new ChiptuneJsPlayer({ context: ac, repeatCount: 0 });
+      cp.gain.connect(ac.destination);
+      await new Promise((r) => cp.onInitialized(r));
+      cp.onProgress((d) => onBlock(part, d));
+      cp.onError((e) => { audioError = `${part.module}: ${JSON.stringify(e)}`; });
+      part.rowOf = new Map(part.clock.rows.map((r, k) => [r.order * 256 + r.row, k]));
+      cp.play(part.xm.slice().buffer);
+      cp.pause();
+      part.cp = cp;
+    }
     audioState = 'ready';
     syncMusic(true);
   } catch (e) {
@@ -244,25 +283,31 @@ async function initAudio() {
   }
 }
 
-/** Start, move or stop the module so that it matches the clock's position (call after a seek, play or pause). */
+/** Start, move, change or stop the module so that it matches the clock's position (after a seek, play, pause, or a part's end). */
 function syncMusic(force) {
   if (audioState !== 'ready') return;
   const t = state.position;
-  const inSong = state.playing && t >= MUSIC_START && t < state.duration;
-  if (inSong && (!musicOn || force)) {
-    const k = rowAtTime(t), r = timeline.clock.rows[k];
-    tBase = state.position = MUSIC_START + r.t;           // the module restarts at the row's start
-    cp.setOrderRow(r.order, r.row);
-    cp.unpause();
+  const part = partAt(t);
+  const inSong = state.playing && t >= part.start && t < part.end;
+  if (inSong && (!musicOn || force || part !== song)) {
+    const silent = musicOn && wallMode;                   // no sound so far: keep the wall clock into the next part
+    if (musicOn && part !== song) song.cp.pause();
+    song = part;
+    const k = rowAtTime(part, t), r = part.clock.rows[k];
+    tBase = state.position = part.start + r.t;            // the module restarts at the row's start
+    part.cp.setOrderRow(r.order, r.row);
+    part.cp.unpause();
     if (ac.state !== 'running') ac.resume();
     musicOn = true; seekRow = k; rearm();
+    wallMode = silent;
   } else if (!inSong && musicOn) {
-    cp.pause();
+    song.cp.pause();
     musicOn = false; anc = null; tBase = t; wall0 = nowS();
   }
 }
 
 function play() {
+  if (state.playing) return;                              // restarting the row that sounds would lose the row's start
   if (state.position >= state.duration) state.position = 0;
   tBase = state.position; state.playing = true; rearm();
   playButton.textContent = 'pause';
@@ -273,32 +318,40 @@ function pause() {
   if (state.playing) state.position = cur();
   state.playing = false; tBase = state.position;
   playButton.textContent = 'play';
-  if (musicOn) { cp.pause(); musicOn = false; anc = null; }
+  if (musicOn) { song.cp.pause(); musicOn = false; anc = null; }
 }
 
+let toLoad = true, loadedAt = 0;
 function tick() {
   if (state.playing) {
     state.position = cur();
     if (!musicOn && audioState === 'ready' && state.position >= MUSIC_START && state.position < state.duration) {
       syncMusic(false);                                  // the wall clock reached the music's start
     }
+    if (musicOn && state.position >= song.end && song !== parts.at(-1)) syncMusic(false);      // on to the next part's module
     if (state.position >= state.duration) { state.position = state.duration; pause(); }
     paint();
     seekBar.value = String(state.position);
     timeLabel.textContent = `${state.position.toFixed(2)} s`;
   }
+  // Loading a part 2 scene takes 0.1-0.4 s.  Do it ahead, one scene at a time, while the picture stands still anyway: when
+  // paused, or on the intro picture and the black between the parts.
+  const still = !state.playing || state.source === 'intro' || state.source === 'black' || state.liveInfo?.mode === 'end';
+  if (live && toLoad && still && performance.now() - loadedAt > 150) { toLoad = live.part2.preload(); loadedAt = performance.now(); }
   requestAnimationFrame(tick);
 }
 
 /** For web/tools/fftest.mjs: which clock drives the picture, and where libopenmpt is. */
 window.clockSource = () => {
-  const rows = timeline ? timeline.clock.rows : null, k = rowOf && cp ? rowOf.get(cp.order * 256 + cp.row) : undefined;
+  const part = song || parts[0], cp = part && part.cp, rows = part ? part.clock.rows : null;
+  const k = cp ? part.rowOf.get(cp.order * 256 + cp.row) : undefined;
   return {
     source: !state.playing ? 'paused' : musicOn ? (anc ? 'music' : wallMode ? 'wall (no audio)' : 'waiting') : 'wall',
     audio: audioState, error: audioError, ctx: ac ? ac.state : null, latency: ac ? lat() : null, rate: ac ? ac.sampleRate : null,
+    module: part ? part.module : null, partEnd: part ? part.end : null,
     picture: cur(), musicPos: cp ? cp.getCurrentTime() || 0 : null, order: cp ? cp.order : null, row: cp ? cp.row : null,
     // the demo time of the last rendered block's end (its row's start + samples since, scaled), and the chain resyncs
-    renderedTime: anc ? MUSIC_START + rows[anc.k].t + (anc.pos - anc.start) * portLen(anc.k) / mptLen(anc.k) : null,
+    renderedTime: anc ? part.start + rows[anc.k].t + (anc.pos - anc.start) * portLen(anc.k) / mptLen(anc.k) : null,
     blockRow: k === undefined ? null : k, resyncs,
     libopenmptDuration: cp ? cp.duration : null,
     songEnd: ac && rows ? rows.reduce((a, _, i) => a + mptLen(i), 0) : null,
@@ -328,6 +381,7 @@ async function init() {
   state.duration = 1;
   try {
     timeline = await loadTimeline();
+    parts = [{ module: 'BEGIN.XM', start: MUSIC_START, ...timeline }];
     state.duration = timeline.end;
   } catch (e) {
     note.dataset.base = `timeline unavailable (${e})`;
@@ -340,6 +394,12 @@ async function init() {
       const loads = new URLSearchParams(location.search).get('loads') === 'measured' ? 'measured' : 'fast';
       live = await createLive('.', { loads });
       liveImage = ctx.createImageData(320, 200);
+      const { part2 } = live, S = await import('./data/script.js');
+      const table = S.tableOf(part2.entries);
+      parts[0].end = part2.start;
+      parts.push({ module: 'ALEX.XM', start: part2.start, end: part2.start + part2.end, xm: part2.xm, clock: part2.clock,
+                   states: S.statesOf(part2.entries), indexAt: (order, row) => S.entryAt(table, order, row) });
+      state.duration = parts[1].end;
     } catch (e) {
       live = null;
       liveError = String(e);
@@ -351,6 +411,7 @@ async function init() {
     const modes = [...new Set(live.frames.map((f) => f.mode || 'fade'))];
     const range = (mode) => {
       const fs = live.frames.filter((f) => (f.mode || 'fade') === mode);
+      if (fs[0].part === 2) return `part 2 ${mode === 'endscreen' ? 'end screens' : mode} (${fs[0].vt.toFixed(1)}-${fs[fs.length - 1].vt.toFixed(1)} s)`;
       const label = mode === 'fade' ? 'scene 1 fade' : mode === 'title' ? 'TitleParticles' :
         mode.startsWith('scene') ? `scene ${mode.slice(5)}` : mode;
       return fs.length ? `${label} (${fs.length} frame${fs.length === 1 ? '' : 's'} ${fs[0].vt.toFixed(1)}-${fs[fs.length - 1].vt.toFixed(1)} s)` : label;
@@ -381,7 +442,11 @@ window.PLAYER = {
   findLive: (mode, rec, time) => (live ? live.frames.filter((f) => f.mode === mode && f.rec === rec && f.time === time)
     .map((f) => f.vt) : []),
   /** The port's row clock at demo time t: the (order, row) the script sees (for the music check in fftest). */
-  rowAt: (t) => { const p = timeline ? timeline.clock.positionAt(t - MUSIC_START) : null; return p ? { order: p.order, row: p.row, t: p.t } : null; },
+  rowAt: (t) => { const part = partAt(t), p = part ? part.clock.positionAt(t - part.start) : null; return p ? { order: p.order, row: p.row, t: p.t } : null; },
+  parts: () => parts.map(({ module, start, end }) => ({ module, start, end })),
+  /** Pictures painted while playing, per scene (see countFrame); `reset` starts the counts again. */
+  played: (reset) => { const all = Object.fromEntries(played); if (reset) played.clear(); return all; },
+  preloaded: () => !toLoad,
 };
 
 playButton.addEventListener('click', () => (state.playing ? pause() : play()));

@@ -20,13 +20,13 @@ import { updateCamera } from './camera.js';
 import { renderSceneFrame } from './sceneframe.js';
 import { sceneLights } from './scenelights.js';
 import { sceneFlares } from './flare.js';
-import { createTrails, advanceTrails } from './trails.js';
+import { createTrails, advanceTrails, saveTrails, restoreTrails } from './trails.js';
 import { buildFadeBuffer, T1_OFFSET } from './fadeTables.js';
 import { crossfadePage, PAGE_PIXELS } from './pageblend.js';
 import { dofText as overlay } from './dof.js';
 
 /** The drivers that call the walk 0x132608 with edx = 1, i.e. clear the page first; the others draw over the last frame. */
-const CLEARS = new Set(['GIRL.EXP', 'SCENE9.EXP', 'CREDS.EXP']);
+export const CLEARS = new Set(['GIRL.EXP', 'SCENE9.EXP', 'CREDS.EXP']);
 
 /** Scenes with a start function of their own: 0x118194 looks up three of the generic four meshes, 0x119bb4 none. */
 const STARTS = { 'GIRL.EXP': DEPTH_BIASES.slice(0, 3), 'CREDS.EXP': [] };
@@ -56,7 +56,7 @@ const passed = (e, order, row) => order > e.order || (order === e.order && row >
 
 export function createPart2(tp7, { rng = { ...PART2_RNG } } = {}) {
   const entries = parseScript(tp7.open('SCRIPT2.UNR'));
-  const scenes = new Map();
+  const scenes = new Map();                  // kept once loaded (the original frees each scene at its DeInit)
   const particlesOnAt = entries.findIndex((e) => e.cmd === 'particleson');   // [0x194300], never cleared again
   const flareTexture = loadTexture(tp7, 'FLARE1.UNR');
 
@@ -69,7 +69,6 @@ export function createPart2(tp7, { rng = { ...PART2_RNG } } = {}) {
   function load(file) {
     let sc = scenes.get(file);
     if (sc) return sc;
-    scenes.clear();                          // one scene at a time, like DeInit / FreeCache
     const parsed = parseUexp(tp7.open(file));
     const materials = bindMaterials(parsed.materials, new TextureCache(tp7));
     for (const b of materials) b.mode6d = 0;
@@ -123,6 +122,16 @@ export function createPart2(tp7, { rng = { ...PART2_RNG } } = {}) {
     return sc;
   }
 
+  // What a scene carries from one frame to the next, copied out and put back so that a seek can replay from the middle.
+  const saveCamera = (c) => ({ ...c, matrix: c.matrix && c.matrix.slice(), fov: { ...c.fov }, roll: { ...c.roll },
+                               pos: { ...c.pos }, aim: { ...c.aim } });
+  const saveCameras = (cameras) => new Map([...cameras].map(([rec, c]) => [rec, saveCamera(c)]));
+  const save = (sc) => ({ cameras: saveCameras(sc.cameras), trails: sc.trails && saveTrails(sc.trails) });
+  function restore(sc, saved) {
+    sc.cameras = saveCameras(saved.cameras);
+    if (sc.trails) restoreTrails(sc.trails, saved.trails);
+  }
+
   const fadeTables = buildFadeBuffer();
   const black = new Uint8Array(3 * PAGE_PIXELS);
   const pictures = new Map();
@@ -164,7 +173,12 @@ export function createPart2(tp7, { rng = { ...PART2_RNG } } = {}) {
   /** Draw `file` at camera record `cam.rec`, scene time `cam.time`, with the script on entry `index`; `cam.ethnoTicks` is
    *  the tick count since CrossEthno's first frame. */
   function draw(page, file, cam, index) {
-    const { parsed, materials, scene, trails, flares, flareList, camera } = advance(file, cam, index);
+    return paint(page, advance(file, cam, index), file, cam, index);
+  }
+
+  /** The picture of the frame `advance` has just moved the scene to. */
+  function paint(page, sc, file, cam, index) {
+    const { parsed, materials, scene, trails, flares, flareList, camera } = sc;
     const stats = renderSceneFrame(page, scene, camera, materials, {
       time: cam.time, stamp: 4, normalScale: 127, normalBias: 128, clear: CLEARS.has(file) ? 0 : null,
       lights: sceneLights(parsed.lights, cam.time), flares: flares ? flareList : null, flareTexture,
@@ -174,5 +188,6 @@ export function createPart2(tp7, { rng = { ...PART2_RNG } } = {}) {
     return stats;
   }
 
-  return { entries, sceneOf, entryAt, load, advance, draw, endScreenOf, drawEndScreen, ethnoAt };
+  return { entries, sceneOf, entryAt, load, isLoaded: (file) => scenes.has(file), advance, paint, draw, save, restore,
+           endScreenOf, drawEndScreen, ethnoAt };
 }

@@ -37,6 +37,16 @@ export function fnv1a(bytes) {
   return h >>> 0;
 }
 
+/** The hash PLAYER.hash() gives for an RGB565 page: FNV-1a over the RGBA bytes the player expands it to (js/live.js). */
+export function rgbaHash(page) {
+  const rgba = new Uint8Array(page.length * 4);
+  for (let i = 0; i < page.length; i++) {
+    const p = page[i], r = (p >> 11) & 0x1f, g = (p >> 5) & 0x3f, b = p & 0x1f;
+    rgba.set([(r << 3) | (r >> 2), (g << 2) | (g >> 4), (b << 3) | (b >> 2), 255], i * 4);
+  }
+  return fnv1a(rgba);
+}
+
 export function encodePng(width, height, rgba) {
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(width, 0);

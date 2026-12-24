@@ -28,14 +28,15 @@ since each loop's start, which the emulator reaches 0.143-0.149 s after the row,
 original flips nothing between the `kidsays` flip and 179.47 s, nor after `grlsays` before 187 s (the text frames are
 held); the `kidsays` frame was then captured (flip 173.4927): level 254 + doftxt1, **64000/64000**, as the model draws it;
 the `grlsays` frame was not captured (the emulator's last empty girl flip showed level 251, so its base level is
-unchecked). **Part 2** (SCRIPT2.UNR on ALEX.XM, after TheEnd) is **not in the player**,
-which stops where part 1 ends; its scenes are being ported offline, see "Part 2" below.
+unchecked). **Part 2** (SCRIPT2.UNR on ALEX.XM, after TheEnd) is in the player since 2026-12-24, see the next section.
 
-## Part 2 (SCRIPT2.UNR on ALEX.XM): drawn and measured offline, not in the player
+## Part 2 (SCRIPT2.UNR on ALEX.XM)
 
-`web/js/render/part2.js` draws all seven stages of the second part; no page loads it yet, and the player does not play it.
-`web/tools/test-part2.mjs` draws every page flip of an emulator run in order, from that run's own camera times, and compares
-all 64000 pixels:
+After TheEnd the original loads a second script and a second module and plays seven more stages. The player shows them from 252.24 s
+to 608.56 s on the same time bar, drawn live (`render/part2.js`), with ALEX.XM through libopenmpt.
+
+**Drawing, against the emulator.** `web/tools/test-part2.mjs` draws every page flip of an emulator run in order, from that run's own
+camera times, and compares all 64000 pixels:
 
 | stage | frames exact | worst frame |
 |---|---|---|
@@ -47,15 +48,46 @@ all 64000 pixels:
 | creds.exp | 878/889 | 18 |
 | end screens (552 fade frames, then held) | all | 0 |
 
-The first three rows come from capture `p2`, the others from `p3`. What this does not show:
-- **The reference is not an uninterrupted run of the demo.** `re/part2ref.py` jumps over part 1; `p3` also jumps over the
-  scenes before girl.exp and is given a memory block that only part 1 allocates (without it GIRL's fade crashes the
-  emulated program). The particles' random state is therefore the shortcut's, not the one a real run arrives with.
-- The small differences are not explained. The ones looked at are pixels of very thin triangles, flares and particles off
-  by 1-3 colour steps where they overlap, and a flare cut by the right screen edge.
-- To play it, the player still needs a frame clock for part 2, ALEX.XM as a second module, and a seek that replays particles and
-  cameras from the scene's start. Drawing is fast
-  enough: 3-17 ms a frame in node, by scene.
+The first three rows come from capture `p2`, the others from `p3`. **The reference is not an uninterrupted run of the demo**:
+`re/part2ref.py` jumps over part 1; `p3` also jumps over the scenes before girl.exp and is given a memory block that only part 1
+allocates (without it GIRL's fade crashes the emulated program). The small differences are not explained; the ones looked at are pixels
+of very thin triangles, flares and particles off by 1-3 colour steps where they overlap, and a flare cut by the right screen edge.
+
+**When each frame is shown is a model, not a measurement** (`render/part2clock.js`), the same one as part 1's scene loads: loading
+takes no time and a frame is drawn on every 100 Hz tick (every second tick in scene7 and girl). So part 2's music starts at the moment part 1's
+script ends: between the two the original only loads files, it waits for nothing. A real PC paused there, for a time nobody measured.
+The script positions come from ALEX.XM's rows: libopenmpt plays the same 1793 of 1793 rows in the same order
+(`web/tools/cmp-rows.mjs`).
+
+**The particles are not the original's.** Scene7's and girl's trails share a random generator, and the births per frame are rounded, so
+they depend on how many frames the machine drew. The port starts from the state its own part 1 leaves; no emulator run reaches
+part 2 that way. The maths is the one checked above, the dots are somewhere else than in any capture. The two-tick step is a
+choice.
+
+**Frames of the player checked against the emulator** (`web/tools/test-part2live.mjs`; the flips that share camera record and time with a player
+frame, without girl and scene7's particle part): travel 132/145
+identical, scene7 429/443, scene8 before its fade 598/662, scene9 494/527, creds 868/889, end screens 552/552.
+The largest differences (up to 3060 pixels) are in scene8's first half second: it does not clear the screen, and its gaps show scene7's last picture, which is
+not the same one in the two runs.
+
+**Seek.** A jump gives the same picture as playing up to it: `web/tools/test-part2seek.mjs`, 82 jumps in each of the 7 stages, all equal; mean
+0-44 ms in node by scene (worst 758), up to about 1 s for a first jump into a scene that is not loaded yet.
+
+**In headless Firefox** (`web/tools/fftest.mjs`, 4 complete runs without a failure; 144 checks each): 18 pictures of part 2 equal the emulator's flips and
+42 shuffled seeks equal node's frames, the module changes at 252.24 s, pause and the end hold. Playing, 1.2-4 s per spot, the four runs together:
+
+| scene | pictures/s | later than 50 ms after the last | longest gap | ms to draw, mean (worst) |
+|---|---|---|---|---|
+| travel | 56-60 | 0 of 947 | 35 ms | 12.3-16.8 (34) |
+| scene7 | 45-48 | 9 of 2277 | 60 ms | 8.6-15.1 (49) |
+| scene8 | 54-60 | 1 of 1879 | 52 ms | 11.5-15.9 (43) |
+| girl | 48 | 0 of 764 | 40 ms | 6.0-6.4 (12) |
+| scene9 | 58-60 | 2 of 1910 | 62 ms | 9.9-13.4 (58) |
+| creds | 59-60 | 0 of 958 | 36 ms | 5.0-5.4 (12) |
+| endscreen | 60-61 | 0 of 289 | 21 ms | 0.8-1.0 (3) |
+
+Scene7 and girl can show at most 50 pictures a second (the two-tick step). A seek costs 0-220 ms in the page by scene, at worst 568 ms, in scene8.
+Not checked: the sound (nobody has listened), Chrome, slower machines, a whole uninterrupted play-through.
 
 ## Scene loads (Session 103): a fast-machine model, not a measurement
 
@@ -191,9 +223,8 @@ missing, with what is measured about each:
    counter and never reset (r = 225 + tick in this run); `t0` is `r` at the first driver frame of a new credit step
    (0x119521), and the port does not derive that frame yet.
 3. **Lights, particles and flares.** `walk.js lightNode` (0x13284f) and `render/billboard.js` (0x116ae4) are ported,
-   and the light chain now comes from the archive (`render/scenelights.js`). The light nodes are still not inserted
-   into `sceneframe.js`'s chain list (the flare draw 0x129808 is not ported; in the measured TitleParticles frame the
-   two light nodes wrote no pixels). The demo's one particle is now fully ported: record creation 0x1165ec + 0x110adc
+   and the light chain now comes from the archive (`render/scenelights.js`). The flare draw 0x129808 was ported for part 2 (Session 104); in the
+   measured TitleParticles frame the two light nodes wrote no pixels. The demo's one particle is now fully ported: record creation 0x1165ec + 0x110adc
    (`titleParticlesSetup` in `render/particles.js`, 9569 vertices from `tribes.pic`, 999 sprite words, bounds
    0x116dd8), update/emitter 0x1167d8/0x116674 at t*0.5, and the kind-2 billboard draw with the 3x3 blitter 0x129a98
    (`render/billboard.js drawBillboard/blit3`). `sceneframe.js` builds the particle nodes, sorts them by the walk's
@@ -209,11 +240,12 @@ missing, with what is measured about each:
    volume ramping, not the 1997 mix. What the EXE does (listing, `re/NOTES.md` Session 102): part 1 starts BEGIN.XM at
    order 0 with SCRIPT.UNR's first line (0x113454) and stops it (0x1133e8) when the dispatcher steps onto `34 0
    TheEnd`; nothing plays before (the loader's 14.79 s). Then, unless ESC was pressed, the EXE loads SCRIPT2.UNR and
-   **ALEX.XM** and plays a second part (travel.exp, the temple scene7, ...) that is **not in the player** (see "Part 2"
-   below); the player stops at part 1's end (252.24 s).
+   **ALEX.XM** and plays the second part (see "Part 2" above); the player does the same at 252.24 s, with a second libopenmpt
+   instance.
    The picture clock is the music while it plays: libopenmpt's (order, row) and the samples rendered since that
    row's start, plus the AudioContext time since the last block arrived, minus one block and the output latency (the
-   moral hard candy player's rule); before 14.79 s, and if no audio arrives within 1 s, it is the wall clock. A seek while playing restarts the module at the start of the row that holds the seek time
+   moral hard candy player's rule; **in Firefox the output latency is not read**, because reading it froze the page, so the picture is
+   early there by that delay, unmeasured); before 14.79 s, and if no audio arrives within 1 s, it is the wall clock. A seek while playing restarts the module at the start of the row that holds the seek time
    (`set_position_order_row`), pause pauses it. libopenmpt plays the same 1829 rows in the same (order, row) order as
    the port's row clock (`mptrows.py` vs `rowClock`: 1829/1829; the module has no E6x/EEx/Bxx cell), but with
    whole-sample ticks (floor(rate x 2.5 / BPM) samples), so its rows run early against the nominal 2.5/BPM s (at
@@ -223,7 +255,7 @@ missing, with what is measured about each:
    headless Firefox (`web/tools/fftest.mjs`, 48 kHz context): before 14.79 s the clock is the wall clock; crossing 14.79 s while playing starts the module; after seeks to 30/90/150/200/240 s while
    playing the clock source is the music and libopenmpt's (order,row) equals the port's row at the last block's
    demo time; 8 s of uninterrupted play from 100 s: picture advanced 7.905 s in 7.906 s of wall time, monotonic, within
-   -0.049..+0.036 s of the last rendered block; every row change fell where the whole-sample model puts it (0 resyncs); playing into 252.24 s stops
+   -0.049..+0.036 s of the last rendered block; every row change fell where the whole-sample model puts it (0 resyncs); playing over 252.24 s goes on with ALEX.XM, playing into 608.56 s stops
    player and module; pause stops the module. With a forced 44.1 kHz context (`FF_44K=1`) the 30/90/150/200 s
    seeks pass the same checks, but after the 240 s seek the context's clock ran the module to its end within ~0.1 s
    (currentTime frozen while ~40 blocks rendered, then catching up): not understood, not seen at 48 kHz, so the
@@ -246,7 +278,7 @@ missing, with what is measured about each:
    with the KID TORSE texture cross-faded kidbody3 -> kidbody2 by the port (Session 101; during the fade, 153.0-156.3 s,
    the per-frame level is the one measured on the original's 0x1159c0 calls, field `tl`)), eyetun (36 frames, 197.1-201.2 s, cross-fade to black),
    eyepeop (568 frames, 201.5-244.8 s, zoom feedback, the music-synced hand picture, the InitHandy0 fade to
-   handy0.jpg), ShowHandy1's still (handy1.jpg from 244.81 s) and TheEnd (black from 252.36 s; TheEnd is where part 1 ends and the music stops, the EXE then goes on to an unported part 2 on ALEX.XM, see 4. Sound). Scenes 1-6's loads are
+   handy0.jpg), ShowHandy1's still (handy1.jpg from 244.81 s) and TheEnd (black from 252.36 s; TheEnd is where part 1 ends and the music stops, part 2 follows). Scenes 1-6's loads are
    replaced by the fast-machine model (see "Scene loads" at the top; `?loads=measured` keeps them). Across a gap (the
    eyetun/eyepeop loads, where the original flips nothing; the depth-of-field stretch 170.44-188.22 s is drawn by
    `render/dof.js` since Session 103) the last frame
@@ -556,7 +588,7 @@ invocations are in `re/NOTES.md`.
   `titleParticlesSetup` (0x110adc + 0x1165ec + 0x116dd8 + 0x117258) matches `re/partinit.py` exactly: record fields
   0 diff, 999/999 sprite words, 9569 x 7 vertex floats, RNG index 668 / seed 0xc46b9b3d. The transform/anchor pointer
   branches (+0x4c/+0x50) never fire (both are 0 for the demo's one particle) and are read from the listing only; the
-  light/flare draw 0x129808 is not ported (the light nodes wrote no pixels in the measured TitleParticles frame).
+  light/flare draw 0x129808 (ported for part 2) wrote no pixels in the measured TitleParticles frame.
 - The music has never been listened to (headless Firefox only: clock source, positions and rows are checked, not the
   sound); the other scenes' live draws were not compared, and Chrome was never run; headless checks use snap Firefox
   over WebDriver BiDi. `perf-span.mjs` is node, not a browser.
@@ -564,6 +596,12 @@ invocations are in `re/NOTES.md`.
 ## Reproduce
 
 ```sh
+# part 2: two emulator runs, every flip drawn, the player's own frames, jumps, the module's rows
+~/venv/bin/python -I re/part2ref.py 260 ~/tmp/claude/tribes-agent/p2 && node web/tools/test-part2.mjs ~/tmp/claude/tribes-agent/p2
+JUMP=17 ~/venv/bin/python -I re/part2ref.py 260 ~/tmp/claude/tribes-agent/p3 && node web/tools/test-part2.mjs ~/tmp/claude/tribes-agent/p3 --from 36.8
+node web/tools/test-part2live.mjs ~/tmp/claude/tribes-agent/p2
+node web/tools/test-part2seek.mjs --every 10 --targets 80
+
 # archive + decoders, textures, scenes, fill (no demo boot for the first three)
 node web/tools/test-data.mjs && node web/tools/test-tex.mjs && node web/tools/test-exp.mjs
 node web/tools/test-fill.mjs ~/tmp/claude/tribes-agent/fills5.json

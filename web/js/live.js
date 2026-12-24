@@ -287,7 +287,32 @@ export async function createLive(base = '.', { loads = 'fast' } = {}) {
     imageData.data.set(intro);
   }
 
-  function freshCam(parsed, key, idx, time) {
+  /**
+   * Zoom and roll of the frames whose time is on, or less than 1e-4 of an interval past, the last key: the original's camera leaves them
+   * alone there (0x131320, 0x13143d), so they keep what the frame before had, for as long as the scene is loaded.  Frame time -> camera fields,
+   * found by running a scene's cameras once through all its frames.  Without this they fell back to the loader's values:
+   * scene 5 lost its roll at 106.64-106.95 s.
+   */
+  const keptByMode = new Map();
+  function keptCamera(f, parsed) {
+    let kept = keptByMode.get(f.mode);
+    if (!kept) {
+      keptByMode.set(f.mode, kept = new Map());
+      const records = new Map();
+      for (const g of frames) {
+        if (g.mode !== f.mode || g.part === 2) continue;
+        const script = scriptStateAt(timelineStates.states, timelineStates.table, timelineStates.clock, g.vt);
+        const rec = g.rec ?? script.camera;
+        if (!parsed.scenes[rec]) continue;
+        if (!records.has(rec)) records.set(rec, sceneCamera(parsed.scenes[rec]));
+        const { focalX, focalY, rollAngle } = updateCamera(records.get(rec), g.time ?? cameraTime(script, g.tick));
+        kept.set(g.vt, { focalX, focalY, rollAngle });
+      }
+    }
+    return kept.get(f.vt);
+  }
+
+  function freshCam(parsed, key, idx, time, kept = null) {
     let base = cams.get(key);
     if (!base) { base = sceneCamera(parsed.scenes[idx]); cams.set(key, base); }
     // Fresh camera state per frame (the four key arrays are shared) so a seek is a pure function of the clock:
@@ -295,6 +320,8 @@ export async function createLive(base = '.', { loads = 'fast' } = {}) {
     // initial focals; a reused record would keep both from the frame drawn before (visible when seeking back into
     // record 6 before t=290 after a frame past it).
     const cam = { ...base, fov: { ...base.fov }, roll: { ...base.roll }, pos: { ...base.pos }, aim: { ...base.aim } };
+    // set before the update: it replaces them wherever the original does
+    if (kept) Object.assign(cam, kept);
     updateCamera(cam, time);
     return cam;
   }
@@ -336,7 +363,7 @@ export async function createLive(base = '.', { loads = 'fast' } = {}) {
       const file = f.mode.toUpperCase() + '.EXP';
       const sc = playScene(file);
       const draw = (g) => {
-        const cam = freshCam(sc.parsed, `${file}:${g.rec}`, g.rec, g.time);
+        const cam = freshCam(sc.parsed, `${file}:${g.rec}`, g.rec, g.time, keptCamera(g, sc.parsed));
         // eyepeop: the music's sync 1/2 (data/xmsync.js) switch the yellohnd background and hide meshes 11..25
         const E = initEnd();
         // the hand state measured per frame (g.hand, re/eyeref.py's 0x118de8 / 0x118e20 hooks) when the table has it;
@@ -383,7 +410,7 @@ export async function createLive(base = '.', { loads = 'fast' } = {}) {
       if (camera < 0 || camera >= sc.parsed.scenes.length) return null;
       shot = { ...scriptShot, camera };
       time = f.time ?? cameraTime(scriptShot, f.tick);
-      const cam = freshCam(sc.parsed, `${file}:${camera}`, camera, time);
+      const cam = freshCam(sc.parsed, `${file}:${camera}`, camera, time, keptCamera(f, sc.parsed));
       if (file === 'SCENE6.EXP') {
         tatooMorph(sc, f);
         // the stretch is exact once the morph has finished (level 255); before that the fade is drawn but inexact
@@ -400,7 +427,7 @@ export async function createLive(base = '.', { loads = 'fast' } = {}) {
       if (scriptShot.scene !== 'scene1.exp' || camera === null || camera < 0 || camera >= parsed1.scenes.length) return null;
       shot = { ...scriptShot, camera };
       time = f.time ?? cameraTime(scriptShot, f.tick);
-      const cam = freshCam(parsed1, `s1:${camera}`, camera, time);
+      const cam = freshCam(parsed1, `s1:${camera}`, camera, time, keptCamera(f, parsed1));
       picture = scriptShot.creditStep >= 0 ? creditPictureFor(creditImages, scriptShot.creditStep) : null;
       level = creditLevel(f.r, f.t0);
       fade = picture ? { src: picture.bytes, tab: fadeTab, t1Off: T1_OFFSET, level } : null;

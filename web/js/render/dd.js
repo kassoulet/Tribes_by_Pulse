@@ -53,7 +53,7 @@ const f32 = Math.fround;
 const asFloat = new Float32Array(1), asBits = new Uint32Array(asFloat.buffer);   // one float32, two views
 const ulpDir = (v, up) => {
   asFloat[0] = v;
-  asBits[0] += up ? 1 : -1;
+  asBits[0] += up === v > 0 ? 1 : -1;                     // a larger pattern is a value further from zero
   return asFloat[0];
 };
 

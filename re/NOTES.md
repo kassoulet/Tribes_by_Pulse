@@ -4804,3 +4804,13 @@ of the next block. It now looks up the last sample rendered. No tolerance added.
 
 **Live test, first run:** crashed after the first Play: `clockSource()`, the test's own hook, threw while the modules were still loading and no
 part had played yet (`song` null). Local loads are too fast to show it. Fixed; fftest now prints such page errors.
+
+**Camera values kept past the last key: part 1 had the bug too.** `live.js` built a fresh camera per frame, so on frames whose time is on (or less than
+1e-4 of an interval past) the last zoom/roll key it fell back to the loader's values. Hidden until now because no capture hit one: scene 5
+lost its 8 degree roll on 4 frames (106.64-106.91 s), scene 6 its zoom on 2 (195.94, 196.03 s), eyepeop a tiny roll on 3 (217.18-217.32 s), carried on by
+its feedback for 9 more. `keptCamera` now runs a scene's cameras once through its frames. All 7986 part 1 frames hashed before and after: exactly those
+18 change. New captures (`re/fbcap.py 218.2 ... 106.62,106.72,195.92,196.01,217.17,217.30,217.60`), pixels wrong before -> after:
+106.813 s 20393 -> 0, 196.012 s 22031 -> 0, 217.310 s 931 -> 1, 217.632 s 318 -> 11; the captures at 106.627 and 195.926 s stay 0 and 217.175 s stays 1.
+
+**`toF32`** stepped the wrong way for negative values whose high part lies exactly halfway between two floats. Fixed; no frame of `p2f` nor of part 1
+changes, so it was not the cause of the small differences.

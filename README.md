@@ -44,16 +44,15 @@ all 64000 pixels:
 | scene8.exp, fading to ethno.rgb | 677/714 | 20 |
 | girl.exp with its fade to black | 392/411 | 4 |
 | scene9.exp | 496/529 | 3 |
-| creds.exp, cameras 0 and 1 | 573/579 | 3 |
-| creds.exp, camera 2 | 4/290 | 364 |
+| creds.exp | 878/889 | 18 |
 | end screens (552 fade frames, then held) | all | 0 |
 
 The first three rows come from capture `p2`, the others from `p3`. What this does not show:
 - **The reference is not an uninterrupted run of the demo.** `re/part2ref.py` jumps over part 1; `p3` also jumps over the
   scenes before girl.exp and is given a memory block that only part 1 allocates (without it GIRL's fade crashes the
   emulated program). The particles' random state is therefore the shortcut's, not the one a real run arrives with.
-- The small differences are not explained, apart from camera 2 of creds.exp, where a few polygons at almost the same depth
-  come out in the wrong order.
+- The small differences are not explained. The ones looked at are pixels of very thin triangles, flares and particles off
+  by 1-3 colour steps where they overlap, and a flare cut by the right screen edge.
 - To play it, the player still needs a frame clock for part 2, ALEX.XM as a second module, and a seek that replays particles and
   cameras from the scene's start. scene9 takes 114 ms a frame in node and travel 137 ms, so speed must be looked at too.
 

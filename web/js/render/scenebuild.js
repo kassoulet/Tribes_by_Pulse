@@ -109,6 +109,9 @@ export function objectRecord(o) {
   return obj;
 }
 
+/** The generic scene start's depth biases by mesh name (0x117c1a..0x117c78). */
+export const DEPTH_BIASES = [['GRD       ', 14000], ['GLASSES   ', -1000], ['WELL03 ', 1500], ['GROUND', 1500]];
+
 /**
  * A whole scene: `buildScene(fillScene(parseUexp(entry)), consts, time)`.
  *
@@ -116,10 +119,11 @@ export function objectRecord(o) {
  *   classes            classslot.js's table (index 0.. are the meshes, then the objects)
  *   consts             the animation constants, kept for the frame loop
  *
+ * `depthBiases`: girl.exp's and creds.exp's own start functions do fewer lookups than the generic one (part2.js).
  * The object load (initObject) is the last step; pass `time` = 0 for the demo's own load, or a scene clock value for a
  * later start.  A scene with a non-zero mesh track throws from `meshRecord` - that path is not modelled.
  */
-export function buildScene(fill, consts, time = 0) {
+export function buildScene(fill, consts, time = 0, depthBiases = DEPTH_BIASES) {
   // 0x12ff10 (the loaders' per-mesh init): its 0x140c70 call at 0x130008 fills the cull box +0xb0 and the eight
   // corners at +0x50 from the transformed vertices.  The port had left that block zero, so every mesh's cull tested
   // the same degenerate point: all 24 kid/pet meshes passed (their point was on screen) and the 8 environment meshes
@@ -146,7 +150,7 @@ export function buildScene(fill, consts, time = 0) {
     while (e < 0x358 && b[e] !== 0) e++;
     return String.fromCharCode(...b.subarray(0x344, e));
   };
-  for (const [name, add] of [['GRD       ', 14000], ['GLASSES   ', -1000], ['WELL03 ', 1500], ['GROUND', 1500]]) {
+  for (const [name, add] of depthBiases) {
     const m = meshes.find((x) => nameOf(x) === name);
     if (m) m.at0 = Math.fround(m.at0 + add);
   }

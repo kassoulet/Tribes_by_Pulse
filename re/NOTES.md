@@ -4742,3 +4742,16 @@ Part 1 after these changes to shared modules: `test-driverframes` fbT1 (clocksr4
 `test-fbcap` fbS6late 3/3, `test-eyes` eyeref2 with HANDREF=1 as before (198.2 s: 63998), `test-partupd` partupd2-4 exact,
 `fftest.mjs` 100 ok. Two earlier fftest runs were not clean: one failed the 240 s seek (picture at 242.556, limit 242.5) with two heavy
 jobs running, one hung just after the audio worklets loaded and was stopped; the clean run had the machine to itself.
+
+**CREDS camera 2 fixed.** The generic scene start adds a depth bias to four meshes by name (0x117c1a); creds.exp's start 0x119bb4 has no
+such lookup and girl.exp's (0x118486) lacks `GROUND`. The port gave CREDS's `GLASSES` the generic -1000, so they drew over the disc in
+front of them. `buildScene` now takes the list. `test-part2.mjs p3f --scene CREDS.EXP`: **878/889, worst 18 px** (this run covers all
+889 flips of the scene; the counts above came from two partial runs).
+
+**Thin triangles (open).** The tie-break blocks of 0x1438da and 0x149fa6 were compared with `edge.js sortByY`: same rules. So
+the stray pixels come from somewhere else; next to look at: the stale slope a degenerate half leaves behind, and the row loop
+running in doubles where the original may keep 64-bit registers.
+
+**Next step: the player.** Part 2 needs a frame clock from ALEX.XM's rows (the loads model of Session 103 applies), the second module in
+libopenmpt, and a seek that replays particles and camera state from the scene's start (`part2.js advance` does it without
+drawing). Speed first: 81-137 ms a frame in node for travel, scene7, scene8 and scene9.

@@ -14,7 +14,7 @@ import { fillScene } from '../data/scenefill.js';
 import { sceneCamera } from '../data/scenekeys.js';
 import { TextureCache, bindMaterials, loadTexture } from '../data/mattex.js';
 import { parseScript } from '../data/script.js';
-import { buildScene } from './scenebuild.js';
+import { buildScene, DEPTH_BIASES } from './scenebuild.js';
 import { CONSTS } from './meshanim.js';
 import { updateCamera } from './camera.js';
 import { renderSceneFrame } from './sceneframe.js';
@@ -27,6 +27,9 @@ import { dofText as overlay } from './dof.js';
 
 /** The drivers that call the walk 0x132608 with edx = 1, i.e. clear the page first; the others draw over the last frame. */
 const CLEARS = new Set(['GIRL.EXP', 'SCENE9.EXP', 'CREDS.EXP']);
+
+/** Scenes with a start function of their own: 0x118194 looks up three of the generic four meshes, 0x119bb4 none. */
+const STARTS = { 'GIRL.EXP': DEPTH_BIASES.slice(0, 3), 'CREDS.EXP': [] };
 
 const DITHER = 0, COLOUR = T1_OFFSET;                 // the two halves of the cross-fade tables, [0x1a1254] and [0x1a1258]
 const f32 = Math.fround;
@@ -70,7 +73,7 @@ export function createPart2(tp7, { rng = { ...PART2_RNG } } = {}) {
     const parsed = parseUexp(tp7.open(file));
     const materials = bindMaterials(parsed.materials, new TextureCache(tp7));
     for (const b of materials) b.mode6d = 0;
-    sc = { parsed, materials, scene: buildScene(fillScene(parsed), CONSTS, 0), flareList: sceneFlares(parsed.lights),
+    sc = { parsed, materials, scene: buildScene(fillScene(parsed), CONSTS, 0, STARTS[file] || DEPTH_BIASES), flareList: sceneFlares(parsed.lights),
            cameras: new Map() };
     if (sc.flareList.length) sc.trails = createTrails(parsed.lights, rng);
     scenes.set(file, sc);

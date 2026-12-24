@@ -41,17 +41,18 @@ camera times, and compares all 64000 pixels:
 | stage | frames exact | worst frame |
 |---|---|---|
 | travel.exp | 141/145 | 7 pixels differ |
-| scene7.exp (flares, particle trails) | 1464/1807 | 89 |
+| scene7.exp (flares, particle trails) | 1630/1807 | 89 |
 | scene8.exp, fading to ethno.rgb | 677/714 | 20 |
-| girl.exp with its fade to black | 392/411 | 4 |
+| girl.exp with its fade to black | 401/411 | 1 |
 | scene9.exp | 496/529 | 3 |
 | creds.exp | 878/889 | 18 |
 | end screens (552 fade frames, then held) | all | 0 |
 
 The first three rows come from capture `p2`, the others from `p3`. **The reference is not an uninterrupted run of the demo**:
 `re/part2ref.py` jumps over part 1; `p3` also jumps over the scenes before girl.exp and is given a memory block that only part 1
-allocates (without it GIRL's fade crashes the emulated program). The small differences are not explained; the ones looked at are pixels
-of very thin triangles, flares and particles off by 1-3 colour steps where they overlap, and a flare cut by the right screen edge.
+allocates (without it GIRL's fade crashes the emulated program). The remaining small differences are not explained: mostly single
+pixels (105 of scene7's 177 differing frames have one), and in about ten scene7 frames a diagonal strip of up to 89 pixels near the right or top edge of the screen.
+They look like very thin triangles.
 
 **When each frame is shown is a model, not a measurement** (`render/part2clock.js`), the same one as part 1's scene loads: loading
 takes no time and a frame is drawn on every 100 Hz tick (every second tick in scene7 and girl). So part 2's music starts at the moment part 1's
@@ -73,8 +74,8 @@ not the same one in the two runs.
 **Seek.** A jump gives the same picture as playing up to it: `web/tools/test-part2seek.mjs`, 82 jumps in each of the 7 stages, all equal; mean
 0-44 ms in node by scene (worst 758), up to about 1 s for a first jump into a scene that is not loaded yet.
 
-**In headless Firefox** (`web/tools/fftest.mjs`, 4 complete runs without a failure; 144 checks each): 18 pictures of part 2 equal the emulator's flips and
-42 shuffled seeks equal node's frames, the module changes at 252.24 s, pause and the end hold. Playing, 1.2-4 s per spot, the four runs together:
+**In headless Firefox** (`web/tools/fftest.mjs`; 144 checks a run): 18 pictures of part 2 equal the emulator's flips and
+42 shuffled seeks equal node's frames, the module changes at 252.24 s, pause and the end hold. Playing, 1.2-4 s per spot, four runs together (before the last fix to the drawing order, which costs nothing measurable in node):
 
 | scene | pictures/s | later than 50 ms after the last | longest gap | ms to draw, mean (worst) |
 |---|---|---|---|---|

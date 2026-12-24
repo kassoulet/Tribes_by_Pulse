@@ -74,7 +74,7 @@ export function createPart2(tp7, { rng = { ...PART2_RNG } } = {}) {
     for (const b of materials) b.mode6d = 0;
     sc = { parsed, materials, scene: buildScene(fillScene(parsed), CONSTS, 0, STARTS[file] || DEPTH_BIASES), flareList: sceneFlares(parsed.lights),
            cameras: new Map() };
-    if (sc.flareList.length) sc.trails = createTrails(parsed.lights, rng);
+    if (sc.flareList.some((f) => f.table)) sc.trails = createTrails(parsed.lights, rng);
     scenes.set(file, sc);
     return sc;
   }

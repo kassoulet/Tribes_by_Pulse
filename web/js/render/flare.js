@@ -28,9 +28,11 @@ export function flareTable([r, g, b]) {
   return table;
 }
 
-/** The scene's flares, ready for `flareNodes`: position tracks from the file, one table each. */
+/** The scene's lights, ready for `flareNodes`: position tracks from the file, one table for each flare.  The other lights draw nothing but
+ *  get a node too: among equal depths, where a node goes depends on whether the list's head is one of them (walk.js insertNode), so
+ *  a missing light changes whether a flare is drawn before or after its particles. */
 export function sceneFlares(records) {
-  return records.filter(isFlare).map((light) => ({ light, bias: 0, table: flareTable(light.colour), pos: null }));
+  return records.map((light) => ({ light, bias: 0, table: isFlare(light) ? flareTable(light.colour) : null, pos: null }));
 }
 
 /** This frame's nodes, in record order. */
@@ -61,6 +63,7 @@ function addSaturated(a, b) {
  */
 export function drawFlare(page, node, texture, width, height, stride) {
   const { x, y, rx, ry } = node, table = node.object.table;
+  if (!table) return 0;
   const x0 = x - rx * 0.5, y0 = y - ry * 0.5, x1 = x + rx * 0.5, y1 = y + ry * 0.5;
   const left = Math.max(0, ceil16(fixed16(x0))), top = Math.max(0, ceil16(fixed16(y0)));
   if (left >= width || top >= height) return 0;

@@ -4814,3 +4814,13 @@ its feedback for 9 more. `keptCamera` now runs a scene's cameras once through it
 
 **`toF32`** stepped the wrong way for negative values whose high part lies exactly halfway between two floats. Fixed; no frame of `p2f` nor of part 1
 changes, so it was not the cause of the small differences.
+
+**Scene7's and girl's colour differences, explained.** Clue: most were the four corners of a 3x3 particle, in red only. The particles pile up (17 on one
+pixel at vt 154.49); once green is full, each further add carries one step into red (0x129a98), so red counts the adds after that point and shows
+the drawing order of flare and particles. The order was wrong: the walk makes a node for *every* light (0x13284f..0x1329a9), the port made
+one only for the flares. In 0x1325b4 an equal bucket goes after the list's head but before any other equal node, so a missing head flips ties.
+With all lights in the list: **SCENE7 1464 -> 1630 of 1807, GIRL 392 -> 401 of 411 (worst 4 px -> 1)**, the rest unchanged; part 1: all 7986 frames as before.
+Dead end on the way: the sprite words (0x117e56..0x117f5e run in Unicorn for all 16 trail lights). The port equals them at control word
+0x127f (15984/15984) and not at 0x137f (44 differ); rounding `packShade` as at 0x137f makes scene7 worse (1260), so this code runs at 53 bits.
+Left: 177 scene7 frames, 105 of them with one pixel; ten with diagonal strips near the right or top edge (vt 152.3, 161.0-161.9), which look like thin clipped
+triangles, not flares: 0x129808 was compared with `drawFlare` again and is the same.

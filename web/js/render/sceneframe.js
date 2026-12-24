@@ -53,20 +53,50 @@ export const NODE_ARENA = 0x1c3c34;
 
 const LEVEL = 0x44 >> 2;                        // the vertex record's light level, kind 2 only (objshade.js)
 
+/**
+ * What every frame of a scene needs from its triangle lists, collected once: the triangles by node payload, their three
+ * records in pointer order, and the shared vertex slots.
+ *
+ * The original's list pointers run [obj+0x30], [obj+0x34], [obj+0x38] = file vertices 0, 1, 2; objectlist.js keeps
+ * obj.records in the order the w accumulator reads them (0x38, 0x34, 0x30), so `inOrder` puts them back: the fan of a
+ * clipped polygon uses vertex 0 as its hub, and a reversed list gives a different triangulation.
+ */
+function drawListOf(scene) {
+  if (scene.drawList) return scene.drawList;
+  const byPtr = [], records = [], slots = new Set();
+  for (const mesh of scene.meshes) for (const obj of mesh.triangles) {
+    byPtr[obj.ptr] = obj;
+    obj.inOrder = [obj.records[2], obj.records[1], obj.records[0]];
+    obj.uvInOrder = obj.inOrder.map((r) => r.u || null);
+    for (const r of obj.records) {
+      records.push(r);
+      const f = new Float32Array(24);
+      f.ints = new Int32Array(f.buffer);
+      r.slot ||= { f32: null };
+      r.slot.f32 ||= f;
+      r.slot.xyz = r.xyz;
+      slots.add(r.slot);
+    }
+  }
+  return (scene.drawList = { byPtr, records, slots: [...slots] });
+}
+
+/** Every frame re-projects the vertices (the original's stamp [0x1a13ec] moves by 4 each frame, walk.js): clear the shared
+ *  vertex records, and the light levels, which carry the same stamp. */
+function startFrame({ records, slots }) {
+  for (const { f32, xyz } of slots) {
+    f32.fill(0);
+    f32[V.x] = xyz[0]; f32[V.y] = xyz[1]; f32[V.z] = xyz[2];
+  }
+  for (const r of records) r.stamp48 = -1;
+}
+
 /** The 16-bit record view the entries read, built from the objectlist record's own three vertices.  The Float32Array
  *  lives on the mesh vertex's slot, shared by every triangle that names that vertex, and is projected once per frame
  *  (stamp skip like 0x15a89e).  The clipper writes survivors' screen position back into those records in place
  *  (0x14c7fc), so the shared array is what later triangles of the same frame see. */
-function vertexRecord(rec, stamp, view) {
-  const slot = rec.slot;
-  let f = slot ? slot.f32 : null;
-  if (!f) {
-    f = new Float32Array(24);
-    f[V.x] = rec.xyz[0]; f[V.y] = rec.xyz[1]; f[V.z] = rec.xyz[2];
-    if (slot) slot.f32 = f;
-  }
-  const ints = f.ints || (f.ints = new Int32Array(f.buffer));
-  if (ints[V.stamp] !== (stamp | 0)) projectVertex(f, 0, view.matrix, view.view, stamp);
+function vertexRecord(rec) {
+  const f = rec.slot.f32;
   f[V.uvU] = rec.u ? rec.u[0] : 0; f[V.uvV] = rec.u ? rec.u[1] : 0;
   f[LEVEL] = rec.at44;
   return f;
@@ -117,19 +147,16 @@ export function renderSceneFrame(out, scene, cam, materials, opts) {
 
   const depthBias = depth.bias || 0;
   const scratch = new Float32Array(24);
-  // Every frame re-projects the mesh vertices (the original's stamp [0x1a13ec] moves by 4 each frame, walk.js): drop the
-  // previous frame's shared record arrays so vertexRecord starts clean.
-  for (const mesh of scene.meshes) for (const obj of mesh.triangles) for (const r of obj.records) {
-    if (r.slot) r.slot.f32 = null;
-    r.stamp48 = -1;                                // and the vertex light levels, which carry the same stamp
-  }
+  const drawList = drawListOf(scene), { byPtr } = drawList;
+  startFrame(drawList);
   for (const mesh of scene.meshes) {
     const stage = meshStage(mesh, { position: cam.position, matrix: cam.matrix }, lights, clip);
     if (!stage) { stats.culled++; continue; }
     if (stage.culled) { stats.culled++; continue; }
     stats.staged++;
     const meshDepth = { ...depth, bias: Math.fround(depthBias + (mesh.at0 || 0)) };
-    const frame = { matrix: stage.view, view, camera: stage.cam, lights: stage.lights, stamp, arena: NODE_ARENA, depth: meshDepth };
+    const frame = { matrix: stage.view, view, camera: stage.cam, lights: stage.lights, stamp, arena: NODE_ARENA, depth: meshDepth,
+                    vertexOf: (rec) => { projectVertex(rec.slot.f32, 0, stage.view, view, stamp); return rec.slot.f32; } };
     for (const obj of mesh.triangles) {
       obj.config.normalScale = opts.normalScale ?? 127;
       obj.config.normalBias = opts.normalBias ?? 128;
@@ -146,13 +173,11 @@ export function renderSceneFrame(out, scene, cam, materials, opts) {
   }
 
   const buckets = bucketSplit(sink.heads);
-  const byPtr = new Map();
-  for (const mesh of scene.meshes) for (const obj of mesh.triangles) byPtr.set(obj.ptr, obj);
   // the walk's view of a node (0x132ae7..0x132afd): the payload is the 0x3c record, whose +0x20 is the stamp, whose
   // [0] is the material, and the material's +0x6c / +0x0 / +0x10 are the kind and the two words the switch tests
   for (let b = 0; b < buckets.length; b++) {
     for (let n = buckets[b]; n; n = n.chain) {
-      const obj = byPtr.get(n.payload);
+      const obj = byPtr[n.payload];
       const bind = obj ? materials[obj.mat] : null;
       n.context = { stamp: obj ? obj.stamp : -1, kind: obj ? obj.kind : 0,
                     at0: bind && bind.base ? 1 : 0, at10: bind && bind.palette ? 1 : 0 };
@@ -171,6 +196,7 @@ export function renderSceneFrame(out, scene, cam, materials, opts) {
   stats.particles = (opts.particles || []).length;
   stats.billboardBlits = 0;
 
+  const entryCounts = new Map();
   chainWalk(buckets, particleHead, stamp, (ev) => {
     if (ev.kind === 'list') {
       if (ev.node && ev.node.kind === 2) {
@@ -185,24 +211,20 @@ export function renderSceneFrame(out, scene, cam, materials, opts) {
     if (ev.kind !== 'object') return;
     stats.walked++;
     if (!ev.drawn) return;
-    const obj = byPtr.get(ev.node.payload);
+    const obj = byPtr[ev.node.payload];
     if (!obj) return;
     const entry = ev.entry;
     if (!entry) { stats.unsupported++; return; }
-    stats.entries[entry.toString(16)] = (stats.entries[entry.toString(16)] || 0) + 1;
+    entryCounts.set(entry, (entryCounts.get(entry) || 0) + 1);
 
     const bind = materials[obj.mat];
     if (!bind) { stats.unsupported++; return; }
     const chosen = entry;
-    // the original's list pointers run [obj+0x30], [obj+0x34], [obj+0x38] = file vertices 0, 1, 2; objectlist.js keeps
-    // obj.records in the order the w accumulator reads them (0x38, 0x34, 0x30), so put the list back in pointer order:
-    // the fan of a clipped polygon uses vertex 0 as its hub, and a reversed list gives a different triangulation.
-    const recs = [obj.records[2], obj.records[1], obj.records[0]];
     const list = {
       flags: obj.flags || 0,
       level: obj.at8 || 0,
-      verts: recs.map((r) => vertexRecord(r, stamp, { matrix: obj.matrix, view })),
-      uv: recs.map((r) => r.u || null),
+      verts: obj.inOrder.map(vertexRecord),
+      uv: obj.uvInOrder,
     };
     const ctx = { flags6b: obj.b6b, mode6d: bind.mode6d || 0, depth: 0,
                   colourTable: bind.table || null, view };
@@ -276,6 +298,7 @@ export function renderSceneFrame(out, scene, cam, materials, opts) {
 
   if (opts.fade) fadePage(out, opts.fade.src, opts.fade.tab, opts.fade.t1Off, opts.fade.level, width * height);
 
+  for (const [entry, n] of entryCounts) stats.entries[entry.toString(16)] = n;
   stats.nodes = sink.inserted.length;
   stats.arena = sink.next - NODE_ARENA;
   stats.meshUpdates = updatedMeshes;

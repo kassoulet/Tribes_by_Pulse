@@ -3,7 +3,8 @@
 // Every 320x200 flip in the capture belongs to the last 0x1312d4 camera call before it.  For each one this tool draws
 // the scene file the script has loaded at that call's record and time, then compares all 64000 RGB565 pixels.
 //
-// usage: node web/tools/test-part2.mjs CAPTURE [--scene FILE.EXP] [--every N] [--from VT] [--to VT] [--dump VT DIR] [-v]
+// usage: node web/tools/test-part2.mjs CAPTURE [--scene FILE.EXP] [--every N] [--from VT] [--to VT] [--dump VT DIR] [--hashes FILE] [-v]
+//   --hashes: write one line per drawn frame (vt, scene, CRC of our page), to compare two versions of the port
 //   CAPTURE: the OUT argument of re/part2ref.py (reads CAPTURE.json and CAPTURE.pages)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -18,6 +19,7 @@ const cap = JSON.parse(fs.readFileSync(args[0] + '.json', 'utf8'));
 const fd = fs.openSync(args[0] + '.pages', 'r');
 const only = opt('--scene', null), every = +opt('--every', 1), from = +opt('--from', 0), to = +opt('--to', 1e9);
 const dumpAt = +opt('--dump', -1), dumpDir = args[args.indexOf('--dump') + 2], verbose = args.includes('-v');
+const hashFile = opt('--hashes', null), hashes = [];
 const rng = { ...PART2_RNG };
 const part2 = createPart2(new Tp7(new Uint8Array(fs.readFileSync(path.join(ROOT, 'TRIBES.TP7')))), { rng });
 // a capture that jumped over the earlier scenes (part2ref.py JUMP=) has recorded the random state girl.exp starts with
@@ -53,7 +55,9 @@ for (const [vt, , , off, len, n, crc, ncams, nblends] of cap.flips) {
   const t0 = performance.now();
   const stats = screen ? { unsupported: 0 } : part2.draw(page, file, cam, index);
   if (screen && blend) part2.drawEndScreen(page, screen, blend.tick);
-  s.ms += performance.now() - t0;
+  const ms = performance.now() - t0;
+  s.ms += ms; s.slowest = Math.max(s.slowest || 0, ms);
+  if (hashFile) hashes.push(`${vt} ${file} ${zlib.crc32(new Uint8Array(page.buffer))}`);
   let eq = 0;
   for (let i = 0; i < 64000; i++) if (page[i] === got[i]) eq++;
   s.n++; s.sum += eq; if (eq === 64000) s.exact++; s.worst = Math.min(s.worst, eq); s.unsupported += stats.unsupported ? 1 : 0;
@@ -64,9 +68,10 @@ for (const [vt, , , off, len, n, crc, ncams, nblends] of cap.flips) {
     break;
   }
 }
+if (hashFile) fs.writeFileSync(hashFile, hashes.join('\n') + '\n');
 let bad = 0;
 for (const [f, s] of per) {
   bad += s.n - s.exact;
-  console.log(`${f}: ${s.exact}/${s.n} frames 64000/64000, worst ${s.worst}, mean ${(s.sum / s.n).toFixed(1)}, frames with unsupported polygons ${s.unsupported}, ${(s.ms / s.n).toFixed(1)} ms/frame`);
+  console.log(`${f}: ${s.exact}/${s.n} frames 64000/64000, worst ${s.worst}, mean ${(s.sum / s.n).toFixed(1)}, frames with unsupported polygons ${s.unsupported}, ${(s.ms / s.n).toFixed(1)} ms/frame, slowest ${s.slowest.toFixed(1)}`);
 }
 process.exit(bad ? 1 : 0);

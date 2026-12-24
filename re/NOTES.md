@@ -4755,3 +4755,15 @@ running in doubles where the original may keep 64-bit registers.
 **Next step: the player.** Part 2 needs a frame clock from ALEX.XM's rows (the loads model of Session 103 applies), the second module in
 libopenmpt, and a seek that replays particles and camera state from the scene's start (`part2.js advance` does it without
 drawing). Speed first: 81-137 ms a frame in node for travel, scene7, scene8 and scene9.
+
+## Session 105 (2026-12-24) - part 2: speed, clock, player
+
+**Speed.** `node --cpu-prof` on travel, scene7, scene8, scene9: 48-62 % of the time was `ulpDir` in `dd.js` (it allocated a DataView per
+call; the x87 model calls it for every float32 store). Fixed: shared typed arrays in `dd.js`, `edge.js`, `x87.js`; each mesh vertex is projected
+once a frame instead of once per triangle and pass (`sceneframe.js` `drawListOf`, the original's stamp skip); `flatRuns` rewritten from a
+simulated register stack to named doubles (same runs on 1,500,000 random triangles, near-degenerate ones included).
+Mean ms/frame over every flip of `p2f` / `p3f`, scene load included, before -> after: travel 138 -> 16.5, scene7 71 -> 10.3, scene8 88 -> 8.6,
+girl 20 -> 6.9, scene9 118 -> 8.3, creds 33 -> 3.1. The slowest frame of each scene is its first one, with the load (21-340 ms).
+`test-part2.mjs --hashes FILE` writes a CRC per frame: **17540 of 17540 frames identical** to the code before (3053 of `p2f`, 14487 of `p3f`).
+Part 1: `test-driverframes` fbS2a..fbS6a, fbT1 and `test-fbcap` fbS6late all exact, `test-partupd` exact, `test-eyes` as before (11/12, the known
+198.2 s miss), fftest 100 ok.

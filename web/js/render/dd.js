@@ -50,11 +50,11 @@ export function ddSqrt(x) {
 }
 
 const f32 = Math.fround;
+const asFloat = new Float32Array(1), asBits = new Uint32Array(asFloat.buffer);   // one float32, two views
 const ulpDir = (v, up) => {
-  const b = new DataView(new ArrayBuffer(4));
-  b.setFloat32(0, v, true);
-  b.setUint32(0, (b.getUint32(0, true) + (up ? 1 : -1)) >>> 0, true);
-  return b.getFloat32(0, true);
+  asFloat[0] = v;
+  asBits[0] += up ? 1 : -1;
+  return asFloat[0];
 };
 
 /**
@@ -71,9 +71,8 @@ export function toF32(x) {
   if (dist > gap / 2) return n;
   if (dist < gap / 2) return q;
   // exactly halfway: round to even
-  const b = new DataView(new ArrayBuffer(4));
-  b.setFloat32(0, q, true);
-  return (b.getUint32(0, true) & 1) === 0 ? q : n;
+  asFloat[0] = q;
+  return (asBits[0] & 1) === 0 ? q : n;
 }
 
 export const fromF32 = (v) => [v, 0];

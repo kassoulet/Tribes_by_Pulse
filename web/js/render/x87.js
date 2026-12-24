@@ -14,7 +14,8 @@ import { ddAdd, ddDiv, ddMul, ddSub, toF32 } from './dd.js';
 export { toF32 };
 export const from = (v) => [v, 0];
 
-const buf = new DataView(new ArrayBuffer(8));
+const asDouble = new Float64Array(1), asWords = new Uint32Array(asDouble.buffer);
+const POW2 = Float64Array.from({ length: 0x7ff }, (_, exp) => 2 ** (exp - 1023 - 63));   // ulp of a 64-bit significand, by exponent field
 
 /** Round the pair's exact value to the nearest 64-bit-significand value (ties to even), returned as a pair. */
 export function round64(x) {
@@ -26,13 +27,11 @@ export function round64(x) {
   let e = (hi - (s - bb)) + (lo - bb);
   hi = s; lo = e;
   if (hi === 0) return [0, lo];
-  buf.setFloat64(0, hi, true);
-  const bitsHi = buf.getUint32(4, true);
-  const exp = (bitsHi >>> 20) & 0x7ff;
+  if (lo === 0) return [hi, 0];                              // a double has fewer than 64 bits: nothing to round
+  asDouble[0] = hi;
+  const exp = (asWords[1] >>> 20) & 0x7ff;
   if (exp === 0 || exp === 0x7ff) return [hi, lo];          // subnormal/inf/NaN: not reached by this demo's clips
-  const e2 = exp - 1023;
-  const step = Math.pow(2, e2 - 63);                         // ulp of a 64-bit significand at hi's exponent
-  if (!(step > 0) || !Number.isFinite(step)) return [hi, lo];
+  const step = POW2[exp];
   const r = lo / step;
   let q = Math.trunc(r);
   const frac = r - q, af = Math.abs(frac);

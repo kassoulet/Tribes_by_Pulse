@@ -32,11 +32,11 @@ export const PX = 0x20, PY = 0x24, PW = 0x28, PU = 0x2c, PV = 0x30;
 export const PIW = 0x44, PUW = 0x54, PVW = 0x58;
 
 const f = Math.fround;
-const bitsBuf = new DataView(new ArrayBuffer(4));
-const f32Bits = (v) => { bitsBuf.setFloat32(0, v, true); return bitsBuf.getUint32(0, true); };
-const f32FromBits = (b) => { bitsBuf.setUint32(0, b >>> 0, true); return bitsBuf.getFloat32(0, true); };
-const signBit = (v) => { const b = new DataView(new ArrayBuffer(4)); b.setFloat32(0, v, true); return b.getUint32(0, true) >>> 31; };
-const negate = (v) => { const b = new DataView(new ArrayBuffer(4)); b.setFloat32(0, v, true); b.setUint32(0, b.getUint32(0, true) ^ 0x80000000, true); return b.getFloat32(0, true); };
+const asFloat = new Float32Array(1), asBits = new Uint32Array(asFloat.buffer);   // one float32, two views
+const f32Bits = (v) => { asFloat[0] = v; return asBits[0]; };
+const f32FromBits = (b) => { asBits[0] = b; return asFloat[0]; };
+const signBit = (v) => f32Bits(v) >>> 31;
+const negate = (v) => f32FromBits(f32Bits(v) ^ 0x80000000);
 
 /** One vertex record as the walk reads it, i.e. before the walk writes anything back. */
 export function vertex(bytes, at = 0) {

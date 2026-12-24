@@ -150,7 +150,8 @@ export function objectTail(obj) {
 
 /** The record at [obj+0x30], which the plane test reads (the other two are +0x34 and +0x38). */
 export function recordAt30(obj) {
-  return obj.records.find((r) => r.off === 0x30) || obj.records[0];
+  const [r38, , r30] = obj.records;                 // objectlist.js's order; other callers may pass another
+  return r30 && r30.off === 0x30 ? r30 : obj.records.find((r) => r.off === 0x30) || r38;
 }
 
 /**

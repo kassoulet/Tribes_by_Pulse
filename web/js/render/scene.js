@@ -50,6 +50,8 @@ import { clearObjectTable, insertObjectNode, objectDepth, objectKey } from './ob
  * `frame` carries the per-frame inputs: matrix (0x1c61b0, 16 floats), view (project.js VIEW_320x200 shape), camera
  * (0x1c61f0..+8), lights, stamp (0x1a13ec), arena (0x1c3c34) and depth { base, bias, scale } ([0x196c74], [0x196c8c],
  * [0x1a149c]).  Returns true when the object was inserted.
+ * `frame.vertexOf(record)`, when given, returns the record's projected vertex shared by every triangle that names it (the
+ * original's per-frame stamp skip); without it each record is projected into `scratch`.
  */
 export function addObjectNode(sink, obj, frame, scratch) {
   // 0x15a832..0x15a876: the plane test, on the record at +0x30
@@ -60,14 +62,11 @@ export function addObjectNode(sink, obj, frame, scratch) {
   // pass always runs: the w it recomputes is the same value the first object's pass stored.
   let flags = -1;
   const w = [0, 0, 0];
-  const scratchInts = scratch.ints || (scratch.ints = new Int32Array(scratch.buffer));
   for (let k = 0; k < 3; k++) {
     const rec = obj.records[k];
-    scratch.fill(0);
-    scratch[V.x] = rec.xyz[0]; scratch[V.y] = rec.xyz[1]; scratch[V.z] = rec.xyz[2];
-    projectVertex(scratch, 0, frame.matrix, frame.view, frame.stamp | 0);
-    flags &= scratchInts[V.flags];
-    w[k] = scratch[V.w];
+    const vertex = frame.vertexOf ? frame.vertexOf(rec) : projectAlone(rec, frame, scratch);
+    flags &= vertex.ints[V.flags];
+    w[k] = vertex[V.w];
   }
   if (flags !== 0) return false;                                  // 0x15aa9c
 
@@ -81,6 +80,15 @@ export function addObjectNode(sink, obj, frame, scratch) {
   insertObjectNode(sink, key, obj.ptr);
   if (sink.inserted) sink.inserted.push({ key, payload: obj.ptr });
   return true;
+}
+
+/** One record through the vertex pass in the scratch copy. */
+function projectAlone(rec, frame, scratch) {
+  if (!scratch.ints) scratch.ints = new Int32Array(scratch.buffer);
+  scratch.fill(0);
+  scratch[V.x] = rec.xyz[0]; scratch[V.y] = rec.xyz[1]; scratch[V.z] = rec.xyz[2];
+  projectVertex(scratch, 0, frame.matrix, frame.view, frame.stamp | 0);
+  return scratch;
 }
 
 /**

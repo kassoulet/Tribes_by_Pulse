@@ -54,7 +54,8 @@ The first three rows come from capture `p2`, the others from `p3`. What this doe
 - The small differences are not explained. The ones looked at are pixels of very thin triangles, flares and particles off
   by 1-3 colour steps where they overlap, and a flare cut by the right screen edge.
 - To play it, the player still needs a frame clock for part 2, ALEX.XM as a second module, and a seek that replays particles and
-  cameras from the scene's start. scene9 takes 114 ms a frame in node and travel 137 ms, so speed must be looked at too.
+  cameras from the scene's start. Drawing is fast
+  enough: 3-17 ms a frame in node, by scene.
 
 ## Scene loads (Session 103): a fast-machine model, not a measurement
 

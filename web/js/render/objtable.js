@@ -53,7 +53,7 @@ export function objectKey(depth) {
  * 0x196c88 is a float32.  Measured on 400 keys at vt 17.135: the base and bias are both 0 there and the scale 200.
  */
 export function objectDepth(base, z, bias, scale) {
-  // Every operand is a float32 DWORD and every operation is x87 at 64-bit significand (0x037f); the result is stored
+  // Every operand is a float32 DWORD and every operation is an x87 double (0x127f); the result is stored
   // with `fstp DWORD` (0x15acf5).  Plain doubles matched scene 1's 400 dumped objects; this uses the x87 model for the
   // original's own rounding.  On scene 4's four flips it changed no pixel (the ordering gap there was the mesh's
   // +14000 loader bias in scenebuild.js, not the depth sum).

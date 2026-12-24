@@ -16,8 +16,8 @@
 //                       1.0; if u_b == u_d, a's v loses 1.0.  (Yes: the u comparisons nudge v, of the *other* vertex.)
 //   the scale branch    if bit 3 of [context+0x6b] is set, each record's u is multiplied by [context+0xb1] and each
 //                       v by [context+0xb5] for the duration of the rasteriser call (0x131c7e..0x131cd7), and all six
-//                       are put back afterwards from the wrapped copies (0x131cea..0x131d26) - so the wrap and the
-//                       degeneracy nudges are *undone* on the record once the polygon is drawn.
+//                       are put back afterwards from the wrapped copies (0x131cea..0x131d26).  Without the bit nothing
+//                       is put back, and a nudge stays in the record: see `prepTriangle`.
 //
 // All of it is float32 arithmetic on already-float32 record fields, so doubles here are exact.
 
@@ -54,6 +54,20 @@ export function prepAttributes(recs, ctxFlags, scaleU, scaleV) {
   const ou = scaled ? [f(ru[0] * scaleU), f(ru[1] * scaleU), f(ru[2] * scaleU)] : ru;
   const ov = scaled ? [f(rv[0] * scaleV), f(rv[1] * scaleV), f(rv[2] * scaleV)] : rv;
   return { u: ou, v: ov, wrappedU: u, wrappedV: v, scaled };
+}
+
+/// 0x131b00 on the records themselves, with what it leaves in them.  The triangles of one clipped polygon share their
+/// records, so the leftovers reach the next triangle of the fan:
+///   scaled      all six coordinates come back as the *wrapped* copies (0x131cea..0x131d26): a 255 is a 0 from then on;
+///   not scaled  nothing is put back (0x131f2a / 0x131f4f restore only for list flags 1 and 2), so a nudged v keeps
+///               its -1.0.
+/// `tri` holds the three records, `iu` and `iv` the places of u and v in them.
+export function prepTriangle(tri, iu, iv, ctxFlags, scaleU, scaleV) {
+  const p = prepAttributes(tri.map((r) => ({ u: r[iu], v: r[iv] })), ctxFlags, scaleU, scaleV);
+  tri.forEach((r, k) => {
+    if (p.scaled) { r[iu] = p.wrappedU[k]; r[iv] = p.wrappedV[k]; } else r[iv] = p.v[k];
+  });
+  return p;
 }
 
 /// 0x142ddc: the fan split the dispatch loops use.  `verts` is the object's vertex-pointer array (its count is

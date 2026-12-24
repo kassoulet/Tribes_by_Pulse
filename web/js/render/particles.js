@@ -52,7 +52,7 @@
 
 import { PARTICLE_TABLE } from '../data/particleTable.js';
 import { roundInt32 } from './billboard.js';
-import { ddAdd, ddMul, toF32 } from './dd.js';
+import { add, mul, toF32 } from './x87.js';
 
 /** The two rmt helpers' state: [0x19599c] the table index, [0x195d7c] the LCG seed. */
 export function particleRng(index = 0, seed = 1) {
@@ -73,9 +73,9 @@ export function lcgNext(rng) {
 
 /** x87-accurate `((v0*m[j] + v1*m[4+j]) + v2*m[8+j]) + m[12+j]`, rounded once to float32 (the store). */
 function transformComponent(v, m, j) {
-  let s = ddAdd(ddMul([v[0], 0], [m[j], 0]), ddMul([v[1], 0], [m[4 + j], 0]));
-  s = ddAdd(s, ddMul([v[2], 0], [m[8 + j], 0]));
-  return toF32(ddAdd(s, [m[12 + j], 0]));
+  let s = add(mul(v[0], m[j]), mul(v[1], m[4 + j]));
+  s = add(s, mul(v[2], m[8 + j]));
+  return toF32(add(s, m[12 + j]));
 }
 
 /** 0x1167e2..0x1169b9: the three local vectors into +0x28..+0x48. */

@@ -76,7 +76,7 @@ for (const s of setups) if (s.b_zhex) bufs.set(s.edx, new Uint8Array(zlib.inflat
 
 const handy0 = rgbFrom565(loadTexture(tp7, 'handy0.jpg').pixels);
 const handy1 = loadTexture(tp7, 'handy1.jpg').pixels;
-const map = zoomMap(Number(process.env.ZOOMPC || 53));
+const map = zoomMap();
 let prev = freshFeedback();
 const page = new Uint16Array(64000);
 const inithandy = events.find((e) => e.what === 'inithandy0');

@@ -26,7 +26,7 @@
 // dump).  They are per-view state, not constants of the renderer, so they are passed in.
 //
 // Not ported here: the polygon-level tail of the same routine (0x15aa8d..0x15aa97) also accumulates the sum of the three
-// w values in x87 extended precision for the depth-sort key.  This returns a plain double sum and makes no exactness
+// w values on the x87 for the depth-sort key.  This returns a plain double sum and makes no exactness
 // claim about it; the span/triangle setup that consumes it is not ported yet either.
 
 import * as X from './x87.js';
@@ -69,16 +69,16 @@ const scratch4 = new DataView(new ArrayBuffer(4));
 const asInt = (v) => { scratch4.setFloat32(0, v, true); return scratch4.getInt32(0, true); };
 
 /** Key used by the behind-the-eye plane tests: the stored double (v + BIAS), low dword as a signed 32-bit int.
- *  The original adds BIAS in x87 extended precision, stores a double and reads its low dword (`fstp QWORD`), so the
- *  pair is rounded to double first; `v` is the 64-bit product pair. */
+ *  The original adds BIAS on the x87, stores a double and reads its low dword (`fstp QWORD`), so the
+ *  sum is a double. */
 function biasKey(v) {
   const sum = X.add(v, D(BIAS));
   probe.setFloat64(0, X.toF64(sum), true);
   return probe.getInt32(0, true);
 }
 
-// The original computes each view-space output in x87 extended precision (0x15a8ac..0x15a926): every fmul/fadd
-// rounds to 64 bits of significand, and the pairs are grouped by the compiler's scheduling (traced from the faddp
+// The original computes each view-space output on the x87 (0x15a8ac..0x15a926): every fmul/fadd
+// rounds to a double, and the terms are grouped by the compiler's scheduling (traced from the faddp
 // order of the listing, 15a8d0..15a926):
 //   vx = (x*M0 + y*M4) + (z*M8 + M12)
 //   vy = (x*M1 + y*M5) + (z*M9 + M13)
@@ -109,7 +109,7 @@ export function projectVertex(rec, o, matrix, view, stamp) {
   rec[o + V.vy] = vy;
   rec[o + V.w] = w;
 
-  // 0x15a931: the projection works from the float32 values just stored, not from the extended intermediates.
+  // 0x15a931: the projection works from the float32 values just stored, not from the wide intermediates.
   const ax = X.mul(D(vx), D(view.focalX));                         // 0x15a934
   const ay = X.mul(D(vy), D(view.focalY));                         // 0x15a93d
   const axF = toF32(ax), ayF = toF32(ay);                          // 0x15a954 / 0x15a97c
@@ -127,7 +127,7 @@ export function projectVertex(rec, o, matrix, view, stamp) {
     const invW = X.div(D(1), D(w));                                // 0x15a985 fdivr
     const invWF = toF32(invW);
     rec[o + V.invW] = invWF;                                       // 0x15a9d4 fst (keeps invW on stack)
-    // 0x15a9d7/0x15a9dc: the projection multiplies by the unrounded 64-bit invW still on the x87 stack, not by the
+    // 0x15a9d7/0x15a9dc: the projection multiplies by the unrounded invW still on the x87 stack, not by the
     // float32 just stored at +0x5c.
     rec[o + V.sx] = toF32(X.add(X.mul(ax, invW), D(view.centreX)));  // 0x15a9ee
     rec[o + V.sy] = toF32(X.add(X.mul(ay, invW), D(view.centreY)));  // 0x15a9f1

@@ -42,7 +42,7 @@ import { flatRuns, BIAS_16 as FLAT_BIAS } from './flatsetup.js';
 import { drawAffineByteSpan, drawBlockImmediate, fillRun } from './span.js';
 import { fadePage } from './colour.js';
 import { drawLitTriangle, drawGouraudTriangle } from './littexture.js';
-import { prepAttributes } from './builder.js';
+import { prepTriangle } from './builder.js';
 import { drawTriangle } from './rowLoop.js';
 import { drawBillboard } from './billboard.js';
 import { flareNodes, drawFlare } from './flare.js';
@@ -250,8 +250,7 @@ export function renderSceneFrame(out, scene, cam, materials, opts) {
         // (affine.js).  0x145386 is the one a 16-bit kind-3 material gets from 0x132118 when [material+0x6b] bit 4 is
         // clear - SKY and the kid's textured parts - so it must not go through the perspective walk (rowLoop).  The
         // builder 0x131b00's wrap/nudge/scale runs first, as for every rasteriser.
-        const prepped = prepAttributes(call.tri.map((r) => ({ u: r[V.uvU], v: r[V.uvV] })), obj.b6b,
-                                       bind.su ?? 1, bind.sv ?? 1);
+        const prepped = prepTriangle(call.tri, V.uvU, V.uvV, obj.b6b, bind.su ?? 1, bind.sv ?? 1);
         const vtx = call.tri.map((r, k) => ({ x: r[V.sx], y: r[V.sy], u: prepped.u[k], v: prepped.v[k] }));
         const setup = affineSetup(vtx[0], vtx[1], vtx[2], { tables: [bind.base], mips: false }, { mipmapped: false });
         stats.paths[setup.path] = (stats.paths[setup.path] || 0) + 1;
@@ -274,8 +273,7 @@ export function renderSceneFrame(out, scene, cam, materials, opts) {
           if (r.width > stats.maxWidth) stats.maxWidth = r.width;
         }
       } else if (call.raster === RASTER.E149FA6 && bind.litTable) {
-        const prepped = prepAttributes(call.tri.map((r) => ({ u: r[V.uvU], v: r[V.uvV] })), obj.b6b,
-                                       bind.su ?? 1, bind.sv ?? 1);
+        const prepped = prepTriangle(call.tri, V.uvU, V.uvV, obj.b6b, bind.su ?? 1, bind.sv ?? 1);
         const vtx = call.tri.map((r, k) => ({ x: r[V.sx], y: r[V.sy], u: prepped.u[k], v: prepped.v[k], level: r[LEVEL] }));
         stats.pixels += drawLitTriangle(out, vtx, bind.base, bind.litTable, rows);
       } else if (call.raster === RASTER.SPRITE && bind.gouraudTable) {
@@ -284,8 +282,7 @@ export function renderSceneFrame(out, scene, cam, materials, opts) {
       } else if (call.raster === RASTER.PERSP && bind.base instanceof Uint16Array) {
         // 0x131b00 hands the rasteriser the wrapped u/v, then 0x14437e divides by w and walks the triangle.  The
         // 16-bit texel table is the material's own base ([material+0]), and the u/v scale is +0xb1 / +0xb5.
-        const prepped = prepAttributes(call.tri.map((r) => ({ u: r[V.uvU], v: r[V.uvV] })), obj.b6b,
-                                       bind.su ?? 1, bind.sv ?? 1);
+        const prepped = prepTriangle(call.tri, V.uvU, V.uvV, obj.b6b, bind.su ?? 1, bind.sv ?? 1);
         const vtx = call.tri.map((r, k) => ({ x: r[V.sx], y: r[V.sy], w: r[V.w], u: prepped.u[k], v: prepped.v[k] }));
         const walk = drawTriangle(out, vtx[0], vtx[1], vtx[2], rows, bind.base);
         stats.rows += walk.rows.length;

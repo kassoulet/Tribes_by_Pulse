@@ -20,13 +20,6 @@
 //   2. edges     the three pairwise screen-y differences, in the original's (a,d), (a,b), (d,b) order
 //   3. sort      a three-element sorting network on (top, mid, bottom) by y, keeping the differences in step
 //   4. edge      the reciprocal 1/(y_d - y_a) (0x1962e4) and the edge parameter t = (y_b-y_a)/(y_d-y_a) (0x1962f8)
-//
-// Still unported, and the reason the frame cannot yet be generated from scratch: the per-scanline coefficient block
-// (0x1445fb..0x144695 and its mirror 0x144860..0x1448f4), which writes six float32 coefficients the pixel loops read
-// from 0x1962fc, 0x196300, 0x196304, 0x196308, 0x19630c and 0x196310, plus the crossing x at 0x1962e8; and the
-// x tie-break the walk runs when two vertices are at the same height (0x144562..0x1445f5, mirror 0x1446f1).
-
-import { ddSub, ddMul, ddDiv, toF32, fromF32 } from './dd.js';
 
 export const PX = 0x20, PY = 0x24, PW = 0x28, PU = 0x2c, PV = 0x30;
 export const PIW = 0x44, PUW = 0x54, PVW = 0x58;
@@ -127,33 +120,32 @@ export function edgeParameter(a, b, inv) {
  *   XU = (u/w_b - u/w_a) - (u/w_d - u/w_a) * t     and the same for u/w, v/w and 1/w
  * so the coefficients are XU/X, XV/X and XW/X -- the per-pixel change along a scanline -- and the two per-scanline
  * changes XD/dy and VD/dy, where XD = (u/w_d - u/w_a) - (x_d - x_a)*(XU/X) is what is left of the edge's own slope
- * after the scanline step is taken out.  The original computes the same quantities on the x87 stack, so every product
- * below is an exact double and every store is where the float32 narrowing happens.
+ * after the scanline step is taken out.  The original computes the same quantities on the x87 stack, so every operation
+ * below rounds to a double and every store is where the float32 narrowing happens.
  */
 // The six coefficients, computed exactly as the shared tail does (0x1445fb..0x14468f and its copy for the other entry
 // point, 0x144860..0x1448f4).  `acrossKey` is the screen axis the "how far across the triangle is b" ratio is taken on:
 // 'x' when the edges are walked down the screen (the y is the parameter, so x is the across axis), 'y' for the
 // degenerate-height path where the parameter is dx.  Returns the six values grouped by what they are.
+//
+// The x87 runs with 53-bit precision (control word 0x127f), so every step rounds to a double, as plain JS arithmetic does.
 function coefficientValues(va, vd, vb, t, inv, acrossKey) {
-  const d = (q2, q1) => ddSub(fromF32(q2), fromF32(q1));       // q2 - q1, exactly (both are float32)
-  const dAcross = d(vd[acrossKey], va[acrossKey]);             // the across axis' own a->d difference
-  const across = (qb, qd, qa) => ddSub(d(qb, qa), ddMul(d(qd, qa), fromF32(t)));
+  const dAcross = vd[acrossKey] - va[acrossKey];               // the across axis' own a->d difference
+  const across = (qb, qd, qa) => (qb - qa) - (qd - qa) * t;
   const X = across(vb[acrossKey], vd[acrossKey], va[acrossKey]);
   const XU = across(vb.uw, vd.uw, va.uw);
   const XV = across(vb.vw, vd.vw, va.vw);
   const XW = across(vb.iw, vd.iw, va.iw);
-  const iX = toF32(ddDiv([1, 0], X));                          // 0x1962e8, narrowed like the original's store
-  const perPixel = (x) => ddMul(x, fromF32(iX));               // the stored 1/X is what multiplies here
-  const duPx = perPixel(XU), dvPx = perPixel(XV), dwPx = perPixel(XW);
-  // the coefficients are stored narrowed, but the x87 stack keeps the *unnarrowed* product for the next multiply below
-  const rest = (qd, qa, per) => ddSub(d(qd, qa), ddMul(dAcross, per));
-  const perScan = (x) => toF32(ddMul(x, fromF32(inv)));
+  const iX = f(1 / X);                                         // 0x1962e8, narrowed by the store
+  // the stored 1/X is what multiplies here; the products stay doubles on the stack for `rest` and are narrowed when stored
+  const duPx = XU * iX, dvPx = XV * iX, dwPx = XW * iX;
+  const rest = (qd, qa, per) => (qd - qa) - dAcross * per;
   return {
-    X: toF32(X), iX,
-    px: [toF32(duPx), toF32(dvPx), toF32(dwPx)],               // 0x1962fc, 0x196304, 0x19630c on the normal path
-    sc: [perScan(rest(vd.uw, va.uw, duPx)),                    // 0x196300, 0x196308, 0x196310 on the normal path
-         perScan(rest(vd.vw, va.vw, dvPx)),
-         perScan(rest(vd.iw, va.iw, dwPx))],
+    X: f(X), iX,
+    px: [f(duPx), f(dvPx), f(dwPx)],                           // 0x1962fc, 0x196304, 0x19630c on the normal path
+    sc: [f(rest(vd.uw, va.uw, duPx) * inv),                    // 0x196300, 0x196308, 0x196310 on the normal path
+         f(rest(vd.vw, va.vw, dvPx) * inv),
+         f(rest(vd.iw, va.iw, dwPx) * inv)],
   };
 }
 
@@ -193,7 +185,7 @@ export function edgeSetup(a, d, b) {
     if ((f32Bits(dx) & 0x7fffffff) === 0) {
       return { va, vd, vb, diffs, sorted, dy: dx, inv: Infinity, t: NaN, coef: null, path: 'B', noDraw: true };
     }
-    const inv = f(1 / dx);
+    const inv = f(1 / (vd.x - va.x));                       // 0x1446b0 divides by the difference as it is, not by the stored dx
     const t = f((vb.x - va.x) * inv);                       // 0x14478d: t from the x's
     const coef = scanCoefficientsB(va, vd, vb, t, inv);
     return { va, vd, vb, diffs, sorted, dy: dx, inv, t, coef, path: 'B' };

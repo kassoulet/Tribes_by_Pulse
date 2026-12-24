@@ -40,19 +40,25 @@ camera times, and compares all 64000 pixels:
 
 | stage | frames exact | worst frame |
 |---|---|---|
-| travel.exp | 141/145 | 7 pixels differ |
-| scene7.exp (flares, particle trails) | 1630/1807 | 89 |
-| scene8.exp, fading to ethno.rgb | 677/714 | 20 |
-| girl.exp with its fade to black | 401/411 | 1 |
-| scene9.exp | 496/529 | 3 |
-| creds.exp | 878/889 | 18 |
-| end screens (552 fade frames, then held) | all | 0 |
+| travel.exp | 145/145 | exact |
+| scene7.exp (flares, particle trails) | 1807/1807 | exact |
+| scene8.exp, fading to ethno.rgb | 714/714 | exact |
+| girl.exp with its fade to black | 411/411 | exact |
+| scene9.exp | 529/529 | exact |
+| creds.exp | 888/889 | 3 pixels differ |
+| end screens (552 fade frames, then held) | all | exact |
 
 The first three rows come from capture `p2`, the others from `p3`. **The reference is not an uninterrupted run of the demo**:
 `re/part2ref.py` jumps over part 1; `p3` also jumps over the scenes before girl.exp and is given a memory block that only part 1
-allocates (without it GIRL's fade crashes the emulated program). The remaining small differences are not explained: mostly single
-pixels (105 of scene7's 177 differing frames have one), and in about ten scene7 frames a diagonal strip of up to 89 pixels near the right or top edge of the screen.
-They look like very thin triangles.
+allocates (without it GIRL's fade crashes the emulated program). The one frame that still differs
+(creds, 3 pixels: black here, a dark line in the original) is not explained.
+
+Until Session 106 (2026-12-24) 272 of these 4495 3D frames differed, by up to 89 pixels. The causes, each fixed as the listing does it: a
+texture coordinate nudged by 1 stays in the vertex for the next triangle of a clipped polygon (0x131b00); the thin-triangle rows of
+0x145386 and the side on which its edges carry the rounding bias; the object rotations' control keys (0x12f2f0) and tangents (0x130bd8),
+which the port had condensed into one formula; the field of view, which the camera does not round to float32; and x87 arithmetic, which
+runs at 53 bits here and not at 64. The rasterisers alone are checked by `re/triref.py` + `web/tools/test-tri.mjs`: 24000 random triangles
+through the original code, all six routines, 0 differing.
 
 **When each frame is shown is a model, not a measurement** (`render/part2clock.js`), the same one as part 1's scene loads: loading
 takes no time and a frame is drawn on every 100 Hz tick (every second tick in scene7 and girl). So part 2's music starts at the moment part 1's
@@ -66,8 +72,8 @@ part 2 that way. The maths is the one checked above, the dots are somewhere else
 choice.
 
 **Frames of the player checked against the emulator** (`web/tools/test-part2live.mjs`; the flips that share camera record and time with a player
-frame, without girl and scene7's particle part): travel 132/145
-identical, scene7 429/443, scene8 before its fade 598/662, scene9 494/527, creds 868/889, end screens 552/552.
+frame, without girl and scene7's particle part): travel 136/145
+identical, scene7 441/443, scene8 before its fade 627/662, scene9 527/527, creds 878/889, end screens 552/552.
 The largest differences (up to 3060 pixels) are in scene8's first half second: it does not clear the screen, and its gaps show scene7's last picture, which is
 not the same one in the two runs.
 
@@ -75,7 +81,8 @@ not the same one in the two runs.
 0-44 ms in node by scene (worst 758), up to about 1 s for a first jump into a scene that is not loaded yet.
 
 **In headless Firefox** (`web/tools/fftest.mjs`; 144 checks a run): 18 pictures of part 2 equal the emulator's flips and
-42 shuffled seeks equal node's frames, the module changes at 252.24 s, pause and the end hold. Playing, 1.2-4 s per spot, four runs together (before the last fix to the drawing order, which costs nothing measurable in node):
+42 shuffled seeks equal node's frames, the module changes at 252.24 s, pause and the end hold. Playing, 1.2-4 s per spot, four runs together (before Session 106's fixes; one
+run after them, with other browsers busy on the machine: 47-61 pictures/s, 4 of 2246 later than 50 ms, worst drawing 76 ms):
 
 | scene | pictures/s | later than 50 ms after the last | longest gap | ms to draw, mean (worst) |
 |---|---|---|---|---|
@@ -153,8 +160,7 @@ record-0 flips at vt 27.2194 (start 140, rate 9, time 141.02999877929688, step 2
 and a flip at vt 32.5476 (record 6, time 258.8500061035156, step 2, level 0). Four more flips at other fade levels and
 camera times are also **64000/64000** (`test-sceneframe-run.mjs` with `clocksr63.json`): vt 23.5555 (record 5, time
 77.04000091552734, step 1 `crdcml.rgb`, level 210), vt 25.7267 (record 5, time 103.07999420166016, step 1, level 0;
-this was 63999/64000 until the camera's vector-key arithmetic was moved to the x87's 64-bit pair model in
-`render/x87.js`), vt 28.0265 (record 0, start 140, rate 9, time 148.3199920654297, step 2 `crdfln.rgb`, level 212)
+this was 63999/64000 until the camera followed the original's order of operations), vt 28.0265 (record 0, start 140, rate 9, time 148.3199920654297, step 2 `crdfln.rgb`, level 212)
 and vt 29.4621 (record 0, time 161.19000244140625, step 2, level 10). The 9-pixel difference the flip at vt 22.9627 showed before was a flat fill's colour index rounded
 instead of truncated (0x11338e forces the x87 control word to truncate); fixed in `render/dispatch.js`. The flip at
 vt 33.0118 is before record 6's first fov key, where the loader's initial focals (from that key) apply; the flip at
@@ -174,7 +180,7 @@ slerp (`render/objphase.js`, 0x13096e), fixed to `slerpQuat(out1, out2, out3, t3
 meshes, 53 materials, 1 light (SCENE6.EXP, times 5.88, 7.28, 8.68, 10.08). Scene 4 exposed the loader's mesh-name
 depth-bias rule (0x117c1a..0x117c78: `GRD       ` +14000, `GLASSES   ` -1000, `WELL03 ` +1500, `GROUND` +1500) and
 the script Play queue (scene 6's Init pops 42 commands then SetCam 28); scene 6's last 3+1 pixels were the position
-track's 64-bit x87 key factor and Hermite weights (`render/anim.js` `trackPosition`).
+track's unrounded key factor and Hermite weights (`render/anim.js` `trackPosition`).
 Every other live frame is the same port and script with unverified pixels. The
 readable port has the data layer (archive,
 packing, textures, UEXP scenes, fill), the renderer from a polygon list down to the pixels (clip, dispatch, fan, row
@@ -231,8 +237,9 @@ missing, with what is measured about each:
    (`render/billboard.js drawBillboard/blit3`). `sceneframe.js` builds the particle nodes, sorts them by the walk's
    depth bucket and draws them.
 
-   The asm arithmetic in the camera 0x1312d4 also needed the original's 64-bit x87 model: `render/x87.js` carries
-   pair sums/products and `render/camera.js` now searches and weighs the vector tracks with them; against the first
+   The camera 0x1312d4 needed the original's order of operations and its stores. Earlier versions of this file said it
+   needed 64-bit arithmetic: that was wrong, the control word is 0x127f (53 bits, logged at every draw) and plain
+   doubles give the same frames (`render/x87.js` only names the operations now). Against the first
    30 mesh-stage calls at vt 25.5267/25.5339 (`inst25.json`) campos, cammat and the two matrices are 0 bad, and the
    fb25 flip that had one wrong pixel is now 64000/64000.
 4. **Sound.** The player plays BEGIN.XM (the TP7 entry, decoded by the port: `web/assets/timeline/begin.xm`) through
@@ -307,9 +314,7 @@ missing, with what is measured about each:
    the 161.565 s camera call, so the browser shows the 161.458 s frame at 161.6 s.  Depth of field (170.4-188.2 s)
    is not ported (see item 7).
    **eyetun / eyepeop** (`web/tools/test-eyes.mjs ~/tmp/claude/tribes-agent/eyeref.json`, replaying all 604 camera calls
-   from 196.5 s): eyetun 198.7, 199.2, 199.7 s **64000/64000**, 198.2 s **63998/64000** (2 pixels, (234,58) and
-   (249,178), not explained; the eyetun driver does not clear the page, so a pixel the original's rasteriser left
-   uncovered keeps the previous blended value - unverified guess); the fade levels of all 210 measured 0x1159c0 calls
+   from 196.5 s): eyetun 198.2, 198.7, 199.2, 199.7 s **64000/64000** (198.2 s had 2 wrong pixels until Session 106); the fade levels of all 210 measured 0x1159c0 calls
    are equal to the port's rules (`eyetunLevel`, `handyLevel`).  **eyepeop: all 10 captured flips 64000/64000** (203,
    210, 215, 220, 225, 228, 230, 233, 236, 241 s; `HANDREF=1 node web/tools/test-eyes.mjs
    ~/tmp/claude/tribes-agent/eyeref2.json`) once the hand picture's on/off state per frame is the one measured by hooks on
@@ -324,8 +329,8 @@ Each number is a bit-for-bit comparison against the emulator or a standalone ora
 
 | module | scope | measured |
 |---|---|---|
-| `render/pageblend.js` | eyetun cross-fade 0x1159c0 (+ setup 0x115958), eyepeop zoom map 0x117818 + feedback 0x118d17, InitHandy0 fade | `test-eyes.mjs eyeref.json`: fade levels 210/210 equal; eyetun 3 flips **64000/64000** + 1 at 63998; `HANDREF=1 ... eyeref2.json`: eyepeop **10/10 flips 64000/64000** with the hook-measured hand state (see item 9); zoom map at x87 precision 53 (64-bit gave 59140/64000 at 241 s) |
-| `data/scenekeys.js` initial roll | loader 0x12d223..0x12d232 copies the roll track's first key to +0x40 | eyetun (one-key roll -0.8028): 3694 -> 63998/64000 at 198.2 s; scenes 1-6 regression frames unchanged |
+| `render/pageblend.js` | eyetun cross-fade 0x1159c0 (+ setup 0x115958), eyepeop zoom map 0x117818 + feedback 0x118d17, InitHandy0 fade | `test-eyes.mjs eyeref.json`: fade levels 210/210 equal; eyetun 4 flips **64000/64000**; `HANDREF=1 ... eyeref2.json`: eyepeop **10/10 flips 64000/64000** with the hook-measured hand state (see item 9); zoom map at x87 precision 53 (64-bit gave 59140/64000 at 241 s) |
+| `data/scenekeys.js` initial roll | loader 0x12d223..0x12d232 copies the roll track's first key to +0x40 | eyetun (one-key roll -0.8028): 3694 -> 63998/64000 at 198.2 s (64000 since Session 106); scenes 1-6 regression frames unchanged |
 | `data/tp7.js`, `lz.js`, `arith.js` | archive chain, LZSS 0x11db00, arithmetic coder 0x11dc41 | 95 entries; **32/32 decodable exact** (18 LZSS, 5 stored, 9 arithmetic), 0 bytes differ |
 | `data/jpeg.js`, `png.js` | the texture decoders (IJG libjpeg 6a, libpng/zlib paths); JPEG fast path = IJG 6a `JDCT_IFAST` AA&N IDCT `jidctfst.c` + non-fancy box upsampling | ISLOW+fancy: **63/63 textures exact in RGB**, 0 bytes differ (the `test-tex.mjs` reference directory was not on disk in this session); IFAST path against `fb12.json`'s captured tables: **8/8 scene-1 16-bit tables 0 diffs** (131072 bytes each: KIDBODY3, KIDFACE2, SKY7, GRD6TOP, GRD6D/C/A/B.PNG), and the two PNG index tables 65536/65536 bytes + palettes 256/256 entries each; GRD6CLIF.JPG is not bound in this frame and its table not captured |
 | `data/exp.js` | UEXP parser 0x12b7a0 and the loader transforms | **14/14 EXP entries exact**; matrices 10480/10480, vertices 94338/94338, UVs 59616/59616, turn keys 20840/20840, object rot/pos keys 2960/2960 and 1536/1536 |
@@ -514,7 +519,7 @@ invocations are in `re/NOTES.md`.
   not: the scalar tracks search with 0x12f9c8 (fraction 0 for a one-key track) but the vector tracks with 0x12f90c,
   which has no count and always interpolates - the position tracks are one key plus the closing sentinel, and treating
   their fraction as 0 held the camera still; the C/D block stores each Hermite weight with `fst`, so the first
-  component multiplies by the 64-bit weight while the other two reload the narrowed one (visible as x-only 1-ULP
+  component multiplies by the unrounded weight while the other two reload the narrowed one (visible as x-only 1-ULP
   differences); and the axis is `float32(d) * (1/len)` with the length built from `d * float32(d)` terms. The
   interpolated A/B Hermite is still only checked at the keys (their fraction is 0 on every captured call, so the
   between-keys path is not measured for every record; the player selects the record SCRIPT.UNR's `SetCam` names and

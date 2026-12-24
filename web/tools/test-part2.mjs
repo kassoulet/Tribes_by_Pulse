@@ -3,7 +3,8 @@
 // Every 320x200 flip in the capture belongs to the last 0x1312d4 camera call before it.  For each one this tool draws
 // the scene file the script has loaded at that call's record and time, then compares all 64000 RGB565 pixels.
 //
-// usage: node web/tools/test-part2.mjs CAPTURE [--scene FILE.EXP] [--every N] [--from VT] [--to VT] [--dump VT DIR] [--hashes FILE] [-v]
+// usage: node web/tools/test-part2.mjs CAPTURE [--scene FILE.EXP] [--every N] [--from VT] [--to VT] [--dump VT DIR] [--hashes FILE] [--misses FILE] [-v]
+//   --misses: write the differing pixels of every frame that is not exact, for re/part2tri.py and tri-part2.mjs
 //   --hashes: write one line per drawn frame (vt, scene, CRC of our page), to compare two versions of the port
 //   CAPTURE: the OUT argument of re/part2ref.py (reads CAPTURE.json and CAPTURE.pages)
 import fs from 'node:fs';
@@ -20,6 +21,7 @@ const fd = fs.openSync(args[0] + '.pages', 'r');
 const only = opt('--scene', null), every = +opt('--every', 1), from = +opt('--from', 0), to = +opt('--to', 1e9);
 const dumpAt = +opt('--dump', -1), dumpDir = args[args.indexOf('--dump') + 2], verbose = args.includes('-v');
 const hashFile = opt('--hashes', null), hashes = [];
+const missFile = opt('--misses', null), misses = [];
 const rng = { ...PART2_RNG };
 const part2 = createPart2(new Tp7(new Uint8Array(fs.readFileSync(path.join(ROOT, 'TRIBES.TP7')))), { rng });
 // a capture that jumped over the earlier scenes (part2ref.py JUMP=) has recorded the random state girl.exp starts with
@@ -60,6 +62,11 @@ for (const [vt, , , off, len, n, crc, ncams, nblends] of cap.flips) {
   if (hashFile) hashes.push(`${vt} ${file} ${zlib.crc32(new Uint8Array(page.buffer))}`);
   let eq = 0;
   for (let i = 0; i < 64000; i++) if (page[i] === got[i]) eq++;
+  if (missFile && eq < 64000 && !screen) {
+    const pixels = [];
+    for (let i = 0; i < 64000; i++) if (page[i] !== got[i]) pixels.push([i, page[i], got[i]]);
+    misses.push({ flip: fi, vt, file, rec: cam.rec, time: cam.time, pixels });
+  }
   s.n++; s.sum += eq; if (eq === 64000) s.exact++; s.worst = Math.min(s.worst, eq); s.unsupported += stats.unsupported ? 1 : 0;
   if (verbose || (dumpAt >= 0 && vt >= dumpAt)) console.log(`vt ${vt} ${cam.o}:${cam.r} ${file} rec ${cam.rec} rate ${cam.rate} time ${cam.time}: ${eq}/64000 unsupported ${stats.unsupported} ${stats.unsupported ? JSON.stringify(stats.entries) : ''}`);
   if (dumpAt >= 0 && vt >= dumpAt) {
@@ -69,6 +76,7 @@ for (const [vt, , , off, len, n, crc, ncams, nblends] of cap.flips) {
   }
 }
 if (hashFile) fs.writeFileSync(hashFile, hashes.join('\n') + '\n');
+if (missFile) fs.writeFileSync(missFile, JSON.stringify(misses));
 let bad = 0;
 for (const [f, s] of per) {
   bad += s.n - s.exact;

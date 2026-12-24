@@ -1,13 +1,8 @@
-// tribesfi -- double-double arithmetic, for the x87's 64-bit significand.
+// tribesfi -- double-double arithmetic: values as unevaluated sums hi + lo (~106 bits).
 //
-// The demo runs the x87 at its default control word (0x037f, precision control = 64 bits): sums, products and quotients
-// keep 64 bits of significand and are rounded to float32 only where the code stores.  A JS double has 53 bits, which is
-// enough for the *inputs* (they are float32) but not for a quotient: 1/X computed in a double and then narrowed rounds
-// twice, and one walk in ten lands one ulp away from the original.  Each value here is an unevaluated sum hi + lo with
-// hi carrying 53 bits and lo the next 53, i.e. ~106 bits, more than the x87 keeps; `toF32` rounds the pair to the
-// nearest float32 in one step, which is what the x87 store does.
-//
-// Only what the edge walk needs: add, subtract, multiply by a float32, reciprocate, and the final narrowing.
+// The demo's x87 arithmetic is 53-bit (x87.js), i.e. plain numbers.  What needs more is libm.js: fptan and the other
+// transcendental instructions ignore the precision control and return 64-bit results.  The loader modules exp.js and
+// scenekeys.js also evaluate a few key values this way (checked against the demo's own arrays; test-camera-archive.mjs).
 
 /** a + b as an unevaluated pair (Knuth's two-sum). */
 export function twoSum(a, b) {

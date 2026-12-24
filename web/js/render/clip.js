@@ -32,11 +32,7 @@
 // +0x24 = 100 + (y*fy)/w, both clamped into the page (0x14c850/0x14c861/0x14c87b/0x14c891), and +0x3c = 0.  It
 // works from the record's view-space fields only, which is why a clipped record needs no world space.
 //
-// Arithmetic: every store is float32; the intermediates are the x87's 64-bit significand (control word 0x037f), and
-// x87.js rounds the result of every fsub/fmul/fadd/fdiv to 64 bits as the original does.  Plain doubles matched the
-// 432 interpolations of the three clip captures (`clip15`, `clip22`, `clip25`) but failed on scene-1 frame `fb25`:
-// a clipped CLIFFTOP vertex landed one float32 ulp out in w/u/v and one texture pixel differed.  Unrounded
-// double-double gave the same wrong values; rounding after each operation is what fixed it.  `test-clip.mjs` compares
+// Arithmetic: every store is float32 and every x87 operation in between is a double (control word 0x127f).  `test-clip.mjs` compares
 // every interpolated record's sixty bytes and every per-pass pointer list with the emulator's own.
 
 import { VIEW_320x200 } from './project.js';
@@ -115,7 +111,7 @@ export function clipCode(rec, view) {
  *  flags (0x1c61a0).  Returns the new record; `cur` and `next` are only read. */
 export function lerpVertex(cur, next, t, listFlags, view) {
   const r = newVertex();
-  // 0x15a6f0: diff = next - cur (fsub); prod = diff*t (fmul); store cur + prod (fadd, fstp DWORD), every op 64-bit.
+  // 0x15a6f0: diff = next - cur (fsub); prod = diff*t (fmul); store cur + prod (fadd, fstp DWORD), every op a double.
   const lerp = (k) => toF32(X.add(D(cur[k]), X.mul(X.sub(D(next[k]), D(cur[k])), t)));
   r[R.vx] = lerp(R.vx);                                     // 0x15a735
   r[R.vy] = lerp(R.vy);                                     // 0x15a738
@@ -129,11 +125,11 @@ export function lerpVertex(cur, next, t, listFlags, view) {
   return r;
 }
 
-/** The clip parameter of one pass, in the original's instruction order with x87 64-bit rounding after each op:
+/** The clip parameter of one pass, in the original's instruction order each op rounded to a double:
  *    near   t = (w - near) / (w - w_next)                                   0x14248b..0x14249e
  *    ±x     t = -(fx*x ± cz*w) / (fx*(x_next-x) ± cz*(w_next-w))            0x142544..0x14257a
  *    ±y     the same on y with fy and cy                                    0x142626..0x14265c
- *  where ± is + for the left/top plane and - for the right/bottom one.  Returned as an extended pair. */
+ *  where ± is + for the left/top plane and - for the right/bottom one. */
 export function planeT(plane, cur, next, view) {
   const { focalX: fx, focalY: fy, centreX: cz, centreY: cy, near } = view;
   const val = (v) => D(v);

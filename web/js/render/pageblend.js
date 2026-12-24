@@ -61,37 +61,13 @@ export function rgbFrom565(img, count = PAGE_PIXELS) {
   return out;
 }
 
-/** frndint with the control word set to truncate (0x11338e) on an x87 pair [hi, lo]: the exact value hi + lo is
- *  truncated, so 18.999999999999999998 (which a double would round to 19) gives 18. */
-function truncPair(x) {
-  const [hi, lo] = x;
-  let t = Math.trunc(hi);
-  if (t === hi) {
-    if (hi > 0 && lo < 0) t -= 1;
-    else if (hi < 0 && lo > 0) t += 1;
-  }
-  return t;
-}
-
 /** 0x117818: the zoom table (constants 0x190a94 = 0.9, 0x190a9c = -160, 0x190aa0 = 160, 0x190aa4 = -100,
- *  0x190aa8 = 100), each step an x87 64-bit operation. */
-export function zoomMap(precision = 53) {
+ *  0x190aa8 = 100); the 53-bit rounding of each step decides which way the truncations go. */
+export function zoomMap() {
   const map = new Uint16Array(PAGE_PIXELS);
-  const k = x87.from(0.9);
-  if (precision === 53) {
-    // every step rounded to double (the x87 at precision control 53)
-    for (let y = 0; y < 200; y++) {
-      const yi = Math.trunc((y - 100) * 0.9 + 100);
-      for (let x = 0; x < 320; x++) map[y * 320 + x] = Math.trunc(((x - 160) * 0.9 + 160) + yi * 320) & 0xffff;
-    }
-    return map;
-  }
   for (let y = 0; y < 200; y++) {
-    const yi = truncPair(x87.add(x87.mul(x87.from(y - 100), k), x87.from(100)));
-    for (let x = 0; x < 320; x++) {
-      const q = x87.add(x87.mul(x87.from(x - 160), k), x87.from(160));
-      map[y * 320 + x] = truncPair(x87.add(q, x87.from(yi * 320))) & 0xffff;
-    }
+    const yi = Math.trunc((y - 100) * 0.9 + 100);
+    for (let x = 0; x < 320; x++) map[y * 320 + x] = Math.trunc(((x - 160) * 0.9 + 160) + yi * 320) & 0xffff;
   }
   return map;
 }
@@ -110,7 +86,7 @@ export function feedbackBlend(page, prev, map, count = PAGE_PIXELS) {
 
 /** 0x119734..0x11979a: the eyetun fade level from the scene tick counter. */
 export function eyetunLevel(tick) {
-  // fild tick; fmul 0.006 (double, product in 64-bit); fcos; fmul 255.0; fst float32; clamp; trunc (0x11338e)
+  // fild tick; fmul 0.006 (double); fcos; fmul 255.0; fst float32; clamp; trunc (0x11338e)
   const arg = x87.toF64(x87.mul(x87.from(tick), x87.from(0.006)));
   let v = Math.fround(Math.cos(arg) * 255);
   if (v > 255) v = 255;

@@ -111,8 +111,9 @@ export function flatRuns(recs, opt) {
     end += endStep; start += startStep;
   }
 
-  // --- 0x142cc6..0x142cfa: the D-B edge takes over one of the two ends, from the mid vertex
-  const fresh = (scanMid - D.y) * stepDB + D.x;
+  // --- 0x142cc6..0x142cfa: the D-B edge takes over one of the two ends, from the mid vertex, at the scanline reached
+  // (0x142cc9; past scanMid when the tie-break put a lower vertex on top)
+  const fresh = (scan - D.y) * stepDB + D.x;
   if (mode === 1) start = fresh; else end = fresh + bias;
 
   // --- 0x142cfc..0x142dad: rows [mid, bottom)

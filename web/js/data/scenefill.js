@@ -106,13 +106,11 @@ function keyArray(keys, count, stride, width, tail, tailAt) {
 // stores narrowed to float32.  After that 0x12f2f0 gives every key its two control quaternions (+0x20 and +0x30),
 // from the neighbours:
 //
-//   out = q_b * exp( -(log(q_b^-1 q_a) * dt_next + log(q_b^-1 q_c) * dt_prev) / (2 * (dt_prev + dt_next)) )
-//
-// with dt_prev/dt_next the key's spacing, log the quaternion log (0x12f074: axis * half-angle) and exp its inverse.
-// Both controls come out equal unless the key's tension floats are set; the three floats after the quaternion (+0x14,
-// +0x18, +0x1c) scale the two tangents against each other, and they are zero in every key of all six scenes, so that
-// branch is not exercised here.  A missing neighbour contributes a zero tangent, which makes the control the key
-// itself.  Checked against `re/fillkeys.py`: see `node web/tools/test-fillkeys.mjs`.
+// each a weighted sum of the logs of the steps to the two neighbours, turned back into a quaternion and multiplied by
+// the key.  `setControls` keeps the routine's two separate evaluations and its order of operations: a condensed single
+// formula is equal on paper but one or two float32 units off in the controls, which moved part 2's meshes by a pixel.
+// The first and the last key are their own controls.  The key's three tension floats (+0x14, +0x18, +0x1c) are zero in
+// every key of part 1's six scenes.  Checks: `test-fillkeys.mjs` (re/fillkeys.py), `test-part2mesh.mjs` (matrices).
 const f32 = Math.fround;
 
 function quatAt(a, s) { return [a[s], a[s + 1], a[s + 2], a[s + 3]]; }
@@ -131,49 +129,72 @@ function quatAt(a, s) { return [a[s], a[s + 1], a[s + 2], a[s + 3]]; }
  *   out   = slope * (t[i+1] - t[i])              (the segment starting at i)
  *
  * checked against the demo's own keys (re/tangentref.py hooks 0x12d85a, right after the pass, and test-tangents compares
- * them): SCENE1's 10 dumped slots are 128 of 130 floats exact, the two others one ULP out because the original keeps the
- * chord, its 1/span and the product in x87 extended precision and rounds once at the store.  The zero-tension reduction
- * is what is ported; the three parameters' branches are not (they are zero in every key of all six scenes).
+ * them).  The segment ratios and the weights are stored as float32 on the way, and that is kept here.  Only the
+ * zero-tension form is ported; the three parameters' branches are not (they are zero in every key of all six scenes).
  */
 export function splineTangents(keys, count) {
   const at = (i) => i * 13;
   for (let i = 1; i <= count + 1; i++) {
     const p = at(i - 1), c = at(i), n = at(i + 1);
-    const span = keys[n] - keys[p];
-    const inv = 1 / span;
-    const din = keys[c] - keys[p];                       // the segment that ends here
-    const dout = keys[n] - keys[c];                      // the segment that starts here
+    const tension = keys[c + 10], bias = keys[c + 11], continuity = keys[c + 12];
+    const less = f32(1 - tension), minusB = f32((1 - bias) * less), plusB = (1 + bias) * less;
+    const plusC = f32(1 + continuity), minusC = f32(1 - continuity);
+    const inP = f32(minusB * plusC), inN = f32(plusB * minusC), outP = f32(plusB * plusC), outN = f32(minusB * minusC);
+    const inv = 1 / (keys[n] - keys[p]);
+    const before = f32((keys[c] - keys[p]) * inv);       // the segment that ends here, as a part of both (0x130df1)
+    const after = f32((keys[n] - keys[c]) * inv);        // the segment that starts here (0x130e32)
     for (let k = 1; k <= 3; k++) {
-      const slope = (keys[n + k] - keys[p + k]) * inv;
-      keys[c + 3 + k] = f32(slope * din);                // +0x10, +0x14, +0x18: the in tangent
-      keys[c + 6 + k] = f32(slope * dout);               // +0x1c, +0x20, +0x24: the out tangent
+      const d0 = keys[c + k] - keys[p + k], d1 = keys[n + k] - keys[c + k];
+      keys[c + 3 + k] = f32((d0 * inP + d1 * inN) * before);   // +0x10, +0x14, +0x18: the in tangent
+      keys[c + 6 + k] = f32((d0 * outP + d1 * outN) * after);  // +0x1c, +0x20, +0x24: the out tangent
     }
   }
 }
 
-function quatMul(a, b) {                        // 0x134894, w first, four float32 stores
+/** 0x134894 = 0x12edc0: the Hamilton product, w first, its sums in the original's order. */
+function quatMul(a, b) {
+  const [aw, ax, ay, az] = a, [bw, bx, by, bz] = b;
   return [
-    f32(a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3]),
-    f32(a[0] * b[1] + a[1] * b[0] + a[2] * b[3] - a[3] * b[2]),
-    f32(a[0] * b[2] - a[1] * b[3] + a[2] * b[0] + a[3] * b[1]),
-    f32(a[0] * b[3] + a[1] * b[2] - a[2] * b[1] + a[3] * b[0]),
+    f32(aw * bw - ax * bx - ay * by - az * bz),
+    f32(aw * bx + ax * bw + ay * bz - az * by),
+    f32(aw * by + ay * bw + az * bx - ax * bz),
+    f32(aw * bz + az * bw + ax * by - ay * bx),
   ];
 }
 
-function quatLog(q) {                           // 0x12f074: (0, axis * half-angle), all four stores float32
-  const w = q[0], v = [q[1], q[2], q[3]];
-  const s = Math.hypot(v[0], v[1], v[2]);
-  if (s === 0) return [0, 0, 0, 0];
-  const k = f32(Math.atan2(s, w) / s);          // the angle is atan2(s, w); one divide, one store
-  return [0, f32(v[0] * k), f32(v[1] * k), f32(v[2] * k)];
+const dot4 = (a, b) => a[1] * b[1] + a[2] * b[2] + a[3] * b[3] + a[0] * b[0];
+
+/** 0x12ee80: the inverse; |q|^2 and its reciprocal are both stored as float32. */
+function quatInverse(q) {
+  const r = f32(1 / (f32(dot4(q, q)) || 1));
+  return [f32(q[0] * r), f32(-q[1] * r), f32(-q[2] * r), f32(-q[3] * r)];
 }
 
-function quatExp(t) {                           // exp of a pure quaternion
-  const v = [t[1], t[2], t[3]];
-  const th = Math.hypot(v[0], v[1], v[2]);
-  if (th === 0) return [1, 0, 0, 0];
-  const s = Math.sin(th) / th;
-  return [f32(Math.cos(th)), f32(v[0] * s), f32(v[1] * s), f32(v[2] * s)];
+/** 0x12ecfc: the length, float32, 1 for a zero quaternion. */
+const quatLength = (q) => f32(Math.sqrt(dot4(q, q))) || 1;
+
+/** 0x12f3ce..0x12f417: a neighbour on the other side of the sphere (negative cosine) is replaced by its conjugate. */
+function sameSide(neighbour, q) {
+  const cosine = f32(dot4(neighbour, q)) / (quatLength(q) * quatLength(neighbour));
+  if (!(cosine < 0)) return neighbour;
+  const r = 1 / quatLength(neighbour);
+  return [f32(neighbour[0] * r), f32(neighbour[1] * -r), f32(neighbour[2] * -r), f32(neighbour[3] * -r)];
+}
+
+/** 0x12f074: log(a^-1 b), as (0, axis * half-angle).  The angle is atan(|v| / dot(a, b)), so in (-pi/2, pi/2). */
+function quatLogBetween(a, b) {
+  const d = quatMul(quatInverse(a), b);
+  const s = f32(Math.sqrt(d[1] * d[1] + d[2] * d[2] + d[3] * d[3])), c = f32(dot4(a, b));
+  let k = f32(c !== 0 ? Math.atan(s / c) : Math.PI);
+  if (s !== 0) k = f32(k / s);
+  return [0, f32(d[1] * k), f32(d[2] * k), f32(d[3] * k)];
+}
+
+/** 0x12ef84: exp of a pure quaternion. */
+function quatExp(v) {
+  const angle = f32(Math.sqrt(v[1] * v[1] + v[2] * v[2] + v[3] * v[3]));
+  const k = angle > 0 ? f32(Math.sin(angle) / angle) : 1;
+  return [f32(Math.cos(angle)), f32(v[1] * k), f32(v[2] * k), f32(v[3] * k)];
 }
 
 /**
@@ -188,29 +209,37 @@ export function chainQuatKeys(keys, count) {
 
   for (let j = 1; j < count; j++) put(j + 1, quatMul(quat(j), quat(j + 1)), 1);
 
-  const control = (a, b, c) => {                // a/c may be null (no neighbour)
-    const qb = quat(b);
-    const L = a === null ? [0, 0, 0, 0] : quatLog(quatMul([qb[0], -qb[1], -qb[2], -qb[3]], quat(a)));
-    const M = c === null ? [0, 0, 0, 0] : quatLog(quatMul([qb[0], -qb[1], -qb[2], -qb[3]], quat(c)));
-    const dp = time(b) - (a === null ? time(b) : time(a));
-    const dn = (c === null ? time(b) : time(c)) - time(b);
-    const w = 2 * (dp + dn);
-    const t = [0, (L[1] * dn + M[1] * dp) / w, (L[2] * dn + M[2] * dp) / w, (L[3] * dn + M[3] * dp) / w];
-    const r = quatExp([0, -t[1], -t[2], -t[3]]);
-    return quatMul(qb, r);
+  // 0x12f2f0: the two controls of key b between a and c (Kochanek-Bartels tangents of the two quaternion logs)
+  const setControls = (a, b, c) => {
+    const q = quat(b), tension = keys[16 * b + 5], continuity = keys[16 * b + 6], bias = keys[16 * b + 7];
+    const before = quatLogBetween(sameSide(quat(a), q), q), after = quatLogBetween(q, sameSide(quat(c), q));
+    // the uneven key spacing (0x12f613..0x12f67a)
+    const c1 = Math.abs(continuity), scale = 1 / ((time(c) - time(a)) * 0.5);
+    const lead = f32((time(b) - time(a)) * scale), trailWide = (time(c) - time(b)) * scale, trail = f32(trailWide);
+    const weightA = f32(lead + c1 - c1 * lead), weightC = f32(trailWide + c1 - c1 * trail);
+    // the four products of the tension, continuity and bias factors (0x12f681..0x12f6e4)
+    const half = (1 - tension) * 0.5, notC = f32(1 - continuity);
+    const hC = half * notC, hPlus = half * (2 - notC), minus = 1 - bias, plus = 2 - minus;
+    const outBefore = plus * hPlus * weightC, outAfterWide = hC * minus * weightC - 1, outAfter = f32(outAfterWide);
+    const inBefore = f32(1 - hC * plus * weightA), inAfter = f32(-hPlus * minus * weightA);
+    const outTangent = [0], inTangent = [0];
+    for (let k = 1; k <= 3; k++) {
+      outTangent[k] = f32((outBefore * before[k] + (k === 1 ? outAfterWide : outAfter) * after[k]) * 0.5);
+      inTangent[k] = f32((inBefore * before[k] + inAfter * after[k]) * 0.5);
+    }
+    put(b, quatMul(q, quatExp(outTangent)), 8);       // +0x20
+    put(b, quatMul(q, quatExp(inTangent)), 12);       // +0x30
   };
 
-  for (let j = 2; j < count; j++) {
-    const q = control(j - 1, j, j + 1);
-    put(j, q, 8); put(j, q, 12);
-  }
+  for (let j = 2; j < count; j++) setControls(j - 1, j, j + 1);
   if (count >= 1) {
-    // key 1 gets (null, key1, key2) - key 2 is the trailing sentinel when the array holds one real key, so the
-    // neighbour is never missing on that side; the last call is (key1, key_{count+1}, null).
-    const q1 = control(null, 1, 2);
-    put(1, q1, 8); put(1, q1, 12);
-    const ql = control(1, count + 1, null);
-    put(count + 1, ql, 8); put(count + 1, ql, 12);
+    // The first and the last key have one neighbour.  The original then copies the wrong way round (0x12f58f, 0x12f5bd: the
+    // block it has not written over the one it has), so both logs are the same stale value, the tangents cancel, and the
+    // controls are the key itself.
+    for (const b of [1, count + 1]) {
+      const q = quatMul(quat(b), [1, 0, 0, 0]);
+      put(b, q, 8); put(b, q, 12);
+    }
   }
 }
 

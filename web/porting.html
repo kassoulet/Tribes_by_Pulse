@@ -91,8 +91,8 @@ one-key track; the vector tracks call <code>0x12f90c</code>, which takes no coun
 position tracks have exactly one key plus the closing sentinel, so treating their fraction as 0 held the camera still -
 one float32 ULP away, on 11 of the 39 captured calls.</li>
 <li><b>The x component of the vector tracks used the unrounded weights.</b> Each Hermite weight is stored with
-<code>fst</code>, not <code>fstp</code>: the float32 goes to the stack slot and the 64-bit value stays in the x87
-register, so the <i>first</i> component multiplies by the 64-bit weight while the second and third reload the narrowed
+<code>fst</code>, not <code>fstp</code>: the float32 goes to the stack slot and the unrounded value stays in the x87
+register, so the <i>first</i> component multiplies by the unrounded weight while the second and third reload the narrowed
 one. That asymmetry is visible as x-only, one-ULP differences.</li>
 <li><b>The normalisation uses the narrowed differences.</b> The axis is <code>float32(d) * (1/len)</code> with the length
 built from <code>d * float32(d)</code> terms - not the extended differences - and the ground length then divides with
@@ -146,13 +146,13 @@ Scene 3 is the first scene with
 rotating objects; its frames exposed a swapped argument pair in the object phase's third slerp
 (<code>render/objphase.js</code>, <code>0x13096e</code>), now fixed to <code>slerpQuat(out1, out2, out3, t3)</code>
 like the mesh animation. Scene 4 exposed the loader's mesh-name depth-bias rule (0x117c1a..0x117c78) and the script
-Play queue; scene 6's last 3+1 pixels were the position track's 64-bit x87 key factor and Hermite weights
+Play queue; scene 6's last 3+1 pixels were the position track's key factor and Hermite weights, kept wide by the original
 (<code>render/anim.js</code>), and the object phase's inlined copy stores/reloads h1 as float32 (<code>narrowH1</code>,
 0x130a3c/0x130a45) while the mesh animation keeps it wide. Thirteen scene-1 flips are also 64000/64000: vt 19.4558, 22.0485 (the
 reference), 22.9627, 23.5555, 24.084, 25.7267, 27.2194, 28.0265, 29.0193, 29.4621, 32.5476, 33.0118 and 34.5402,
 covering records 5, 0 and 6, fade levels 0..212 and mid-fade times. The last wrong pixel of the flip at vt 25.7267 was
-the camera's vector-key arithmetic: the original runs x87 at 64-bit significand, so <code>web/js/render/x87.js</code>
-models the pair arithmetic and <code>camera.js</code> now matches the captured mesh-stage calls (campos 3/3, cammat and
+the camera's vector-key arithmetic: which steps the original stores as float32 and which it keeps in a register (its x87 runs
+at 53 bits, the precision of a JavaScript number). <code>camera.js</code> now matches the captured mesh-stage calls (campos 3/3, cammat and
 both matrices 16/16). The other live frames are the same code but were not compared with the emulator.</p>
 <p>What is <b>not</b> done yet: the scene's 0xf4 objects and picture setup <code>0x115496</code>, the scene-cycle update
 <code>0x1154d7</code> and the original's own XM player (the music you hear is BEGIN.XM and ALEX.XM played by libopenmpt, its
@@ -161,10 +161,9 @@ pictures (kag_p1/p2/p3.raw) with two text overlays, not a 3D effect; it is drawn
 of it checked against the emulator so far. No captured frames are shipped.</p>
 <p><b>The second part.</b> After TheEnd the demo loads <code>SCRIPT2.UNR</code> and <code>ALEX.XM</code> and plays seven more stages: travel,
 the temple (scene7), scene8, the girl, scene9, the credits and the end screens. The player goes straight on to them at 252.24 s; the
-original loads files there, for a time that was not measured. Drawn from the camera times of an emulator run, 141 of 145
-travel frames, 1630 of 1807 of scene7, 677 of 714 of scene8, 401 of 411 of the girl, 496 of 529 of scene9 and 878 of 889 of the credits
-are identical in all 64000 pixels; the worst frame differs in 89 pixels, and the cause is not known. The end screens are all
-identical. The emulator reached this part by jumping over part 1.</p>
+original loads files there, for a time that was not measured. Drawn from the camera times of an emulator run, all
+frames of travel, scene7, scene8, the girl, scene9 and the end screens and 888 of 889 of the credits are identical in all 64000 pixels;
+the last one differs in 3. The emulator reached this part by jumping over part 1.</p>
 <p>Three things of this part depend on the frames before: the particle trails, the camera (each record keeps its last values)
 and the page itself, which three scenes never clear, so tiny gaps between triangles show older pictures. A jump restores a saved state,
 runs forward and, where a gap shows, looks back for the last frame that painted it. The trails also depend on how many

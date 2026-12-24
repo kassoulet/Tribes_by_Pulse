@@ -6,7 +6,7 @@
 // loader produces:
 //   a position/rotation key record is 0x34 bytes = 13 floats; element 0 of the array is a sentinel copy of key 0 with
 //   time 0, the keys follow at 1..n, and two end sentinels (65534 and 65535) close the array.
-// The maths is done in double where the original computes in x87 extended precision: the final store is a float32 in
+// The maths is done in double where the original computes on the x87: the final store is a float32 in
 // every case, and the test reports exactly how many of the reference values that reproduces.
 
 
@@ -38,13 +38,13 @@ export function keySearch(keys, time, index) {
  */
 export function trackWeights(keys, i, time, c, a0, a4) {
   const T = trackTerms(keys, i, time, c, a0, a4);
-  return { t: T.t[0] + T.t[1], weights: T.weights, h: T.h };
+  return { t: T.t, weights: T.weights, h: T.h };
 }
 
-/** The original's stack sequence (0x1305d7..0x130707, same as 0x130fd0): the factor `t` is the 64-bit x87 quotient
- *  keySearch returns in st0; t2/t3 and the four weights stay in x87 64-bit registers, with two intermediate float32
+/** The original's stack sequence (0x1305d7..0x130707, same as 0x130fd0): the factor `t` is the x87 quotient
+ *  keySearch returns in st0; t2/t3 and the four weights stay in x87 registers, with two intermediate float32
  *  stores: a0*t2 is rounded to float32 before it is added into h0 and subtracted from c*t3, and each basis weight has
- *  its float32 copy (the x coordinate multiplies by the 64-bit register values, y and z reload the float32 copies). */
+ *  its float32 copy (the x coordinate multiplies by the wide register values, y and z reload the float32 copies). */
 function trackTerms(keys, i, time, c, a0, a4) {
   const p0 = i * RECORD, p1 = (i + 1) * RECORD;
   const t = X.div(X.sub(X.from(time), X.from(keys[p0])), X.sub(X.from(keys[p1]), X.from(keys[p0])));
@@ -64,7 +64,7 @@ function trackTerms(keys, i, time, c, a0, a4) {
 }
 
 /** The evaluation itself, in order: key i's position (+0x4) and out tangent (+0x1c), key i+1's in tangent (+0x10)
- *  and position (+0x4).  x uses the 64-bit weight registers (0x13063b..0x130696); y and z reload the float32 copies
+ *  and position (+0x4).  x uses the wide weight registers (0x13063b..0x130696); y and z reload the float32 copies
  *  (0x13069c..0x130707).  The store to +0x14/+0x18/+0x1c narrows to float32.
  *  `narrowH1` is the one difference of the object phase's inlined copy (0x1309b3..0x130adb): there h1 is stored with
  *  `fstp` at 0x130a3c and reloaded with `fld` at 0x130a45 before the p0.x multiply, while h0, h2 and h3 stay wide. */
@@ -72,8 +72,8 @@ export function trackPosition(keys, i, time, c, a0, a4, narrowH1 = false) {
   const T = trackTerms(keys, i, time, c, a0, a4);
   const { p0, p1, h } = T;
   const out = [0, 0, 0];
-  // x: ((h0*p1 + h1*p0) + h2*m0) + h3*m1, every multiply/add in x87 64-bit (the register order of 0x13105e..0x1310aa)
-  const h1 = narrowH1 ? [T.weights[1], 0] : h[1];
+  // x: ((h0*p1 + h1*p0) + h2*m0) + h3*m1, every multiply/add a double (the register order of 0x13105e..0x1310aa)
+  const h1 = narrowH1 ? T.weights[1] : h[1];
   let x = X.mul(h[0], X.from(keys[p1 + 1]));
   x = X.add(x, X.mul(h1, X.from(keys[p0 + 1])));
   x = X.add(x, X.mul(h[2], X.from(keys[p0 + 7])));
@@ -113,8 +113,9 @@ export function slerpQuat(a, ai, b, bi, out, oi, t, phase) {
     const theta = Math.acos(d);
     const st = Math.sin(theta);
     const ang = t * (theta + phase * Math.PI);
-    w2 = Math.sin(ang) / st;
-    w1 = Math.sin((1 - t) * (theta + phase * Math.PI)) / st;
+    const inv = 1 / st;               // 0x12f26a..0x12f276: the other angle is theta - t*theta, both times one reciprocal
+    w1 = Math.sin(theta - ang) * inv;
+    w2 = Math.sin(ang) * inv;
   }
   w2 *= sign;
   for (let k = 0; k < 4; k++) out[oi + k] = a[ai + k] * w1 + b[bi + k] * w2;
@@ -125,23 +126,20 @@ export function slerpQuat(a, ai, b, bi, out, oi, t, phase) {
  *  basis, not the object's rotation (the same three terms appear with the xy/xz pairs swapped and the diagonal moved to
  *  the opposite corner). The slot table below is exactly what the nine stores at 0x134b7c..0x134c06 place. The fourth
  *  column is left alone - the caller has just written an identity there.
- *  Six of the nine slots reproduce the oracle's twelve random quaternions bit for bit; the three diagonal slots
- *  (0, 5, 10) are one float32 ULP away in 5..9 of the 12 cases, because the original keeps the squared components in
- *  float32 stack slots and works from those in x87 extended precision while this computes the exact product in double
- *  and rounds once. `node web/tools/test-anim.mjs` prints the count. */
+ *  The diagonal is built as 1 - 2a - 2b, one subtraction after the other, as the original does. */
 export function quatToBasis(x, y, z, w, out, o) {
   // the original squares y, z and w and stores each back as a float32 (0x134ac0..0x134ac8) - x is only ever used
   // un-squared in the cross terms - then works from those rounded squares.  Each diagonal is written in the
   // original's own `1 - 2*(two of them)` form: `2*(x^2+y^2)-1` is the same algebra but rounds differently, which
   // showed up as a one-float32-ULP gap in the diagonal slots of the object phase's capture.
   const yy = Math.fround(y * y), zz = Math.fround(z * z), ww = Math.fround(w * w);
-  out[o + 0] = 1 - 2 * (zz + ww);
+  out[o + 0] = 1 - 2 * zz - 2 * ww;
   out[o + 1] = 2 * (y * z - w * x);
   out[o + 2] = 2 * (x * z + w * y);
   out[o + 4] = 2 * (y * z + w * x);
-  out[o + 5] = 1 - 2 * (yy + ww);
+  out[o + 5] = 1 - 2 * yy - 2 * ww;
   out[o + 6] = -2 * (x * y - w * z);
   out[o + 8] = -2 * (x * z - w * y);
   out[o + 9] = 2 * (x * y + w * z);
-  out[o + 10] = 1 - 2 * (yy + zz);
+  out[o + 10] = 1 - 2 * yy - 2 * zz;
 }

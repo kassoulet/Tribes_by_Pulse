@@ -22,19 +22,18 @@
 // it; the object list itself (scene.js `buildObjectNodes`) is the next call.  A culled mesh produces only the first
 // two: the counter, the lights and the object handoff are all skipped (`culled` in `meshStage`).
 
-import { ddAdd, ddMul, toF32 } from './dd.js';
+import { add, mul, toF32 } from './x87.js';
 import { mul4 } from './matrix.js';
 
 /** The row-major 4x3 transform 0x14c3de..0x14c48d (and, for the lights, 0x14c50e..0x14c583):
  *  out[i] = v[0]*M[i] + v[1]*M[4+i] + v[2]*M[8+i] + M[12+i], each rounded once to float32.
- *  The products are exact in double (both operands are float32) and the sums are kept in double-double, which is the
- *  x87's 64-bit accumulator - in plain double the store lands one ULP away on some calls. */
+ *  Every sum is a double on the x87 (53-bit precision), narrowed once at the store. */
 export function transform4x3(M, v, out = new Float32Array(3), at = 0, o = 0) {
   for (let i = 0; i < 3; i++) {
-    let s = ddMul([v[at], 0], [M[i], 0]);
-    s = ddAdd(s, ddMul([v[at + 1], 0], [M[4 + i], 0]));
-    s = ddAdd(s, ddMul([v[at + 2], 0], [M[8 + i], 0]));
-    s = ddAdd(s, [M[12 + i], 0]);
+    let s = mul(v[at], M[i]);
+    s = add(s, mul(v[at + 1], M[4 + i]));
+    s = add(s, mul(v[at + 2], M[8 + i]));
+    s = add(s, M[12 + i]);
     out[o + i] = toF32(s);
   }
   return out;

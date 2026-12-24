@@ -18,15 +18,14 @@
 //     A = x * M[3*0+o] + y * M[3*1+o]        (the columns are 0x10 apart: +0x2e8/+0x2f8/+0x308, +o in each)
 //     B = A + z * M[3*2+o]
 //     out[o] = float32(B + T[o])             (T at +0x318..+0x320)
-// with every intermediate in the x87's 64-bit precision, which dd.js models with a pair: the products are exact
-// either way, the sums are where a plain double can round.
+// with every intermediate a double (53-bit precision) and one float32 store.
 //
 // Measured (re/modelref.py, 40 s over vt 15..40): **732 object phases, every one with class -1**, so the production
 // never enters this block - the 11 class slots exist but no scene object belongs to one.  The check therefore forces
 // the class word (`re/modelref.py SECS OUT FROM_VT MAX CLASS` rewrites [obj+0xf0] at 0x131137) and compares the
 // position this module computes with the one the block stored.
 
-import { ddAdd, ddMul, toF32 } from './dd.js';
+import { add, mul, toF32 } from './x87.js';
 import { slotCall } from './classslot.js';
 
 /** 0x131157..0x1_1224: [x, y, z] through the class's 3x4 (`m`, the 14 floats from +0x2e8), rounded once per store. */
@@ -34,10 +33,10 @@ export function modelTransform(position, m) {
   const [x, y, z] = position;
   const out = new Float32Array(3);
   for (let o = 0; o < 3; o++) {
-    let acc = ddMul([x, 0], [m[o], 0]);            // x * M[0][o]
-    acc = ddAdd(acc, ddMul([y, 0], [m[3 + o], 0])); // + y * M[1][o]
-    acc = ddAdd(acc, ddMul([z, 0], [m[6 + o], 0])); // + z * M[2][o]
-    acc = ddAdd(acc, [m[9 + o], 0]);                // + T[o]
+    let acc = mul(x, m[o]);            // x * M[0][o]
+    acc = add(acc, mul(y, m[3 + o])); // + y * M[1][o]
+    acc = add(acc, mul(z, m[6 + o])); // + z * M[2][o]
+    acc = add(acc, m[9 + o]);                // + T[o]
     out[o] = toF32(acc);                            // 0x131206../0x131210../0x13121b (fstp DWORD)
   }
   return out;

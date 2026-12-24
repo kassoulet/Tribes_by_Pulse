@@ -4824,3 +4824,41 @@ Dead end on the way: the sprite words (0x117e56..0x117f5e run in Unicorn for all
 0x127f (15984/15984) and not at 0x137f (44 differ); rounding `packShade` as at 0x137f makes scene7 worse (1260), so this code runs at 53 bits.
 Left: 177 scene7 frames, 105 of them with one pixel; ten with diagonal strips near the right or top edge (vt 152.3, 161.0-161.9), which look like thin clipped
 triangles, not flares: 0x129808 was compared with `drawFlare` again and is the same.
+
+## Session 106 (2026-12-24) - the remaining pixel differences
+
+Start: 272 of 4495 3D frames of part 2 differ (travel 4, scene7 177, scene8 37, girl 10, scene9 33, creds 11), plus eyetun 2 px at 198.2 s
+and, with all lights in the list, eyepeop 1 px at 217.17 and 217.31 s and 11 px at 217.63 s in part 1.
+
+**Method.** `re/part2tri.py` logs, in the frames that differ, every triangle the original hands its rasterisers and which one last wrote each
+wrong pixel; `web/tools/tri-part2.mjs` lines them up with ours (needs a `globalThis.LOG?.(out, call, obj, bind)` call in a scratch copy of
+sceneframe.js; it prints ours *before* the prep 0x131b00). `re/triref.py` + `web/tools/test-tri.mjs` run single triangles through the original
+rasterisers. `re/part2mesh.py` + `web/tools/test-part2mesh.mjs` compare the object phase (positions, bases, inverses).
+That splits a difference into "other vertices" and "same vertices, other pixels".
+
+**Causes, all fixed from the listing.**
+
+1. *0x131b00, the nudge stays.* When the three wrapped v are equal and two wrapped u are equal (0 and 255 count as equal), one v loses 1.0.
+   The write goes to the vertex record. Without the scale bit and without list flags 1/2 nothing restores it, and with the scale bit the
+   records come back as the *wrapped* copies. The triangles of one clipped polygon share records, so the next ones see it: `prepTriangle`.
+   This was the diagonal strips (43 and 89 px at 152.3 s, up to 33 px at 161 s) and the c48b pixels at 143-144 s.
+2. *0x1313d6, the field of view is not narrowed.* It goes from the Hermite sum on the stack into 1200/fov and the fptan. The port stored it as
+   float32 first (the roll is stored, 0x1314f3). focalY one unit off, every projected y one unit off: the scattered single pixels at 148-167 s.
+3. *0x145386, edges.* The right end's running x carries the 1.5*2^36 bias, the left end's does not, and in the configuration where the
+   middle vertex is on the right the second half's x is biased too (0x145d35). The row counter goes on from where the first half stopped.
+   Before: wrong pixels on triangles with ~80-107 rows. The flat routine 0x142876 had the same row-counter slip.
+4. *0x12f2f0, control quaternions.* The port used one condensed formula for the two controls. With the original's two evaluations and order:
+   SCENE7's 5198 logged matrices all equal (before: 56 positions, 1108 bases, 1072 inverses differed). Same for 0x130bd8's stored weights,
+   the slerp's 1/sin and the basis diagonals (1 - 2a - 2b).
+5. *0x1446b0 divides by the unrounded dx* (edge.js, flat-top path).
+
+**Precision.** The control word is 0x127f at every rasteriser call logged: 53 bits. So plain doubles are the right model and the double-double pairs in camera,
+instancing, particles, modelmat and pageblend are gone (`x87.js` only names the operations). The earlier notes that say fb25 or the zoom map *need*
+64 bits are wrong: fb25 is 64000/64000 with doubles, and part 1's 7986 frame hashes were the same both ways. fptan and friends ignore the
+precision control and still use `libm.js`.
+
+**Not ported:** 0x131d2c..0x131f74, the branch of 0x131b00 for list flags 1 and 2.
+
+**eyetun/eyepeop loads: left as measured.** Each scene has one `Init` and no later reset, so an instant load would move the whole scene (0.5 s and
+1.5 s: script rows 25:63 and 26:30, first flips 197.54 and 201.53 s), not only the gap. Its measured hand states and fade levels would have to be moved
+too, and the eyepeop trail blends once per drawn frame, so one frame per tick would also change the picture. Not tried.

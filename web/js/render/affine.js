@@ -8,8 +8,7 @@
 //
 // The routine is one self-contained triangle walk, ported here as setup + rows:
 //   1. three y differences, then the a->d height test that sends a flat top pair to the dx-parameterised entry
-//      0x1455e0 (not ported: affineSetup() reports path 'flat' and no captured span of the checked frames takes it
-//      except as slivers, listed in the README)
+//      0x1455e0
 //   2. the affine coefficients (0x1454bf..0x1455d9): the same "how far across the triangle at b's height" ratios
 //      edge.js computes, with u/v in place of u/w, v/w and 1/w
 //   3. the mip choice (0x1457e5..0x1458bc): the larger of the per-pixel and per-scan steps, in 16.16, picks one of
@@ -250,14 +249,15 @@ export function affineRows(setup, rowTable, leftEnd = LEFT_END) {
     const right = columnOf(xRight, RIGHT_END);
     const left = columnOf(xLeftBare + BIAS_16, leftEnd);
     const width = (right - left) | 0;
-    if (width <= 0 || width >= 1000) return;                    // 0x145c39 jae / 0x145c45 jl: nothing to draw
+    if (width <= 0 || width > 1000) return;                    // 0x145c39 jae / 0x145c45 jl: nothing to draw
     const corner = left - xLeftBare;                             // 0x145c4b: the integer column, not the edge
     rows.push({ row, addr: addrOf(row), left, right, width,
                 u: walkerBiased(duPx * corner + uE), v: walkerBiased(dvPx * corner + vE) });
   };
 
   // 0x145bf2..0x145d12: rows top..mid-1, the first slot on the right, the second on the left
-  for (let row = rowTop; row < rowMid; row++) {
+  let row = rowTop;
+  for (; row < rowMid; row++) {
     emit(row, xR, xL, uB, vB);
     xR += setup.slopeRf; uB += setup.duLf; vB += setup.dvLf; xL += setup.slopeLf;
   }
@@ -267,15 +267,18 @@ export function affineRows(setup, rowTable, leftEnd = LEFT_END) {
   // the top -> bottom edge carries on as the right end and the mid -> bottom edge takes the left, in config 2 it is
   // the other way round (0x145d3b writes the first slot only in config 2, so in config 1 the first slot still holds
   // the value the first half left there -- the captured columns confirm it).
-  let xMB = setup.slopeMBf * (rowMid - mid.y) + mid.x;
-  let uMB = setup.duMBf * (rowMid - mid.y) + setup.uMid + BIAS_16;
-  let vMB = setup.dvMBf * (rowMid - mid.y) + setup.vMid + BIAS_16;
+  // The row counter goes on from where it is (0x145d1d reads 0x196438): in a sliver the tie-break by x can leave the top vertex a
+  // line below the middle one, and then the counter is already past it.
+  let xMB = setup.slopeMBf * (row - mid.y) + mid.x;
+  let uMB = setup.duMBf * (row - mid.y) + setup.uMid + BIAS_16;
+  let vMB = setup.dvMBf * (row - mid.y) + setup.vMid + BIAS_16;
   // The attributes ride on the left end: in config 1 that end becomes the mid -> bottom edge, so they restart from
   // the mid vertex (0x145d52..0x145d86); in config 2 it is still the top -> bottom edge and they carry on.
-  if (setup.config === 2) { uMB = uB; vMB = vB; }
-  for (let row = rowMid; row < rowBot; row++) {
+  // A right end carries the bias in its running value (0x145d35), a left end does not, and the sums round accordingly.
+  if (setup.config === 2) { uMB = uB; vMB = vB; xMB += BIAS_16; }
+  for (; row < rowBot; row++) {
     if (setup.config === 1) emit(row, xR, xMB, uMB, vMB);       // right: the continuing top -> bottom x
-    else emit(row, xMB + BIAS_16, xL, uMB, vMB);                // right: the fresh mid -> bottom x
+    else emit(row, xMB, xL, uMB, vMB);                          // right: the fresh mid -> bottom x
     xMB += setup.slopeMBf; uMB += setup.duMBf; vMB += setup.dvMBf;
     xR += setup.slopeRf; xL += setup.slopeLf;
   }

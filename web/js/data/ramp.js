@@ -8,7 +8,7 @@
 //   arg2..arg4    the base colour, arg5..arg7 the per-key add colour, arg8..arg10 the ramp multiplier - the
 //                 material's nine floats at +0x70..+0x90 (base +0x70/+0x74/+0x78, add +0x7c/+0x80/+0x84, multiplier
 //                 +0x88/+0x8c/+0x90).  When the material's +0x2c pointer is set the add colours come from [ptr+0x38]
-//                 instead (0x12e947..0x12e96b); no material in this demo's scenes sets it.
+//                 instead (0x12e947..0x12e96b): a light's colour, set by exp.js applyMeshLighting (scene8.exp).
 //   arg11         an **integer** exponent: the call site pushes `mov al,[ebp+0x94]` (0x12e96e), and 0x11a8fc shifts
 //                 it, `shr eax,1`, so it is a count, not a float.
 //
@@ -116,6 +116,29 @@ export function shadeTable(out, c95, c99, base, add, mul, n, colours = null) {
       colours[i * 3] = rgb[0];
       colours[i * 3 + 1] = rgb[1];
       colours[i * 3 + 2] = rgb[2];
+    }
+  }
+  return out;
+}
+
+const TEXEL_SCALE = 1 / 63;                             // [0x192780]: the palette bytes are 6-bit (0..63)
+
+/**
+ * 0x13fde0: the lit-texture table, 256 rows (light level) of 256 words (palette index).  Per channel
+ *   word[level][i] = pack(add*texel_i * t(level) + base*texel_i + mul * ramp(level)),   ramp = t^n as in shadeTable.
+ * `palette` is the texture's 256 colours as 8-bit file values; the loader keeps them shifted down to 6 bits.
+ */
+export function litTextureTable(palette, c95, c99, base, add, mul, n) {
+  const f = Math.fround;
+  const out = new Uint16Array(0x10000);
+  const ramp = rampArray(c95, c99, n);
+  for (let i = 0; i < 256; i++) {
+    const texel = [0, 1, 2].map((k) => f((palette[3 * i + k] >> 2) * TEXEL_SCALE));
+    const lit = texel.map((v, k) => f(add[k] * v)), dark = texel.map((v, k) => f(base[k] * v));
+    for (let level = 0; level < 256; level++) {
+      const t = level >= c95 ? f((level - c95) / c99) : 0;
+      const c = (k) => (lit[k] * t + dark[k]) + mul[k] * ramp[level];
+      out[level * 256 + i] = packShade(c(0), c(1), c(2));
     }
   }
   return out;

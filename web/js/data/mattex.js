@@ -39,7 +39,7 @@
 // port's decoders stand in).  The flat path's table (0x140270) is ported in data/ramp.js - see re/NOTES.md.
 import { decodeJpeg } from './jpeg.js';
 import { decodePng } from './png.js';
-import { shadeTable } from './ramp.js';
+import { shadeTable, litTextureTable } from './ramp.js';
 
 /** 0x19101c as a double: the reciprocal of the texture size the +0xb1 / +0xb5 scales normalise by. */
 export const SIZE_SCALE = 1 / 256;
@@ -167,22 +167,49 @@ export function bindMaterial(mat, cache) {
       out.w = 0; out.h = 0;                                   // +0xa9 / +0xad
       // 0x12e924 allocates the 0x200 bytes at +0x14, then 0x12e9bd calls 0x140270 on them with the material's nine
       // floats (+0x70..+0x90) and the byte at +0x94 as the exponent (see data/ramp.js).  The add colours come from
-      // [material+0x2c]+0x38 when that pointer is set (0x12e947..0x12e96b); exp.js does not model it, and no material
-      // in the demo's scenes has it non-zero.
-      const base = mat.floats.slice(0, 3), add = mat.floats.slice(3, 6), mul = mat.floats.slice(6, 9);
+      // [material+0x2c]+0x38 when that pointer is set (0x12e947..0x12e96b): the light the mesh names (exp.js).
+      const base = mat.floats.slice(0, 3), add = mat.light || mat.floats.slice(3, 6), mul = mat.floats.slice(6, 9);
       out.table = new Uint16Array(256);
       shadeTable(out.table, 16, 224, base, add, mul, mat.b94);
       out.scratch = new Uint8Array(out.table.buffer);
-    } else if (type >= 2 && type <= 4) {
+    } else if (type === 2) {
+      // 0x12e9db: the same table from the material's own colours, for polygons shaded per vertex.  This branch never
+      // writes the start level +0xa1 and the clamp +0xa5; both are 0 in the record, so every vertex level is clamped
+      // to 0 and the polygon comes out in the material's flat base colour (KID HAIR in scene8.exp).
+      out.path = 'gouraud';
+      out.c95 = 16; out.c99 = 224; out.c9d = 120; out.ca1 = 0; out.ca5 = 0;
+      out.gouraudTable = shadeTable(new Uint16Array(256), 16, 224, mat.floats.slice(0, 3), mat.floats.slice(3, 6),
+                                    mat.floats.slice(6, 9), mat.b94);
+    } else if (type >= 3 && type <= 4) {
       out.path = 'unsupported'; out.table = '0x12ea8f (global texture) not ported';
     }
     if (strlen(name1) > 2 || strlen(name2) > 2) out.extra = 'second/third name branch not ported';
     return out;
   }
 
-  if (type >= 1 && type <= 2) {                              // 0x12e485
+  if (type === 2) {                                          // 0x12e485: a texture lit per vertex
+    const rec = cache.find(name0);
+    if (rec.format !== 1 || rec.width !== 256 || rec.height !== 256 || strlen(name1) > 2 || strlen(name2) > 2) {
+      out.path = 'unsupported';
+      out.reason = '0x12e485 with a 16-bit, resized or second texture: not used by the demo, not ported';
+      return out;
+    }
+    out.path = 'lit';
+    out.record = rec;
+    out.base = rec.pixels;                                   // 0x12e4dc
+    out.w = rec.width; out.h = rec.height;
+    out.su = Math.fround(rec.width * SIZE_SCALE);
+    out.sv = Math.fround(rec.height * SIZE_SCALE);
+    out.c95 = 16; out.c99 = 224; out.ca5 = 254;              // 0x12e522..0x12e536
+    out.c9d = Math.fround((out.c99 + out.c95) / 2);          // 0x12e560: the scene start passes 2.0 (0x117aa2)
+    out.ca1 = Math.fround(out.c95 / out.c9d);
+    out.litTable = litTextureTable(rec.colours, out.c95, out.c99, mat.floats.slice(0, 3), mat.light || mat.floats.slice(3, 6),
+                                   mat.floats.slice(6, 9), mat.b94);
+    return out;
+  }
+  if (type === 1) {                                          // 0x12e485
     out.path = 'unsupported';
-    out.reason = '0x12e485 (type 1/2 with a name: 0x13fde0 not ported)';
+    out.reason = '0x12e485 (type 1 with a name): no scene has one';
     return out;
   }
   if (type < 3 || type > 4) {                                // 0x12e720

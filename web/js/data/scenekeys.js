@@ -129,7 +129,9 @@ export function scalarTrack(keys) {
 
 /**
  * One scene record as 0x1312d4 reads it: `{ fov, roll, pos, aim }`, each `{ keys, index, count }` with `index` 0 and
- * `count` the record's own (+0x60..+0x6c), ready for camera.js's `updateCamera`.  `rec` is exp.js's parse
+ * `count` the record's own (+0x60..+0x6c), ready for camera.js's `updateCamera`.
+ * The position and look-at indexes start at 1 (0x131252..0x13126c): keys 0 and 1 are both at time 0, so index 0 would
+ * make the fraction of a call at time 0 a 0/0.  `rec` is exp.js's parse
  * (`{ tracks: [[...], [...], [...], [...]] }`), tracks 0/1 the 7-float ones and 2/3 the 2-float ones.
  */
 export function sceneCamera(rec, cached = {}) {
@@ -147,8 +149,8 @@ export function sceneCamera(rec, cached = {}) {
   return {
     fov: { keys: fov, index: cached.fov | 0, count: a.length },
     roll: { keys: roll, index: cached.roll | 0, count: b.length },
-    pos: { keys: vectorTrack(c), index: cached.pos | 0, count: c.length },
-    aim: { keys: vectorTrack(d), index: cached.aim | 0, count: d.length },
+    pos: { keys: vectorTrack(c), index: cached.pos ?? 1, count: c.length },
+    aim: { keys: vectorTrack(d), index: cached.aim ?? 1, count: d.length },
     focalX: f.x,
     focalY: f.y,
     rollAngle: roll[SCALAR_STRIDE + 1],

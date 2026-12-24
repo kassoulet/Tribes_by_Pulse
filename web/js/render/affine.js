@@ -90,6 +90,11 @@ export function affineSetup(a, d, b, mat, opt = {}) {
   // back into the layout the shared mip/sort/row code reads.  The net setup is the same four gradients, computed
   // without dividing by the (near-zero) top-edge y gap.
   let t, tb, X, duPx, dvPx, duSc, dvSc;
+  if (opt.storedRatios) {
+    const g = storedGradients(a, d, b, (f32Bits(diffs.ad) & 0x7fffffff) < TINY);
+    if (!g) return { path: 'edge-on', sorted, diffs };
+    ({ duPx, dvPx, duSc, dvSc } = g);
+  } else
   if ((f32Bits(diffs.ad) & 0x7fffffff) < TINY) {
     const dxAD = f32(d.x - a.x);
     if ((f32Bits(dxAD) & 0x7fffffff) === 0) return { path: 'edge-on', sorted, diffs };   // 0x1455ee: popa; ret
@@ -182,6 +187,26 @@ export function affineSetup(a, d, b, mat, opt = {}) {
   };
 }
 
+/** The gradients as 0x149fa6 takes them (0x149fea..0x14a26c): the same plane as affineSetup's, but the reciprocals, the
+ *  ratio and the four results go through float32 stores.  `flat` swaps the roles of x and y (0x14a277). */
+function storedGradients(a, d, b, flat) {
+  const [p, q] = flat ? ['y', 'x'] : ['x', 'y'];
+  const run = d[q] - a[q];
+  if (f32(run) === 0) return null;
+  const t = f32(1 / run);
+  const tb = f32((b[q] - a[q]) * t);
+  const X = (b[p] - a[p]) - (d[p] - a[p]) * tb;
+  if (f32(X) === 0) return null;
+  const iX = f32(1 / X);
+  const solve = (k) => {
+    const along = d[k] - a[k];
+    const first = ((b[k] - a[k]) - along * tb) * iX;
+    return [f32(first), f32((along - (d[p] - a[p]) * first) * t)];
+  };
+  const [u1, u2] = solve('u'), [v1, v2] = solve('v');
+  return flat ? { duPx: u2, dvPx: v2, duSc: u1, dvSc: v1 } : { duPx: u1, dvPx: v1, duSc: u2, dvSc: v2 };
+}
+
 /** The span loop's patched immediates: `shl` of the low dword, and the integer byte above it (0x145918..0x145948). */
 export function stepsOf(uPx, vPx) {
   const u = lowDword(uPx + BIAS_16), v = lowDword(vPx + BIAS_16);
@@ -206,7 +231,7 @@ const columnOf = (biased, end) => (lowDword(biased) + end) >>> 16;
  * slot's does not (its biased copy is made per row, 0x145bf2, while the plain one is what the row's corner
  * correction subtracts at 0x145c51), and the attribute pair carries the bias like the first slot.
  */
-export function affineRows(setup, rowTable) {
+export function affineRows(setup, rowTable, leftEnd = LEFT_END) {
   if (setup.path !== 'rows') return [];
   const { top, mid, bottom } = setup.sorted;
   const addrOf = typeof rowTable === 'function' ? rowTable : (r) => rowTable[r];
@@ -223,7 +248,7 @@ export function affineRows(setup, rowTable) {
   const rows = [];
   const emit = (row, xRight, xLeftBare, uE, vE) => {
     const right = columnOf(xRight, RIGHT_END);
-    const left = columnOf(xLeftBare + BIAS_16, LEFT_END);
+    const left = columnOf(xLeftBare + BIAS_16, leftEnd);
     const width = (right - left) | 0;
     if (width <= 0 || width >= 1000) return;                    // 0x145c39 jae / 0x145c45 jl: nothing to draw
     const corner = left - xLeftBare;                             // 0x145c4b: the integer column, not the edge

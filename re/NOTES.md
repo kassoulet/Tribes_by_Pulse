@@ -4696,3 +4696,49 @@ Command: `MEMCAP=3G sh ../kkowboyf/tools/capped.sh ~/venv/bin/python -I -u re/pa
 (`re/rc/snap.py 20 g20 1001`, `tkpos.py 20 1001 g20`, `TR` = `~/tmp/claude/tribes-agent/tr`) and re-ran the recompile with the fix:
 `TKF=$TR/g20.tk.json node run.mjs $TR/g20 1001` -> `bit-exact flips 1001 differing 0`. Committed on that. The K=300 and K=1020 runs of
 `scripts/verify.sh` were not repeated.
+
+**Ported: TRAVEL, SCENE7, SCENE8, GIRL** (`web/js/render/part2.js`, `flare.js`, `trails.js`, `littexture.js`; not connected to the
+player). `web/tools/test-part2.mjs` draws every flip of the reference run in order, from the camera call's record and time, and
+compares all 64000 pixels. `node web/tools/test-part2.mjs ~/tmp/claude/tribes-agent/p2f` (under `capped.sh`):
+
+| scene | exact | 1-10 px differ | 11-89 px differ | ms/frame (node) |
+|---|---|---|---|---|
+| TRAVEL.EXP | 141/145 | 4 | 0 | 137 |
+| SCENE7.EXP | 1464/1807 | 289 | 54 | 81 |
+| SCENE8.EXP, with the ethno.rgb fade | 677/714 | 35 | 2 | 83 |
+| GIRL.EXP, up to its fade (time < 2000) | 372/387 | 15 | 0 | 18 |
+
+What had to be found:
+- *Time 0.* The camera's and the meshes' key searches start at slot 1 (0x131252, 0x12ff10), not 0; a scene's first frame was wrong.
+- *Lights that move.* The loader runs the tangent pass 0x130bd8 over the lights' keys too (0x12d824); part 1's lights have one key,
+  so it never showed. Lights named `PA..` run on `time mod 240` (0x130fd9, [0x191094]).
+- *Flares* (0x129808 + the walk's kind-1 nodes) and *trails*: one particle emitter per light with bit 0 of +0x2c set, anchored on the light
+  record, updated before the lights move (`trails.js`). The random state at scene7's start in this run is index 0, seed 0xc46b9b3d
+  (`re/part2rng.py`); it is shared by all emitters and carried on into girl.exp.
+- *Mesh flags at load* (0x12d4e8..0x12d64c): bit 14 names a light whose colour replaces the materials' own in their shade tables (strcmp,
+  case-sensitive: scene9's `omni01` does not match its `Omni01`); bit 16 turns the materials into type 2. This is the
+  unexplained +0x6c = 2 of `KID TORSE` (Session 13).
+- *Type 2*: texture lit per vertex, table 0x13fde0, rasteriser 0x149fa6; without a texture 0x14ac82, where the binding never
+  writes the clamp +0xa5, so every level is 0 and KID HAIR is one flat colour.
+- *Camera state.* A camera record lives as long as its scene: just after the last zoom or roll key the fraction is below 1e-4 and the
+  previous frame's value stays. With a fresh camera per frame, nine frames were wrong by thousands of pixels. For a seek this
+  means the camera, like the particles, must be replayed.
+
+Open: the small differences. Seen so far: single pixels of thin slivers (vt 26.497), 1-3 colour steps where flares and particles overlap
+(vt 137.66), and a flare on the right screen edge (vt 152.26, 152.32: 43 and 89 px). Cause not known.
+
+**The first capture stops at vt 249.29** in GIRL's fade, because of the shortcut: the fade clears the block [0x1a1290], which only part 1
+allocates; it is 0 here, the memset wipes low memory and the CPU faults. `part2ref.py` now supplies a block, and `JUMP=17` moves the
+music position so a second run (`p3`) reaches the last scenes sooner.
+
+**Second capture: GIRL again, SCENE9, CREDS, the end screens.** `JUMP=17 ... re/part2ref.py 260 ~/tmp/claude/tribes-agent/p3`; part 2 left
+at vt 195.726 by itself. girl.exp starts with random index 879, seed 0x4b76cb06 there (stored in the capture, used by the test).
+`node web/tools/test-part2.mjs ~/tmp/claude/tribes-agent/p3f --from 36.8`: GIRL 392/411 (worst 4 px, fade included), SCENE9 496/529
+(worst 3 px, tobe.raw included), CREDS camera 0 298/299, camera 1 275/280, **camera 2 4/290, worst 364 px** (depth
+order: the glasses and hair of the figure), end screens all exact: 552 cross-fade calls, the other flips repeat a held page.
+(`p2f`/`p3f` = the captures with the per-move flip counts added; newer captures carry them.)
+
+Part 1 after these changes to shared modules: `test-driverframes` fbT1 (clocksr47), fbS2a..fbS6a (clocksr142) all 64000/64000,
+`test-fbcap` fbS6late 3/3, `test-eyes` eyeref2 with HANDREF=1 as before (198.2 s: 63998), `test-partupd` partupd2-4 exact,
+`fftest.mjs` 100 ok. Two earlier fftest runs were not clean: one failed the 240 s seek (picture at 242.556, limit 242.5) with two heavy
+jobs running, one hung just after the audio worklets loaded and was stopped; the clean run had the machine to itself.

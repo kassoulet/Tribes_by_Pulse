@@ -334,7 +334,9 @@ export function parseUexp(bytes) {
     }
     keys.push(rec);
   }
-  return { counts, f, materials, meshes, objects, scenes, keys, lights: lightRecords(keys), offset: p };
+  const lights = lightRecords(keys);
+  applyMeshLighting(meshes, materials, lights);
+  return { counts, f, materials, meshes, objects, scenes, keys, lights, offset: p };
 }
 
 // ---- the 0xf4-byte light records the walk iterates (0x12d283..0x12d4d9) -------------------------------------------
@@ -431,3 +433,18 @@ export function lightStores(recs) {
 const fb = new DataView(new ArrayBuffer(4));
 function fbits(v) { fb.setFloat32(0, v, true); return fb.getUint32(0, true); }
 function nameDword(b, i) { return (b[i] | (b[i + 1] << 8) | (b[i + 2] << 16) | (b[i + 3] << 24)) >>> 0; }
+
+/**
+ * What the loader does to the materials once everything is read (0x12d4e8..0x12d64c).  A mesh with bit 14 of its flags
+ * names a light (its alternate name; the compare 0x11a1d0 is case-sensitive): every material its triangles use gets
+ * that light in +0x2c, and the shade tables then take the light's colour instead of the material's own (`light` here).
+ * A mesh with bit 16 turns its materials into type 2, texture times light per vertex.
+ */
+function applyMeshLighting(meshes, materials, lights) {
+  const used = (mesh) => new Set(mesh.tri.map((t) => t[3]));
+  for (const mesh of meshes) {
+    if (!(mesh.flags & 0x4000)) continue;
+    for (const light of lights) if (light.name === mesh.alt) for (const i of used(mesh)) materials[i].light = light.colour;
+  }
+  for (const mesh of meshes) if (mesh.flags & 0x10000) for (const i of used(mesh)) materials[i].b6c = 2;
+}

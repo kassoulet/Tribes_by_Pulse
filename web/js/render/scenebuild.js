@@ -150,6 +150,15 @@ export function buildScene(fill, consts, time = 0) {
     const m = meshes.find((x) => nameOf(x) === name);
     if (m) m.at0 = Math.fround(m.at0 + add);
   }
+  // the scene start's 0x12ff10 per mesh: both key indexes to 1 (keys 0 and 1 share time 0, so index 0 would divide 0 by
+  // 0 on a frame at time 0), the two cached quaternions, times and span taken from keys 1 and 2, stamp -1
+  for (const m of meshes) {
+    m.index = 1; m.posIndex = 1;
+    m.quatA.set(m.keys[1].subarray(1, 5));
+    m.quatB.set(m.keys[2].subarray(1, 5));
+    m.t1 = Math.trunc(m.keys[2][0]); m.t0 = Math.trunc(m.keys[1][0]); m.span = m.t1 - m.t0;
+    m.stamp = -1;
+  }
   for (const o of objects) {
     o.classSlotA = slotAt(classes, o.classA);
     o.classSlotB = slotAt(classes, o.classB);

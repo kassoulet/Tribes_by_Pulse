@@ -41,13 +41,17 @@ import { affineSetup, affineRows } from './affine.js';
 import { flatRuns, BIAS_16 as FLAT_BIAS } from './flatsetup.js';
 import { drawAffineByteSpan, drawBlockImmediate, fillRun } from './span.js';
 import { fadePage } from './colour.js';
+import { drawLitTriangle, drawGouraudTriangle } from './littexture.js';
 import { prepAttributes } from './builder.js';
 import { drawTriangle } from './rowLoop.js';
 import { drawBillboard } from './billboard.js';
+import { flareNodes, drawFlare } from './flare.js';
 
 /** 0x1c3c34: the node arena.  Its absolute address is irrelevant here (the nodes are objects), but the sink keeps the
  *  same counter the original advances, so the report can show the arena's size. */
 export const NODE_ARENA = 0x1c3c34;
+
+const LEVEL = 0x44 >> 2;                        // the vertex record's light level, kind 2 only (objshade.js)
 
 /** The 16-bit record view the entries read, built from the objectlist record's own three vertices.  The Float32Array
  *  lives on the mesh vertex's slot, shared by every triangle that names that vertex, and is projected once per frame
@@ -64,6 +68,7 @@ function vertexRecord(rec, stamp, view) {
   const ints = f.ints || (f.ints = new Int32Array(f.buffer));
   if (ints[V.stamp] !== (stamp | 0)) projectVertex(f, 0, view.matrix, view.view, stamp);
   f[V.uvU] = rec.u ? rec.u[0] : 0; f[V.uvV] = rec.u ? rec.u[1] : 0;
+  f[LEVEL] = rec.at44;
   return f;
 }
 
@@ -114,7 +119,10 @@ export function renderSceneFrame(out, scene, cam, materials, opts) {
   const scratch = new Float32Array(24);
   // Every frame re-projects the mesh vertices (the original's stamp [0x1a13ec] moves by 4 each frame, walk.js): drop the
   // previous frame's shared record arrays so vertexRecord starts clean.
-  for (const mesh of scene.meshes) for (const obj of mesh.triangles) for (const r of obj.records) if (r.slot) r.slot.f32 = null;
+  for (const mesh of scene.meshes) for (const obj of mesh.triangles) for (const r of obj.records) {
+    if (r.slot) r.slot.f32 = null;
+    r.stamp48 = -1;                                // and the vertex light levels, which carry the same stamp
+  }
   for (const mesh of scene.meshes) {
     const stage = meshStage(mesh, { position: cam.position, matrix: cam.matrix }, lights, clip);
     if (!stage) { stats.culled++; continue; }
@@ -125,6 +133,10 @@ export function renderSceneFrame(out, scene, cam, materials, opts) {
     for (const obj of mesh.triangles) {
       obj.config.normalScale = opts.normalScale ?? 127;
       obj.config.normalBias = opts.normalBias ?? 128;
+      if (obj.kind === 2) {                          // the type 2 tail's scale, bias and clamp, set by the texture binding
+        const { c9d, ca1, ca5 } = materials[obj.mat];
+        Object.assign(obj.config, { c9d, ca1, ca5 });
+      }
       obj.lights = stage.lights;
       obj.matrix = stage.view;
       obj.stamp = stamp;
@@ -148,6 +160,9 @@ export function renderSceneFrame(out, scene, cam, materials, opts) {
   }
 
   let particleHead = null;
+  // the lights' nodes go in before the particles' (0x13284f, 0x1329af); only the flares among them draw anything
+  if (opts.flares) for (const node of flareNodes(opts.flares, time, cam, view, { depthBias, depthScale: depth.scale }))
+    particleHead = insertNode(particleHead, node);
   for (const rec of opts.particles || []) {
     const node = particleNode(rec, { matrix: cam.matrix }, { depthBias, depthScale: depth.scale });
     particleHead = insertNode(particleHead, node);
@@ -162,6 +177,8 @@ export function renderSceneFrame(out, scene, cam, materials, opts) {
         const r = drawBillboard(out, billFrame, view, ev.node.object, rows, NEAR_320x200);
         stats.billboardBlits += r.blits;
         stats.pixels += r.painted;
+      } else if (ev.node && ev.node.kind === 1) {
+        stats.pixels += drawFlare(out, ev.node, opts.flareTexture, width, height, stride);
       }
       return;
     }
@@ -234,6 +251,14 @@ export function renderSceneFrame(out, scene, cam, materials, opts) {
           stats.pixels += r.width;
           if (r.width > stats.maxWidth) stats.maxWidth = r.width;
         }
+      } else if (call.raster === RASTER.E149FA6 && bind.litTable) {
+        const prepped = prepAttributes(call.tri.map((r) => ({ u: r[V.uvU], v: r[V.uvV] })), obj.b6b,
+                                       bind.su ?? 1, bind.sv ?? 1);
+        const vtx = call.tri.map((r, k) => ({ x: r[V.sx], y: r[V.sy], u: prepped.u[k], v: prepped.v[k], level: r[LEVEL] }));
+        stats.pixels += drawLitTriangle(out, vtx, bind.base, bind.litTable, rows);
+      } else if (call.raster === RASTER.SPRITE && bind.gouraudTable) {
+        const vtx = call.tri.map((r) => ({ x: r[V.sx], y: r[V.sy], level: r[LEVEL] }));
+        stats.pixels += drawGouraudTriangle(out, vtx, bind.gouraudTable, rows);
       } else if (call.raster === RASTER.PERSP && bind.base instanceof Uint16Array) {
         // 0x131b00 hands the rasteriser the wrapped u/v, then 0x14437e divides by w and walks the triangle.  The
         // 16-bit texel table is the material's own base ([material+0]), and the u/v scale is +0xb1 / +0xb5.

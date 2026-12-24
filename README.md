@@ -28,8 +28,34 @@ since each loop's start, which the emulator reaches 0.143-0.149 s after the row,
 original flips nothing between the `kidsays` flip and 179.47 s, nor after `grlsays` before 187 s (the text frames are
 held); the `kidsays` frame was then captured (flip 173.4927): level 254 + doftxt1, **64000/64000**, as the model draws it;
 the `grlsays` frame was not captured (the emulator's last empty girl flip showed level 251, so its base level is
-unchecked). **Part 2** (SCRIPT2.UNR on ALEX.XM, after TheEnd) is not ported: the
-player stops where part 1 ends.
+unchecked). **Part 2** (SCRIPT2.UNR on ALEX.XM, after TheEnd) is **not in the player**,
+which stops where part 1 ends; its scenes are being ported offline, see "Part 2" below.
+
+## Part 2 (SCRIPT2.UNR on ALEX.XM): drawn and measured offline, not in the player
+
+`web/js/render/part2.js` draws all seven stages of the second part; no page loads it yet, and the player does not play it.
+`web/tools/test-part2.mjs` draws every page flip of an emulator run in order, from that run's own camera times, and compares
+all 64000 pixels:
+
+| stage | frames exact | worst frame |
+|---|---|---|
+| travel.exp | 141/145 | 7 pixels differ |
+| scene7.exp (flares, particle trails) | 1464/1807 | 89 |
+| scene8.exp, fading to ethno.rgb | 677/714 | 20 |
+| girl.exp with its fade to black | 392/411 | 4 |
+| scene9.exp | 496/529 | 3 |
+| creds.exp, cameras 0 and 1 | 573/579 | 3 |
+| creds.exp, camera 2 | 4/290 | 364 |
+| end screens (552 fade frames, then held) | all | 0 |
+
+The first three rows come from capture `p2`, the others from `p3`. What this does not show:
+- **The reference is not an uninterrupted run of the demo.** `re/part2ref.py` jumps over part 1; `p3` also jumps over the
+  scenes before girl.exp and is given a memory block that only part 1 allocates (without it GIRL's fade crashes the
+  emulated program). The particles' random state is therefore the shortcut's, not the one a real run arrives with.
+- The small differences are not explained, apart from camera 2 of creds.exp, where a few polygons at almost the same depth
+  come out in the wrong order.
+- To play it, the player still needs a frame clock for part 2, ALEX.XM as a second module, and a seek that replays particles and
+  cameras from the scene's start. scene9 takes 114 ms a frame in node and travel 137 ms, so speed must be looked at too.
 
 ## Scene loads (Session 103): a fast-machine model, not a measurement
 
@@ -183,8 +209,8 @@ missing, with what is measured about each:
    volume ramping, not the 1997 mix. What the EXE does (listing, `re/NOTES.md` Session 102): part 1 starts BEGIN.XM at
    order 0 with SCRIPT.UNR's first line (0x113454) and stops it (0x1133e8) when the dispatcher steps onto `34 0
    TheEnd`; nothing plays before (the loader's 14.79 s). Then, unless ESC was pressed, the EXE loads SCRIPT2.UNR and
-   **ALEX.XM** and plays a second part (travel.exp, the temple scene7, ...) that is **not ported** and that no emulator
-   run here has reached; the player stops at part 1's end (252.24 s).
+   **ALEX.XM** and plays a second part (travel.exp, the temple scene7, ...) that is **not in the player** (see "Part 2"
+   below); the player stops at part 1's end (252.24 s).
    The picture clock is the music while it plays: libopenmpt's (order, row) and the samples rendered since that
    row's start, plus the AudioContext time since the last block arrived, minus one block and the output latency (the
    moral hard candy player's rule); before 14.79 s, and if no audio arrives within 1 s, it is the wall clock. A seek while playing restarts the module at the start of the row that holds the seek time

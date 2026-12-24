@@ -8,6 +8,13 @@
 # Every page flip (0x180880) is written as it happens to OUT.pages (zlib, one after the other); OUT.json has the index
 # (vt, order, row, offset, length, crc32), the dispatcher's moves, the camera calls, the 0x1159c0 blends and the SetCams.
 # usage: part2ref.py SECONDS OUT [FIRST_VT LAST_VT]     (pages are stored only in [FIRST_VT, LAST_VT]; default all)
+#
+# Two more departures from a real run:
+#   * GIRL's fade to black clears and reads the 0x2ee00-byte block [0x1a1290], which only part 1's scenes allocate.  Here
+#     it is 0, and the driver's memset of it wipes low memory: the first capture died there (INT 0Dh, vt 249.29).  A
+#     block outside the heap is supplied at 0x119b06 when the pointer is 0.
+#   * JUMP=ORDER sets the module position when ALEX.XM starts, so the dispatcher runs through the earlier entries at once
+#     and the capture reaches the last scenes sooner.  The particle random state at girl.exp's start is stored ('girl').
 import sys, os, json, struct, zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import tick as T, emucore as E
@@ -22,11 +29,14 @@ i32 = lambda a: struct.unpack('<i', raw(a, 4))[0]
 f32 = lambda a: struct.unpack('<f', raw(a, 4))[0]
 pos = lambda: (u32(0x172a46) & 0xffff, u32(0x172a4a) & 0xffff)
 
+JUMP = os.environ.get('JUMP')
+SPARE = 0x2f000000                                  # inside the emulated memory, far above the heap (0x4000000)
+
 assert raw(0x113114, 5) == b'\xe8\x4f\xe2\xff\xff', raw(0x113114, 5).hex()
 E.mu.mem_write(0x113114, b'\xeb\x07')               # jmp 0x11311d
 
 cur = [0.0]; sent = [0]; lastcur = [None]; part2 = [0]; off = [0]
-flips = []; moves = []; cams = []; blends = []; events = []
+jumped = []; flips = []; moves = []; cams = []; blends = []; events = []
 pages = open(out + '.pages', 'wb')
 
 def hook(uc, a, s, u):
@@ -39,6 +49,8 @@ def hook(uc, a, s, u):
         flips.append([round(vt, 6), o, r, off[0], len(z), n, zlib.crc32(b) & 0xffffffff, len(cams), len(blends)])
         pages.write(z); off[0] += len(z)
     elif a == 0x111368:
+        if JUMP and not jumped and any(e['what'] == 'music' for e in events) and pos() >= (0, 1):
+            jumped.append(vt); E.mu.mem_write(0x172a46, struct.pack('<H', int(JUMP)))
         c = u32(0x1a1234)
         if c != lastcur[0]:
             lastcur[0] = c; e = 0x198790 + 20 * c; o, r = pos()
@@ -51,6 +63,11 @@ def hook(uc, a, s, u):
         part2[0] = 1; events.append({'vt': vt, 'what': 'part2'}); print('part 2 entered at vt %.3f' % vt, flush=True)
     elif a == 0x113222 and not any(e['what'] == 'music' for e in events):
         events.append({'vt': vt, 'what': 'music'}); print('ALEX.XM started at vt %.3f' % vt, flush=True)
+    elif a == 0x119b06:
+        if not u32(0x1a1290):
+            E.mu.mem_write(0x1a1290, struct.pack('<I', SPARE)); print('fade block supplied at vt %.3f' % vt, flush=True)
+    elif a == 0x118194:
+        events.append({'vt': vt, 'what': 'girl', 'index': u32(0x19599c), 'seed': u32(0x195d7c)}); print(events[-1], flush=True)
     elif a == 0x11322b:
         events.append({'vt': vt, 'what': 'end'}); print('part 2 left at vt %.3f' % vt, flush=True)
     elif a == 0x110147:
@@ -64,7 +81,7 @@ def hook(uc, a, s, u):
         blends.append({'vt': vt, 'tick': i32(0x19437c), 'eax': E.ireg('EAX'), 'edx': E.ireg('EDX'),
                        'ebx': E.ireg('EBX'), 'ecx': E.ireg('ECX'), 'ret': u32(E.ireg('ESP'))})
 
-for a in (0x180880, 0x111368, 0x11319e, 0x113222, 0x11322b, 0x110147, 0x1312d4, 0x1159c0):
+for a in (0x180880, 0x111368, 0x11319e, 0x113222, 0x11322b, 0x110147, 0x1312d4, 0x1159c0, 0x119b06, 0x118194):
     E.mu.hook_add(UC_HOOK_CODE, hook, begin=a, end=a)
 
 def save():

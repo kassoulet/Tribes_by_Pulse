@@ -107,7 +107,8 @@ export function shadePointLights(records, ctx, lights, stamp) {
     const n = rec.normal, v = rec.xyz;
     let acc = ctx.ca1;
     for (const L of lights) {
-      const dx = L[0] - v[0], dy = L[1] - v[1], dz = L[2] - v[2];       // 0x15abea..0x15abf8
+      const P = L.at20 ?? L;                                             // mesh-space position, as in lightSum
+      const dx = P[0] - v[0], dy = P[1] - v[1], dz = P[2] - v[2];       // 0x15abea..0x15abf8
       const dot = (dx * n[0] + dy * n[1]) + dz * n[2];                   // 0x15abfb..0x15ac1e
       if (signBit(f(dot))) continue;                                     // 0x15ac20..0x15acad
       const d2 = f((dx * dx + dy * dy) + dz * dz);                       // 0x15ac30..0x15ac36

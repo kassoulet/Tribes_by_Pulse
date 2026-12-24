@@ -75,7 +75,9 @@ export function flatRuns(recs, opt) {
   if (!negative(AB)) { t = A; A = B; B = t; AB = negF32(AB); t = AD; AD = negF32(DB); DB = negF32(t); }
   if (!negative(DB)) { t = D; D = B; B = t; DB = negF32(DB); t = AD; AD = AB; AB = t; }
   // --- 0x142954..0x1429e5: near-equal y, ordered by x (unsigned compare of the float bits)
-  if (nearlyZero(DB) && !(f32Bits(D.x) > f32Bits(B.x))) { t = D; D = B; B = t; DB = negF32(DB); t = AD; AD = AB; AB = t; }
+  // the first one loads D's x over the difference (0x142968) and stores its negative as D-B (0x14297c): the slot is no
+  // y gap from then on, so the mode test below does not see a flat bottom
+  if (nearlyZero(DB) && !(f32Bits(D.x) > f32Bits(B.x))) { t = D; D = B; B = t; DB = negF32(t.x); t = AD; AD = AB; AB = t; }
   if (nearlyZero(AD) && !(f32Bits(A.x) > f32Bits(D.x))) { t = A; A = D; D = t; AD = negF32(AD); t = AB; AB = DB; DB = t; }
 
   // --- 0x1429e7..0x142a86: the scanlines, and the A-B edge's slope and x at the mid vertex

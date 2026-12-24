@@ -4851,6 +4851,8 @@ That splits a difference into "other vertices" and "same vertices, other pixels"
    SCENE7's 5198 logged matrices all equal (before: 56 positions, 1108 bases, 1072 inverses differed). Same for 0x130bd8's stored weights,
    the slerp's 1/sin and the basis diagonals (1 - 2a - 2b).
 5. *0x1446b0 divides by the unrounded dx* (edge.js, flat-top path).
+6. *0x142876's tie-break.* For D and B at the same height it loads D's x over the difference (0x142968) and stores -x as D-B (0x14297c), as
+   edge.js already had it; the mode test then does not see a flat bottom. Last creds frame, 3 px.
 
 **Precision.** The control word is 0x127f at every rasteriser call logged: 53 bits. So plain doubles are the right model and the double-double pairs in camera,
 instancing, particles, modelmat and pageblend are gone (`x87.js` only names the operations). The earlier notes that say fb25 or the zoom map *need*

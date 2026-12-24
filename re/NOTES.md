@@ -4648,3 +4648,45 @@ grlsays frame (flips 2839..2842, between 182.3419 and 182.38 s) was not captured
 
 Left: the grlsays frame; the 0.143-0.149 s emulator lag of every row-triggered change is modelled as 0 (a choice);
 eyetun/eyepeop loads; part 2 (SCRIPT2.UNR + ALEX.XM).
+
+## Session 104 (2026-12-24) - part 2: inventory of SCRIPT2.UNR / ALEX.XM, and a reference run
+
+**Timeline.** `rowClock(parseXm(ALEX.XM))` (data/xmtiming.js): 30 orders, 29 patterns, 16 channels, start speed 10 / BPM
+132, 1793 rows, last row 29:63 at 363.193 s. Every pattern consumes exactly its declared packed size (29/29). Effects
+that can move the clock: 63 Fxx and 3 Dxx (all `D00`: p9 r63, p18 r19, p20 r47); **no E6x, no EEx, no Bxx**. The other
+effects are 1, 2, 3, 9, A, C, E (not E6/EE) and X (33). Times below are seconds after ALEX.XM starts; script rows past a
+pattern's end (or skipped by a break) are entered at the next row that plays, as in part 1.
+
+| t (s) | order:row | line | handler (start / loop) | state before this session |
+|---|---|---|---|---|
+| 0.000 | 0:0 | Init travel.exp, Setcam 0 0 45, Play 45 | 0x117924, 0x1100c8, loop 0x1187dc | driver ported (scenes 2-6), scene never tried |
+| 12.500 | 0:60 | DeInit | 0x118da0 | - |
+| 12.708 | 0:61 | Init scene7.exp, HideObjects TPL, NoFlares, Setcam 4 0 32, Play 32 | 0x117924, 0x110010, 0x110ac4, loop 0x1197b4 | hide/flare switches new; loop = 0x1187dc without the tatoomorph block |
+| 25.347-67.827 | 3:0, 3:49, 4:0, 4:32, 5:35 | Setcam 6, 1, 3, 2, 5 | 0x1100c8 | ported |
+| 75.747 | 6:40 / 7:0 | UnhideObjects TPL, HideObjects CTY, ParticlesOn, YesFlares | 0x11006c, 0x110010, 0x110a68, 0x110ad0 | new; the flare draw 0x129808 is new |
+| 94.947-144.087 | 9:0 .. 12:27 | Setcam 7, 10, 11, 9, 8, 12, 8, 14 (Play 25 at 10:0) | 0x1100c8 | ported |
+| 147.887 | 12:47 | DeInit, Init scene8.exp, SetCam 1 55 70, Play 70 | loop 0x118e54 | new: 0x1187dc with the page cross-fade below |
+| 156.529-183.428 | 13:33 .. 16:0 | Setcam 2, 7, 2, 7, 5, 3, 6, 5 | 0x1100c8 | ported |
+| 186.811 | 16:20 | CrossEthno | 0x110a74 | new: each page faded to the block [0x1a1294] at (tick - t0) * rate * 0.04 |
+| 192.225 | 17:20 | DeInit, FreeCache | 0x118da0, 0x111164 | - |
+| 196.962 | 18:0 | Init girl.exp, Play 40 | start 0x118194, loop 0x11995c | new: 0x1187dc, page cleared first, then a cross-fade past a set time |
+| 233.325 | 20:0 / 20:1 | DeInit, FreeCache, Init scene9.exp, Setcam 1 0 40, Play 40 | loop 0x119fa8 | new: page cleared; from camera record 3 on, tobe.raw is laid over it (0x7e0 = transparent) |
+| 251.659-258.325 | 21:0, 21:16, 21:32 | Setcam 0, 2, 3 | 0x1100c8 | ported |
+| 270.200 | 23:0 | DeInit, Init creds.exp, Setcam 0 0 17, Play 17 | start 0x119bb4, loop 0x119d98 | new: page cleared, endjak / endgaf / endgrl.raw laid over it for camera record 0 / 1 / 2 |
+| 283.534, 296.867 | 24:0, 25:0 | SetCam 1, 2 | 0x1100c8 | ported |
+| 310.200 | 26:0 | LoadEndScreens | 0x111174 | new: seven end pictures into 0x198770.. |
+| 310.200-350.068 | 26:0 .. 29:0 | Cross f p 120 + PlayFade, ten times (pictures 0, 1, 2, 3, 6; f 0 = from black, 1 = to black) | 0x111224, loop 0x111298 | new, on the ported cross-fade 0x1159c0 |
+| 356.318 | 29:30 | TheEnd | 0x111310 | part 2 ends, then the exit screens |
+
+The Init parser picks the Play loop by file name (0x1903b4.. string compares), which is why scene7/8/9, girl and creds
+have their own copies of the driver. Diffed against 0x1187dc they differ only in what the table says and in `edx` of the
+walk call 0x132608: 1 (clear the page) for girl, scene9 and creds, 0 (draw over the last frame) for travel, 7 and 8.
+
+**Reference run.** `re/part2ref.py SECONDS OUT` stores every page flip, dispatcher move, camera call and cross-fade call.
+It **enters part 2 by a shortcut**: the first dispatcher call of part 1 (0x113114) is overwritten with `jmp 0x11311d`, the
+instruction after part 1's loop. The menu, start-up, part 1's loads and the start of BEGIN.XM run as in the original and
+everything from 0x11311d on is the EXE's own path, but **none of part 1's scenes has run**. So this is not a capture of an
+uninterrupted demo; what may differ from one: heap addresses and the contents of blocks the demo never writes, the
+particle random-number state (0x19599c / 0x195d7c), the picture cache, the tick phase, and any global a part 1 scene
+leaves set. ALEX.XM starts at vt 23.179 of this run. Loads take the emulator's 50 MIPS time, as in part 1.
+Command: `MEMCAP=3G sh ../kkowboyf/tools/capped.sh ~/venv/bin/python -I -u re/part2ref.py 400 ~/tmp/claude/tribes-agent/p2`.

@@ -16957,7 +16957,7 @@ case 0x11db56:/*lods ax,WORD PTR ds:[esi]*/ eax=(eax&~0xffff)|rd16(esi);esi=(esi
 case 0x11db58:/*mov bp,ax*/ ebp=(ebp&~0xffff)|(((eax&0xffff))&0xffff);
 case 0x11db5b:/*mov dl,0x10*/ edx=(edx&~0xff)|((16)&0xff);
 case 0x11db5d:/*rcl bh,1*/ a_=(((ebx>>8)&0xff))&255;t=(((a_<<1)|(cf?1:0))&255);cf=((a_>>>7)&1)===1;ebx=(ebx&~0xff00)|(((t)&0xff)<<8);
-case 0x11db5f:/*shl dh,1*/ a_=((edx>>8)&0xff);t=(a_<<1)|0;cf=((a_>>>31)&1)===1;zf=((t)&0xff)===0;sf=((((t)&0xff))>>>7&1)===1;of=false;edx=(edx&~0xff00)|(((t)&0xff)<<8);
+case 0x11db5f:/*shl dh,1*/ a_=((edx>>8)&0xff);t=(a_<<1)|0;cf=((a_>>>7)&1)===1;zf=((t)&0xff)===0;sf=((((t)&0xff))>>>7&1)===1;of=false;edx=(edx&~0xff00)|(((t)&0xff)<<8);
 case 0x11db61:/*dec ecx*/ a_=(ecx);t=(a_-1)|0;zf=(t)===0;sf=(((t))>>>31&1)===1;of=a_===-0x80000000;ecx=(t)|0;
 case 0x11db62:/*jne 0x11db3f*/ if(!zf){pc=0x11db3f;continue;}
 case 0x11db64:/*sub bh,dh*/ a_=((ebx>>8)&0xff);b_=((edx>>8)&0xff);q_=a_-b_-0;t=q_&0xff;ebx=(ebx&~0xff00)|(((t)&0xff)<<8);
@@ -17150,7 +17150,7 @@ case 0x11dd5d:/*inc edi*/ a_=(edi);t=(a_+1)|0;edi=(t)|0;
 case 0x11dd5e:/*mov DWORD PTR ds:0x11e04a,edi*/ wr32(0x11e04a,edi);
 case 0x11dd64:/*nop */ 
 case 0x11dd65:/*dec ah*/ a_=((((eax>>8)&0xff))&0xff);t=(a_-1)|0;eax=(eax&~0xff00)|(((t)&0xff)<<8);
-case 0x11dd67:/*shl al,1*/ a_=(eax&0xff);t=(a_<<1)|0;cf=((a_>>>31)&1)===1;zf=((t)&0xff)===0;sf=((((t)&0xff))>>>7&1)===1;of=false;eax=(eax&~0xff)|((t)&0xff);
+case 0x11dd67:/*shl al,1*/ a_=(eax&0xff);t=(a_<<1)|0;cf=((a_>>>7)&1)===1;zf=((t)&0xff)===0;sf=((((t)&0xff))>>>7&1)===1;of=false;eax=(eax&~0xff)|((t)&0xff);
 case 0x11dd69:/*mov ds:0x11e044,eax*/ wr32(0x11e044,eax);
 case 0x11dd6e:/*pop edi*/ a_=rd32(esp);esp=(esp+4)|0;edi=(a_)|0;
 case 0x11dd6f:/*jb 0x11dc99*/ if(cf){pc=0x11dc99;continue;}
@@ -17669,7 +17669,7 @@ case 0x13993e:/*imul edx,eax*/ edx=(Math.imul(edx,eax))|0;
 case 0x139941:/*mov eax,edx*/ eax=(edx)|0;
 case 0x139943:/*mov WORD PTR ds:0x1c5e1c,dx*/ wr16(0x1c5e1c,(edx&0xffff));
 case 0x13994a:/*cwd */ edx=(edx&~0xffff)|((eax&0x8000)?0xffff:0);
-case 0x13994c:/*shl dx,0x8*/ a_=(edx&0xffff);t=(a_<<8)|0;cf=((a_>>>24)&1)===1;zf=((t)&0xffff)===0;sf=((((t)&0xffff))>>>15&1)===1;of=false;edx=(edx&~0xffff)|((t)&0xffff);
+case 0x13994c:/*shl dx,0x8*/ a_=(edx&0xffff);t=(a_<<8)|0;cf=((a_>>>8)&1)===1;zf=((t)&0xffff)===0;sf=((((t)&0xffff))>>>15&1)===1;of=false;edx=(edx&~0xffff)|((t)&0xffff);
 case 0x139950:/*sbb ax,dx*/ a_=(eax&0xffff);b_=(edx&0xffff);q_=a_-b_-(cf?1:0);t=q_&0xffff;eax=(eax&~0xffff)|((t)&0xffff);
 case 0x139953:/*sar ax,0x8*/ a_=(((eax&0xffff))<<16>>16);t=(a_>>8)|0;eax=(eax&~0xffff)|((t)&0xffff);
 case 0x139957:/*movzx si,cl*/ esi=(esi&~0xffff)|(((ecx&0xff))&0xffff);

@@ -13,7 +13,9 @@ RNG=[tuple(int(y,16) for y in x.split('-')) for x in os.environ.get('RANGE','0-f
 import json as _j
 TKEIP={q[0] for q in _j.load(open(os.environ['TKF']))} if os.environ.get('TKF') else set()
 def inrng(t): return any(a<=t<b for a,b in RNG)
-PATCH={int(kv.split('=',1)[0],16):kv.split('=',1)[1] for kv in filter(None,(open(os.environ['PATCHFILE']).read() if os.environ.get('PATCHFILE') else os.environ.get('PATCHES','')).split('@@'))}
+PATCH={}
+for kv in filter(None,(open(os.environ['PATCHFILE']).read() if os.environ.get('PATCHFILE') else os.environ.get('PATCHES','')).split('@@')):   # several patches at one address (a VTP probe + a tick hook) are concatenated
+    k_,v_=kv.split('=',1); PATCH[int(k_,16)]=PATCH.get(int(k_,16),'')+v_
 def isext(t): return t in NATIVE or not inrng(t)
 R32=['eax','ecx','edx','ebx','esp','ebp','esi','edi']
 R16={'ax':'eax','cx':'ecx','dx':'edx','bx':'ebx','si':'esi','di':'edi','bp':'ebp','sp':'esp'}
@@ -208,11 +210,11 @@ def gen(a):
         if k is None:
             if c!='cl': raise Exception('shift by '+c)
             v=get(d); op={'shl':'a_<<k_','shr':'a_>>>k_','sar':'a_>>k_'}[m]; a0=sx(v,sz) if m=='sar' else zx(v,sz)
-            return 'a_=%s;k_=ecx&31;if(k_){t=(%s)|0;cf=%s;zf=%s===0;sf=((%s)>>>%d&1)===1;of=false;'%(a0,op,('((a_>>>(32-k_))&1)===1' if m=='shl' else '((a_>>>(k_-1))&1)===1'),zx('t',sz),zx('t',sz),sz-1)+put(d,'t')+'}'
+            return 'a_=%s;k_=ecx&31;if(k_){t=(%s)|0;cf=%s;zf=%s===0;sf=((%s)>>>%d&1)===1;of=false;'%(a0,op,(('((a_>>>(%d-k_))&1)===1'%sz) if m=='shl' else '((a_>>>(k_-1))&1)===1'),zx('t',sz),zx('t',sz),sz-1)+put(d,'t')+'}'
         k=int(k)&31
         if not k: return ''
         v=get(d)
-        if m=='shl': r='a_=%s;t=(a_<<%d)|0;cf=((a_>>>%d)&1)===1;'%(v,k,32-k)
+        if m=='shl': r='a_=%s;t=(a_<<%d)|0;cf=((a_>>>%d)&1)===1;'%(v,k,sz-k) if k<=sz else 'a_=%s;t=(a_<<%d)|0;cf=false;'%(v,k)   # CF = last bit shifted out of the operand size (was bit 32-k: wrong for 8/16-bit shl)
         elif m=='shr': r='a_=%s;t=(a_>>>%d)|0;cf=((a_>>>%d)&1)===1;'%(zx(v,sz),k,k-1)
         else: r='a_=%s;t=(a_>>%d)|0;cf=((a_>>%d)&1)===1;'%(sx(v,sz),k,k-1)
         return r+'zf=%s===0;sf=((%s)>>>%d&1)===1;of=false;'%(zx('t',sz),zx('t',sz),sz-1)+put(d,'t')

@@ -4690,3 +4690,9 @@ uninterrupted demo; what may differ from one: heap addresses and the contents of
 particle random-number state (0x19599c / 0x195d7c), the picture cache, the tick phase, and any global a part 1 scene
 leaves set. ALEX.XM starts at vt 23.179 of this run. Loads take the emulator's 50 MIPS time, as in part 1.
 Command: `MEMCAP=3G sh ../kkowboyf/tools/capped.sh ~/venv/bin/python -I -u re/part2ref.py 400 ~/tmp/claude/tribes-agent/p2`.
+
+**Oracle re-check (the shl carry fix).** `re/rc/x86js.py` / `re/rc/js/tribes.gen.mjs` had carried an uncommitted fix (CF of 8/16-bit
+`shl` = bit `size-k`, not `32-k`; three instructions change: 0x11db5f and 0x11dd67 in the two unpackers, 0x13994c). Regenerated the K=20 golden
+(`re/rc/snap.py 20 g20 1001`, `tkpos.py 20 1001 g20`, `TR` = `~/tmp/claude/tribes-agent/tr`) and re-ran the recompile with the fix:
+`TKF=$TR/g20.tk.json node run.mjs $TR/g20 1001` -> `bit-exact flips 1001 differing 0`. Committed on that. The K=300 and K=1020 runs of
+`scripts/verify.sh` were not repeated.

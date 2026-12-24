@@ -49,6 +49,7 @@ await send('session.subscribe', { events: ['log.entryAdded'] });
 const ctx = (await send('browsingContext.getTree', {})).result.contexts[0].context;
 const ev = async (e) => {
   const r = await send('script.evaluate', { expression: e, target: { context: ctx }, awaitPromise: true, resultOwnership: 'none' });
+  if (r.error || r.result?.type === 'exception') console.log('     page error: ' + (r.message || r.result?.exceptionDetails?.text) + ' in ' + e.slice(0, 80));
   if (r.error || r.result?.type === 'exception') return { err: r.message || r.result?.exceptionDetails?.text };
   const v = r.result.result;
   return v.type === 'undefined' || v.type === 'null' ? null : v.value;

@@ -207,9 +207,9 @@ const ASK_LATENCY = !/Firefox/.test(navigator.userAgent);
 const lat = () => block() + ((ASK_LATENCY && ac.outputLatency) || ac.baseLatency || 0);
 const rearm = () => { anc = null; waitSince = nowS(); wall0 = nowS(); wallMode = false; };
 
-/** Row k's length: the port's (nominal ticks) and libopenmpt's (whole-sample ticks at the context's rate). */
-const portLen = (k) => { const r = song.clock.rows[k]; return r.speed * 2.5 / r.bpm; };
-const mptLen = (k) => { const r = song.clock.rows[k], rate = ac.sampleRate; return r.speed * Math.floor(rate * 2.5 / r.bpm) / rate; };
+/** The length of row k of a part (default: the one playing): the port's (nominal ticks) and libopenmpt's (whole-sample ticks at the context's rate). */
+const portLen = (k, part = song) => { const r = part.clock.rows[k]; return r.speed * 2.5 / r.bpm; };
+const mptLen = (k, part = song) => { const r = part.clock.rows[k], rate = ac.sampleRate; return r.speed * Math.floor(rate * 2.5 / r.bpm) / rate; };
 /** The row index of `part` that contains demo time t (t >= part.start). */
 function rowAtTime(part, t) {
   const rows = part.clock.rows, x = t - part.start;
@@ -351,10 +351,10 @@ window.clockSource = () => {
     module: part ? part.module : null, partEnd: part ? part.end : null,
     picture: cur(), musicPos: cp ? cp.getCurrentTime() || 0 : null, order: cp ? cp.order : null, row: cp ? cp.row : null,
     // the demo time of the last rendered block's end (its row's start + samples since, scaled), and the chain resyncs
-    renderedTime: anc ? part.start + rows[anc.k].t + (anc.pos - anc.start) * portLen(anc.k) / mptLen(anc.k) : null,
+    renderedTime: anc ? part.start + rows[anc.k].t + (anc.pos - anc.start) * portLen(anc.k, part) / mptLen(anc.k, part) : null,
     blockRow: k === undefined ? null : k, resyncs,
     libopenmptDuration: cp ? cp.duration : null,
-    songEnd: ac && rows ? rows.reduce((a, _, i) => a + mptLen(i), 0) : null,
+    songEnd: ac && rows ? rows.reduce((a, _, i) => a + mptLen(i, part), 0) : null,
   };
 };
 

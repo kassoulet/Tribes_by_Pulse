@@ -4801,3 +4801,6 @@ of the next block. It now looks up the last sample rendered. No tolerance added.
 
 `fftest.mjs` complete runs of the final player: 4 clean (144 ok), 1 failed on the row check above, no freeze. Table in the README. `test-part2seek.mjs --every
 200 --targets 30` with the right girl state: all passed.
+
+**Live test, first run:** crashed after the first Play: `clockSource()`, the test's own hook, threw while the modules were still loading and no
+part had played yet (`song` null). Local loads are too fast to show it. Fixed; fftest now prints such page errors.

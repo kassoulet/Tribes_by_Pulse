@@ -337,7 +337,8 @@ check(upF && stF.loads === 'fast' && stF.liveFrames > 7000, `default page: fast-
 for (const [mode, rec, time, want, label] of [['scene2', 0, 112.31999969482422, 1973706742, 'fbS2a'],
                                                ['scene3', 0, 2.3999998569488525, 1654902647, 'fbS3a'],
                                                ['scene4', 0, 0.11999999731779099, 1170452517, 'fbS4a'],
-                                               ['scene5', 0, 16.279998779296875, 1821956291, 'fbS5a']]) {
+                                               ['scene5', 0, 16.279998779296875, 1821956291, 'fbS5a'],
+                                               ['scene6', 0, 5.87999963760376, 1795606875, 'fbS6a']]) {
   const vts = JSON.parse(await ev(`JSON.stringify(PLAYER.findLive('${mode}', ${rec}, ${time}))`));
   if (!vts.length) { check(false, `fast table has a ${mode} frame at record ${rec}, t=${time}`); continue; }
   await ev(`PLAYER.seek(${vts[0] + 0.002})`);
@@ -348,15 +349,19 @@ for (const [mode, rec, time, want, label] of [['scene2', 0, 112.31999969482422, 
         `fast: ${mode} record ${rec} t=${time} is a derived frame at ${vts[0].toFixed(3)} s (${st.live && st.live.model})`);
   check(h === want, `fast: that frame's pixels equal the node-rendered ${label} (${h} vs ${want})`);
 }
-// the old load gaps are drawn: each scene's first frame comes at its Init row (0.05 s after it here)
-for (const [t, mode] of [[14.84, 'fade'], [16.0, 'fade'], [44.24, 'scene2'], [61.74, 'scene3'], [62.50, 'scene3'],
-                         [70.90, 'scene4'], [87.85, 'scene5'], [130.35, 'scene6'], [132.0, 'scene6']]) {
+// each scene starts at its Play row at scene time 0; between Init and Play the picture before it stays (scenes 3, 5, 6)
+for (const [t, mode, first] of [[14.935, 'fade', true], [16.0, 'fade'], [44.195, 'scene2', true], [61.90, 'scene2'], [61.973, 'scene3', true], [62.50, 'scene3'],
+                                [70.862, 'scene4', true], [87.90, 'scene4'], [87.945, 'scene5', true], [130.35, 'scene5'], [130.445, 'scene6', true], [132.0, 'scene6']]) {
   await ev(`PLAYER.seek(${t})`);
-  await sleep(200);
-  const st = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
-  check(st.source === 'live' && st.live && st.live.mode === mode && st.live.model === 'fast' && !st.live.held,
-        `fast: ${t.toFixed(2)} s drawn live as ${mode} (${st.source}, ${st.live && st.live.mode}, record ${st.live && st.live.record}, t=${st.live && st.live.time})`);
+  const st = JSON.parse(await ev('JSON.stringify(PLAYER.state())')), L = st.live || {};
+  const held = L.mode !== undefined && [61.90, 87.90, 130.35].includes(t);
+  check(st.source === 'live' && L.mode === mode && L.held === held && (held || L.model === 'fast') && (!first || L.time === 0),
+        `fast: ${t.toFixed(3)} s ${held ? 'still shows' : 'is drawn as'} ${mode} (record ${L.record}, t=${L.time})`);
 }
+await ev('PLAYER.seek(14.85)');
+check(JSON.parse(await ev('JSON.stringify(PLAYER.state())')).source === 'intro', 'fast: 14.85 s still shows the intro picture');
+await ev('PLAYER.seek(197.0)');
+check(JSON.parse(await ev('JSON.stringify(PLAYER.state())')).live.mode === 'cleared' && await ev('PLAYER.hash()') === 4117114309, 'fast: 197.00 s is black, as the loader of eyetun leaves it');
 // eyetun from its Play row (Session 107): derived frames against the hashes node gives for them, twice, after jumps from other
 // pictures (they must not show through); then its last frame stays up until eyepeop's first
 for (const [t, time, want] of [[197.11, 0, 2323371874], [199.22, 211, 1903394785], [61.74, null, null], [198.11, 100, 1995737542], [201.50, 249, 3412785453]]) {

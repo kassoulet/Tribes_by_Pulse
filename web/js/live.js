@@ -416,9 +416,9 @@ export async function createLive(base = '.', { loads = 'fast' } = {}) {
     } else if (f.mode === 'handy1') {
       out.set(initEnd().handy1);
       shot = scriptShot; time = 0; info.mode = 'handy1';
-    } else if (f.mode === 'end') {
+    } else if (f.mode === 'end' || f.mode === 'cleared') {      // TheEnd; the page eyetun's loader clears
       out.fill(0);
-      shot = scriptShot; time = 0; info.mode = 'end';
+      shot = scriptShot; time = 0; info.mode = f.mode;
     } else if (f.mode && /^scene[2-6]$/.test(f.mode)) {
       info.unported = f.unported || null;
       const file = scriptShot.scene ? scriptShot.scene.toUpperCase() : '';

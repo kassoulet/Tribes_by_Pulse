@@ -4926,3 +4926,32 @@ doftxt2 = 64000/64000 (without the text 57416). 251 is the level the emulator's 
 a machine with one frame per tick ends (kidsays was on 254 on the emulator too). So the overlay is checked, the 254 under it is the model's.
 
 fftest on the live site after the second push: `ALL CHECKS PASSED`, 182 ok (after the first: 176).
+
+## Session 108 (2026-12-25) - scene starts of part 1 corrected, faster jumps
+
+**Scene starts.** The claim at the end of Session 107, read again in the listing, holds, with one addition (scene 5):
+- The dispatcher 0x111368 enters at most one line per call (0x1113c2..0x111426), runs its start (0x1114b3) and then its loop (0x1114f7) in the same
+  call. Loops: Init 0 (0x1117ef), SetCam the one of the line before it (0x111fbd..0x111fc9), DeInit 0 (0x111ec9), Play 0x1187dc or the scene's own
+  driver (0x111a36..). So nothing is drawn from DeInit to the next Play.
+- The driver's first frame zeroes the tick while [0x1959a8] is 0 (0x119350, 0x1187f4); only the loader clears that flag (0x117ab4).
+- `4 0 SetCam`, `7 0 SetCam`, `18 0 SetCam` and `0 1 SetCam` stand before their Play: start time without effect, rate and record kept. Scene 5 is the other way
+  round (`11 0 Play 44`, `11 0 SetCam 0 10 44`): Play's own frame is drawn first (record 0, time 0), the next call enters the SetCam, tick 22. The
+  measured table has exactly that: 88.557 s time 0, 88.607 s time 9.68. The model puts one tick between the two (one frame per tick, a choice).
+- Flips: 21 calls of 0x1154d7 in the program; in a loader only 0x117a62, inside the eyetun branch (string compare with 0x190ad4 "eyetun.exp" at 0x117a0c),
+  after clearing the page. So eyetun's screen is black from Init; `fbS6late` has that flip (197.0978 s, 0 lit pixels). Added as a frame of mode 'cleared'
+  at 196.966 s. The other scenes hold the picture before.
+
+`loadmodel.js` `windowFrames`: one loop from the Play row. Frames start 1 us after the row: at the row's own time rounding put scene 2's first frame
+into the script state before it, and `render` returned null for it (the first derived frame of a scene had never been looked at).
+New starts: scene 1 14.929, 2 44.188 (time 0), 3 61.966, 4 70.855 (unchanged), 5 87.938, 6 130.438 s (time 0). 5,124 derived frames, 713 measured ones dropped.
+
+`node web/tools/test-loadmodel.mjs ~/tmp/claude/tribes-agent/fb{12,16,...,25}.json .../fbS{2,3,4,5,6}a.json .../fbCam.json` (new, 23 s): measured frames inside the windows whose
+(record, time) also occurs in the derived ones: scene 2 325/325, 3 98/98, 4 40/40, 5 90/90, 6 27/27, every pair the same picture; scene 1 0/126 (camera
+time and fade level never meet: the camera runs 2.2 s ahead of the credits now). Captured flips: 17/17 at 64000/64000.
+
+`re/fbcap.py 197.7 OUT 17.0,44.40,61.60,70.75,87.70,130.20,...` (stopped at 180 s, the later targets were for the black page `fbS6late` already had, so no JSON; the
+CRCs are in its log): first flips after those targets at 17.1632, 45.3179, 64.2020, 71.9585, 88.5928, 133.9603 s, so nothing is flipped during any
+load. The CRCs (c4476fd7, 37ae4ce6, 255f0a7d, 57da8795, 136b96d3, 07f1c5a3) are those of the player's first derived frame of scenes 1, 2, 3, 4, 5, 6.
+
+Regression: the README's part 1 capture tests and `test-part2.mjs` on `p2f` and `p3f` as before, all exact; fftest on the local server `ALL CHECKS PASSED`, 189 ok (with the six
+time-0 starts, the held pictures before them and fbS6a's first flip, now found in the player at 130.648 s).

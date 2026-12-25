@@ -27,8 +27,9 @@ more cross-fade frames, each **64000/64000** at one level (kid 11, 64, 144, 243;
 since each loop's start, which the emulator reaches 0.143-0.149 s after the row, the model at the row). The
 original flips nothing between the `kidsays` flip and 179.47 s, nor after `grlsays` before 187 s (the text frames are
 held); the `kidsays` frame was then captured (flip 173.4927): level 254 + doftxt1, **64000/64000**, as the model draws it;
-the `grlsays` frame was not captured (the emulator's last empty girl flip showed level 251, so its base level is
-unchecked). **Part 2** (SCRIPT2.UNR on ALEX.XM, after TheEnd) is in the player since 2026-12-24, see the next section.
+the `grlsays` frame too (Session 107, flip 182.3705): level 251 + doftxt2, **64000/64000**
+(`node web/tools/test-dof.mjs ~/tmp/claude/tribes-agent/fbGrl.json 182.342 girltext 249 254`). Level 251 is where the emulator's girl
+fade stopped; the player draws it over 254, the last level of its own frame-per-tick model, so its text frame is not that capture. **Part 2** (SCRIPT2.UNR on ALEX.XM, after TheEnd) is in the player since 2026-12-24, see the next section.
 
 ## Part 2 (SCRIPT2.UNR on ALEX.XM)
 

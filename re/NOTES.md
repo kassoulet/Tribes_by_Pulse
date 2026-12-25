@@ -4919,3 +4919,10 @@ scene time, and so do cameras, meshes and fades.
 
 Checks: the part 1 capture tests of the README and `test-part2.mjs` as before (4495/4495 with `p2f` and `p3f`); fftest `ALL CHECKS PASSED`, 182 ok, eyetun
 played at 12.4 ms a picture, none more than 50 ms after the one before.
+
+**The grlsays frame, captured.** `re/fbcap.py 182.7 ~/tmp/claude/tribes-agent/fbGrl.json 182.3420,182.3421,...,182.3459` (40 targets, so that every flip
+after 182.342 s would be kept; about 9 min): one flip, 2842 at 182.3705 s, and none after it until 182.7 s. `test-dof.mjs ... 182.342 girltext 249 254`: level 251 +
+doftxt2 = 64000/64000 (without the text 57416). 251 is the level the emulator's last girl flips showed; the player's model puts the text on 254, where
+a machine with one frame per tick ends (kidsays was on 254 on the emulator too). So the overlay is checked, the 254 under it is the model's.
+
+fftest on the live site after the second push: `ALL CHECKS PASSED`, 182 ok (after the first: 176).

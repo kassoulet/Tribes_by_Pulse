@@ -79,7 +79,7 @@ The largest differences (up to 3060 pixels) are in scene8's first half second: i
 not the same one in the two runs.
 
 **Seek.** A jump gives the same picture as playing up to it: `web/tools/test-part2seek.mjs`, 82 jumps in each of the 7 stages, all equal; mean
-0-44 ms in node by scene (worst 758), up to about 1 s for a first jump into a scene that is not loaded yet.
+0-44 ms in node by scene (worst 758). First jumps: see "Jumps".
 
 **In headless Firefox** (`web/tools/fftest.mjs`; 144 checks a run): 18 pictures of part 2 equal the emulator's flips and
 42 shuffled seeks equal node's frames, the module changes at 252.24 s, pause and the end hold. Playing, 1.2-4 s per spot, four runs together (before Session 106's fixes; one
@@ -95,7 +95,7 @@ run after them, with other browsers busy on the machine: 47-61 pictures/s, 4 of 
 | creds | 59-60 | 0 of 958 | 36 ms | 5.0-5.4 (12) |
 | endscreen | 60-61 | 0 of 289 | 21 ms | 0.8-1.0 (3) |
 
-Scene7 and girl can show at most 50 pictures a second (the two-tick step). A seek costs 0-220 ms in the page by scene, at worst 568 ms, in scene8.
+Scene7 and girl can show at most 50 pictures a second (the two-tick step). A seek costs 4-137 ms in the page by scene (Session 108), at worst 575 ms, in scene8.
 Not checked: the sound (nobody has listened), Chrome, slower machines, a whole uninterrupted play-through.
 
 ## Scene loads (Sessions 103 and 108): a fast-machine model, not a measurement
@@ -166,6 +166,37 @@ once the scene time reaches the file's length less 0.5 (0x1195fe / 0x118a8e), an
 - Up to 6 pixels of an eyetun frame are covered by no triangle and keep the frame before (nothing clears the page); after a jump they showed whatever
   was drawn last, now the frame before is drawn first where that happens (all 250 frames then equal the ones drawn in sequence).
 - One entry of the frame table (201.533 s) was not a frame but a camera call inside eyepeop's load, and is gone.
+
+## Jumps (Session 108)
+
+A first jump used to cost whatever the frame needed: up to 0.5 s to load a scene, and 3.3 s (up to 7 s on a busy machine) for eyepeop, whose trail
+was replayed from the scene's first frame. Two changes, neither of which alters a pixel:
+
+- **eyepeop: only the frames that can still matter.** The trail (0x118d17) gives each channel floor(page/2) + floor(previous/2), without carries between
+  channels, so a brighter past never gives a darker picture. The jump therefore starts some frames back with an all-black and an all-white
+  past at once; where both arrive at the same page, every past does, and the page is exact. 24 frames are tried, then 8 more at a time
+  (`render/pageblend.js` `feedbackFromUnknown`); measured over all 567 frames, 64 are always enough, 32 for 408 of them.
+- **The rest while the picture stands still** (paused, intro, the black between the parts): `live.js` `preload` loads all scenes, walks eyepeop's trail and
+  part 2's scenes for the states a jump starts from, in slices with 0.15 s between them (done after about 37 s in Firefox; the longest
+  slice took 0.33 s in node, and the page does not react during one). Scene8's first frames, over scene7's last picture, start from pages kept every 12 frames.
+
+Time of the jump in headless Firefox (`web/tools/fftest.mjs`, one run on 2026-12-25, another job on the machine). "Fresh" is the first jump on a page just loaded:
+
+| jump to | fresh page before | fresh page now | page left paused 37 s |
+|---|---|---|---|
+| eyepeop, 240-243 s | 3301, 3331 ms | 633-694 ms | 48 ms |
+| scene 1 (20 s), title (43 s) | not measured | 32, 26 ms | 20, 17 ms |
+| scenes 2-6 | not measured | 149-229 ms | 25-85 ms |
+| depth of field, eyetun | not measured | 234, 368 ms | 1, 17 ms |
+| scene7, 300 and 390 s | not measured | 320, 728 ms | 51, 45 ms |
+| scene8, 400.5 and 420 s | not measured | **1856**, 217 ms | 125, 34 ms |
+| girl, scene9, creds | not measured | 61, 306, 157 ms | 17, 51, 26 ms |
+
+Still slow: the first jump into scene8's first second on a fresh page (it loads scene7 too and plays it through for its last picture), and single places in scene8 where the
+player has to look far back for the picture behind a gap (575 ms at frame 2707 of its 4439).
+
+`node web/tools/test-eyejump.mjs`: jumps into eyepeop give the picture of playing up to it (114 cold, 120 shuffled, 120 after `preload`; all 567 were compared
+once with the old replay). The same for part 2: `node web/tools/test-part2seek.mjs --every 200 --targets 60 --preload`, 62 jumps in each of 7 stages.
 
 ## Status
 
@@ -296,9 +327,9 @@ missing, with what is measured about each:
    player and module; pause stops the module. The same checks pass
    with the context forced to 44.1 kHz (`?rate=44100`), in both parts, with 0 resyncs; outside the browser all 1829 and 1793 rows of
    the two modules start within 1 ms of the tick model at 44.1 kHz (`cmp-rows.mjs`). The clock jump once reported at 44.1 kHz was a fault of
-   the player at any rate: a jump while playing started the module before drawing, and the first jump into eyepeop draws for about
-   4 s (its trail is replayed), so the clock came back that far ahead. Now the picture is drawn first and the module started
-   after it (Session 107); that first jump still holds the picture, in silence, for those seconds. Other rates were not tried. **Nobody has listened to it** (headless only), and the original's own
+   the player at any rate: a jump while playing started the module before drawing, and the first jump into eyepeop drew for about
+   4 s (its trail was replayed), so the clock came back that far ahead. Now the picture is drawn first and the module started
+   after it (Session 107); the long replay itself is gone since Session 108 (see "Jumps"). Other rates were not tried. **Nobody has listened to it** (headless only), and the original's own
    mix and its 140 Hz tick quantisation are not compared; the residual of
    the script against the original's music position stays the measured +-0.02 s around MUSIC_START (Session 45).
 5. **Texture-binding branches.** `data/mattex.js` models the 14 scenes' 82 flat and 184 named materials; the 8-bit
@@ -323,9 +354,8 @@ missing, with what is measured about each:
    `render/dof.js` since Session 103) the last frame
    is held and the label says so; before the first frame the intro picture comein3.jpg is decoded by the port (its
    640x480 display is not ported or compared). Each frame is inside the 40 ms budget in node for scene 1 (10-15 ms;
-   setup 265 ms); other scenes were not timed in the browser. The eyepeop feedback makes a frame depend on all earlier
-   eyepeop frames: seeking replays from the scene start or from the snapshot of the trail taken every 32 frames (a
-   cold seek to 241 s replays ~1000 frames; the first jump there takes 3.4-6.8 s in Firefox, during which the page stands still).
+   setup 265 ms); other scenes were not timed in the browser. The eyepeop feedback makes a frame depend on the eyepeop
+   frames before it; how a jump deals with that: see "Jumps" above.
 8. **Seek.** The pose and the mesh animation keep cursor state (key index, fraction) and the class slots keep matrices,
    so a frame is not a pure function of time from a fresh scene; whether a fresh evaluation at a late time reproduces
    the demo's frame has not been tested, and no checkpoint path exists yet - replay from scene load is the only route.

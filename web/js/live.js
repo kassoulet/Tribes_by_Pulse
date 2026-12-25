@@ -45,7 +45,7 @@ import { loadDof, dofFrame, dofText, dofFrames } from './render/dof.js';
 import { TICK_HZ } from './render/scenestate.js';
 import { createPart2Live } from './render/part2live.js';
 import { syncEvents, handAt, HAND_MESHES } from './data/xmsync.js';
-import { crossfadePage, rgbFrom565, zoomMap, freshFeedback, feedbackBlend, eyetunLevel, handyLevel }
+import { crossfadePage, rgbFrom565, zoomMap, freshFeedback, feedbackBlend, feedbackFromUnknown, eyetunLevel, handyLevel }
   from './render/pageblend.js';
 
 /** A deep copy of a particle record good enough to restore the setup state (the vertices are the only mutable array). */
@@ -211,49 +211,101 @@ export async function createLive(base = '.', { loads = 'fast' } = {}) {
   // The last two scenes.  eyetun (0x1195a0) cross-fades each frame with the heap block B the scene load hands
   // 0x115958 (assets/timeline/eyetun-b.bin: the bytes the original's allocator left there, measured, not computed);
   // eyepeop (0x118a30) runs the zoom feedback trail (0x118d17) until the InitHandy0 fade (handy0.jpg) completes.  The
-  // feedback makes a frame depend on all earlier eyepeop frames, so the state is replayed from the scene's first
-  // frame, with snapshots of the trail every SNAP_EVERY frames to make seeks cheap.  ShowHandy1 puts handy1.jpg up.
+  // feedback makes a frame depend on the eyepeop frames before it.  Playing keeps the trail (and a snapshot every SNAP_EVERY
+  // frames); a jump goes back only as far as the past can still change a pixel (pageblend.js feedbackFromUnknown: 24 to 64
+  // frames).  ShowHandy1 puts handy1.jpg up.
   const UNPAINTED = 0xf81f;                       // a colour eyetun's pictures hardly have; having it costs a second drawing, no more
-  const SNAP_EVERY = 32;
+  const SNAP_EVERY = 16;                          // a snapshot is 128 KB, 36 for the scene
+  const FAR_TRAIL = 32;                           // more frames than this from the nearest known trail: do not replay from there
+  const WALK_FRAMES = 8;
   const endFrames = frames.map((f, i) => ({ f, i })).filter(({ f }) => f.mode === 'eyepeop');
   const endIndexByFrame = new Map(endFrames.map(({ i }, k) => [i, k]));
   let end = null;
+  /** InitHandy0's fade: the tick it starts at (0x118c7b..0x118c9c: the first driver frame after the command) and the first frame past its
+   *  end, from which on there is neither fade nor trail. */
+  function handyFade() {
+    const first = endFrames.findIndex(({ f }) => f.handy);
+    if (first < 0) return { handyT0: null, handyEnd: Infinity };
+    const handyT0 = endFrames[first].f.lt;
+    const past = endFrames.findIndex(({ f }, k) => k >= first && f.handy && handyLevel(f.lt, handyT0, f.rate) === null);
+    return { handyT0, handyEnd: past < 0 ? Infinity : past };
+  }
   function initEnd() {
     if (end) return end;
     end = {
       map: zoomMap(), handy0: rgbFrom565(loadTexture(tp7, 'handy0.jpg').pixels),
       handy1: loadTexture(tp7, 'handy1.jpg').pixels, yellohnd: loadTexture(tp7, 'yellohnd.jpg').pixels,
       syncs: (() => { const xm = parseXm(tp7.open('begin.xm')); return syncEvents(xm, rowClock(xm)); })(),
-      prev: freshFeedback(), at: -1, handyT0: null, handyDone: false, snaps: new Map(),
+      prev: freshFeedback(), at: -1, snaps: new Map(), ...handyFade(),
     };
     return end;
   }
 
-  /** Draw end frame k (index into endFrames) into `out`, replaying the eyepeop feedback state as needed. */
-  function eyepeopFrame(k, drawScene) {
+  /** Draw frame `g` of eyetun or eyepeop into `out`, without cross-fade and trail. */
+  function drawEye(g) {
+    const file = g.mode.toUpperCase() + '.EXP', sc = playScene(file), E = initEnd();
+    const cam = freshCam(sc.parsed, `${file}:${g.rec}`, g.rec, g.time, keptCamera(g, sc.parsed));
+    // eyepeop: the music's sync 1/2 (data/xmsync.js) switch the yellohnd background and hide meshes 11..25
+    // the hand state measured per frame (g.hand, re/eyeref.py's 0x118de8 / 0x118e20 hooks) when the table has it;
+    // otherwise the sync rows' own times (handAt), which are 0.10-0.20 s early (re/NOTES.md Session 101)
+    const hand = g.mode !== 'eyepeop' ? 0 : g.hand !== undefined ? g.hand : handAt(E.syncs, g.vt - MUSIC_START);
+    if (g.mode === 'eyepeop')
+      for (let m = HAND_MESHES[0]; m < HAND_MESHES[1] && m < sc.scene.meshes.length; m++)
+        sc.scene.meshes[m].flags28 = hand ? sc.scene.meshes[m].flags28 | 0x10 : sc.scene.meshes[m].flags28 & ~0x10;
+    return renderSceneFrame(out, sc.scene, cam, sc.materials, {
+      time: g.time, stamp: 4, normalScale: 127, normalBias: 128, clear: g.mode === 'eyetun' ? null : 0,
+      background: hand ? E.yellohnd : null, lights: sceneLights(sc.parsed.lights, g.time),
+    });
+  }
+
+  /** Draw eyepeop frame j (index into endFrames) into `out` without the trail, and return `out`. */
+  function plainEyepeop(j) {
+    const E = initEnd(), { f } = endFrames[j];
+    drawEye(f);
+    if (f.handy && j < E.handyEnd) crossfadePage(out, out, E.handy0, fadeTab, 0, T1_OFFSET, handyLevel(f.lt, E.handyT0, f.rate));
+    return out;
+  }
+
+  /** Draw eyepeop frame k into `out`, with the trail of the frames before it. */
+  function eyepeopFrame(k) {
     const E = initEnd();
+    if (k >= E.handyEnd) { plainEyepeop(k); return; }           // no trail any more: E.prev stays at the frame it holds
+    if (k === E.at) { out.set(E.prev); return; }                // the frame it holds
     let best = -1;
     for (const j of E.snaps.keys()) if (j <= k - 1 && j > best) best = j;
     if (k <= E.at || best > E.at) {
-      // restart from the nearest snapshot before k (or from the scene's first frame)
-      if (best >= 0) { const sn = E.snaps.get(best); E.prev = sn.prev.slice(); E.handyT0 = sn.handyT0; E.handyDone = sn.handyDone; E.at = best; }
-      else { E.prev = freshFeedback(); E.handyT0 = null; E.handyDone = false; E.at = -1; }
+      // back to the nearest snapshot before k (or to the scene's first frame)
+      E.prev = best >= 0 ? E.snaps.get(best).slice() : freshFeedback();
+      E.at = best;
+    }
+    if (k - E.at > FAR_TRAIL) {
+      // far from any known trail
+      const known = feedbackFromUnknown((n) => plainEyepeop(k - n), k + 1, E.map);
+      if (known) { out.set(known.page); E.prev = known.page; E.at = k; return; }
     }
     for (let j = E.at + 1; j <= k; j++) {
-      const f = endFrames[j].f;
-      drawScene(f);
-      if (f.handy && !E.handyDone) {
-        // 0x118c7b..0x118c9c: the first driver frame after InitHandy0 takes its tick as the fade's start
-        if (E.handyT0 === null) E.handyT0 = f.lt;
-        const lv = handyLevel(f.lt, E.handyT0, f.rate);
-        if (lv === null) E.handyDone = true;
-        else crossfadePage(out, out, E.handy0, fadeTab, 0, T1_OFFSET, lv);
-      }
-      if (!E.handyDone) feedbackBlend(out, E.prev, E.map);
+      feedbackBlend(plainEyepeop(j), E.prev, E.map);
       E.at = j;
-      if (j % SNAP_EVERY === 0 && !E.snaps.has(j))
-        E.snaps.set(j, { prev: E.prev.slice(), handyT0: E.handyT0, handyDone: E.handyDone });
+      keepTrail(j, E.prev);
     }
+  }
+  const keepTrail = (j, page) => { if (j % SNAP_EVERY === 0 && !end.snaps.has(j)) end.snaps.set(j, page.slice()); };
+
+  /** Prepare jumps while the picture stands still: a slice of work per call (0.05-0.4 s in node), false when nothing is left.  First every
+   *  scene file, then the trail of eyepeop from its first frame on, then part 2's states. */
+  const toLoad = ['SCENE1.EXP', 'SCENE2.EXP', 'SCENE3.EXP', 'SCENE4.EXP', 'SCENE5.EXP', 'SCENE6.EXP', 'EYETUN.EXP', 'EYEPEOP.EXP'];
+  const walk = { at: -1, page: freshFeedback() };
+  function preload(timeline) {
+    timelineStates ??= timeline;
+    const file = toLoad.shift();
+    if (file === 'SCENE1.EXP') initTitle();
+    else if (file) playScene(file);
+    else if (!dof) dof = loadDof(tp7);
+    else if (walk.at + 1 < Math.min(endFrames.length, initEnd().handyEnd)) {
+      const stop = Math.min(walk.at + 1 + WALK_FRAMES, endFrames.length, end.handyEnd);
+      for (let j = walk.at + 1; j < stop; j++) { feedbackBlend(plainEyepeop(j), walk.page, end.map); keepTrail(j, walk.page); walk.at = j; }
+    } else return part2.preload();
+    return true;
   }
 
   /** The last frame whose camera call is at or before time `t` (the frame the demo shows then), or null before the
@@ -362,23 +414,7 @@ export async function createLive(base = '.', { loads = 'fast' } = {}) {
       info.mode = 'title';
       info.particles = titleRec.count;
     } else if (f.mode === 'eyetun' || f.mode === 'eyepeop') {
-      const file = f.mode.toUpperCase() + '.EXP';
-      const sc = playScene(file);
-      const draw = (g) => {
-        const cam = freshCam(sc.parsed, `${file}:${g.rec}`, g.rec, g.time, keptCamera(g, sc.parsed));
-        // eyepeop: the music's sync 1/2 (data/xmsync.js) switch the yellohnd background and hide meshes 11..25
-        const E = initEnd();
-        // the hand state measured per frame (g.hand, re/eyeref.py's 0x118de8 / 0x118e20 hooks) when the table has it;
-        // otherwise the sync rows' own times (handAt), which are 0.10-0.20 s early (re/NOTES.md Session 101)
-        const hand = f.mode !== 'eyepeop' ? 0 : g.hand !== undefined ? g.hand : handAt(E.syncs, g.vt - MUSIC_START);
-        if (f.mode === 'eyepeop')
-          for (let m = HAND_MESHES[0]; m < HAND_MESHES[1] && m < sc.scene.meshes.length; m++)
-            sc.scene.meshes[m].flags28 = hand ? sc.scene.meshes[m].flags28 | 0x10 : sc.scene.meshes[m].flags28 & ~0x10;
-        return renderSceneFrame(out, sc.scene, cam, sc.materials, {
-          time: g.time, stamp: 4, normalScale: 127, normalBias: 128, clear: f.mode === 'eyetun' ? null : 0,
-          background: hand ? E.yellohnd : null, lights: sceneLights(sc.parsed.lights, g.time),
-        });
-      };
+      const draw = drawEye;
       if (f.mode === 'eyetun') {
         // Nothing clears the page: in 32 of its frames a few pixels (6 at most) that no triangle covers keep the frame before, and one
         // frame back is enough to have them all painted (re/NOTES.md Session 107).  So draw over a marker colour; where it
@@ -402,7 +438,7 @@ export async function createLive(base = '.', { loads = 'fast' } = {}) {
       } else {
         const k = endIndexByFrame.get(f.index);
         if (k === undefined) return null;
-        eyepeopFrame(k, (g) => { info.stats = draw(g); });
+        eyepeopFrame(k);
       }
       shot = { ...scriptShot, camera: f.rec };
       time = f.time;
@@ -469,5 +505,7 @@ export async function createLive(base = '.', { loads = 'fast' } = {}) {
              particles: info.particles, unported: info.unported || null };
   }
 
-  return { frames, frameAt, render, introPicture, loadModel, part2 };
+  /** For the tests: the next eyepeop frame is a jump from nowhere. */
+  const forgetTrail = () => { if (end) { end.snaps.clear(); end.at = -1; end.prev = freshFeedback(); } };
+  return { frames, frameAt, render, introPicture, loadModel, part2, preload, forgetTrail };
 }

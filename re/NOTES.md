@@ -4955,3 +4955,23 @@ load. The CRCs (c4476fd7, 37ae4ce6, 255f0a7d, 57da8795, 136b96d3, 07f1c5a3) are 
 
 Regression: the README's part 1 capture tests and `test-part2.mjs` on `p2f` and `p3f` as before, all exact; fftest on the local server `ALL CHECKS PASSED`, 189 ok (with the six
 time-0 starts, the held pictures before them and fbS6a's first flip, now found in the player at 130.648 s).
+
+**The first jump into eyepeop.** 3.3 s in Firefox (fftest above; 3.4-6.8 s in earlier runs): the trail was replayed from the scene's first frame.
+How far back can the past still change a pixel? 0x118d17 does (page & 0xf7df)>>1 + (previous & 0xf7df)>>1; 0xf7df clears the low bits of red and green, so
+nothing crosses from one channel into the next, and each channel is floor(a/2) + floor(b/2), at most 30: monotonic in b. So an all-zero and an all-0xffff past enclose
+every other one. Blending the scene's 567 plain pages from N frames back with both: equal at N <= 32 for 408 frames, 33-48 for 135, 49-64 for 24. A difference
+of 1 can live on in a still picture (the zoom map has fixed points near the centre: x 151..160 all read themselves), so no fixed N is
+proven; `feedbackFromUnknown` therefore starts at 24 and goes 8 further back until the two agree. Against the code before: all 567 frames as cold jumps
+equal the replay from the start, 167 ms mean, 522 ms worst in node. `web/tools/test-eyejump.mjs` keeps the check (cold, shuffled, after preload).
+
+**The other first jumps.** Node, first / second jump into the same spot: 150-290 ms for each scene of part 1 (the load), 200 ms for the depth-of-field pictures, up to 560 ms in
+scene7 (replay from frame 0), 650 ms in scene8's first 100 frames (drawn from the first one on, since scene7's last picture shows through).
+`live.js` `preload` (was: only loading part 2's scenes) now does that ahead in slices while the picture stands still; `part2live.js` keeps the page of
+every 12th of a scene's first 100 frames. Same pages as before in 120 of 120 jumps of travel, scene7 and scene8 (40 each, a third of them in the first 126 frames),
+worst scene8 jump 650 -> 231 ms.
+
+A run of fftest died with "invalid session id": its random port was the one of a headless Firefox left over from another job. It now takes a free port.
+
+fftest, local, everything above in: `ALL CHECKS PASSED`, 194 ok. First jump into eyepeop on a fresh page 694 ms (241 s) and 585 ms (230 s), both the captures' hashes; while playing
+at 48 kHz 689 ms (before: 3301). All first jumps: README, "Jumps". Not solved: scene8's first second on a fresh page (1.9 s: loads scene7 and plays it through),
+and places like scene8's frame 2707, whose gap was last painted many frames before (439 ms in node).

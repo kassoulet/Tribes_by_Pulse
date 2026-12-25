@@ -13,6 +13,8 @@ import { parseXm, rowClock } from '../data/xmtiming.js';
 
 const SAVE_EVERY = 100;
 const LOOK_BACK = 4;                              // near a scene's start: after this many frames go straight to its first
+const PAGE_EVERY = 12;                            // of a scene's first SAVE_EVERY frames, the pages kept for jumps
+const WALK = 4 * SAVE_EVERY;                     // frames per slice of `preload`
 const PIXELS = 320 * 200;
 
 /** The particle random state each scene with trails starts with, when the parts are played through in order with the frames of
@@ -97,17 +99,46 @@ export function createPart2Live(tp7) {
       if (f.i - first >= LOOK_BACK && f.n <= SAVE_EVERY) { first = start; break; }
       open = gaps(frames[--first], open);
     }
-    if (first === start) page.set(pageBefore(f));
+    if (first === start) return drawFromStart(page, f);
     let stats;
     for (let i = first; i <= f.i; i++) stats = draw(page, frames[i]);
     return stats;
   }
 
+  /** The same for a scene's first frames, which show what was there before the scene: from its first frame, or from a page kept earlier. */
+  function drawFromStart(page, f) {
+    const chain = chains.get(f.file), pages = (chain.pages ??= new Map());
+    let from = -1;
+    for (const n of pages.keys()) if (n < f.n && n > from) from = n;
+    page.set(from < 0 ? pageBefore(f) : pages.get(from));
+    let stats;
+    for (let n = from + 1; n <= f.n; n++) {
+      stats = draw(page, chain.frames[n]);
+      if (n % PAGE_EVERY === 0 && n <= SAVE_EVERY && !pages.has(n)) pages.set(n, page.slice());
+    }
+    return stats;
+  }
+
   /** Load one scene that is not loaded yet; false when there is none left. */
-  function preload() {
+  function loadNext() {
     for (const [file, chain] of chains) if (!chain.scene) { load(file); return true; }
     return false;
   }
 
-  return { entries: part2.entries, xm, clock, frames, end, draw, drawAfterJump, preload, rng };
+  /** Prepare jumps, a slice per call, false when there is nothing left: load the scenes, then walk each chain to its end once, for the
+   *  states saved on the way, for the page the next scene starts over, and for the pages of a scene's first frames. */
+  function preload() {
+    if (loadNext()) return true;
+    for (const chain of chains.values()) {
+      const last = chain.frames.length - 1, reached = Math.max(...chain.saved.keys());
+      if (reached + SAVE_EVERY <= last) { moveTo(chain.frames[Math.min(reached + WALK, last)]); return true; }
+      if (CLEARS.has(chain.frames[0].file)) continue;
+      if (!chain.pageBefore) { pageBefore(chain.frames[0]); return true; }
+      const kept = chain.pages ? Math.max(...chain.pages.keys()) : -PAGE_EVERY;
+      if (kept + PAGE_EVERY <= Math.min(SAVE_EVERY, last)) { drawFromStart(onBlack, chain.frames[kept + PAGE_EVERY]); return true; }
+    }
+    return false;
+  }
+
+  return { entries: part2.entries, xm, clock, frames, end, draw, drawAfterJump, loadNext, preload, rng };
 }

@@ -347,10 +347,10 @@ function tick() {
     seekBar.value = String(state.position);
     timeLabel.textContent = `${state.position.toFixed(2)} s`;
   }
-  // Loading a part 2 scene takes 0.1-0.4 s.  Do it ahead, one scene at a time, while the picture stands still anyway: when
-  // paused, or on the intro picture and the black between the parts.
+  // Loading a scene takes 0.1-0.4 s, and some first jumps have to replay frames.  Do it ahead, in slices, while the picture stands
+  // still anyway: when paused, or on the intro picture and the black between the parts.
   const still = !state.playing || state.source === 'intro' || state.source === 'black' || state.liveInfo?.mode === 'end';
-  if (live && toLoad && still && performance.now() - loadedAt > 150) { toLoad = live.part2.preload(); loadedAt = performance.now(); }
+  if (live && toLoad && still && performance.now() - loadedAt > 150) { toLoad = live.preload(timeline); loadedAt = performance.now(); }
   requestAnimationFrame(tick);
 }
 

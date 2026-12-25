@@ -84,6 +84,29 @@ export function feedbackBlend(page, prev, map, count = PAGE_PIXELS) {
   prev.set(page.subarray(0, count));
 }
 
+/**
+ * The page the feedback leaves after the last of a list of pages, when what was there before the list is not known: `pageOf(n)` gives the
+ * nth page counted back from the wanted one  (0 = the wanted one), `count` how
+ * many there are.  Returns { page, used } or null when all `count` pages are not enough.
+ *
+ * Each colour channel becomes floor(page/2) + floor(previous/2): the carries never cross channels (0xf7df clears the bits that would),
+ * and a brighter past can only give a brighter or equal result.  So the result of any past lies between the results of an all-black
+ * and an all-white one: where these two are equal, the past does not matter, and the page is exact.
+ */
+export function feedbackFromUnknown(pageOf, count, map, first = 24, more = 8) {
+  const pages = [];
+  for (let n = first; ; n += more) {
+    n = Math.min(n, count);
+    while (pages.length < n) pages.push(pageOf(pages.length).slice());
+    const dark = new Uint16Array(PAGE_PIXELS), bright = new Uint16Array(PAGE_PIXELS).fill(0xffff);
+    const page = new Uint16Array(PAGE_PIXELS);
+    for (let k = n - 1; k >= 0; k--)
+      for (const past of [dark, bright]) { page.set(pages[k]); feedbackBlend(page, past, map); }
+    if (dark.every((v, i) => v === bright[i])) return { page: dark, used: n };
+    if (n === count) return null;
+  }
+}
+
 /** 0x119734..0x11979a: the eyetun fade level from the scene tick counter. */
 export function eyetunLevel(tick) {
   // fild tick; fmul 0.006 (double); fcos; fmul 255.0; fst float32; clamp; trunc (0x11338e)

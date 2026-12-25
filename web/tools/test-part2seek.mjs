@@ -1,6 +1,6 @@
 // tribesfi -- the second part as the player draws it: played through in order, then sought into at random.
 //
-//   node web/tools/test-part2seek.mjs [--targets N] [--every N] [--cold]
+//   node web/tools/test-part2seek.mjs [--targets N] [--every N] [--cold | --preload]
 //
 // 1. The random states the trail scenes start with (part2live.js TRAIL_STARTS) are what part 1's TitleParticles frames and then
 //    scene7.exp's own frames leave behind.
@@ -67,10 +67,18 @@ for (const list of byMode.values()) {
   for (let k = 0; k < targets; k++) jumps.push(list[random(list.length)]);
 }
 for (let k = jumps.length - 1; k > 0; k--) { const j = random(k + 1); [jumps[k], jumps[j]] = [jumps[j], jumps[k]]; }
-const cold = args.includes('--cold') ? null : live;       // --cold: a new renderer per jump, with nothing saved yet
+// --cold: a new renderer per jump, with nothing saved yet; --preload: one new renderer, prepared as the player does while it is paused
+let cold = args.includes('--cold') ? null : live;
+if (args.includes('--preload')) {
+  cold = createPart2Live(tp7);
+  const t0 = performance.now();
+  let slices = 0, longest = 0;
+  for (let more = true; more; slices++) { const t = performance.now(); more = cold.preload(); longest = Math.max(longest, performance.now() - t); }
+  console.log(`     preload: ${slices} slices, ${((performance.now() - t0) / 1000).toFixed(1)} s, longest ${longest.toFixed(0)} ms`);
+}
 for (const i of jumps) {
   const f = live.frames[i], s = stat(f.mode), target = cold || createPart2Live(tp7);
-  if (!cold) while (target.preload());
+  if (!cold) while (target.loadNext());
   page.fill(0xf81f);
   const t0 = performance.now();
   target.drawAfterJump(page, f);

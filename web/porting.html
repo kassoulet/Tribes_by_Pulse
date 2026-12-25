@@ -176,6 +176,9 @@ until <code>Play</code>, and the first frame of a scene sets the clock to 0 (<co
 100 Hz tick, until the next camera change the emulator took on time. All 580 frames the emulator drew in these stretches of scenes 2-6 have a
 derived frame with the same camera and scene time, and the same picture; but no capture of a fast machine backs the new times.
 <code>?loads=measured</code> plays the emulator's timing.</p>
+<p><b>Jumping into the second eye scene.</b> Each of its pictures is blended half and half with the one before, enlarged. A jump would have to
+replay the scene from its first frame, but in 16-bit colour the past fades out for good: the player starts 24 to 64 frames back, once from a black and
+once from a white screen. When both arrive at the same picture, so does anything in between, and the picture is exact.</p>
 <p><b>The pause before the second eye scene.</b> The picture stands still, nearly black, from 199.6 to 201.5 s. That is not loading:
 the first eye scene's driver (<code>0x1195a0</code>) draws nothing more once the scene reaches its last frame, and the script starts the next
 scene only at 201.4 s. The first eye scene itself used to start 0.44 s late because of its load on the emulator, and now starts on its

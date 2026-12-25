@@ -48,8 +48,8 @@ export async function part2Checks({ ev, check, sleep, logs }) {
   const st = await json('PLAYER.state()');
   check(two.module === 'ALEX.XM' && one.end === two.start && st.duration === two.end && Math.abs(two.end - two.start - node.end) < 1e-9,
         `two parts on one time bar: ${one.module} ${one.start.toFixed(2)}-${one.end.toFixed(2)} s, ${two.module} ${two.start.toFixed(2)}-${two.end.toFixed(2)} s`);
-  for (let i = 0; i < 100 && await ev('PLAYER.preloaded()') !== true; i++) await sleep(200);
-  check(await ev('PLAYER.preloaded()') === true, 'the part 2 scenes are loaded ahead while the page is paused');
+  for (let i = 0; i < 300 && await ev('PLAYER.preloaded()') !== true; i++) await sleep(200);
+  check(await ev('PLAYER.preloaded()') === true, 'the scenes are loaded and the jumps prepared while the page is paused');
 
   /** Seek and wait for the picture; returns { state, hash, ms } (ms: the seek itself, in the page). */
   const seek = async (t) => {

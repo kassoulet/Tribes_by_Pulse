@@ -10,13 +10,17 @@
 // live frame (no captured frames are shipped), pause freezes the clock, play advances it.  Snap Firefox cannot read the host /tmp, so the profile goes under ~/snap/firefox/common.
 import { spawn } from 'child_process';
 import fs from 'fs';
+import net from 'net';
 import os from 'os';
 import path from 'path';
 import { part2Checks, part2MusicChecks } from './ff-part2.mjs';
 
 const url = process.argv[2];
 if (!url) { console.error('usage: node web/tools/fftest.mjs URL'); process.exit(2); }
-const port = 9900 + Math.floor(Math.random() * 90);
+// a port nobody listens on: another headless Firefox there would answer in place of ours
+let port;
+do port = 9900 + Math.floor(Math.random() * 90);
+while (await new Promise((r) => { const c = net.connect(port, '127.0.0.1', () => { c.destroy(); r(true); }).on('error', () => r(false)); }));
 const snapDir = path.join(os.homedir(), 'snap/firefox/common');
 const prof = fs.mkdtempSync(path.join(fs.existsSync(snapDir) ? snapDir : os.tmpdir(), 'ffprof-'));
 // autoplay allowed, so the script-called play() can start the AudioContext (the music clock is checked below)
@@ -436,6 +440,30 @@ for (const rate of [44100, 48000]) {
   }
   check(logs.length === 0, `no console errors after the ${rate} Hz page (${logs.length})`);
 }
+
+// First jumps.  A page that has had no time to prepare anything: into eyepeop at once (its trail comes from up to 64 frames), against
+// the emulator's captures; then one first jump per scene, each on a fresh page, and again on a page that was left paused until it had
+// everything prepared.
+const jumpTo = async (t) => JSON.parse(await ev(`(() => { const t0 = performance.now(); PLAYER.seek(${t}); return JSON.stringify({ ms: performance.now() - t0, hash: PLAYER.hash(), mode: PLAYER.state().live.mode }); })()`));
+const fresh = async () => {
+  await send('browsingContext.navigate', { context: ctx, url, wait: 'complete' });
+  for (let i = 0; i < 300; i++) { await sleep(20); if (await ev('window.PLAYER && window.PLAYER.ready') === true) break; }
+};
+for (const [t, want] of [[241, 1619752347], [230, 2455777488]]) {
+  await fresh();
+  const j = await jumpTo(t);
+  check(j.hash === want && j.ms < 1500, `fresh page, first jump to ${t} s (eyepeop): ${j.ms.toFixed(0)} ms, the capture's picture (${j.hash} vs ${want})`);
+}
+const spots = [20, 43, 60, 65, 75, 110, 132, 172, 198, 243, 300, 390, 400.5, 420, 455, 500, 560], cold = [], warm = [];
+for (const t of spots) { await fresh(); cold.push(await jumpTo(t)); }
+await fresh();
+let waited = 0;
+for (; waited < 120 && await ev('PLAYER.preloaded()') !== true; waited += 0.5) await sleep(500);
+check(await ev('PLAYER.preloaded()') === true, `a paused page has everything prepared after about ${waited.toFixed(0)} s`);
+for (const t of spots) warm.push(await jumpTo(t));
+console.log('     first jump, ms, fresh page -> prepared page: ' + spots.map((t, i) => `${t} s ${cold[i].mode} ${cold[i].ms.toFixed(0)} -> ${warm[i].ms.toFixed(0)}`).join(', '));
+check(spots.every((_, i) => cold[i].hash === warm[i].hash), `the same ${spots.length} pictures on both`);
+check(logs.length === 0, `no console errors during the jumps (${logs.length})`);
 
 console.log(fails ? `FAILED: ${fails} check(s)` : 'ALL CHECKS PASSED');
 ff.kill();

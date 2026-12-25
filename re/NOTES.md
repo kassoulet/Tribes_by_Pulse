@@ -4975,3 +4975,5 @@ A run of fftest died with "invalid session id": its random port was the one of a
 fftest, local, everything above in: `ALL CHECKS PASSED`, 194 ok. First jump into eyepeop on a fresh page 694 ms (241 s) and 585 ms (230 s), both the captures' hashes; while playing
 at 48 kHz 689 ms (before: 3301). All first jumps: README, "Jumps". Not solved: scene8's first second on a fresh page (1.9 s: loads scene7 and plays it through),
 and places like scene8's frame 2707, whose gap was last painted many frames before (439 ms in node).
+
+Live site after the push (cef6067): fftest `ALL CHECKS PASSED`, 194 ok; first jump into eyepeop on a fresh page 667 ms.

@@ -27,11 +27,21 @@
 // i.e. at the `showcredit` row.  Each frame's pictures are the same function of (record, time, fade level) that the
 // measured frames use; only *when* they are shown changes.  No capture backs these times: they are what the script
 // and the code say when loads are instant.  Everything else (TitleParticles, scenes after their second SetCam,
-// tatoomorph, eyetun/eyepeop, the hand pictures) keeps the measured table.
+// tatoomorph, eyepeop, the hand pictures) keeps the measured table.
+//
+// eyetun and eyepeop (Session 107).  An Init entry has no loop function (0x1117ef stores 0), so nothing is drawn before the scene's
+// Play entry, one row later; that entry's loop is the scene's driver (0x1195a0 / 0x118a30, set at 0x111ab5 / 0x111a88), whose first
+// frame zeroes the tick.  A driver draws nothing once its time reaches the scene file's length - 0.5: the last picture stays up.
+//   * eyetun: Play at 26:0 (197.105 s), first emulator frame 197.541 s: the load overran the row.  Here it starts at the row,
+//     one frame per tick, at the rate Init popped, until its end test.
+//   * eyepeop: Play at 26:31 (201.410 s), first emulator frame 201.540 s.  0.130 s is what the emulator needs to act on
+//     any row (0.13-0.28 s, Session 103), so little or nothing of it is the load.  Its measured frames stay: the trail is blended
+//     once per drawn frame, so other frame times would make other pictures than the captured ones.  The still picture before
+//     it is eyetun past its end, not a load.
 
 import { MUSIC_START } from '../data/xmtiming.js';
 import { TICK_HZ, setCamTick, scriptStateAt } from './scenestate.js';
-import { sceneTime } from './driver.js';
+import { sceneTime, framePending } from './driver.js';
 
 /** The windows the model replaces: one per `Init sceneN.exp` (N = 1..6), from the script alone. */
 export function loadWindows(table, clock, musicStart = MUSIC_START) {
@@ -94,13 +104,27 @@ function windowFrames(w, states, table, clock, musicStart) {
   return frames;
 }
 
+/** eyetun's frames if its load ends before its Play row.  `length` is the scene file's header float ([0x1a1484]); `lt`, the tick the
+ *  cross-fade reads after the walk, is the camera's tick on a machine that draws within a tick. */
+export function eyetunFrames({ states, table, clock }, length, musicStart = MUSIC_START) {
+  const init = table.findIndex((e) => e.cmd === 'init' && /^eyetun\.exp$/i.test(e.args[0] || ''));
+  const play = table.slice(init).find((e) => e.cmd === 'play');
+  const start = musicStart + clock.rows.find((r) => r.order > play.order || (r.order === play.order && r.row >= play.row)).t;
+  const { rate } = scriptStateAt(states, table, clock, start + 1e-6, musicStart);
+  const frames = [];
+  for (let tick = 0; framePending(sceneTime(tick, rate), length); tick++)
+    frames.push({ vt: start + tick / TICK_HZ, rec: 0, time: sceneTime(tick, rate), rate, mode: 'eyetun', lt: tick, model: 'fast' });
+  return frames;
+}
+
 /**
  * The frame table with the load windows replaced by the fast-machine model.  `frames` is the measured table (sorted by
  * vt), `timeline` = { states, table, clock }.  Measured frames inside a window are dropped, and so are the measured
  * frames just after it that still belong to the window's camera (they carry the probe's own `rec`, which differs from
- * the script's: the emulator entered the next SetCam a frame late).  Returns { frames, windows }.
+ * the script's: the emulator entered the next SetCam a frame late).  `eyetunLength`: EYETUN.EXP's length (its frames
+ * are replaced too when it is given).  Returns { frames, windows }.
  */
-export function fastLoadFrames(frames, timeline, musicStart = MUSIC_START) {
+export function fastLoadFrames(frames, timeline, { musicStart = MUSIC_START, eyetunLength = null } = {}) {
   const { states, table, clock } = timeline;
   const windows = loadWindows(table, clock, musicStart);
   const drop = new Set();
@@ -119,6 +143,10 @@ export function fastLoadFrames(frames, timeline, musicStart = MUSIC_START) {
       if (f.rec !== st.camera) drop.add(f); else break;
     }
     added.push(...derived);
+  }
+  if (eyetunLength !== null) {
+    for (const f of frames) if (f.mode === 'eyetun') drop.add(f);
+    added.push(...eyetunFrames(timeline, eyetunLength, musicStart));
   }
   const out = frames.filter((f) => !drop.has(f)).concat(added).sort((a, b) => a.vt - b.vt);
   return { frames: out, windows, dropped: drop.size, added: added.length };

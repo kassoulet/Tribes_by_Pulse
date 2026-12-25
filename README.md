@@ -10,12 +10,12 @@ seek, plays the music (BEGIN.XM through libopenmpt, not the original's XM player
 never listened to by ear, see Status 4), and **every picture drawn live by the readable port** from an archive copy (`web/assets/tribes.tp7`), no
 captured frames: 260 scene-1 fade frames (18.7-35.2 s), 179 TitleParticles frames (35.3-44.3 s), scenes 2-5 (325,
 98, 251, 571 frames), scene 6 (438 frames on the exact path plus 264 tatoomorph-stretch frames with the ported
-morphing texture; the fade's per-frame levels are measured, like the clock ticks), eyetun (36), eyepeop (568), ShowHandy1's still and TheEnd, at the script's camera record, rate and
+morphing texture; the fade's per-frame levels are measured, like the clock ticks), eyetun (250, derived), eyepeop (567), ShowHandy1's still and TheEnd, at the script's camera record, rate and
 credit step and the measured scene clock ticks (and, for eyepeop, the measured hand-picture state per frame). **Scene
 loads are modelled as instant** (a fast machine; Session 103, `js/render/loadmodel.js`, see "Scene loads" below): the
 emulator's 1-3.5 s load pauses for scenes 1-6 are gone, each scene starts at its script row with its clock derived from
-SCRIPT.UNR; that timing is a model, no capture backs it (`?loads=measured` gives the emulator's timing). The eyetun and
-eyepeop loads (0.6 s, 1.5 s) still hold the last frame; the label says which is on screen. The **depth-of-field
+SCRIPT.UNR; that timing is a model, no capture backs it (`?loads=measured` gives the emulator's timing). eyetun starts at its script row the
+same way (Session 107); the still picture between eyetun and eyepeop is the original's, see "eyetun and eyepeop" below. The **depth-of-field
 stretch** (170.44-188.22 s, orders 23-24) is drawn by `js/render/dof.js` (Session 103): it is not 3D but two
 full-screen cross-fades of the archive's kag_p1/p2/p3.raw pictures (kag_p2/p3 converted to RGB565 by 0x110444 through
 0x115242) at level trunc(rate*0.01*tick) (0x1106cc / 0x110768), plus the doftxt1/2.raw overlays of `kidsays` /
@@ -137,6 +137,33 @@ counterpart; the 0.14 s Init-to-SetCam windows use record 0 and Init's rate as t
 the ~0.15-0.28 s pauses the emulator shows after on-time SetCams (its slow first frame after a camera change) are
 kept; the 12.7 s intro picture before the music (the loader, also CPU-bound) is kept as measured, since the music
 start 14.79 s anchors the whole timeline.
+
+**eyetun and eyepeop (Session 107).** The listing: an Init entry has no loop function (0x1117ef stores 0), so nothing is drawn until
+the scene's Play entry, one row after it, whose loop is the scene's driver and whose first frame zeroes the tick; a driver draws nothing any more
+once the scene time reaches the file's length less 0.5 (0x1195fe / 0x118a8e), and the screen keeps its last picture.
+
+| | Init row | Play row | emulator's load (its own tick counter) | first frame, emulator | first frame, player |
+|---|---|---|---|---|---|
+| eyetun | 196.966 s | 197.105 s | 0.45 s | 197.541 s | **197.105 s** (derived) |
+| eyepeop | 201.271 s | 201.410 s | 0.21 s | 201.540 s | 201.540 s (measured, kept) |
+
+- eyetun: only the load kept it from starting on its row. The player draws it from the row, one frame per tick: 250 derived frames instead of 36
+  measured ones, ticks 0-249, where the end test stops it (199.595 s). A PC that loads in under 0.139 s (one row), about 160 million of the
+  emulator's instructions per second (disk not counted), starts it there. The cross-fade reads the same tick as the camera (a choice: a
+  frame drawn within a tick; 2-4 ticks later on the emulator), so no capture has exactly these pictures; the four captured
+  flips are still exact with `?loads=measured`.
+- eyepeop: it starts 0.130 s after its Play row, no more than the emulator needs to act on any row, so its load cost it little or nothing (0.13 s
+  at most). Left as measured: its trail is blended once per drawn frame, and moving it would replace all ten exact captures for that 0.13 s.
+- **The pause before eyepeop is the original's**: eyetun has reached its end and the script does not go on until 201.4 s. The player holds
+  the nearly black last frame from 199.60 to 201.54 s.
+- Up to 6 pixels of an eyetun frame are covered by no triangle and keep the frame before (nothing clears the page); after a jump they showed whatever
+  was drawn last, now the frame before is drawn first where that happens (all 250 frames then equal the ones drawn in sequence).
+- One entry of the frame table (201.533 s) was not a frame but a camera call inside eyepeop's load, and is gone.
+
+**Known to be wrong in the model of scenes 1-6 (found in Session 107, not changed yet).** The same listing contradicts two things above. The first
+frame of a scene zeroes the tick on every machine, after the SetCam that precedes Play: scene 2 should start at scene time 0 and not 20, and scene 6 at 0
+and not 47.88, as the emulator had them. And nothing is drawn between Init and Play: scenes 1, 5 and 6 should start 0.139 s
+later, at their Play rows, and scene 3 0.278 s later.
 
 ## Status
 
@@ -281,22 +308,22 @@ missing, with what is measured about each:
    as arrays, not addresses.
 7. **The player.** Every picture in `web/index.html` is drawn live by the readable port (`js/live.js`); no captured
    or precomputed frames are shipped (the 32 emulator captures and the exported still frame were removed from `web/`
-   on 2026-12-17). The frame table `assets/timeline/scene1-frames.json` (2,994 entries; the two camera calls at 161.565 and 161.665 s, record 4, were added in Session 103: the 161.65 s capture is the first of them, fftest hash equal; from `re/clocksref.py 253` and
+   on 2026-12-17). The frame table `assets/timeline/scene1-frames.json` (2,993 entries; the two camera calls at 161.565 and 161.665 s, record 4, were added in Session 103: the 161.65 s capture is the first of them, fftest hash equal; from `re/clocksref.py 253` and
    `re/eyeref.py`) holds when each original frame happened and its tick/record/time, not pixels: scene 1 under
    0x119338 (260 fade frames, 18.74-35.24 s), TitleParticles (179, 35.34-44.29 s), scenes 2-5 (325/98/251/571),
    scene 6 (438 exact-path frames 133.91-152.77 and 188.33-196.92 s, plus 264 tatoomorph-stretch frames to 170.44 s
    with the KID TORSE texture cross-faded kidbody3 -> kidbody2 by the port (Session 101; during the fade, 153.0-156.3 s,
-   the per-frame level is the one measured on the original's 0x1159c0 calls, field `tl`)), eyetun (36 frames, 197.1-201.2 s, cross-fade to black),
-   eyepeop (568 frames, 201.5-244.8 s, zoom feedback, the music-synced hand picture, the InitHandy0 fade to
-   handy0.jpg), ShowHandy1's still (handy1.jpg from 244.81 s) and TheEnd (black from 252.36 s; TheEnd is where part 1 ends and the music stops, part 2 follows). Scenes 1-6's loads are
-   replaced by the fast-machine model (see "Scene loads" at the top; `?loads=measured` keeps them). Across a gap (the
-   eyetun/eyepeop loads, where the original flips nothing; the depth-of-field stretch 170.44-188.22 s is drawn by
+   the per-frame level is the one measured on the original's 0x1159c0 calls, field `tl`)), eyetun (36 frames, 197.5-200.0 s, cross-fade to black; replaced by 250 derived ones in the default page),
+   eyepeop (567 frames, 201.5-244.8 s, zoom feedback, the music-synced hand picture, the InitHandy0 fade to
+   handy0.jpg), ShowHandy1's still (handy1.jpg from 244.81 s) and TheEnd (black from 252.36 s; TheEnd is where part 1 ends and the music stops, part 2 follows). Scenes 1-6's and eyetun's loads are
+   replaced by the fast-machine model (see "Scene loads" at the top; `?loads=measured` keeps them). Across a gap (199.6-201.5 s,
+   where eyetun is over and the original flips nothing; the depth-of-field stretch 170.44-188.22 s is drawn by
    `render/dof.js` since Session 103) the last frame
    is held and the label says so; before the first frame the intro picture comein3.jpg is decoded by the port (its
    640x480 display is not ported or compared). Each frame is inside the 40 ms budget in node for scene 1 (10-15 ms;
    setup 265 ms); other scenes were not timed in the browser. The eyepeop feedback makes a frame depend on all earlier
    eyepeop frames: seeking replays from the scene start or from the snapshot of the trail taken every 32 frames (a
-   cold seek to 241 s replays ~1000 frames; it finished within fftest's 30 s wait, not timed more precisely).
+   cold seek to 241 s replays ~1000 frames; the first jump there takes 3.4-6.8 s in Firefox, during which the page stands still).
 8. **Seek.** The pose and the mesh animation keep cursor state (key index, fraction) and the class slots keep matrices,
    so a frame is not a pure function of time from a fresh scene; whether a fresh evaluation at a late time reproduces
    the demo's frame has not been tested, and no checkpoint path exists yet - replay from scene load is the only route.

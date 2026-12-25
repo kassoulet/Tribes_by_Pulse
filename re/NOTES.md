@@ -4887,3 +4887,35 @@ A full run made while another job was loading the machine failed one speed check
 `test-part2.mjs` on the old capture index `p2.json` (no flip counts per move) compared nothing and exited 0; it fails now. `p2f` is the usable index.
 
 fftest: `ALL CHECKS PASSED`, 176 ok.
+
+**eyetun / eyepeop loads (same session).** From the listing:
+- An Init entry's loop is 0 (0x1117ef); a SetCam copies the loop of the entry before it (0x111fbd..0x111fc9), so 0 as well right after Init; Play's is
+  the scene's driver, eyetun 0x1195a0 (0x111ab5), eyepeop 0x118a30 (0x111a88). Nothing is drawn between Init and Play.
+- The driver's first frame zeroes the tick if [0x1959a8] is 0 (0x1195ae..0x1195be, 0x118a3e), and the loader clears that flag (0x117ab4).
+- End test: time >= [0x1a1484] - 0.5 leaves without drawing or flipping (0x1195fe, 0x118a8e). EYETUN.EXP is 250 long: last frame at tick 249.
+- The loader also zeroes the tick at its start (0x117990), and its camera set-up (0x117bbf) shows in `eyeref2.json` as a camera call, at tick
+  45 for eyetun and tick 21 for eyepeop: the loads took 0.45 s and 0.21 s of the emulator's 50 MIPS, about 22 and 10 million instructions.
+- Rows: eyetun Init 25:63 196.966 s, Play 26:0 197.105 s, first frame 197.541 s. eyepeop Init 26:30 201.271 s, Play 26:31 201.410 s,
+  first frame 201.540 s. So the "1.5 s eyepeop load" of Sessions 103-106 was eyetun standing at its end (from 200.02 s); the load itself cost
+  0.13 s at most, which is the emulator's usual delay on any row.
+Changes: `loadmodel.js` `eyetunFrames` (250 frames from 197.105 s, one per tick, cross-fade tick = camera tick: a choice). eyepeop untouched. The table entry
+at 201.533 s (eyepeop, time 0, rate 100) is that camera call in the loader (feedback count 567, not 568), removed.
+
+**eyetun shows what was there before.** Its driver does not clear the page (walk with edx = 0; the loader does, 0x117a58). 32 of the 250 frames have
+uncovered pixels, 6 at most; after a jump they showed the picture before the jump (46 of 250 frames differed). With one frame drawn before, on black,
+all 250 equal the sequence (tried 0, 1, 2, 3, 4, 6, 8, 12, 16 frames back: 1 is enough). `live.js` draws over a marker colour and does that only
+where the marker shows.
+
+**Found, not changed: the model of scenes 1-6 starts some scenes wrongly.** The rule above holds for them too, whatever the CPU: `4 0 SetCam 0 20 27`
+and `18 0 SetCam 0 48 28` come before their Play in the file, so the tick they set is zeroed by the first frame. Scene 2 starts at time 0 (the
+model: 20) and scene 6 at 0 (the model: 47.88); Session 103 took the emulator's zeros for an effect of its slow load. `part2clock.js` (Session 105)
+has the rule right for part 2. The model also draws record 0 between Init and Play, where nothing is drawn: scenes 1, 5 and 6
+should start 0.139 s later and scene 3 0.278 s later.
+
+**Motion that goes with the drawn frames, not the clock** (no change made): eyepeop's trail (0x118d17: each drawn frame is blended half and half
+with the last one enlarged by 1/0.9; the player keeps the emulator's frames, 567 in 43.2 s, about 13 a second; a faster PC has a shorter-lived trail);
+the particle births, rounded per frame (0x116ab1; the player draws 50 frames a second in scene7 and girl, a choice). The particles' own movement uses the
+scene time, and so do cameras, meshes and fades.
+
+Checks: the part 1 capture tests of the README and `test-part2.mjs` as before (4495/4495 with `p2f` and `p3f`); fftest `ALL CHECKS PASSED`, 182 ok, eyetun
+played at 12.4 ms a picture, none more than 50 ms after the one before.

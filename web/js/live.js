@@ -138,7 +138,8 @@ export async function createLive(base = '.', { loads = 'fast' } = {}) {
   if (loads === 'fast') {
     const entries = parseScript(tp7.open('script.unr'));
     loadModel = fastLoadFrames(frames, { table: tableOf(entries), states: statesOf(entries),
-                                         clock: rowClock(parseXm(tp7.open('begin.xm'))) });
+                                         clock: rowClock(parseXm(tp7.open('begin.xm'))) },
+                               { eyetunLength: parseUexp(tp7.open('EYETUN.EXP')).f });
     frames = loadModel.frames;
     // the depth-of-field stretch (orders 23-24): picture cross-fades, a pure function of the ticks since each row
     const clk = rowClock(parseXm(tp7.open('begin.xm')));
@@ -212,6 +213,7 @@ export async function createLive(base = '.', { loads = 'fast' } = {}) {
   // eyepeop (0x118a30) runs the zoom feedback trail (0x118d17) until the InitHandy0 fade (handy0.jpg) completes.  The
   // feedback makes a frame depend on all earlier eyepeop frames, so the state is replayed from the scene's first
   // frame, with snapshots of the trail every SNAP_EVERY frames to make seeks cheap.  ShowHandy1 puts handy1.jpg up.
+  const UNPAINTED = 0xf81f;                       // a colour eyetun's pictures hardly have; having it costs a second drawing, no more
   const SNAP_EVERY = 32;
   const endFrames = frames.map((f, i) => ({ f, i })).filter(({ f }) => f.mode === 'eyepeop');
   const endIndexByFrame = new Map(endFrames.map(({ i }, k) => [i, k]));
@@ -378,9 +380,25 @@ export async function createLive(base = '.', { loads = 'fast' } = {}) {
         });
       };
       if (f.mode === 'eyetun') {
+        // Nothing clears the page: in 32 of its frames a few pixels (6 at most) that no triangle covers keep the frame before, and one
+        // frame back is enough to have them all painted (re/NOTES.md Session 107).  So draw over a marker colour; where it
+        // shows, draw the frame before, on the black the load leaves, and then this one again.
+        const paintEyetun = (g) => {
+          info.stats = draw(g);
+          level = eyetunLevel(g.lt);
+          crossfadePage(out, out, eyetunB, fadeTab, T1_OFFSET, 0, level);
+        };
+        out.fill(UNPAINTED);
         info.stats = draw(f);
-        level = eyetunLevel(f.lt);
-        crossfadePage(out, out, eyetunB, fadeTab, T1_OFFSET, 0, level);
+        if (out.includes(UNPAINTED)) {
+          const before = frames[f.index - 1];
+          out.fill(0);
+          if (before && before.mode === 'eyetun') paintEyetun(before);
+          paintEyetun(f);
+        } else {
+          level = eyetunLevel(f.lt);
+          crossfadePage(out, out, eyetunB, fadeTab, T1_OFFSET, 0, level);
+        }
       } else {
         const k = endIndexByFrame.get(f.index);
         if (k === undefined) return null;

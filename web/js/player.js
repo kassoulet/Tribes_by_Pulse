@@ -10,8 +10,8 @@
 // are shipped.  For a time, live.frameAt gives the demo frame shown then (the measured per-frame scene clock table,
 // assets/timeline/scene1-frames.json: when each frame happened and its tick, not its pixels), and live.render draws
 // it from TRIBES.TP7.  Scenes 1-6's load pauses are replaced by a fast-machine model (js/render/loadmodel.js; the
-// emulator's timing with ?loads=measured).  Across a gap (the eyetun/eyepeop loads, where the original flips nothing,
-// and the depth-of-field stretch the port does not draw) the last frame is held, and the label says so.  Before scene 1's first frame the intro picture
+// emulator's timing with ?loads=measured), and so is eyetun's.  Across a gap (199.6-201.5 s: eyetun is past its end and the
+// original flips nothing) the last frame is held, and the label says so.  Before scene 1's first frame the intro picture
 // comein3.jpg is shown (from the first flip at 2.087 s), decoded by the port.
 //
 // The demo has two parts, each with its own script and module: SCRIPT.UNR on BEGIN.XM, then SCRIPT2.UNR on ALEX.XM
@@ -94,7 +94,7 @@ function describe(s) {
                  `t=${L.time.toFixed(3)}, rate ${L.rate}, credit step ${L.step}, fade level ${L.level})`);
     }
     if (L.model === 'fast') parts.push('when: the fast-machine load model (scene loads taken as instant), not a measured frame time');
-    if (L.held) parts.push(`held since ${L.vt.toFixed(2)} s (the original flips nothing here: scene load, or a stretch the port does not draw)`);
+    if (L.held) parts.push(`held since ${L.vt.toFixed(2)} s (the original flips nothing here: the scene is over, or the next one loads)`);
   } else if (state.source === 'intro') {
     parts.push('picture: the intro picture comein3.jpg, decoded by the port (its 640x480 display is not ported or compared)');
   } else if (state.source === 'black') {

@@ -357,6 +357,22 @@ for (const [t, mode] of [[14.84, 'fade'], [16.0, 'fade'], [44.24, 'scene2'], [61
   check(st.source === 'live' && st.live && st.live.mode === mode && st.live.model === 'fast' && !st.live.held,
         `fast: ${t.toFixed(2)} s drawn live as ${mode} (${st.source}, ${st.live && st.live.mode}, record ${st.live && st.live.record}, t=${st.live && st.live.time})`);
 }
+// eyetun from its Play row (Session 107): derived frames against the hashes node gives for them, twice, after jumps from other
+// pictures (they must not show through); then its last frame stays up until eyepeop's first
+for (const [t, time, want] of [[197.11, 0, 2323371874], [199.22, 211, 1903394785], [61.74, null, null], [198.11, 100, 1995737542], [201.50, 249, 3412785453]]) {
+  await ev(`PLAYER.seek(${t})`);
+  const st = JSON.parse(await ev('JSON.stringify(PLAYER.state())')), h = await ev('PLAYER.hash()');
+  if (time !== null) check(st.live && st.live.mode === 'eyetun' && st.live.time === time && st.live.held === t > 199.8 && h === want,
+        `fast: ${t.toFixed(2)} s is eyetun t=${st.live && st.live.time}${st.live && st.live.held ? ', held' : ''} (${h} vs ${want})`);
+}
+await ev('PLAYER.seek(201.545)');
+check(JSON.parse(await ev('JSON.stringify(PLAYER.state())')).live.mode === 'eyepeop', 'fast: 201.545 s is eyepeop');
+await ev('PLAYER.seek(196.5)');
+await ev('PLAYER.play()');
+await sleep(4500);
+await ev('PLAYER.pause()');
+const eye = JSON.parse(await ev('JSON.stringify(PLAYER.played(true))')).eyetun || { painted: 0 };
+check(eye.painted > 60 && eye.late <= eye.painted * 0.05, `fast: eyetun played: ${eye.painted} of its 250 frames painted, ${eye.late} later than 50 ms, ${(eye.ms / eye.painted).toFixed(1)} ms each (worst ${eye.worst.toFixed(0)})`);
 // outside the windows the measured frames are unchanged
 for (const [t, mode, want] of [[38.20, 'title', 3421847149], [143.80, 'scene6', 4098451192]]) {
   await ev(`PLAYER.seek(${t})`);

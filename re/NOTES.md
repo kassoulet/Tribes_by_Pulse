@@ -4864,3 +4864,26 @@ precision control and still use `libm.js`.
 **eyetun/eyepeop loads: left as measured.** Each scene has one `Init` and no later reset, so an instant load would move the whole scene (0.5 s and
 1.5 s: script rows 25:63 and 26:30, first flips 197.54 and 201.53 s), not only the gap. Its measured hand states and fade levels would have to be moved
 too, and the eyepeop trail blends once per drawn frame, so one frame per tick would also change the picture. Not tried.
+
+## Session 107 (2026-12-25) - the 44.1 kHz clock jump, the eyetun/eyepeop loads
+
+**The clock jump (Session 102) is not about 44.1 kHz.** Reproduced: a fresh page at `?rate=44100`, playing, jump to 240 s, 1.5 s later the clock is at
+245.29 s. The jump call itself takes 3.4-4.9 s: the first jump into eyepeop replays its trail from the scene's first frame, in the page's thread.
+`seek()` started the module first and drew after, so the module played through the replay; while the thread is busy `ac.currentTime`
+does not move and the worklet's messages queue up, which is what the probe of Session 102 saw as a burst. The same page at 48000 Hz does the same
+(clock 244.05 s right after a jump to 240 s that took 3757 ms). fftest had missed it at 48 kHz because its picture checks jump to
+241 s before, which leaves the trail's snapshots (a second jump: 73 ms).
+Fix (`player.js` `seek`): silence the module, draw, then start it at the row asked for. The first jump after it: clock 240.23 s, 0.25 s later.
+The replay still holds the picture for those seconds.
+
+**Rows at 44.1 kHz.** `mptrows.py` with SR=44100, N=44 on both modules, then `node web/tools/cmp-rows.mjs NAME ROWS.json 44100` (new third
+argument): BEGIN.XM 1829/1829 and ALEX.XM 1793/1793 rows in sequence, starts within 0.0010 s of the floor model, which is up to 0.1867 s and 0.1024 s
+off the nominal tempo.
+
+**fftest** now runs the music checks of both parts at 48 and 44.1 kHz, and the first jump into eyepeop on a fresh page at both. It no longer sleeps
+15-30 s after eyepeop jumps (a jump has drawn when it returns), waits for the browser's first window (one run died there), and removes its profile.
+A full run made while another job was loading the machine failed one speed check (travel 21.9 pictures/s, wanted 25).
+
+`test-part2.mjs` on the old capture index `p2.json` (no flip counts per move) compared nothing and exited 0; it fails now. `p2f` is the usable index.
+
+fftest: `ALL CHECKS PASSED`, 176 ok.

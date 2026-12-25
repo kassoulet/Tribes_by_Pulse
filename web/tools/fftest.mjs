@@ -12,7 +12,7 @@ import { spawn } from 'child_process';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { part2Checks } from './ff-part2.mjs';
+import { part2Checks, part2MusicChecks } from './ff-part2.mjs';
 
 const url = process.argv[2];
 if (!url) { console.error('usage: node web/tools/fftest.mjs URL'); process.exit(2); }
@@ -44,9 +44,15 @@ ws.onmessage = (m) => {
   else if (d.method === 'log.entryAdded' && d.params.level === 'error') logs.push(d.params.text);
 };
 const send = (method, params = {}) => new Promise((r) => { const i = ++id; pend.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
-await send('session.new', { capabilities: {} });
+let ctx = null, answer = null;
+for (let i = 0; i < 20 && !ctx; i++) {          // the port answers a little before the browser has its first window
+  if (i) await sleep(300);
+  if (i === 0 || answer.error === 'invalid session id') answer = await send('session.new', { capabilities: {} });
+  answer = await send('browsingContext.getTree', {});
+  ctx = answer.result?.contexts?.[0]?.context ?? null;
+}
+if (!ctx) { console.log('no page in firefox: ' + JSON.stringify(answer)); ff.kill(); process.exit(1); }
 await send('session.subscribe', { events: ['log.entryAdded'] });
-const ctx = (await send('browsingContext.getTree', {})).result.contexts[0].context;
 const ev = async (e) => {
   const r = await send('script.evaluate', { expression: e, target: { context: ctx }, awaitPromise: true, resultOwnership: 'none' });
   if (r.error || r.result?.type === 'exception') console.log('     page error: ' + (r.message || r.result?.exceptionDetails?.text) + ' in ' + e.slice(0, 80));
@@ -184,11 +190,11 @@ for (const [t, rec, time, want] of [[143.80, 3, 313.0799865722656, 4098451192],
 // re/eyeref.py captures are 64000/64000 in node (web/tools/test-eyes.mjs); the hashes are the captures' own pixels
 // Session 101: eyepeop at 203.00, 215.00 and 230.00 s too (the hand state per frame from the 0x118de8 / 0x118e20
 // hooks of re/eyeref.py's second run, all 10 eyepeop captures 64000/64000 in node)
-for (const [t, mode, want, wait] of [[199.70, 'eyetun', 3473241276, 600], [241.00, 'eyepeop', 1619752347, 30000],
-                                     [203.00, 'eyepeop', 544293660, 15000], [215.00, 'eyepeop', 216749639, 20000],
-                                     [230.00, 'eyepeop', 2455777488, 25000]]) {
+for (const [t, mode, want] of [[199.70, 'eyetun', 3473241276], [241.00, 'eyepeop', 1619752347],
+                                     [203.00, 'eyepeop', 544293660], [215.00, 'eyepeop', 216749639],
+                                     [230.00, 'eyepeop', 2455777488]]) {
   await ev(`PLAYER.seek(${t})`);
-  await sleep(wait);
+  await sleep(300);                          // (the seek draws before it returns, a trail replay included)
   const st = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
   const h = await ev('PLAYER.hash()');
   check(st.source === 'live' && st.live && st.live.mode === mode, `${t.toFixed(2)} s is drawn live by ${mode} (${st.live && st.live.mode}, t=${st.live && st.live.time})`);
@@ -387,17 +393,31 @@ await sleep(150);
 check(JSON.parse(await ev('JSON.stringify(PLAYER.state())')).source === 'intro', 'fast: 10.00 s still shows the intro picture');
 check(logs.length === 0, `no console errors on the default page (${logs.length})`);
 await part2Checks({ ev, check, sleep, logs });
-// FF_44K=1: the same at 44.1 kHz (whole-sample ticks differ: the song runs 237.265 s instead of 237.408 s).  Not in
-// the default run: in headless Firefox the forced 44.1 kHz context passed the 30/90/150/200 s seeks and then, after the
-// 240 s seek, its clock ran the module to the song's end within ~0.1 s (ac.currentTime frozen while ~40 blocks were
-// rendered, then catching up; re/NOTES.md Session 102), cause not found; the 48 kHz context never did.
-if (process.env.FF_44K) {
-await send('browsingContext.navigate', { context: ctx, url: url + (url.includes('?') ? '&' : '?') + 'rate=44100', wait: 'complete' });
-for (let i = 0; i < 60; i++) { await sleep(250); if (await ev('window.PLAYER && window.PLAYER.ready') === true) break; }
-await musicChecks(44100);
-check(logs.length === 0, `no console errors after the 44.1 kHz run (${logs.length})`);
+await part2MusicChecks({ ev, check, sleep, logs });
+// The music clock once more, both parts, at the sample rates the page may meet (the whole-sample ticks differ: at 44.1 kHz BEGIN.XM runs
+// 237.264 s instead of 237.408 s).  Each page is fresh, so the first jump into eyepeop has to replay its trail (seconds), and the
+// module must still start at the time asked for.  That was the "clock jump at 44.1 kHz" of Session 102: the module used to be
+// started before the replay.  It happened at 48 kHz too, but the 48 kHz checks above come after jumps that had warmed the trail up.
+for (const rate of [44100, 48000]) {
+  await send('browsingContext.navigate', { context: ctx, url: withQ(url, `rate=${rate}`), wait: 'complete' });
+  for (let i = 0; i < 60; i++) { await sleep(250); if (await ev('window.PLAYER && window.PLAYER.ready') === true) break; }
+  await ev('PLAYER.seek(20)');
+  await ev('PLAYER.play()');
+  await sleep(2500);
+  const cold = JSON.parse(await ev(`(() => { const t0 = performance.now(); PLAYER.seek(240); const w = performance.now();
+    return new Promise((r) => setTimeout(() => { const c = clockSource(); r(JSON.stringify({ c, seek: w - t0, since: (performance.now() - w) / 1000 })); }, 700)); })()`));
+  const gone = cold.c.picture - 240;
+  check(cold.c.rate === rate && cold.c.source === 'music' && gone > 0.2 && gone < cold.since + 0.05,
+        `${rate} Hz, first jump into eyepeop while playing: drawing took ${cold.seek.toFixed(0)} ms, ${cold.since.toFixed(2)} s later the clock is at ${cold.c.picture.toFixed(3)} s (asked: 240)`);
+  if (rate === 44100) {
+    await musicChecks(rate);
+    await part2MusicChecks({ ev, check, sleep, logs });
+  }
+  check(logs.length === 0, `no console errors after the ${rate} Hz page (${logs.length})`);
 }
 
 console.log(fails ? `FAILED: ${fails} check(s)` : 'ALL CHECKS PASSED');
 ff.kill();
+await sleep(1500);
+fs.rmSync(prof, { recursive: true, force: true });
 process.exit(fails ? 1 : 0);

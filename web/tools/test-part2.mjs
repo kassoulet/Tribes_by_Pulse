@@ -82,4 +82,5 @@ for (const [f, s] of per) {
   bad += s.n - s.exact;
   console.log(`${f}: ${s.exact}/${s.n} frames 64000/64000, worst ${s.worst}, mean ${(s.sum / s.n).toFixed(1)}, frames with unsupported polygons ${s.unsupported}, ${(s.ms / s.n).toFixed(1)} ms/frame, slowest ${s.slowest.toFixed(1)}`);
 }
-process.exit(bad ? 1 : 0);
+if (!per.size) console.log('no frame compared: a capture without the flip counts per move (moves[].flips)?');
+process.exit(bad || !per.size ? 1 : 0);

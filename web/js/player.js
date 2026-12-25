@@ -168,11 +168,15 @@ function countFrame(mode, ms) {
 
 function seek(seconds) {
   paintedMode = null;
-  state.position = Math.max(0, Math.min(state.duration, seconds));
-  tBase = state.position; wall0 = nowS();
-  if (state.playing) syncMusic(true);
+  const asked = Math.max(0, Math.min(state.duration, seconds));
+  state.position = state.playing ? musicStart(asked) : asked;
+  // Draw first, start the module after: the first jump into eyepeop replays its trail and holds this thread for seconds, and a
+  // module started before that has played on by as much when the clock is next read (re/NOTES.md Session 107).
+  if (musicOn) song.cp.pause();
   state.picture = null;
   paint();
+  tBase = state.position; wall0 = nowS();
+  if (state.playing) syncMusic(true, asked);
   seekBar.value = String(state.position);
   timeLabel.textContent = `${state.position.toFixed(2)} s`;
 }
@@ -283,10 +287,17 @@ async function initAudio() {
   }
 }
 
-/** Start, move, change or stop the module so that it matches the clock's position (after a seek, play, pause, or a part's end). */
-function syncMusic(force) {
+/** Where the clock starts from after a jump to demo time t while playing: the module can only start at a row, so the start of t's row. */
+function musicStart(t) {
+  const part = partAt(t);
+  if (audioState !== 'ready' || !part || t < part.start || t >= part.end) return t;
+  return part.start + part.clock.rows[rowAtTime(part, t)].t;
+}
+
+/** Start, move, change or stop the module so that it matches the clock's position (after a seek, play, pause, or a part's end).
+ *  t: the demo time asked for. */
+function syncMusic(force, t = state.position) {
   if (audioState !== 'ready') return;
-  const t = state.position;
   const part = partAt(t);
   const inSong = state.playing && t >= part.start && t < part.end;
   if (inSong && (!musicOn || force || part !== song)) {

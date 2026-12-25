@@ -260,14 +260,16 @@ missing, with what is measured about each:
    48 kHz by up to 0.0435 s at the song's end, at 44.1 kHz by 0.19 s); the player follows the rows themselves and
    scales the time inside a row, so the picture is on the row being heard. libopenmpt's own seconds are not used:
    its duration (and set_position_seconds) follow a fixed estimate, 237.40775 s at 44.1 kHz too. Measured in
-   headless Firefox (`web/tools/fftest.mjs`, 48 kHz context): before 14.79 s the clock is the wall clock; crossing 14.79 s while playing starts the module; after seeks to 30/90/150/200/240 s while
+   headless Firefox (`web/tools/fftest.mjs`, 48 kHz and 44.1 kHz contexts; the numbers are the 48 kHz ones): before 14.79 s the clock is the wall clock; crossing 14.79 s while playing starts the module; after seeks to 30/90/150/200/240 s while
    playing the clock source is the music and libopenmpt's (order,row) equals the port's row at the last block's
    demo time; 8 s of uninterrupted play from 100 s: picture advanced 7.905 s in 7.906 s of wall time, monotonic, within
    -0.049..+0.036 s of the last rendered block; every row change fell where the whole-sample model puts it (0 resyncs); playing over 252.24 s goes on with ALEX.XM, playing into 608.56 s stops
-   player and module; pause stops the module. With a forced 44.1 kHz context (`FF_44K=1`) the 30/90/150/200 s
-   seeks pass the same checks, but after the 240 s seek the context's clock ran the module to its end within ~0.1 s
-   (currentTime frozen while ~40 blocks rendered, then catching up): not understood, not seen at 48 kHz, so the
-   44.1 kHz case is **not verified**. **Nobody has listened to it** (headless only), and the original's own
+   player and module; pause stops the module. The same checks pass
+   with the context forced to 44.1 kHz (`?rate=44100`), in both parts, with 0 resyncs; outside the browser all 1829 and 1793 rows of
+   the two modules start within 1 ms of the tick model at 44.1 kHz (`cmp-rows.mjs`). The clock jump once reported at 44.1 kHz was a fault of
+   the player at any rate: a jump while playing started the module before drawing, and the first jump into eyepeop draws for about
+   4 s (its trail is replayed), so the clock came back that far ahead. Now the picture is drawn first and the module started
+   after it (Session 107); that first jump still holds the picture, in silence, for those seconds. Other rates were not tried. **Nobody has listened to it** (headless only), and the original's own
    mix and its 140 Hz tick quantisation are not compared; the residual of
    the script against the original's music position stays the measured +-0.02 s around MUSIC_START (Session 45).
 5. **Texture-binding branches.** `data/mattex.js` models the 14 scenes' 82 flat and 184 named materials; the 8-bit

@@ -32,6 +32,14 @@ const EMULATOR_FLIPS = [
 ];
 const SCENES = ['travel', 'scene7', 'scene8', 'girl', 'scene9', 'creds', 'endscreen'];
 
+/** The module that sounds, its row, and the row the port's clock gives for the last sample rendered.  renderedTime is the end of the
+ *  block, so half a sample back: ALEX.XM has blocks that end exactly on a row's start. */
+const musicOf = (json) => async () => {
+  const c = await json('clockSource()');
+  const row = c.renderedTime === null ? null : await json(`PLAYER.rowAt(${c.renderedTime - 0.5 / c.rate})`);
+  return { c, match: !!row && row.order === c.order && row.row === c.row };
+};
+
 export async function part2Checks({ ev, check, sleep, logs }) {
   const json = async (e) => JSON.parse(await ev(`JSON.stringify(${e})`));
   const node = createPart2Live(new Tp7(new Uint8Array(fs.readFileSync(path.resolve(import.meta.dirname, '../assets/tribes.tp7')))));
@@ -84,13 +92,32 @@ export async function part2Checks({ ev, check, sleep, logs }) {
   const box = await json(`(() => { const r = document.getElementById('screen').getBoundingClientRect(); return { w: r.width, h: r.height }; })()`);
   check(Math.abs(box.w / box.h - 4 / 3) < 0.005, `part 2 is shown at ${(box.w / box.h).toFixed(4)} (4:3)`);
 
-  /** The module that sounds, its row, and the row the port's clock gives for the last sample rendered.  renderedTime is the end of the
-   *  block, so half a sample back: ALEX.XM has blocks that end exactly on a row's start. */
-  const music = async () => {
-    const c = await json('clockSource()');
-    const row = c.renderedTime === null ? null : await json(`PLAYER.rowAt(${c.renderedTime - 0.5 / c.rate})`);
-    return { c, match: !!row && row.order === c.order && row.row === c.row };
-  };
+  const music = musicOf(json);
+  await ev('PLAYER.play()');
+  await sleep(2500);                                     // the first Play loads libopenmpt
+  // every scene plays in real time: the music leads, the picture keeps up
+  for (const [mode, t] of [['travel', 2], ['scene7', 30], ['scene7', 100], ['scene7', 131], ['scene8', 148], ['scene8', 187], ['girl', 205], ['scene9', 240],
+                           ['scene9', 259], ['creds', 298], ['endscreen', 310.3]]) {
+    await ev(`PLAYER.seek(${two.start + t})`);
+    await sleep(700);
+    await ev('PLAYER.played(true)');
+    const a = await json('({ w: performance.now(), p: PLAYER.state().position })');
+    await sleep(mode === 'endscreen' ? 1200 : 4000);
+    const b = await json('({ w: performance.now(), p: PLAYER.state().position, all: PLAYER.played() })');
+    const s = b.all[mode] || { painted: 0, late: 0, ms: 0, worst: 0, gap: 0 }, wall = (b.w - a.w) / 1000, rate = (b.p - a.p) / wall;
+    const m = await music();
+    check(m.c.module === 'ALEX.XM' && m.match && Math.abs(rate - 1) < 0.03 && s.painted / wall > 25 && s.late <= s.painted * 0.05,
+          `${mode} from ${(two.start + t).toFixed(1)} s: ${(s.painted / wall).toFixed(1)} pictures/s, ${s.late} of ${s.painted} later than 50 ms (longest gap ${s.gap.toFixed(0)}), ` +
+          `${(s.ms / s.painted).toFixed(1)} ms each (worst ${s.worst.toFixed(0)}), clock rate ${rate.toFixed(3)}, ${m.c.order}:${m.c.row} ${m.match ? 'as' : 'NOT as'} the row clock`);
+  }
+  await ev('PLAYER.pause()');
+}
+
+/** The music clock in and around part 2, at whatever rate the page's AudioContext runs; `ev`, `check`, `sleep`, `logs` as above. */
+export async function part2MusicChecks({ ev, check, sleep, logs }) {
+  const json = async (e) => JSON.parse(await ev(`JSON.stringify(${e})`));
+  const music = musicOf(json);
+  const [, two] = await json('PLAYER.parts()');
 
   // from part 1 into part 2, playing
   await ev(`PLAYER.seek(${two.start - 2.5})`);
@@ -105,22 +132,6 @@ export async function part2Checks({ ev, check, sleep, logs }) {
   const lost = (w1 - w0) / 1000 - (now.position - p0);
   check(m.c.module === 'ALEX.XM' && m.c.source === 'music' && m.match && now.playing && now.live.mode === 'travel' && lost > -0.05 && lost < 0.35,
         `playing on into part 2: ${m.c.module} at ${m.c.order}:${m.c.row}, picture ${now.live.mode} at ${now.position.toFixed(2)} s; the change cost ${(lost * 1000).toFixed(0)} ms`);
-
-  // every scene plays in real time: the music leads, the picture keeps up
-  for (const [mode, t] of [['travel', 2], ['scene7', 30], ['scene7', 100], ['scene7', 131], ['scene8', 148], ['scene8', 187], ['girl', 205], ['scene9', 240],
-                           ['scene9', 259], ['creds', 298], ['endscreen', 310.3]]) {
-    await ev(`PLAYER.seek(${two.start + t})`);
-    await sleep(700);
-    await ev('PLAYER.played(true)');
-    const a = await json('({ w: performance.now(), p: PLAYER.state().position })');
-    await sleep(mode === 'endscreen' ? 1200 : 4000);
-    const b = await json('({ w: performance.now(), p: PLAYER.state().position, all: PLAYER.played() })');
-    const s = b.all[mode] || { painted: 0, late: 0, ms: 0, worst: 0, gap: 0 }, wall = (b.w - a.w) / 1000, rate = (b.p - a.p) / wall;
-    m = await music();
-    check(m.c.module === 'ALEX.XM' && m.match && Math.abs(rate - 1) < 0.03 && s.painted / wall > 25 && s.late <= s.painted * 0.05,
-          `${mode} from ${(two.start + t).toFixed(1)} s: ${(s.painted / wall).toFixed(1)} pictures/s, ${s.late} of ${s.painted} later than 50 ms (longest gap ${s.gap.toFixed(0)}), ` +
-          `${(s.ms / s.painted).toFixed(1)} ms each (worst ${s.worst.toFixed(0)}), clock rate ${rate.toFixed(3)}, ${m.c.order}:${m.c.row} ${m.match ? 'as' : 'NOT as'} the row clock`);
-  }
 
   // jumps while playing change the module with the part, both ways
   for (const [t, module] of [[90, 'BEGIN.XM'], [two.start + 150, 'ALEX.XM'], [200, 'BEGIN.XM'], [two.start + 20, 'ALEX.XM'], [two.start + 280, 'ALEX.XM']]) {

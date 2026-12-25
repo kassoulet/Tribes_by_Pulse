@@ -323,6 +323,7 @@ async function musicChecks(wantRate) {
   const rs = JSON.parse(await ev('JSON.stringify(clockSource())'));
   check(rs.resyncs === 0, `every libopenmpt row change fell where the whole-sample tick model puts it (+-1 ms): ${rs.resyncs} resyncs`);
   await ev('PLAYER.pause()');
+  await sleep(100);   // pause is a message to the audio thread: blocks rendered before it arrives still report their position
   const p1 = JSON.parse(await ev('JSON.stringify(clockSource())'));
   await sleep(600);
   const p2 = JSON.parse(await ev('JSON.stringify(clockSource())'));

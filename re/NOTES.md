@@ -5018,3 +5018,28 @@ Negative results: the first rows of scene 2 have 41 pixels (row 0, x 277-317) bl
 top edge, seen only in the fast run, not solved. Comparing title particles directly gave 2000-3700 pixels until both started on the same picture (0.037 s apart).
 The audio clock moves in steps, so of 60 pictures a second Firefox repeats some: 51-54 new ones in every scene.
 
+
+## Session 110 (2026-12-26) - a clock without steps: a new picture at every refresh
+
+**Cause, measured.** Every refresh of 4 s at 18 places, headless Firefox, 60 Hz, load 1-1.4: refreshes 16.1-17.1 ms apart, 60 a second, but `AudioContext.currentTime` moves by 10.7 or
+21.3 ms (512 or 1024 samples at 48 kHz) from one refresh to the next. 49.6-54.5 new pictures a second; where the picture moves all the time, every repeat (22-32 per 4 s) fell on a refresh where the audio clock had
+moved by less than a 70 Hz tick (14.3 ms). Not drawing time: scene7 at 352 s lost 3 refreshes a second to it, no other place more than one.
+The row anchors do not help: `anc.at` is read from the same stepping clock.
+
+**Fix.** `js/smoothclock.js`, as in Dope's player: the refresh's own time (the argument of the requestAnimationFrame callback, evener than `performance.now()`) plus a pull towards the audio
+clock of 3 per second of the distance, so its strength does not depend on the screen's rate. More than 0.1 s behind: jump there. More than 0.1 s ahead: stand still. It cannot run backwards, since the pull is at most 30 % of
+the time passed. It starts only when the module is heard (`cur()` stands at `tBase` until then). Pausing keeps the position on the screen; before, the clock was read once more.
+
+**A sound that starts late.** After 1 s without a block the clock is the wall clock; when the module came, the clock went back to where the module started, by seconds. Now the first block starts the module again at
+the picture's place, and the picture waits for the part of the row before it.
+
+**Checks** (`web/tools/ff-clock.mjs`, part of `fftest.mjs`; alone with `--clock`, another screen with `--hz=144`): README, "Picture rate". Not seen in any run: a step backwards.
+A fault of the first version, found by the full `fftest.mjs`: a jump while playing to a time before the music (5 s) did not restart the smooth clock, which then waited at its old, later time and
+started the module there. A check for it is in `ff-clock.mjs`.
+Negative results: the first limit for the worst distance (40 ms) failed once at scene8 with 45.0 ms, on a refresh that came late: the refresh's time is then older than the audio clock read in it. The limit is 60 ms now.
+Places without 60 new pictures by the demo itself: the depth-of-field pictures at a constant level, the picture held before a Play row, the end screens' still parts.
+At 144 Hz scene 5 makes 58 pictures a second, scene7 64, scene8 67 (with the test's own hashing on the same thread).
+**Full `fftest.mjs`**: before the change 165 ok and 2 failed at load 3-5 (travel from 254.2 s 15.9 pictures/s, scene7 from 282.2 s 43.6), after it 195 ok, `ALL CHECKS PASSED`, at load 4-6. A run of the new player
+in between, at load 4-7.6, failed at the same two places and at scene7 352.2 s (16.7, 46.2, 43.0). That is the known slow path (Session 109): once travel or scene7 skips a picture, the next one costs up to 60 ms, so it does not
+get out again while the machine is busy. Same places alternately, 4 s each, load 4-6: old player travel 53.0 and 17.5/s, scene7 at 352 s 47.8 and 27.8/s; new player 59.8, 60.0, 59.3, 60.0. Not solved, only not worse in these runs.
+Not run: `test-eyejump.mjs` and `test-part2seek.mjs` to the end (slow; their modules did not change), `test-rows.mjs` and `test-part2live.mjs` (dumps not on disk), Chrome, a real screen; nobody listened.

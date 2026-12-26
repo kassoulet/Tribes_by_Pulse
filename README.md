@@ -129,8 +129,15 @@ That run starts eyepeop at 201.32 s, 0.23 s before the player.
 
 **Not** compared: eyepeop's pictures between two trail steps (no original run has it), the odd-tick pictures of scene7 and girl, and part 2 at more than the emulator's 50 MIPS rate.
 
-**In headless Firefox** (60 Hz screen, `web/tools/fftest.mjs`, load about 4): every scene of both parts shows **51-54 different pictures a second**, at most 2 of about 160-215 per
-spot more than 50 ms after the one before, 4-15 ms to draw one. It is not 60 because the audio clock moves in steps, so some refreshes repeat a picture.
+**In headless Firefox** (60 Hz screen, `web/tools/fftest.mjs`, load about 4): every scene of both parts shows **a new picture at every refresh, 59-60 a second**
+(56-60 in scene 5 at 95 s, where drawing one takes up to a refresh now and then), 4-15 ms to draw one. Until Session 110 it was 49-55: Firefox moves the audio clock in
+steps of 10.7 or 21.3 ms, so some refreshes repeated a picture. The pictures now follow a clock of their own (`js/smoothclock.js`): it goes by the time of the refreshes
+and is pulled towards the audio clock. Measured per refresh (`fftest.mjs URL --clock`, 17 places, load 2-3): **2.9 ms from the audio clock on average, 38.6 ms at worst** (a
+late refresh), at most 0.2 ms apart on average at the start and at the end of 40 s, never backwards while playing. It holds after a pause, a jump, 4 s behind another tab, a
+blocked page, 1.5 s without sound (the picture waits, at most 0.1 s ahead) and a sound that starts 3 s late (the module then starts where the picture is). On a simulated 144 Hz
+screen (`--hz=144`) 70 new pictures/s, except scene 5 (58), scene7 (64) and scene8 (67), which drawing time holds back. Pressing play starts the module at the start of its
+row, so the picture goes back by up to a row then.
+On a busy machine (load 4-7) travel and scene7 can still fall to 16-46 a second and stay there, before Session 110 as after it: a picture after a skipped one costs up to 60 ms there.
 Played pictures equal a jump to their time (part 1, 15-50 per spot, all; part 2 in node with skipped refreshes, all). Slower: the first jump into
 eyepeop on a fresh page (0.6-0.9 s) and scene7, scene8 and travel where their pictures have gaps, on a machine that cannot keep up.
 
@@ -348,7 +355,7 @@ missing, with what is measured about each:
    The picture clock is the music while it plays: libopenmpt's (order, row) and the samples rendered since that
    row's start, plus the AudioContext time since the last block arrived, minus one block and the output latency (the
    moral hard candy player's rule; **in Firefox the output latency is not read**, because reading it froze the page, so the picture is
-   early there by that delay, unmeasured); before 14.79 s, and if no audio arrives within 1 s, it is the wall clock. A seek while playing restarts the module at the start of the row that holds the seek time
+   early there by that delay, unmeasured), smoothed (see "Picture rate"); before 14.79 s, and if no audio arrives within 1 s, it is the wall clock. A seek while playing restarts the module at the start of the row that holds the seek time
    (`set_position_order_row`), pause pauses it. libopenmpt plays the same 1829 rows in the same (order, row) order as
    the port's row clock (`mptrows.py` vs `rowClock`: 1829/1829; the module has no E6x/EEx/Bxx cell), but with
    whole-sample ticks (floor(rate x 2.5 / BPM) samples), so its rows run early against the nominal 2.5/BPM s (at

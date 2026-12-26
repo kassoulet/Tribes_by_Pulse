@@ -14,9 +14,12 @@ import net from 'net';
 import os from 'os';
 import path from 'path';
 import { part2Checks, part2MusicChecks } from './ff-part2.mjs';
+import { clockChecks, AUDIO_HOOK } from './ff-clock.mjs';
 import { makeLive, drawAt } from './live-node.mjs';
 
 const url = process.argv[2], QUICK = process.argv.includes('--quick');       // --quick: part 1's jumps and playing only
+const CLOCK = process.argv.includes('--clock');            // --clock: only the picture clock (ff-clock.mjs)
+const HZ = Number((process.argv.find((a) => a.startsWith('--hz=')) || '').slice(5));      // --hz=144: a screen of another refresh rate
 if (!url) { console.error('usage: node web/tools/fftest.mjs URL'); process.exit(2); }
 // a port nobody listens on: another headless Firefox there would answer in place of ours
 let port;
@@ -26,7 +29,7 @@ const snapDir = path.join(os.homedir(), 'snap/firefox/common');
 const prof = fs.mkdtempSync(path.join(fs.existsSync(snapDir) ? snapDir : os.tmpdir(), 'ffprof-'));
 // autoplay allowed, so the script-called play() can start the AudioContext (the music clock is checked below)
 fs.writeFileSync(path.join(prof, 'user.js'), 'user_pref("browser.shell.checkDefaultBrowser", false);\n' +
-  'user_pref("media.autoplay.default", 0);\nuser_pref("media.volume_scale", "0.0");\nuser_pref("media.autoplay.blocking_policy", 0);\n');
+  'user_pref("media.autoplay.default", 0);\nuser_pref("media.volume_scale", "0.0");\nuser_pref("media.autoplay.blocking_policy", 0);\n' + (HZ ? `user_pref("layout.frame_rate", ${HZ});\n` : ''));
 const ff = spawn('firefox', ['--headless', '--no-remote', '--profile', prof, `--remote-debugging-port=${port}`, '--width=1100', '--height=900'], { stdio: 'ignore' });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -58,6 +61,7 @@ for (let i = 0; i < 20 && !ctx; i++) {          // the port answers a little bef
 }
 if (!ctx) { console.log('no page in firefox: ' + JSON.stringify(answer)); ff.kill(); process.exit(1); }
 await send('session.subscribe', { events: ['log.entryAdded'] });
+await send('script.addPreloadScript', { functionDeclaration: AUDIO_HOOK });
 const ev = async (e) => {
   const r = await send('script.evaluate', { expression: e, target: { context: ctx }, awaitPromise: true, resultOwnership: 'none' });
   if (r.error || r.result?.type === 'exception') console.log('     page error: ' + (r.message || r.result?.exceptionDetails?.text) + ' in ' + e.slice(0, 80));
@@ -98,6 +102,7 @@ check(st0.liveFrames > 0 && !st0.liveError, `live renderer loaded: ${st0.liveFra
 // Jumps all over part 1, back and forth: the page must show what the same modules draw in node, where they are compared with the
 // original (test-loadmodel.mjs, test-measured.mjs, test-fastref.mjs).
 const node = await makeLive();
+if (CLOCK) { await clockChecks({ ev, send, ctx, url, check, sleep, logs, node }); await finish(); }
 const spots1 = [15.2, 18.7, 22.1, 27.0, 27.2, 30, 33, 35.29, 35.31, 36, 38.2, 41, 44.1, 44.2, 49.4, 55, 61, 62, 66, 70.7, 70.9, 74.04, 74.06, 77, 81, 85,
   88, 93.3, 97, 101, 106.7, 110, 115, 119, 123, 128, 130.5, 135, 141, 143.8, 148, 152.7, 153.6, 155, 158, 161.6, 165, 172, 182, 188.3, 193, 197.2, 199,
   201.6, 203, 215, 227.3, 230, 241, 244.7, 246];
@@ -367,4 +372,5 @@ console.log('     first jump, ms, fresh page -> prepared page: ' + spots.map((t,
 check(spots.every((_, i) => cold[i].hash === warm[i].hash), `the same ${spots.length} pictures on both`);
 check(logs.length === 0, `no console errors during the jumps (${logs.length})`);
 
+await clockChecks({ ev, send, ctx, url, check, sleep, logs, node });
 await finish();

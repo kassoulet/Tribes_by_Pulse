@@ -20,6 +20,7 @@
 // painted pixels and `PLAYER.timeline()` the parsed script.
 
 import { REFRESH_HZ } from './render/scenestate.js';
+import { SmoothClock } from './smoothclock.js';
 
 const ctx = document.getElementById('screen').getContext('2d', { alpha: false, willReadFrequently: true });
 const playButton = document.getElementById('play');
@@ -178,7 +179,7 @@ function seek(seconds) {
   if (musicOn) song.cp.pause();
   state.picture = null;
   paint();
-  tBase = state.position; wall0 = nowS();
+  tBase = state.position; wall0 = nowS(); smooth.restart();
   if (state.playing) syncMusic(true, asked);
   seekBar.value = String(state.position);
   timeLabel.textContent = `${state.position.toFixed(2)} s`;
@@ -206,13 +207,14 @@ function seek(seconds) {
 let ac = null, audioState = 'off', audioError = null, resyncs = 0;
 let song = null;          // the part whose module is playing or was last; part.cp is its libopenmpt player, part.rowOf its rows
 let musicOn = false, anc = null, seekRow = -1, waitSince = 0, wallMode = false, tBase = 0, wall0 = 0;
+const smooth = new SmoothClock();                         // what the pictures follow: cur() without the audio clock's steps
 const nowS = () => performance.now() / 1000;
 const block = () => 128 / ac.sampleRate;
 // Reading outputLatency froze the page for good in Firefox (13 loads of 13, against 0 of 60 without; re/NOTES.md Session 105),
 // so it is not read there, and the picture runs ahead of the sound by the output's delay, which is then unknown.
 const ASK_LATENCY = !/Firefox/.test(navigator.userAgent);
 const lat = () => block() + ((ASK_LATENCY && ac.outputLatency) || ac.baseLatency || 0);
-const rearm = () => { anc = null; waitSince = nowS(); wall0 = nowS(); wallMode = false; };
+const rearm = () => { smooth.restart(); anc = null; waitSince = nowS(); wall0 = nowS(); wallMode = false; };
 
 /** The length of row k of a part (default: the one playing): the port's (nominal ticks) and libopenmpt's (whole-sample ticks at the context's rate). */
 const portLen = (k, part = song) => { const r = part.clock.rows[k]; return r.speed * 2.5 / r.bpm; };
@@ -251,6 +253,13 @@ function onBlock(part, d) {
   if (seekRow >= 0) {                                    // the first block after a seek starts at the row's start
     if (k !== seekRow) return;                           // (a block rendered before the seek was applied)
     seekRow = -1;
+    if (wallMode) {                                      // the sound comes late: start it again where the picture is now
+      const reached = state.position;
+      wallMode = false;
+      syncMusic(true, reached);
+      tBase = state.position = reached;                  // (the row's start is a little earlier: the picture waits for it)
+      return;
+    }
     anc = { k, start: d.pos - block(), pos: d.pos, at };
     return;
   }
@@ -316,7 +325,7 @@ function syncMusic(force, t = state.position) {
     wallMode = silent;
   } else if (!inSong && musicOn) {
     song.cp.pause();
-    musicOn = false; anc = null; tBase = t; wall0 = nowS();
+    musicOn = false; anc = null; tBase = t; wall0 = nowS(); smooth.restart();
   }
 }
 
@@ -330,11 +339,10 @@ function play() {
 }
 function pause() {
   const was = state.playing;
-  if (was) state.position = refreshAt(cur());
   state.playing = false; tBase = state.position;
   playButton.textContent = 'play';
   if (musicOn) { song.cp.pause(); musicOn = false; anc = null; }
-  if (was) paint();                                       // the picture of the time the clock stops at
+  if (was) paint();                                       // nothing new unless no refresh came since the play
 }
 
 // The original's screen is refreshed 70.086 times a second (render/scenestate.js).  While playing, the clock is
@@ -342,9 +350,10 @@ function pause() {
 const refreshAt = (t) => (t >= state.duration ? state.duration : Math.max(tBase, Math.floor(t * REFRESH_HZ) / REFRESH_HZ));
 
 let toLoad = true, loadedAt = 0;
-function tick() {
+function tick(stamp) {
   if (state.playing) {
-    const now = cur();
+    const heard = cur();                                  // stands at tBase until the module sounds
+    const now = heard > tBase || smooth.time !== null ? smooth.at(heard, stamp / 1000) : heard;
     state.position = refreshAt(now);
     if (!musicOn && audioState === 'ready' && now >= MUSIC_START && now < state.duration) {
       syncMusic(false, now);                                // the wall clock reached the music's start
@@ -370,7 +379,7 @@ window.clockSource = () => {
     source: !state.playing ? 'paused' : musicOn ? (anc ? 'music' : wallMode ? 'wall (no audio)' : 'waiting') : 'wall',
     audio: audioState, error: audioError, ctx: ac ? ac.state : null, latency: ac ? lat() : null, rate: ac ? ac.sampleRate : null,
     module: part ? part.module : null, partEnd: part ? part.end : null,
-    picture: cur(), musicPos: cp ? cp.getCurrentTime() || 0 : null, order: cp ? cp.order : null, row: cp ? cp.row : null,
+    picture: state.position, heard: cur(), smooth: smooth.time, musicPos: cp ? cp.getCurrentTime() || 0 : null, order: cp ? cp.order : null, row: cp ? cp.row : null,
     // the demo time of the last rendered block's end (its row's start + samples since, scaled), and the chain resyncs
     renderedTime: anc ? part.start + rows[anc.k].t + (anc.pos - anc.start) * portLen(anc.k, part) / mptLen(anc.k, part) : null,
     blockRow: k === undefined ? null : k, resyncs,

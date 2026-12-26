@@ -175,7 +175,9 @@ until <code>Play</code>, and the first frame of a scene sets the clock to 0 (<co
 <code>SetCam</code> before it named. Scene 3, for example, starts at 61.97 s instead of 64.14 s. Camera changes take effect on their script
 line. The original counts time at 100 Hz and never waits for the screen, so a fast machine shows a new picture at every refresh, and so does the
 player: 70 a second, as the original's 320x200 screen (a 60 Hz display shows 60). The emulator only managed 11 to 20.</p>
-<p><b>Jumping into the second eye scene.</b> Each of its pictures is blended half and half with the one before, enlarged. A jump would have to
+<p><b>Jumping into the second eye scene.</b> Each of its pictures is blended half and half with the one before, enlarged. At 70 pictures a
+second that trail would be five times shorter than at the emulator's 13, so here only every fifth picture goes into it: our choice, as is
+letting the particles of two scenes of part 2 be born 50 times a second. A jump would have to
 replay the scene from its first frame, but in 16-bit colour the past fades out for good: the player starts 24 to 64 frames back, once from a black and
 once from a white screen. When both arrive at the same picture, so does anything in between, and the picture is exact.</p>
 <p><b>The pause before the second eye scene.</b> The picture stands still, nearly black, from 199.6 to 201.5 s. That is not loading:

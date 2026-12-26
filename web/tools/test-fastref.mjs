@@ -98,7 +98,7 @@ for (const d of lines) {
 }
 for (const f of table) if (f.mode === 'title' && f.vt < windows[0].titleT - 0.2) f.mode = 'fade';
 for (const f of table) if (f.mode === 'fade') f.t0 = f.r - (f.level ?? 0) / 2;               // creditLevel(r, t0) = the level of the call
-const own = await makeLive({ loads: 'measured', table });
+const own = await makeLive({ table });
 const totals = new Map();
 own.frames.forEach((g, index) => {
   if (!g.flip) return;

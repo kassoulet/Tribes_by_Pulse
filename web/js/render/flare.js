@@ -61,7 +61,7 @@ function addSaturated(a, b) {
  * 0x129808: draw one node's sprite.  The rectangle (x, y) +- (rx, ry) / 2 is clipped to the page, the texture steps
  * are size / rx and size / ry in 16.16, starting at the first pixel's own offset into the sprite.
  */
-export function drawFlare(page, node, texture, width, height, stride) {
+export function drawFlare(page, node, texture, width, height, stride, guard = null) {
   const { x, y, rx, ry } = node, table = node.object.table;
   if (!table) return 0;
   const x0 = x - rx * 0.5, y0 = y - ry * 0.5, x1 = x + rx * 0.5, y1 = y + ry * 0.5;
@@ -78,6 +78,7 @@ export function drawFlare(page, node, texture, width, height, stride) {
   for (let row = top; row < bottom; row++, v = (v + stepV) | 0) {
     const line = ((v >> 16) & 0xff) * texture.width;
     let u = startU;
+    if (guard && page.subarray(row * stride + left, row * stride + right).includes(guard.colour)) guard.mixed = true;
     for (let p = row * stride + left, end = row * stride + right; p < end; p++, u = (u + stepU) | 0)
       page[p] = addSaturated(page[p], table[texture.pixels[line + ((u >> 16) & 0xff)] || 0]);
   }

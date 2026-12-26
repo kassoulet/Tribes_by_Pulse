@@ -5,9 +5,9 @@
 // The hashes are FNV-1a of the captures' pixels (scene 1, title: of node frames compared with them, 64000/64000).
 //
 // usage: node web/tools/test-measured.mjs
-import { makeLive, drawAt } from './live-node.mjs';
+import { makeLive, measuredTable, drawAt } from './live-node.mjs';
 
-const live = await makeLive({ loads: 'measured' });
+const live = await makeLive({ table: measuredTable() });
 let wrong = 0, n = 0;
 for (const [t, mode, want] of [
   [22.10, 'fade', 647785075], [38.20, 'title', 3421847149], [49.43, 'scene2', 1973706742], [64.21, 'scene3', 1654902647],

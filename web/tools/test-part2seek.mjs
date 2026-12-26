@@ -18,6 +18,7 @@ import { fillScene } from '../js/data/scenefill.js';
 import { buildScene } from '../js/render/scenebuild.js';
 import { CONSTS } from '../js/render/meshanim.js';
 import { titleParticlesSetup, updateParticle } from '../js/render/particles.js';
+import { makeLive } from './live-node.mjs';
 import { createPart2Live, TRAIL_STARTS } from '../js/render/part2live.js';
 
 const web = path.resolve(import.meta.dirname, '..');
@@ -31,11 +32,10 @@ const same = (a, b) => a.index === b.index && (a.seed >>> 0) === (b.seed >>> 0);
 const show = (r) => `index ${r.index}, seed 0x${(r.seed >>> 0).toString(16)}`;
 
 { // part 1's draws from the random table: one title particle update per TitleParticles frame (live.js advanceTitle)
-  const table = JSON.parse(fs.readFileSync(path.join(web, 'assets/timeline/scene1-frames.json'), 'utf8'));
   const scene = buildScene(fillScene(parseUexp(tp7.open('SCENE1.EXP'))), CONSTS, 0);
-  const { rec, rng } = titleParticlesSetup(tp7, scene, table.titleSetupTime ?? 342.239990234375);
-  const title = table.frames.filter((f) => f.mode === 'title');
-  for (const f of title) updateParticle(rec, Math.fround((f.time ?? 0) * 0.5), rng, { particlesOn: false });
+  const { rec, rng } = titleParticlesSetup(tp7, scene, 1000);
+  const title = (await makeLive()).frames.filter((f) => f.mode === 'title');
+  for (const f of title) updateParticle(rec, Math.fround(f.time * 0.5), rng, { particlesOn: false });
   check(same(rng, TRAIL_STARTS['SCENE7.EXP']), `scene7.exp starts with what part 1's ${title.length} title frames leave: ${show(rng)}`);
 }
 

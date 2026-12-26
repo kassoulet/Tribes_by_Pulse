@@ -20,7 +20,7 @@ import { updateCamera } from './camera.js';
 import { renderSceneFrame } from './sceneframe.js';
 import { sceneLights } from './scenelights.js';
 import { sceneFlares } from './flare.js';
-import { createTrails, advanceTrails, saveTrails, restoreTrails } from './trails.js';
+import { createTrails, advanceTrails, betweenSteps, saveTrails, restoreTrails } from './trails.js';
 import { buildFadeBuffer, T1_OFFSET } from './fadeTables.js';
 import { crossfadePage, PAGE_PIXELS } from './pageblend.js';
 import { dofText as overlay } from './dof.js';
@@ -176,14 +176,21 @@ export function createPart2(tp7, { rng = { ...PART2_RNG } } = {}) {
     return paint(page, advance(file, cam, index), file, cam, index);
   }
 
-  /** The picture of the frame `advance` has just moved the scene to. */
-  function paint(page, sc, file, cam, index) {
-    const { parsed, materials, scene, trails, flares, flareList, camera } = sc;
+  /** The picture of the frame `advance` has just moved the scene to; with `between`, of the later frame `cam` that comes before the next one.
+   *  `guard`: see renderSceneFrame; guard.unpainted then says whether pixels of the page are still that colour. */
+  function paint(page, sc, file, cam, index, between = false, guard = null) {
+    const { parsed, materials, scene, trails, flares, flareList } = sc;
+    let { camera } = sc;
+    if (between) { camera = saveCamera(camera); updateCamera(camera, cam.time); }
     const stats = renderSceneFrame(page, scene, camera, materials, {
       time: cam.time, stamp: 4, normalScale: 127, normalBias: 128, clear: CLEARS.has(file) ? 0 : null,
-      lights: sceneLights(parsed.lights, cam.time), flares: flares ? flareList : null, flareTexture,
-      particles: trails ? trails.emitters : [],
+      guard, lights: sceneLights(parsed.lights, cam.time), flares: flares ? flareList : null, flareTexture,
+      particles: !trails ? [] : between ? betweenSteps(trails, cam.time) : trails.emitters,
     });
+    if (guard) {
+      guard.unpainted = page.includes(guard.colour);
+      if (guard.unpainted && cam.ethnoTicks !== undefined) guard.mixed = true;       // the fade changes the colour
+    }
     finish(page, file, cam, index);
     return stats;
   }

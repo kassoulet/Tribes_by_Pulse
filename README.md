@@ -57,20 +57,20 @@ runs at 53 bits here and not at 64. The rasterisers alone are checked by `re/tri
 through the original code, all six routines, 0 differing.
 
 **When each frame is shown is a model, not a measurement** (`render/part2clock.js`), the same one as part 1's scene loads: loading
-takes no time and a frame is drawn on every 100 Hz tick (every second tick in scene7 and girl). So part 2's music starts at the moment part 1's
+takes no time and a frame is drawn at every 70 Hz refresh, showing the latest 100 Hz tick. So part 2's music starts at the moment part 1's
 script ends: between the two the original only loads files, it waits for nothing. A real PC paused there, for a time nobody measured.
 The script positions come from ALEX.XM's rows: libopenmpt plays the same 1793 of 1793 rows in the same order
 (`web/tools/cmp-rows.mjs`).
 
 **The particles are not the original's.** Scene7's and girl's trails share a random generator, and the births per frame are rounded, so
 they depend on how many frames the machine drew. The port starts from the state its own part 1 leaves; no emulator run reaches
-part 2 that way. The maths is the one checked above, the dots are somewhere else than in any capture. The two-tick step is a
-choice.
+part 2 that way. The maths is the one checked above, the dots are somewhere else than in any capture. They move in steps of two ticks (50 a
+second), a choice: see "Picture rate".
 
 **Frames of the player checked against the emulator** (`web/tools/test-part2live.mjs`; the flips that share camera record and time with a player
-frame, without girl and scene7's particle part): travel 136/145
-identical, scene7 441/443, scene8 before its fade 627/662, scene9 527/527, creds 878/889, end screens 552/552.
-The largest differences (up to 3060 pixels) are in scene8's first half second: it does not clear the screen, and its gaps show scene7's last picture, which is
+frame, without girl and scene7's particle part): travel 94/98
+identical, scene7 632/633, scene8 before its fade 432/447, scene9 376/376, creds 623/623, end screens 552/552 (Session 109's 70 Hz frames).
+The largest differences (up to 2809 pixels) are in scene8's first half second: it does not clear the screen, and its gaps show scene7's last picture, which is
 not the same one in the two runs.
 
 **Seek.** A jump gives the same picture as playing up to it: `web/tools/test-part2seek.mjs`, 82 jumps in each of the 7 stages, all equal; mean
@@ -90,7 +90,7 @@ run after them, with other browsers busy on the machine: 47-61 pictures/s, 4 of 
 | creds | 59-60 | 0 of 958 | 36 ms | 5.0-5.4 (12) |
 | endscreen | 60-61 | 0 of 289 | 21 ms | 0.8-1.0 (3) |
 
-Scene7 and girl can show at most 50 pictures a second (the two-tick step). A seek costs 4-137 ms in the page by scene (Session 108), at worst 575 ms, in scene8.
+The table is from before Session 109: scene7 and girl drew at most 50 pictures a second then; newer rates are under "Picture rate". A seek costs 4-137 ms in the page by scene (Session 108), at worst 575 ms, in scene8.
 Not checked: the sound (nobody has listened), Chrome, slower machines, a whole uninterrupted play-through.
 
 ## Picture rate (Session 109)
@@ -107,8 +107,32 @@ display shows at most 60 of them. There is no other rate.
 | scene 4 from 74.0 s | 15.7 | 70 | the same |
 | scene 5 from 93.2 s | 13.1 | 70 | the same |
 | scene 6 from 134.9 s | 11.3-16.3 | 70 | the same |
-| eyepeop, 201.5-244.8 s | 13.1 | 13.1 | the same, not changed yet |
-| scene7 and girl (part 2) | 50 | 50 | our choice of two ticks per frame, not changed yet |
+| eyepeop, 201.5-244.8 s | 13.1 | 70 | the same |
+| scene7 and girl (part 2) | 50 | 70 | our two ticks per frame |
+
+Everything that goes by the clock or the music (cameras, meshes, fades, cross-fades, credits, the title's particles) keeps its speed. What goes per drawn
+picture in the original and is **held by our choice**:
+
+- **eyepeop's trail** (0x118d17). The original mixes each picture half and half with the one before, enlarged. At 70 a second the trail would
+  fade and grow five times as fast as in the emulator's run (one picture in 76 ms). In the player only every fifth
+  picture (71 ms) goes into the trail, and the ones between are mixed with the last of these, so the trail keeps its length and moves in steps of
+  14 a second, as it did, under a scene that moves 70 times a second. A real fast PC shows a much shorter one.
+- **The births of the particles in scene7 and girl** (0x116ab1: a rounded number per frame). They stay on steps of two ticks, 50 a
+  second; at one tick a fifth of the particles would be lost to the rounding. A picture between two steps moves the particles on by the odd tick, without births.
+
+eyepeop's hand, its handy fade and its start stay at the times measured in the emulator (`render/eyepeopclock.js`), only the pictures between are new.
+
+Compared with the original at a high picture rate (`re/fastref.py`, the emulator at 1000 MIPS in short windows up to 237 s, in eyepeop about 350 pictures a second;
+`web/tools/test-fastref.mjs`): drawn in that run's own order the port gives fade 251/251, title 584/584, scene2 113/115, scene3 9/9, scene4 344/352, scene5 236/236, scene6
+632/647, eyetun 62/67 and eyepeop 521/521 pictures exactly; the rest differ by 1-41 pixels, except one in scene6 that is all different (tatoomorph, not explained).
+That run starts eyepeop at 201.32 s, 0.23 s before the player.
+
+**Not** compared: eyepeop's pictures between two trail steps (no original run has it), the odd-tick pictures of scene7 and girl, and part 2 at more than the emulator's 50 MIPS rate.
+
+**In headless Firefox** (60 Hz screen, `web/tools/fftest.mjs`, load about 4): every scene of both parts shows **51-54 different pictures a second**, at most 2 of about 160-215 per
+spot more than 50 ms after the one before, 4-15 ms to draw one. It is not 60 because the audio clock moves in steps, so some refreshes repeat a picture.
+Played pictures equal a jump to their time (part 1, 15-50 per spot, all; part 2 in node with skipped refreshes, all). Slower: the first jump into
+eyepeop on a fresh page (0.6-0.9 s) and scene7, scene8 and travel where their pictures have gaps, on a machine that cannot keep up.
 
 ## Scene starts and camera changes (Sessions 103, 108, 109): derived for a fast machine
 
@@ -162,7 +186,7 @@ once the scene time reaches the file's length less 0.5 (0x1195fe / 0x118a8e), an
 | | Init row | Play row | emulator's load (its own tick counter) | first frame, emulator | first frame, player |
 |---|---|---|---|---|---|
 | eyetun | 196.966 s | 197.105 s | 0.45 s | 197.541 s | **197.105 s** (derived) |
-| eyepeop | 201.271 s | 201.410 s | 0.21 s | 201.540 s | 201.540 s (measured, kept) |
+| eyepeop | 201.271 s | 201.410 s | 0.21 s | 201.540 s | 201.552 s (measured, on the next refresh) |
 
 - eyetun: only the load kept it from starting on its row. The player draws it from the row, one frame per tick: 250 derived frames instead of 36
   measured ones, ticks 0-249, where the end test stops it (199.595 s). A PC that loads in under 0.139 s (one row), about 160 million of the
@@ -170,11 +194,11 @@ once the scene time reaches the file's length less 0.5 (0x1195fe / 0x118a8e), an
   frame drawn within a tick; 2-4 ticks later on the emulator), so no capture has exactly these pictures; the four captured
   flips are still exact on the measured schedule (`test-measured.mjs`, `test-eyes.mjs`).
 - eyepeop: it starts 0.130 s after its Play row, no more than the emulator needs to act on any row, so its load cost it little or nothing (0.13 s
-  at most). Left as measured: its trail is blended once per drawn frame, and moving it would replace all ten exact captures for that 0.13 s.
+  at most). Left as measured. The ten exact captures are on the emulator's schedule (`test-measured.mjs`, `test-eyes.mjs`).
 - eyetun's loader clears the page and flips it (0x117a02..0x117a62, the only scene that does): the player shows black from the Init row to the Play
   row (Session 108; the emulator's black flip is at 197.098 s, capture `fbS6late`).
 - **The pause before eyepeop is the original's**: eyetun has reached its end and the script does not go on until 201.4 s. The player holds
-  the nearly black last frame from 199.60 to 201.54 s.
+  the nearly black last frame from 199.60 to 201.55 s.
 - Up to 6 pixels of an eyetun frame are covered by no triangle and keep the frame before (nothing clears the page); after a jump they showed whatever
   was drawn last, now the frame before is drawn first where that happens (all 250 frames then equal the ones drawn in sequence).
 - One entry of the frame table (201.533 s) was not a frame but a camera call inside eyepeop's load, and is gone.
@@ -187,7 +211,7 @@ was replayed from the scene's first frame. Two changes, neither of which alters 
 - **eyepeop: only the frames that can still matter.** The trail (0x118d17) gives each channel floor(page/2) + floor(previous/2), without carries between
   channels, so a brighter past never gives a darker picture. The jump therefore starts some frames back with an all-black and an all-white
   past at once; where both arrive at the same page, every past does, and the page is exact. 24 frames are tried, then 8 more at a time
-  (`render/pageblend.js` `feedbackFromUnknown`); measured over all 567 frames, 64 are always enough, 32 for 408 of them.
+  (`render/pageblend.js` `feedbackFromUnknown`); measured over the 567 frames of the old schedule, 64 are always enough, 32 for 408 of them.
 - **The rest while the picture stands still** (paused, intro, the black between the parts): `live.js` `preload` loads all scenes, walks eyepeop's trail and
   part 2's scenes for the states a jump starts from, in slices with 0.15 s between them (done after about 37 s in Firefox; the longest
   slice took 0.33 s in node, and the page does not react during one). Scene8's first frames, over scene7's last picture, start from pages kept every 12 frames.
@@ -207,8 +231,7 @@ Time of the jump in headless Firefox (`web/tools/fftest.mjs`, one run on 2026-12
 Still slow: the first jump into scene8's first second on a fresh page (it loads scene7 too and plays it through for its last picture), and single places in scene8 where the
 player has to look far back for the picture behind a gap (575 ms at frame 2707 of its 4439).
 
-`node web/tools/test-eyejump.mjs`: jumps into eyepeop give the picture of playing up to it (114 cold, 120 shuffled, 120 after `preload`; all 567 were compared
-once with the old replay). The same for part 2: `node web/tools/test-part2seek.mjs --every 200 --targets 60 --preload`, 62 jumps in each of 7 stages.
+`node web/tools/test-eyejump.mjs`: jumps into eyepeop give the picture of playing up to it (with `--every 80`: 38 cold, 120 shuffled, 120 after `preload`, of 3032 frames). The same for part 2: `node web/tools/test-part2seek.mjs --every 200 --targets 60 --preload`, 62 jumps in each of 7 stages.
 
 ## Status
 
@@ -353,7 +376,7 @@ missing, with what is measured about each:
    as arrays, not addresses.
 7. **The player.** Every picture in `web/index.html` is drawn live by the readable port (`js/live.js`); no captured
    or precomputed frames are shipped (the 32 emulator captures and the exported still frame were removed from `web/`
-   on 2026-12-17). The frame table `assets/timeline/scene1-frames.json` (2,993 entries; the two camera calls at 161.565 and 161.665 s, record 4, were added in Session 103: the 161.65 s capture is the first of them, fftest hash equal; from `re/clocksref.py 253` and
+   on 2026-12-17). The frame table `re/timeline/scene1-frames.json` (no longer in the player since Session 109, only node tests draw it; 2,993 entries; the two camera calls at 161.565 and 161.665 s, record 4, were added in Session 103: the 161.65 s capture is the first of them, fftest hash equal; from `re/clocksref.py 253` and
    `re/eyeref.py`) holds when each original frame happened and its tick/record/time, not pixels: scene 1 under
    0x119338 (260 fade frames, 18.74-35.24 s), TitleParticles (179, 35.34-44.29 s), scenes 2-5 (325/98/251/571),
    scene 6 (438 exact-path frames 133.91-152.77 and 188.33-196.92 s, plus 264 tatoomorph-stretch frames to 170.44 s
@@ -579,7 +602,7 @@ invocations are in `re/NOTES.md`.
   box 0x140c70 (fixed with `meshBox`), and the PALETTE/cull/object-list gaps it exposed are in the table rows above.
   What is still measured, not derived, for the frame: the scene clock's phase (tick 492, r 717, t0 389 at the camera
   call). The player now draws scene 1 live with this renderer (`js/live.js`), at the script-derived shot and the
-  probe's per-frame clock phase (`assets/timeline/scene1-frames.json`); outside its measured window it shows the
+  probe's per-frame clock phase (`re/timeline/scene1-frames.json`); outside its measured window it shows the
   emulator captures and the one verified still frame, labelled as such.
 - **The camera 0x1312d4 is ported and bit-exact.** `render/camera.js` evaluates the four tracks (A +0x88 / B +0x8c on
   7-float keys, C +0x80 / D +0x84 on 13-float keys), turns A into the focals with `libm.js`'s `fptan` on a
@@ -626,7 +649,7 @@ invocations are in `re/NOTES.md`.
   `js/live.js` runs the readable port's renderer on `assets/tribes.tp7` for 2,122 measured frames:
   * 260 scene-1 fade frames, 18.74..35.24 s (the probe's driver before TitleParticles; 3 fade pairs skipped at the
     script's showcredit boundaries). Camera record, start, rate and credit step come from SCRIPT.UNR + BEGIN.XM; camera
-    time and fade level come from the measured clock phase (`assets/timeline/scene1-frames.json`, exported by
+    time and fade level come from the measured clock phase (`re/timeline/scene1-frames.json`, exported by
     `web/tools/export-sceneframes.mjs` from `re/clocksref.py 63.0`, which checks every kept frame against the probe).
   * 179 TitleParticles frames at 35.340..44.289 s under the no-fade driver 0x1187dc. The particle record is created
     once from `tribes.pic` and `SCRIPT.UNR`'s setup time (342.239990234375 = the last scene-1 frame's time) and updated
@@ -770,7 +793,7 @@ node web/tools/test-driverframes.mjs ~/tmp/claude/tribes-agent/fbS2a.json ~/tmp/
 node web/tools/export-sceneframes.mjs ~/tmp/claude/tribes-agent/clocksr71.json      # 862 frames (through scene 3)
 ~/venv/bin/python -I re/clocksref.py 142.0 ~/tmp/claude/tribes-agent/clocksr142.json # camera calls to 141.9 s (scenes 4-6)
 ~/venv/bin/python -I re/clocksref.py 197.5 ~/tmp/claude/tribes-agent/clocksr197.json # camera calls to 196.9 s (scene 6 later cameras)
-node web/tools/export-sceneframes.mjs ~/tmp/claude/tribes-agent/clocksr197.json     # -> web/assets/timeline/scene1-frames.json (2122 frames)
+node web/tools/export-sceneframes.mjs ~/tmp/claude/tribes-agent/clocksr197.json     # -> re/timeline/scene1-frames.json (2122 frames)
 ~/venv/bin/python -I re/fbcap.py 198.0 ~/tmp/claude/tribes-agent/fbS6late.json 143.8,152.75,161.65,170.55,179.45,188.35,197.05
 node web/tools/test-fbcap.mjs ~/tmp/claude/tribes-agent/fbS6late.json ~/tmp/claude/tribes-agent/clocksr197.json 143.8,152.75,188.35
 ~/venv/bin/python -I re/fbwr2.py 73.0 ~/tmp/claude/tribes-agent/fbS4a.json 71.95 4  # four scene-4 flips

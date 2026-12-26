@@ -21,7 +21,7 @@ const { createLive } = await import('../js/live.js');
 const asset = (n) => new Uint8Array(fs.readFileSync(path.join(WEB, 'assets/timeline', n)));
 const entries = parseScript(asset('script.unr'));
 const timeline = { table: tableOf(entries), states: statesOf(entries), clock: rowClock(parseXm(asset('begin.xm'))) };
-const fast = await createLive('.', { loads: 'fast' }), measured = await createLive('.', { loads: 'measured' });
+const fast = await createLive('.'), measured = await createLive('.', { table: JSON.parse(fs.readFileSync(path.join(WEB, '../re/timeline/scene1-frames.json'))).frames });
 
 // The title's particles start moving at its first frame: on the emulator that was 0.037 s after the row, at scene time 345.03.  For the
 // comparison the derived frames start there too (tick 307 of the shot instead of 306).

@@ -1,6 +1,6 @@
 // tribesfi -- scene loads on a fast machine: when each scene's clock starts if loading takes no time.
 //
-// The measured frame table (assets/timeline/scene1-frames.json) comes from one Unicorn run of the original at a
+// The measured frame table (re/timeline/scene1-frames.json, for node tests only) comes from one Unicorn run of the original at a
 // virtual 50 MIPS.  There, each `Init <scene>.exp` line spends 1-3.5 s of virtual time loading the scene file inside
 // Init's start function, the dispatcher is blocked meanwhile, and the screen keeps its last picture.  How long that
 // takes is a property of the emulator's arbitrary CPU speed, not of the demo: nothing in the code waits for a time.
@@ -38,9 +38,8 @@
 //   * eyetun: Play at 26:0 (197.105 s), first emulator frame 197.541 s: the load overran the row.  Here it starts at the row,
 //     one frame per tick, at the rate Init popped, until its end test.
 //   * eyepeop: Play at 26:31 (201.410 s), first emulator frame 201.540 s.  0.130 s is what the emulator needs to act on
-//     any row (0.13-0.28 s, Session 103), so little or nothing of it is the load.  Its measured frames stay: the trail is blended
-//     once per drawn frame, so other frame times would make other pictures than the captured ones.  The still picture before
-//     it is eyetun past its end, not a load.
+//     any row (0.13-0.28 s, Session 103), so little or nothing of it is the load.
+//     Its frames are in eyepeopclock.js.  The still picture before it is eyetun past its end, not a load.
 
 import { MUSIC_START } from '../data/xmtiming.js';
 import { TICK_HZ, setCamTick, scriptStateAt } from './scenestate.js';
@@ -134,17 +133,11 @@ export function eyetunFrames({ states, table, clock }, length, musicStart = MUSI
   return frames;
 }
 
-/**
- * The frame table with scenes 1-6 (and eyetun, if its file's length is given) derived.  `frames` is the measured table (sorted by vt),
- * `timeline` = { states, table, clock }.  `titleT` (tests) puts the TitleParticles line at another time.  Returns { frames, windows }.
- */
-export function fastLoadFrames(frames, timeline, { musicStart = MUSIC_START, eyetunLength = null, titleT = null } = {}) {
+/** The frames of scenes 1-6 and eyetun in order.  `timeline` = { states, table, clock }, `eyetunLength` see eyetunFrames; `titleT` (tests) puts the
+ *  TitleParticles line at another time.  Returns { frames, windows }. */
+export function part1Frames(timeline, { musicStart = MUSIC_START, eyetunLength, titleT = null } = {}) {
   const { states, table, clock } = timeline;
   const windows = loadWindows(table, clock, musicStart);
   if (titleT !== null) windows[0].titleT = titleT;
-  const derived = windows.flatMap((w) => windowFrames(w, states, table, clock, musicStart));
-  const replaced = new Set([...windows.map((w) => w.mode), 'title']);
-  if (eyetunLength !== null) { replaced.add('eyetun'); derived.push(...eyetunFrames(timeline, eyetunLength, musicStart)); }
-  const out = frames.filter((f) => !replaced.has(f.mode || 'fade')).concat(derived).sort((a, b) => a.vt - b.vt);
-  return { frames: out, windows };
+  return { frames: [...windows.flatMap((w) => windowFrames(w, states, table, clock, musicStart)), ...eyetunFrames(timeline, eyetunLength, musicStart)], windows };
 }

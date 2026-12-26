@@ -9,19 +9,20 @@
 // with up to 5146 pixels of scene7's last picture.  `drawAfterJump` finds how far back it has to start to fill every gap.
 import { createPart2, CLEARS } from './part2.js';
 import { part2Frames } from './part2clock.js';
-import { parseXm, rowClock } from '../data/xmtiming.js';
+import { parseXm, rowClock, MUSIC_START } from '../data/xmtiming.js';
 
 const SAVE_EVERY = 100;
 const LOOK_BACK = 4;                              // near a scene's start: after this many frames go straight to its first
+const GAPS_LAST = 8;                              // where one frame has gaps, the next ones have
 const PAGE_EVERY = 12;                            // of a scene's first SAVE_EVERY frames, the pages kept for jumps
 const WALK = 4 * SAVE_EVERY;                     // frames per slice of `preload`
 const PIXELS = 320 * 200;
 
 /** The particle random state each scene with trails starts with, when the parts are played through in order with the frames of
- *  part 1's table and part2clock.js: web/tools/test-part2seek.mjs recomputes both and fails if they differ. */
+ *  loadmodel.js and part2clock.js: web/tools/test-part2seek.mjs recomputes both and fails if they differ. */
 export const TRAIL_STARTS = {
-  'SCENE7.EXP': { index: 897, seed: 0xc46b9b3d },
-  'GIRL.EXP': { index: 1635, seed: 0x644dd254 },
+  'SCENE7.EXP': { index: 747, seed: 0xc46b9b3d },
+  'GIRL.EXP': { index: 1000, seed: 0xb05e3085 },
 };
 
 export function createPart2Live(tp7) {
@@ -29,12 +30,14 @@ export function createPart2Live(tp7) {
   const part2 = createPart2(tp7, { rng });
   const xm = tp7.open('ALEX.XM');
   const clock = rowClock(parseXm(xm));
-  const { frames, end } = part2Frames(part2.entries, clock, part2.endScreenOf);
-  const chains = new Map();                       // scene file -> { frames, at, saved: Map(n -> state before frame n) }
-  for (const f of frames) if (f.file) {
-    if (!chains.has(f.file)) chains.set(f.file, { frames: [], at: 0, saved: new Map() });
-    chains.get(f.file).frames.push(f);
-  }
+  // Between the parts the listing only loads files (0x11311d..0x113222: SCRIPT2.UNR and ALEX.XM), and loading takes no time here, so
+  // this part's music starts where part 1's script ends.
+  const begin = rowClock(parseXm(tp7.open('begin.xm'))).rows.at(-1);
+  const start = MUSIC_START + begin.t + begin.speed * 2.5 / begin.bpm;
+  const { frames, steps, end } = part2Frames(part2.entries, clock, part2.endScreenOf, start);
+  const chains = new Map();                       // scene file -> { frames, steps, at, saved: Map(n -> state before step n) }
+  for (const [file, list] of steps) chains.set(file, { frames: [], steps: list, at: 0, saved: new Map() });
+  for (const f of frames) if (f.file) chains.get(f.file).frames.push(f);
   frames.forEach((f, i) => { f.i = i; });
   let active = null;                              // the chain whose random state is in `rng`
 
@@ -48,17 +51,17 @@ export function createPart2Live(tp7) {
     return chain;
   }
 
-  /** Move `f`'s scene to frame `f.n`: afterwards the scene is as the original's is when it draws that frame. */
+  /** Move `f`'s scene to its step: afterwards the scene is as the original's is when it draws that frame. */
   function moveTo(f) {
     const chain = load(f.file);
-    let from = chain.at;                          // frames 0..at-1 have been advanced
-    if (active !== chain || f.n < chain.at) from = -1;
-    for (const n of chain.saved.keys()) if (n <= f.n && n > from) from = n;
+    let from = chain.at;                          // steps 0..at-1 have been advanced
+    if (active !== chain || f.step < chain.at - 1) from = -1;
+    for (const n of chain.saved.keys()) if (n <= f.step && n > from) from = n;
     if (from !== chain.at || active !== chain) part2.restore(chain.scene, chain.saved.get(from));
     active = chain;
-    for (let n = from; n <= f.n; n++) {
+    for (let n = from; n <= f.step; n++) {
       if (n % SAVE_EVERY === 0 && !chain.saved.has(n)) chain.saved.set(n, part2.save(chain.scene));
-      const g = chain.frames[n];
+      const g = chain.steps[n];
       part2.advance(g.file, g, g.line);
       chain.at = n + 1;
     }
@@ -66,9 +69,33 @@ export function createPart2Live(tp7) {
   }
 
   /** Draw frame `f` (an entry of `frames`) over `page`, which holds the picture before it. */
-  function draw(page, f) {
+  function draw(page, f, guard = null) {
     if (f.mode === 'endscreen') { part2.drawEndScreen(page, f.screen, f.tick); return null; }
-    return part2.paint(page, moveTo(f), f.file, f, f.line);
+    return part2.paint(page, moveTo(f), f.file, f, f.line, f.between, guard);
+  }
+
+  const UNPAINTED = 0xf81f, trial = new Uint16Array(PIXELS);
+  let inOrder = 0;                                // draw the skipped frames too, up to this one
+  /** Draw frame `f` over `page`, which holds frame number `held`, one of the last few: the display skipped the ones between.  They only matter
+   *  where `f` leaves gaps, and then mostly the one before `f`.  So draw `f`, or these two, over a marker colour first. */
+  function drawSkipping(page, f, held) {
+    const chain = load(f.file);
+    if (active !== chain) return drawAfterJump(page, f);
+    let stats;
+    if (f.i > inOrder) {
+      const before = part2.save(chain.scene), { at } = chain;
+      for (let first = f.i; first > held + 1 && first > f.i - 2; first--) {
+        const guard = { colour: UNPAINTED, mixed: false, unpainted: false };
+        trial.fill(UNPAINTED);
+        for (let i = first; i <= f.i; i++) stats = draw(trial, frames[i], guard);
+        if (!guard.mixed && !guard.unpainted) { page.set(trial); return stats; }
+        part2.restore(chain.scene, before);
+        chain.at = at;
+      }
+      inOrder = f.i + GAPS_LAST;
+    }
+    for (let i = held + 1; i <= f.i; i++) stats = draw(page, frames[i]);
+    return stats;
   }
 
   const onBlack = new Uint16Array(PIXELS), onWhite = new Uint16Array(PIXELS);
@@ -76,7 +103,7 @@ export function createPart2Live(tp7) {
   function gaps(f, among) {
     onBlack.fill(0); onWhite.fill(0xffff);
     draw(onBlack, f);
-    part2.paint(onWhite, chains.get(f.file).scene, f.file, f, f.line);
+    part2.paint(onWhite, chains.get(f.file).scene, f.file, f, f.line, f.between);
     return among ? among.filter((p) => onBlack[p] !== onWhite[p]) : onBlack.reduce((list, c, p) => { if (c !== onWhite[p]) list.push(p); return list; }, []);
   }
 
@@ -92,7 +119,7 @@ export function createPart2Live(tp7) {
 
   /** Draw frame `f` into `page`, whatever it held, as if every frame before it had been drawn. */
   function drawAfterJump(page, f) {
-    if (f.mode === 'endscreen' || CLEARS.has(f.file)) return draw(page, f);
+    if (clears(f)) return draw(page, f);
     let first = f.i;
     const start = f.i - f.n;
     for (let open = gaps(f); open.length && first > start;) {
@@ -119,6 +146,9 @@ export function createPart2Live(tp7) {
     return stats;
   }
 
+  /** Whether what `f` shows is all its own: end screens and the scenes that clear the page. */
+  const clears = (f) => f.mode === 'endscreen' || CLEARS.has(f.file);
+
   /** Load one scene that is not loaded yet; false when there is none left. */
   function loadNext() {
     for (const [file, chain] of chains) if (!chain.scene) { load(file); return true; }
@@ -130,8 +160,8 @@ export function createPart2Live(tp7) {
   function preload() {
     if (loadNext()) return true;
     for (const chain of chains.values()) {
-      const last = chain.frames.length - 1, reached = Math.max(...chain.saved.keys());
-      if (reached + SAVE_EVERY <= last) { moveTo(chain.frames[Math.min(reached + WALK, last)]); return true; }
+      const last = chain.frames.length - 1, reached = Math.max(...chain.saved.keys()), lastStep = chain.steps.length - 1;
+      if (reached + SAVE_EVERY <= lastStep) { moveTo({ file: chain.steps[0].file, step: Math.min(reached + WALK, lastStep) }); return true; }
       if (CLEARS.has(chain.frames[0].file)) continue;
       if (!chain.pageBefore) { pageBefore(chain.frames[0]); return true; }
       const kept = chain.pages ? Math.max(...chain.pages.keys()) : -PAGE_EVERY;
@@ -140,5 +170,5 @@ export function createPart2Live(tp7) {
     return false;
   }
 
-  return { entries: part2.entries, xm, clock, frames, end, draw, drawAfterJump, loadNext, preload, rng };
+  return { entries: part2.entries, xm, clock, start, frames, end, draw, drawAfterJump, drawSkipping, clears, loadNext, preload, rng };
 }

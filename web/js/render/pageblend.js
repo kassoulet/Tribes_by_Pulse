@@ -35,17 +35,15 @@ export const PAGE_PIXELS = 0xfa00;
 /** 0x1159c0: cross-fade `a` (RGB565 words) and `b` (RGB bytes) into `dest` (may be `a`). `tab` holds the tables;
  *  `tabA` / `tabB` are the byte offsets of the table applied to A's fields / B's channels. */
 export function crossfadePage(dest, a, b, tab, tabA, tabB, level, count = PAGE_PIXELS) {
-  const row = (level << 8) >>> 0;
-  let redIndex = a[0] >>> 8;                          // 0x1159ec: first pixel's high byte, unmasked
-  for (let p = 0; p < count; p++) {
+  const row = level * 256, onA = tab.subarray(tabA + row, tabA + row + 256), onB = tab.subarray(tabB + row, tabB + row + 256);
+  let mask = 0xff;                                    // 0x1159ec: the first pixel's high byte is not masked
+  for (let p = 0, s = 0; p < count; p++, s += 3) {
     const px = a[p];
-    const s = 3 * p;
-    const next = p + 1 < count ? a[p + 1] >>> 8 : 0; // read before this pixel is stored
-    const red = (tab[tabB + row + b[s]] + tab[tabA + row + redIndex]) & 0xf8;
-    const green = ((tab[tabB + row + b[s + 1]] + tab[tabA + row + (((px >>> 5) & 0x3f) << 2)]) & 0xff) >>> 2;
-    const blue = ((tab[tabB + row + b[s + 2]] + tab[tabA + row + ((px << 3) & 0xff)]) & 0xff) >>> 3;
-    dest[p] = (red << 8) | (green << 5) | blue;
-    redIndex = next & 0xf8;
+    const red = (onB[b[s]] + onA[(px >>> 8) & mask]) & 0xf8;
+    const green = (onB[b[s + 1]] + onA[(px >>> 3) & 0xfc]) & 0xfc;
+    const blue = (onB[b[s + 2]] + onA[(px << 3) & 0xf8]) & 0xf8;
+    dest[p] = (red << 8) | (green << 3) | (blue >>> 3);
+    mask = 0xf8;
   }
 }
 
@@ -75,6 +73,13 @@ export function zoomMap() {
 /** The previous-page buffer as 0x1136ac leaves it: every byte 0xee. */
 export function freshFeedback() {
   return new Uint16Array(PAGE_PIXELS).fill(0xeeee);
+}
+
+/** 0x118d17..0x118d74 alone: the blend of `page` with the page `prev` through `map`, as a new page. */
+export function feedbackPage(page, prev, map) {
+  const out = new Uint16Array(PAGE_PIXELS);
+  for (let p = 0; p < PAGE_PIXELS; p++) out[p] = ((page[p] & 0xf7df) >>> 1) + ((prev[map[p]] & 0xf7df) >>> 1);
+  return out;
 }
 
 /** 0x118d17..0x118d8c: blend the page with the previous page through `map`, then copy the page to `prev`. */

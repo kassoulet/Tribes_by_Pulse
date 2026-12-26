@@ -11,21 +11,21 @@ import { rgbaHash } from './png.mjs';
 /** Flips of re/part2ref.py's captures p2 and p3 that are also frames of the player (test-part2live.mjs --pick 3):
  *  [seconds into part 2, scene, camera record or script line, scene time or fade tick, hash of the flip]. */
 const EMULATOR_FLIPS = [
-  [2.35, 'travel', 0, 96.29999542236328, 1982102100],
-  [5.86, 'travel', 0, 254.25, 3652720343],
-  [9.2, 'travel', 0, 404.54998779296875, 3874907409],
-  [19.43, 'scene7', 4, 215.0399932861328, 2749275421],
-  [45.328, 'scene7', 1, 164.39999389648438, 1473162775],
-  [67.949, 'scene7', 5, 1583.4000244140625, 1002243856],
-  [157.391, 'scene8', 2, 521.3999633789062, 4042654792],
-  [167.125, 'scene8', 7, 1267.5, 3883404314],
-  [179.326, 'scene8', 6, 2776.199951171875, 1493180794],
-  [237.305, 'scene9', 1, 150.8000030517578, 1121390330],
-  [251.991, 'scene9', 0, 778.25, 2552233566],
-  [263.937, 'scene9', 3, 956.0999755859375, 2208385908],
-  [276.43, 'creds', 0, 102.33999633789062, 3961722947],
-  [289.955, 'creds', 1, 70.6199951171875, 968913357],
-  [303.329, 'creds', 2, 71.05999755859375, 1009784746],
+  [2.561, 'travel', 0, 105.75, 2360795383],
+  [5.8, 'travel', 0, 251.09999084472656, 861638123],
+  [9.053, 'travel', 0, 397.79998779296875, 1330540316],
+  [19.682, 'scene7', 4, 223.0399932861328, 1618605164],
+  [44.98, 'scene7', 1, 157.39999389648438, 2702030965],
+  [68.223, 'scene7', 5, 1591.22998046875, 3207436149],
+  [157.983, 'scene8', 2, 556.7999877929688, 3542085852],
+  [166.987, 'scene8', 7, 1260.5, 4232625827],
+  [179.172, 'scene8', 6, 2773, 3114342983],
+  [237.785, 'scene9', 1, 169.59999084472656, 1199025165],
+  [249.399, 'scene9', 1, 634.3999633789062, 1069636644],
+  [263.938, 'scene9', 3, 956.0999755859375, 2208385908],
+  [276.095, 'creds', 0, 96.55999755859375, 974643518],
+  [289.821, 'creds', 1, 69.08000183105469, 782288383],
+  [303.019, 'creds', 2, 67.6500015258789, 1876797144],
   [315.267, 'endscreen', 62, 194, 101593657],
   [327.001, 'endscreen', 70, 34, 2921375011],
   [336.876, 'endscreen', 76, 84, 2876884842],
@@ -48,7 +48,7 @@ export async function part2Checks({ ev, check, sleep, logs, part1 }) {
   const st = await json('PLAYER.state()');
   check(two.module === 'ALEX.XM' && one.end === two.start && st.duration === two.end && Math.abs(two.end - two.start - node.end) < 1e-9,
         `two parts on one time bar: ${one.module} ${one.start.toFixed(2)}-${one.end.toFixed(2)} s, ${two.module} ${two.start.toFixed(2)}-${two.end.toFixed(2)} s`);
-  for (let i = 0; i < 300 && await ev('PLAYER.preloaded()') !== true; i++) await sleep(200);
+  for (let i = 0; i < 600 && await ev('PLAYER.preloaded()') !== true; i++) await sleep(200);
   check(await ev('PLAYER.preloaded()') === true, 'the scenes are loaded and the jumps prepared while the page is paused');
 
   /** Seek and wait for the picture; returns { state, hash, ms } (ms: the seek itself, in the page). */

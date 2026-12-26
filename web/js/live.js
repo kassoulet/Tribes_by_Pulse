@@ -1,9 +1,8 @@
 // tribesfi -- the readable port's own renderer, running in the web player.
 //
 // The player ships the demo's data file as assets/tribes.tp7 (copied from the original TRIBES.TP7, which stays
-// untracked in the repo root) and the scene clock's measured per-frame phase as assets/timeline/scene1-frames.json
-// (web/tools/export-sceneframes.mjs, from re/clocksref.py's run of the original).  For a demo time whose script state
-// is scene 1, the player asks this module for the frame: the camera record, start, rate and credit step come from
+// untracked in the repo root).  The frames come from the script (render/loadmodel.js, eyepeopclock.js, dof.js,
+// part2clock.js).  For a demo time whose script state is scene 1, the player asks this module for the frame: the camera record, start, rate and credit step come from
 // SCRIPT.UNR + BEGIN.XM (render/scenestate.js), the camera time from the scene clock's tick count, the fade level from
 // creditLevel(r, t0), and the pixels from render/sceneframe.js - the same modules the node tools check against the
 // emulator's frames (web/tools/test-sceneframe.mjs, test-sceneframe-run.mjs).  Nothing here is captured footage.
@@ -12,15 +11,15 @@
 //   * mode 'fade'   - scene 1 under 0x119338, with the 0x132e82 colour pass (credit picture + palette fade);
 //   * mode 'title'  - scene 1's TitleParticles under the no-fade driver 0x1187dc: the particle record is created from
 //                     SCRIPT.UNR's setup call + tribes.pic (titleParticlesSetup 0x110adc/0x1165ec) and updated once
-//                     per measured camera frame (updateParticle 0x1167d8 at t * 0.5), then drawn with its 3x3 sprites
+//                     per frame (updateParticle 0x1167d8 at t * 0.5), then drawn with its 3x3 sprites
 //                     through the chain walk's kind-2 node;
 //   * mode 'scene2'..'scene6' - SCENE2..6.EXP under the same 0x1187dc driver (no fade, no particle; camera at the
-//                     measured time).  Scenes 4, 5 and 6 are verified against emulator flips (fbS4a 4/4, fbS5a 4/4,
+//                     frame's time).  Scenes 4, 5 and 6 are verified against emulator flips (fbS4a 4/4, fbS5a 4/4,
 //                     fbS6a 4/4, 64000/64000 each, web/tools/test-driverframes.mjs); scene 6's later camera 3, 2 and 6
 //                     frames were sampled against re/fbcap.py captures (143.86, 152.76 and 188.42 s, 64000/64000 each).
 //                     Scene 6 is live through 152.77 s and again from 188.22 to 196.97 s; the tatoomorph and
 //                     depth-of-field frames between them are not ported yet and fall back to the captures.  The other
-//                     measured camera frames run the same ported path but were not each compared with the emulator.
+//                     frames run the same ported path but were not each compared with the emulator.
 
 import { Tp7 } from './data/tp7.js';
 import { parseUexp } from './data/exp.js';
@@ -40,12 +39,13 @@ import { titleParticlesSetup, updateParticle } from './render/particles.js';
 import { loadTexture } from './data/mattex.js';
 import { parseXm, rowClock, MUSIC_START } from './data/xmtiming.js';
 import { parseScript, tableOf, statesOf } from './data/script.js';
-import { fastLoadFrames } from './render/loadmodel.js';
+import { part1Frames } from './render/loadmodel.js';
+import { eyepeopFrames, TRAIL_LAG } from './render/eyepeopclock.js';
 import { loadDof, dofFrame, dofText, dofFrames } from './render/dof.js';
 import { TICK_HZ } from './render/scenestate.js';
 import { createPart2Live } from './render/part2live.js';
 import { syncEvents, handAt, HAND_MESHES } from './data/xmsync.js';
-import { crossfadePage, rgbFrom565, zoomMap, freshFeedback, feedbackBlend, feedbackFromUnknown, eyetunLevel, handyLevel }
+import { crossfadePage, rgbFrom565, zoomMap, freshFeedback, feedbackPage, feedbackFromUnknown, eyetunLevel, handyLevel }
   from './render/pageblend.js';
 
 /** A deep copy of a particle record good enough to restore the setup state (the vertices are the only mutable array). */
@@ -59,14 +59,13 @@ function cloneRec(rec) {
   };
 }
 
-/** Load the archive asset and the per-frame clock table, and set up the ported scenes once.  `loads` = 'fast' (default)
- *  takes the frames of scenes 1-6 and eyetun from render/loadmodel.js, as the page does; 'measured' (node tests) keeps the table of an
- *  emulator run as it is.  `table`: another such table; `titleT`: see fastLoadFrames. */
-export async function createLive(base = '.', { loads = 'fast', titleT = null, table = null } = {}) {
-  const [tp7buf, clockJson] = await Promise.all([
-    fetch(`${base}/assets/tribes.tp7`).then((r) => { if (!r.ok) throw new Error(`assets/tribes.tp7: ${r.status}`); return r.arrayBuffer(); }),
-    fetch(`${base}/assets/timeline/scene1-frames.json`).then((r) => { if (!r.ok) throw new Error(`assets/timeline/scene1-frames.json: ${r.status}`); return r.json(); }),
-  ]);
+const TITLE_SETUP_TIME = 342.239990234375;        // the camera time TitleParticles finds, measured (re/clocksref.py): scene 1's last frame before it
+const THE_END = 252.35733861245842;               // TheEnd clears the page, measured (re/eyeref.py)
+
+/** Load the archive and set up the ported scenes once.  For node tests: `table`, the frames of an emulator run (re/timeline), drawn as that run
+ *  drew them instead of the player's own; `titleT`, see loadmodel.js part1Frames. */
+export async function createLive(base = '.', { titleT = null, table = null } = {}) {
+  const tp7buf = await fetch(`${base}/assets/tribes.tp7`).then((r) => { if (!r.ok) throw new Error(`assets/tribes.tp7: ${r.status}`); return r.arrayBuffer(); });
   const tp7 = new Tp7(new Uint8Array(tp7buf));
   const parsed1 = parseUexp(tp7.open('SCENE1.EXP'));
   const materials1 = bindMaterials(parsed1.materials, new TextureCache(tp7));
@@ -133,31 +132,20 @@ export async function createLive(base = '.', { loads = 'fast', titleT = null, ta
   const creditImages = loadCreditImages(tp7);
   const out = new Uint16Array(320 * 200);
   const cams = new Map();
-  let frames = table || clockJson.frames || [];
-  let loadModel = null;
-  if (loads === 'fast') {
-    const entries = parseScript(tp7.open('script.unr'));
-    loadModel = fastLoadFrames(frames, { table: tableOf(entries), states: statesOf(entries),
-                                         clock: rowClock(parseXm(tp7.open('begin.xm'))) },
-                               { eyetunLength: parseUexp(tp7.open('EYETUN.EXP')).f, titleT });
-    frames = loadModel.frames;
+  let frames = table, loadModel = null;
+  if (!table) {
+    const entries = parseScript(tp7.open('script.unr')), clock = rowClock(parseXm(tp7.open('begin.xm')));
+    loadModel = part1Frames({ table: tableOf(entries), states: statesOf(entries), clock }, { eyetunLength: parseUexp(tp7.open('EYETUN.EXP')).f, titleT });
     // the depth-of-field stretch (orders 23-24): picture cross-fades, a pure function of the ticks since each row
-    const clk = rowClock(parseXm(tp7.open('begin.xm')));
-    const rowTime = (o, r) => MUSIC_START + clk.rows.find((x) => x.order > o || (x.order === o && x.row >= r)).t;
-    frames = frames.concat(dofFrames(rowTime, TICK_HZ)).sort((a, b) => a.vt - b.vt);
+    const rowTime = (o, r) => MUSIC_START + clock.rows.find((x) => x.order > o || (x.order === o && x.row >= r)).t;
+    frames = [...loadModel.frames, ...eyepeopFrames(), { vt: THE_END, mode: 'end' }, ...dofFrames(rowTime, TICK_HZ)].sort((a, b) => a.vt - b.vt);
   }
   let dof = null;
-  // The second part (render/part2live.js), on the same clock.  Between the parts the listing only loads files (0x11311d..
-  // 0x113222: SCRIPT2.UNR and ALEX.XM), and loading takes no time here, so its music starts where part 1's script ends.
-  const part2 = createPart2Live(tp7);
-  {
-    const begin = rowClock(parseXm(tp7.open('begin.xm'))).rows.at(-1);
-    part2.start = MUSIC_START + begin.t + begin.speed * 2.5 / begin.bpm;
-    for (const f of part2.frames) { f.vt = part2.start + f.t; f.part = 2; f.model = 'fast'; }
-    frames = frames.concat(part2.frames);
-  }
+  const part2 = createPart2Live(tp7);              // the second part, on the same clock
+  for (const f of part2.frames) { f.part = 2; f.model = 'fast'; }
+  frames = frames.concat(part2.frames);
   const page2 = new Uint16Array(320 * 200);       // part 2's own page: it draws over its last picture
-  const FAR = 25;                                 // playing never skips this many frames; more is a jump
+  const NEAR = 6;                                 // more frames skipped than this is a jump
   let page2At = -1;                               // the part 2 frame it holds
   const titleFrames = frames.filter((f) => f.mode === 'title');
   const titleIndexByVt = new Map();
@@ -174,7 +162,7 @@ export async function createLive(base = '.', { loads = 'fast', titleT = null, ta
     titleMaterials = bindMaterials(parsedTitle.materials, new TextureCache(tp7));
     for (const b of titleMaterials) b.mode6d = 0;
     titleScene = buildScene(fillScene(parsedTitle), CONSTS, 0);
-    const { rec, rng } = titleParticlesSetup(tp7, titleScene, clockJson.titleSetupTime ?? 342.239990234375);
+    const { rec, rng } = titleParticlesSetup(tp7, titleScene, TITLE_SETUP_TIME);
     titleInitial = { rec: cloneRec(rec), rng: { ...rng } };
     titleRec = rec;
     titleRng = rng;
@@ -211,12 +199,12 @@ export async function createLive(base = '.', { loads = 'fast', titleT = null, ta
   // The last two scenes.  eyetun (0x1195a0) cross-fades each frame with the heap block B the scene load hands
   // 0x115958 (assets/timeline/eyetun-b.bin: the bytes the original's allocator left there, measured, not computed);
   // eyepeop (0x118a30) runs the zoom feedback trail (0x118d17) until the InitHandy0 fade (handy0.jpg) completes.  The
-  // feedback makes a frame depend on the eyepeop frames before it.  Playing keeps the trail (and a snapshot every SNAP_EVERY
-  // frames); a jump goes back only as far as the past can still change a pixel (pageblend.js feedbackFromUnknown: 24 to 64
-  // frames).  ShowHandy1 puts handy1.jpg up.
+  // feedback makes a frame depend on every TRAIL_LAGth frame before it.  Every SNAP_EVERYth of these pages is kept;
+  // a jump goes back only as far as the past can still change a pixel (pageblend.js feedbackFromUnknown: 24 to 64 pages).
+  // ShowHandy1 puts handy1.jpg up.
   const UNPAINTED = 0xf81f;                       // a colour eyetun's pictures hardly have; having it costs a second drawing, no more
-  const SNAP_EVERY = 16;                          // a snapshot is 128 KB, 36 for the scene
-  const FAR_TRAIL = 32;                           // more frames than this from the nearest known trail: do not replay from there
+  const SNAP_EVERY = 16;                          // a page is 128 KB; 38 kept for the scene
+  const FAR_TRAIL = 32;                           // more pages than this from the nearest known one: do not replay from there
   const WALK_FRAMES = 8;
   const endFrames = frames.map((f, i) => ({ f, i })).filter(({ f }) => f.mode === 'eyepeop');
   const endIndexByFrame = new Map(endFrames.map(({ i }, k) => [i, k]));
@@ -236,7 +224,7 @@ export async function createLive(base = '.', { loads = 'fast', titleT = null, ta
       map: zoomMap(), handy0: rgbFrom565(loadTexture(tp7, 'handy0.jpg').pixels),
       handy1: loadTexture(tp7, 'handy1.jpg').pixels, yellohnd: loadTexture(tp7, 'yellohnd.jpg').pixels,
       syncs: (() => { const xm = parseXm(tp7.open('begin.xm')); return syncEvents(xm, rowClock(xm)); })(),
-      prev: freshFeedback(), at: -1, snaps: new Map(), ...handyFade(),
+      lag: table ? 1 : TRAIL_LAG, pages: new Map(), recent: [], ...handyFade(),
     };
     return end;
   }
@@ -266,44 +254,50 @@ export async function createLive(base = '.', { loads = 'fast', titleT = null, ta
     return out;
   }
 
-  /** Draw eyepeop frame k into `out`, with the trail of the frames before it. */
+  /** The trail's page number m, that is eyepeop frame m * lag with the pages before it blended in. */
+  function trailPage(m) {
+    const E = initEnd(), { pages, lag } = E;
+    let from = m;
+    while (from >= 0 && !pages.has(from) && m - from <= FAR_TRAIL) from--;
+    if (from >= 0 && !pages.has(from)) {
+      const found = feedbackFromUnknown((n) => plainEyepeop((m - n) * lag), m + 1, E.map);
+      if (found) return keepPage(m, found.page);
+      from = -1;
+    }
+    let page = from < 0 ? freshFeedback() : pages.get(from);
+    for (let j = from + 1; j <= m; j++) page = keepPage(j, feedbackPage(plainEyepeop(j * lag), page, E.map));
+    return page;
+  }
+  /** Keep page m, and of the ones before only the last two and every SNAP_EVERYth. */
+  function keepPage(m, page) {
+    const { pages, recent } = end;
+    pages.set(m, page);
+    if (!recent.includes(m)) recent.push(m);
+    if (recent.length > 3) { const old = recent.shift(); if (old % SNAP_EVERY) pages.delete(old); }
+    return page;
+  }
+  /** Draw eyepeop frame k into `out`. */
   function eyepeopFrame(k) {
     const E = initEnd();
-    if (k >= E.handyEnd) { plainEyepeop(k); return; }           // no trail any more: E.prev stays at the frame it holds
-    if (k === E.at) { out.set(E.prev); return; }                // the frame it holds
-    let best = -1;
-    for (const j of E.snaps.keys()) if (j <= k - 1 && j > best) best = j;
-    if (k <= E.at || best > E.at) {
-      // back to the nearest snapshot before k (or to the scene's first frame)
-      E.prev = best >= 0 ? E.snaps.get(best).slice() : freshFeedback();
-      E.at = best;
-    }
-    if (k - E.at > FAR_TRAIL) {
-      // far from any known trail
-      const known = feedbackFromUnknown((n) => plainEyepeop(k - n), k + 1, E.map);
-      if (known) { out.set(known.page); E.prev = known.page; E.at = k; return; }
-    }
-    for (let j = E.at + 1; j <= k; j++) {
-      feedbackBlend(plainEyepeop(j), E.prev, E.map);
-      E.at = j;
-      keepTrail(j, E.prev);
-    }
+    if (k >= E.handyEnd) { plainEyepeop(k); return; }           // no trail any more
+    if (k % E.lag === 0) { out.set(trailPage(k / E.lag)); return; }
+    const page = trailPage(Math.floor(k / E.lag));
+    out.set(feedbackPage(plainEyepeop(k), page, E.map));
   }
-  const keepTrail = (j, page) => { if (j % SNAP_EVERY === 0 && !end.snaps.has(j)) end.snaps.set(j, page.slice()); };
 
   /** Prepare jumps while the picture stands still: a slice of work per call (0.05-0.4 s in node), false when nothing is left.  First every
    *  scene file, then the trail of eyepeop from its first frame on, then part 2's states. */
   const toLoad = ['SCENE1.EXP', 'SCENE2.EXP', 'SCENE3.EXP', 'SCENE4.EXP', 'SCENE5.EXP', 'SCENE6.EXP', 'EYETUN.EXP', 'EYEPEOP.EXP'];
-  const walk = { at: -1, page: freshFeedback() };
+  let walked = -1;                                // the last trail page `preload` has made
   function preload(timeline) {
     timelineStates ??= timeline;
     const file = toLoad.shift();
     if (file === 'SCENE1.EXP') initTitle();
     else if (file) playScene(file);
     else if (!dof) dof = loadDof(tp7);
-    else if (walk.at + 1 < Math.min(endFrames.length, initEnd().handyEnd)) {
-      const stop = Math.min(walk.at + 1 + WALK_FRAMES, endFrames.length, end.handyEnd);
-      for (let j = walk.at + 1; j < stop; j++) { feedbackBlend(plainEyepeop(j), walk.page, end.map); keepTrail(j, walk.page); walk.at = j; }
+    else if ((walked + 1) * initEnd().lag < Math.min(endFrames.length, end.handyEnd)) {
+      const last = Math.floor((Math.min(endFrames.length, end.handyEnd) - 1) / end.lag);
+      for (let n = 0; n < WALK_FRAMES && walked < last; n++) trailPage(++walked);
     } else return part2.preload();
     return true;
   }
@@ -392,8 +386,8 @@ export async function createLive(base = '.', { loads = 'fast', titleT = null, ta
     let shot = scriptShot, time, fade = null, level = null, picture = null;
     let info = { mode: f.mode || 'fade' };
     if (f.part === 2) {
-      if (jump || page2At < 0 || f.i <= page2At || f.i > page2At + FAR) info.stats = part2.drawAfterJump(page2, f);
-      else info.stats = part2.draw(page2, f);
+      if (jump || page2At < 0 || f.i <= page2At || f.i > page2At + NEAR) info.stats = part2.drawAfterJump(page2, f);
+      else info.stats = f.i === page2At + 1 || part2.clears(f) ? part2.draw(page2, f) : part2.drawSkipping(page2, f, page2At);
       page2At = f.i;
       out.set(page2);
       shot = { camera: f.rec ?? null, cameraStart: null, cameraRate: f.rate ?? null, creditStep: null };
@@ -507,7 +501,7 @@ export async function createLive(base = '.', { loads = 'fast', titleT = null, ta
   }
 
   /** For the tests: the next eyepeop frame is a jump from nowhere. */
-  const forgetTrail = () => { if (end) { end.snaps.clear(); end.at = -1; end.prev = freshFeedback(); } };
+  const forgetTrail = () => { if (end) { end.pages.clear(); end.recent.length = 0; } };
   /** For the tests: zoom and roll as frame `f` of scenes 1-6 finds them. */
   const cameraLeft = (f) => keptCamera(f, (f.mode || 'fade') === 'fade' ? parsed1 : playScene(`${f.mode.toUpperCase()}.EXP`).parsed);
   return { frames, frameAt, render, cameraLeft, introPicture, loadModel, part2, preload, forgetTrail };

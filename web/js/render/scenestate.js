@@ -39,6 +39,16 @@ export const PIT_HZ = 1193182;
 /** The tick counter's rate: one increment per TIMER_PERIOD PIT counts. */
 export const TICK_HZ = PIT_HZ / TICK_PERIOD;      // 100.00687...
 
+/** The refresh rate of the screen the demo runs on: 320x200 in VBE mode 0x410e, a 400-line VGA timing. */
+export const REFRESH_HZ = 25.175e6 / (800 * 449); // 70.086...
+
+/** The refreshes from time `from` up to `to` (seconds of demo time; refresh n is at n / REFRESH_HZ). */
+export function refreshes(from, to) {
+  const out = [];
+  for (let n = Math.ceil(from * REFRESH_HZ); n / REFRESH_HZ < to; n++) if (n / REFRESH_HZ >= from) out.push(n / REFRESH_HZ);
+  return out;
+}
+
 /** [0x190004]: the number of ticks in a second of SetCam's `start` time (measured by re/clocksref.py). */
 export const TICKS_PER_TIME = 100;
 

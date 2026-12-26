@@ -4977,3 +4977,44 @@ at 48 kHz 689 ms (before: 3301). All first jumps: README, "Jumps". Not solved: s
 and places like scene8's frame 2707, whose gap was last painted many frames before (439 ms in node).
 
 Live site after the push (cef6067): fftest `ALL CHECKS PASSED`, 194 ok; first jump into eyepeop on a fresh page 667 ms.
+
+## Session 109 (2026-12-26) - one picture per 70 Hz refresh everywhere
+
+**The original's rate.** VBE mode 0x410e, 320x200x16: a 400-line VGA timing, 70.086 Hz. The graphics library has a retrace wait (0x13d933, port 0x3da) but it is only
+in a table of functions: 0 calls in 1461 flips. The flip is a copy into the frame buffer. So the original runs free and its rate is the machine's; the player
+draws what a machine faster than its screen shows, the latest 100 Hz tick at each refresh.
+
+**Part 1's scenes and the title** (`loadmodel.js`): every frame from the Play row to DeInit is derived now, the frame table of the 50 MIPS run is only
+for node tests (moved to `re/timeline/`). The camera is a function of the tick, and SetCam's tick rule gives the measured (record, time) pairs back: 1919 of 1949.
+The tatoomorph level after its start is min(255, trunc((k-2)*rate*0.04)). Emulator pictures that differed by a few pixels had another zoom and roll left over:
+after its last key the camera keeps the values of the picture drawn before, which depends on the frame times.
+
+**A faster emulator.** `re/fastref.py` runs at 50 MIPS and at 1000 MIPS inside given windows (load and first pictures of each scene).
+`test-fastref.mjs` draws its flips in order. Result (572 pictures in the first comparison, 2782 flips in the second): of the pictures with a player frame of the same values, 392 of 478 are exact; the others are title particles, whose places depend on the pictures before
+(81), and 5 with 1-41 pixels. Drawn as that run's own sequence, by the same code: fade 251/251, title 584/584, scene2 113/115, scene3 9/9, scene4
+344/352 (at most 4 pixels), scene5 236/236, scene6 632/647, eyetun 62/67 (1 pixel), **eyepeop 521/521** (with the handy fade's start) with about 350 pictures a second, so its picture between the 50
+MIPS run's ones is right for the original's own trail. The test's tatoomorph start explains one all-different scene6 picture; not followed up.
+The script acts on rows 0.05 s before to 0.13 s after the model's time (scene 5 first picture +0.6 s, scene 3 +2.1 s: loads, which ran at the slow speed).
+eyepeop's first picture came at 201.321 s there, 0.09 s before the model's Play row and 0.22 s before the 50 MIPS run's: the player's 201.55 s is late by that much for a
+fast machine. Left, because the hand's and the handy fade's times come from the same 50 MIPS run and would have to move with it (the hand switched on at 201.600 and 202.714 s in the fast run, 0.07 s earlier).
+
+**eyepeop** (`eyepeopclock.js`): refreshes from the measured first picture on; tick 0 = median over the run's 567 camera times (201.53436 s, spread 16 ms); the
+hand's 92 switches and InitHandy0 at the times the handlers ran. Only every fifth refresh goes into the trail (71 ms; the run: 76 ms), our
+choice; the pictures between are mixed with the last of these. Tried first and dropped: mixing each picture with the one 5 back, five trails side by side, smoother.
+But a browser that is late has skipped the one 5 back, so it had to draw up to five for one picture and got later still (13 pictures/s where 206 s ran at
+53), and after a jump each of the five trails cost 0.2-0.4 s.
+
+**Part 2** (`part2clock.js`): frames on the refreshes. scene7 and girl keep their two-tick steps for births and for the random generator; on an odd tick
+the particles move on by one tick without births (`trails.js` `betweenSteps`). One tick per step loses a fifth of the particles to the rounding at
+0x116ab1. The same spiral here: travel, scene7 and scene8 draw over the last picture, so all skipped frames were drawn too (17-35 pictures/s). Now a frame after a
+skip is drawn over a marker colour, with a check whether a flare or sprite mixes with an unpainted pixel; if gaps are left, the same with the frame before
+under it, and only then all skipped ones.
+
+**Speed.** Texture coordinates as 32-bit integers with a separate low half instead of 32+8 bits with carries, no object per block, one memory for all
+vertex records: scene 5 at 93-97 s 26 -> 15.5 ms in node, 28-30 s 7.8 -> 4.5 ms, checksums of 15 stretches unchanged, 5000 random triangles (`triref.py`)
+identical in all six routines.
+
+Negative results: the first rows of scene 2 have 41 pixels (row 0, x 277-317) black in the port and painted by the original at record 0, time 2.16: a rounding at the
+top edge, seen only in the fast run, not solved. Comparing title particles directly gave 2000-3700 pixels until both started on the same picture (0.037 s apart).
+The audio clock moves in steps, so of 60 pictures a second Firefox repeats some: 51-54 new ones in every scene.
+

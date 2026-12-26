@@ -70,22 +70,25 @@ function drawListOf(scene) {
     obj.uvInOrder = obj.inOrder.map((r) => r.u || null);
     for (const r of obj.records) {
       records.push(r);
-      const f = new Float32Array(24);
-      f.ints = new Int32Array(f.buffer);
-      r.slot ||= { f32: null };
-      r.slot.f32 ||= f;
+      r.slot ||= {};
       r.slot.xyz = r.xyz;
       slots.add(r.slot);
     }
   }
-  return (scene.drawList = { byPtr, records, slots: [...slots] });
+  const memory = new Float32Array(24 * slots.size);
+  let at = 0;
+  for (const slot of slots) {
+    slot.f32 = memory.subarray(at, at += 24);
+    slot.f32.ints = new Int32Array(memory.buffer, slot.f32.byteOffset, 24);
+  }
+  return (scene.drawList = { byPtr, records, slots: [...slots], memory });
 }
 
 /** Every frame re-projects the vertices (the original's stamp [0x1a13ec] moves by 4 each frame, walk.js): clear the shared
  *  vertex records, and the light levels, which carry the same stamp. */
-function startFrame({ records, slots }) {
+function startFrame({ records, slots, memory }) {
+  memory.fill(0);
   for (const { f32, xyz } of slots) {
-    f32.fill(0);
     f32[V.x] = xyz[0]; f32[V.y] = xyz[1]; f32[V.z] = xyz[2];
   }
   for (const r of records) r.stamp48 = -1;
@@ -110,6 +113,7 @@ function vertexRecord(rec) {
  * opts: { time, width, height, stride, stamp, lights, depth: { base, bias, scale }, normalScale, normalBias,
  *         clear: the 16-bit value the buffer starts at (null: keep the page as it is),
  *         background: a 320x200 picture copied into the page instead of the clear,
+ *         guard: { colour } - for a page filled with `colour`: sets guard.mixed when a sprite or flare is mixed with an unpainted pixel,
  *         fade: { src, tab, t1Off, level } - the driver's colour pass 0x132e82 (colour.js fadePage) after the walk,
  *               with the active credit picture and the fade level; skipped when absent }
  * Returns the per-frame statistics, including which entries were drawn and how many pixels each painted.
@@ -196,15 +200,15 @@ export function renderSceneFrame(out, scene, cam, materials, opts) {
   stats.particles = (opts.particles || []).length;
   stats.billboardBlits = 0;
 
-  const entryCounts = new Map();
+  const entryCounts = new Map(), { guard } = opts;
   chainWalk(buckets, particleHead, stamp, (ev) => {
     if (ev.kind === 'list') {
       if (ev.node && ev.node.kind === 2) {
-        const r = drawBillboard(out, billFrame, view, ev.node.object, rows, NEAR_320x200);
+        const r = drawBillboard(out, billFrame, view, ev.node.object, rows, NEAR_320x200, guard);
         stats.billboardBlits += r.blits;
         stats.pixels += r.painted;
       } else if (ev.node && ev.node.kind === 1) {
-        stats.pixels += drawFlare(out, ev.node, opts.flareTexture, width, height, stride);
+        stats.pixels += drawFlare(out, ev.node, opts.flareTexture, width, height, stride, guard);
       }
       return;
     }

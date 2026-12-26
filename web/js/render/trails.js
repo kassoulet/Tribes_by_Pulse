@@ -41,6 +41,29 @@ export function advanceTrails(trails, time, particlesOn) {
   for (const a of trails.anchors) a.pos = lightPosition(a.light, time);
 }
 
+/**
+ * The trails as a picture `time` later than the last step shows them: every particle moved on along its velocity, those whose life ends before
+ * then left out; none is born.  The steps' own state stays as it is.  Returns the particle records to draw.
+ */
+export function betweenSteps(trails, time) {
+  const t = f32(time * 0.5);
+  trails.shown ??= trails.emitters.map((rec) => ({ ...rec, verts: [], count: 0 }));
+  trails.emitters.forEach((rec, i) => {
+    const shown = trails.shown[i], dt = f32(t - rec.lastTime);
+    let n = 0;
+    for (let k = 0; k < rec.count; k++) {
+      const v = rec.verts[k], life = f32(v.life - dt);
+      if (life < 0) continue;
+      const to = (shown.verts[n++] ??= {});
+      to.x = f32(v.x + v.vx * dt); to.y = f32(v.y + v.vy * dt); to.z = f32(v.z + v.vz * dt);
+      to.vx = v.vx; to.vy = v.vy; to.vz = v.vz; to.life = life;
+    }
+    shown.count = n;
+    shown.pos = rec.pos; shown.dirA = rec.dirA; shown.dirB = rec.dirB;
+  });
+  return trails.shown;
+}
+
 /** The trails' whole state between two frames: the particles, the random state and where each flare was. */
 export function saveTrails({ anchors, rng, emitters }) {
   return {

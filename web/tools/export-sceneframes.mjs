@@ -1,4 +1,4 @@
-// tribesfi -- export the scene clock's measured per-frame phase for the web player (assets/timeline/scene1-frames.json).
+// tribesfi -- export the scene clock's measured per-frame phase (re/timeline/scene1-frames.json, for node tests).
 //
 // Input: the JSON of one run of the original (re/clocksref.py SECONDS OUT.json), which holds every 0x1312d4 camera call
 // and every 0x119588 colour-pass call with vt, tick, r and t0.  For scene 1's fade frames the tool pairs each colour-pass
@@ -27,7 +27,7 @@ import zlib from 'node:zlib';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const inPath = process.argv[2];
-const outPath = process.argv[3] || path.join(ROOT, 'web/assets/timeline/scene1-frames.json');
+const outPath = process.argv[3] || path.join(ROOT, 're/timeline/scene1-frames.json');
 if (!inPath) { console.error('usage: node web/tools/export-sceneframes.mjs CLOCKSR.json [OUT.json]'); process.exit(2); }
 if (!fs.existsSync(inPath)) { console.error(`missing ${inPath} - run: ~/venv/bin/python -I re/clocksref.py 47.0 ${inPath}`); process.exit(2); }
 const cap = JSON.parse(fs.readFileSync(inPath, 'utf8'));

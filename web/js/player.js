@@ -8,9 +8,8 @@
 //
 // Every picture is drawn by the readable port, live, in the browser (js/live.js): no captured or precomputed frames
 // are shipped.  For a time, live.frameAt gives the demo frame shown then, and live.render draws it from TRIBES.TP7.  The frames
-// are derived from the script, one per 100 Hz tick of the demo's counter, for a machine faster than its screen (js/render/loadmodel.js;
-// eyepeop still has the frame times of an emulator run, assets/timeline/scene1-frames.json); while playing, the clock is read at the 70 Hz of
-// the original's screen.  Across a gap (199.6-201.5 s: eyetun is past its end and the original flips nothing) the last frame is held,
+// are derived from the script, for a machine faster than its screen (js/render/loadmodel.js, eyepeopclock.js, part2clock.js); while playing, the
+// clock is read at the 70 Hz of the original's screen.  Across a gap (199.6-201.5 s: eyetun is past its end and the original flips nothing) the last frame is held,
 // and the label says so.  Before scene 1's first frame the intro picture
 // comein3.jpg is shown (from the first flip at 2.087 s), decoded by the port.
 //
@@ -19,6 +18,8 @@
 //
 // `PLAYER.state()` reports the clock, the script position and which picture is up, `PLAYER.hash()` is an FNV-1a of the
 // painted pixels and `PLAYER.timeline()` the parsed script.
+
+import { REFRESH_HZ } from './render/scenestate.js';
 
 const ctx = document.getElementById('screen').getContext('2d', { alpha: false, willReadFrequently: true });
 const playButton = document.getElementById('play');
@@ -116,7 +117,7 @@ function paint() {
   const s = entryAtTime(state.position);
   state.entry = s ? { order: s.entry.order, row: s.entry.row, cmd: s.entry.cmd, args: s.entry.args,
                       scene: s.scene, camera: s.camera, credit: s.credit } : null;
-  // scene 1 is drawn by the port itself, live, at the frame the measured scene clock table puts at this time
+  // scene 1 is drawn by the port itself, live, at the frame its clock puts at this time
   const lf = live && timeline ? live.frameAt(state.position) : null;
   const liveKey = lf ? `live${lf.index}` : null;
   if (liveKey && state.picture === liveKey) {
@@ -336,9 +337,8 @@ function pause() {
   if (was) paint();                                       // the picture of the time the clock stops at
 }
 
-// The original's screen (320x200, VBE mode 0x410e, a 400-line VGA timing) is refreshed 70.086 times a second.  While playing, the clock is
+// The original's screen is refreshed 70.086 times a second (render/scenestate.js).  While playing, the clock is
 // read at that rate and no faster: a picture per refresh, whatever the display does (a 60 Hz one shows at most 60 of them).
-const REFRESH_HZ = 25.175e6 / (800 * 449);
 const refreshAt = (t) => (t >= state.duration ? state.duration : Math.max(tBase, Math.floor(t * REFRESH_HZ) / REFRESH_HZ));
 
 let toLoad = true, loadedAt = 0;

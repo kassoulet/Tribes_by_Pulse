@@ -211,7 +211,7 @@ async function musicChecks(wantRate) {
   const rs = JSON.parse(await ev('JSON.stringify(clockSource())'));
   check(rs.resyncs === 0, `every libopenmpt row change fell where the whole-sample tick model puts it (+-1 ms): ${rs.resyncs} resyncs`);
   await ev('PLAYER.pause()');
-  await sleep(100);   // pause is a message to the audio thread: blocks rendered before it arrives still report their position
+  await sleep(300);   // pause is a message to the audio thread: blocks rendered before it arrives still report their position
   const p1 = JSON.parse(await ev('JSON.stringify(clockSource())'));
   await sleep(600);
   const p2 = JSON.parse(await ev('JSON.stringify(clockSource())'));
@@ -289,8 +289,8 @@ for (const [t, time, want] of [[197.11, 0, 2323371874], [199.22, 211, 1903394785
   if (time !== null) check(st.live && st.live.mode === 'eyetun' && st.live.time === time && st.live.held === t > 199.8 && h === want,
         `fast: ${t.toFixed(2)} s is eyetun t=${st.live && st.live.time}${st.live && st.live.held ? ', held' : ''} (${h} vs ${want})`);
 }
-await ev('PLAYER.seek(201.545)');
-check(JSON.parse(await ev('JSON.stringify(PLAYER.state())')).live.mode === 'eyepeop', 'fast: 201.545 s is eyepeop');
+await ev('PLAYER.seek(201.560)');
+check(JSON.parse(await ev('JSON.stringify(PLAYER.state())')).live.mode === 'eyepeop', 'fast: 201.560 s is eyepeop');
 // the depth-of-field stretch (js/render/dof.js): kidtogirldof1's first frame (level 0) is the 179.45 s fbcap capture
 // (flip 179.4707), hash of the capture's own pixels 3119656091
 // Session 103 capture run fbDof.json: every captured cross-fade frame is exact at one level (test-dof.mjs); here the

@@ -102,26 +102,27 @@ export function blendWord(d, s) {
 
 /** 0x129a98: one 3x3 sprite blit into `out` (word buffer).  `p` is one entry from billboardVertices, `rows` the byte
  * row table, `rec` the sprite record whose pixels is the Uint16Array. */
-export function blit3(out, p, rec, rows) {
+export function blit3(out, p, rec, rows, guard = null) {
   const src = rec.pixels;
   const strideWords = p.stride2 >> 1;
   const destBase = (rows[p.y] >> 1) + p.x;
   let si = p.pixels >> 1;
   for (let r = 0; r < 3; r++) {
     const rowBase = destBase + r * strideWords;
+    if (guard) for (let c = 0; c < 3; c++) if (out[rowBase + c] === guard.colour) guard.mixed = true;
     for (let c = 0; c < 3; c++) out[rowBase + c] = blendWord(out[rowBase + c], src[si++]);
   }
 }
 
 /** 0x116ae4 + 0x129a98: draw every vertex of a particle record; returns counts for the report. */
-export function drawBillboard(out, frame, constants, rec, rows, near = NEAR_320x200) {
+export function drawBillboard(out, frame, constants, rec, rows, near = NEAR_320x200, guard = null) {
   const list = billboardVertices(frame, constants, rec, near);
   let blits = 0, painted = 0;
   const n = rec.size | 0;
   for (const p of list) {
     if (!p) continue;
     if (n === 3) {
-      blit3(out, p, rec, rows);
+      blit3(out, p, rec, rows, guard);
       blits++;
       painted += 9;
     }

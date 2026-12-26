@@ -14,6 +14,8 @@ const { createLive } = await import('../js/live.js');
 const asset = (n) => new Uint8Array(fs.readFileSync(path.join(WEB, 'assets/timeline', n)));
 const entries = parseScript(asset('script.unr'));
 export const timeline = { table: tableOf(entries), states: statesOf(entries), clock: rowClock(parseXm(asset('begin.xm'))) };
+/** The frames of the 50 MIPS emulator run, for makeLive's `table`. */
+export const measuredTable = () => JSON.parse(fs.readFileSync(path.join(WEB, '../re/timeline/scene1-frames.json'), 'utf8')).frames;
 export const makeLive = (options) => createLive('.', options);
 
 export const image = { data: new Uint8ClampedArray(256000) };

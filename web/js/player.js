@@ -7,11 +7,11 @@
 // was on - the same script that drove the original.
 //
 // Every picture is drawn by the readable port, live, in the browser (js/live.js): no captured or precomputed frames
-// are shipped.  For a time, live.frameAt gives the demo frame shown then (the measured per-frame scene clock table,
-// assets/timeline/scene1-frames.json: when each frame happened and its tick, not its pixels), and live.render draws
-// it from TRIBES.TP7.  Scenes 1-6's load pauses are replaced by a fast-machine model (js/render/loadmodel.js; the
-// emulator's timing with ?loads=measured), and so is eyetun's.  Across a gap (199.6-201.5 s: eyetun is past its end and the
-// original flips nothing) the last frame is held, and the label says so.  Before scene 1's first frame the intro picture
+// are shipped.  For a time, live.frameAt gives the demo frame shown then, and live.render draws it from TRIBES.TP7.  The frames
+// are derived from the script, one per 100 Hz tick of the demo's counter, for a machine faster than its screen (js/render/loadmodel.js;
+// eyepeop still has the frame times of an emulator run, assets/timeline/scene1-frames.json); while playing, the clock is read at the 70 Hz of
+// the original's screen.  Across a gap (199.6-201.5 s: eyetun is past its end and the original flips nothing) the last frame is held,
+// and the label says so.  Before scene 1's first frame the intro picture
 // comein3.jpg is shown (from the first flip at 2.087 s), decoded by the port.
 //
 // The demo has two parts, each with its own script and module: SCRIPT.UNR on BEGIN.XM, then SCRIPT2.UNR on ALEX.XM
@@ -95,7 +95,7 @@ function describe(s) {
       parts.push(`picture: the port's own renderer, live (vt ${L.vt.toFixed(3)}: camera record ${L.record}, ` +
                  `t=${L.time.toFixed(3)}, rate ${L.rate}, credit step ${L.step}, fade level ${L.level})`);
     }
-    if (L.model === 'fast') parts.push('when: the fast-machine load model (scene loads taken as instant), not a measured frame time');
+    if (L.model === 'fast') parts.push('when: derived from the script for a fast machine (a picture per screen refresh, scene loads taken as instant)');
     if (L.held) parts.push(`held since ${L.vt.toFixed(2)} s (the original flips nothing here: the scene is over, or the next one loads)`);
   } else if (state.source === 'intro') {
     parts.push('picture: the intro picture comein3.jpg, decoded by the port (its 640x480 display is not ported or compared)');
@@ -328,21 +328,29 @@ function play() {
   syncMusic(true);
 }
 function pause() {
-  if (state.playing) state.position = cur();
+  const was = state.playing;
+  if (was) state.position = refreshAt(cur());
   state.playing = false; tBase = state.position;
   playButton.textContent = 'play';
   if (musicOn) { song.cp.pause(); musicOn = false; anc = null; }
+  if (was) paint();                                       // the picture of the time the clock stops at
 }
+
+// The original's screen (320x200, VBE mode 0x410e, a 400-line VGA timing) is refreshed 70.086 times a second.  While playing, the clock is
+// read at that rate and no faster: a picture per refresh, whatever the display does (a 60 Hz one shows at most 60 of them).
+const REFRESH_HZ = 25.175e6 / (800 * 449);
+const refreshAt = (t) => (t >= state.duration ? state.duration : Math.max(tBase, Math.floor(t * REFRESH_HZ) / REFRESH_HZ));
 
 let toLoad = true, loadedAt = 0;
 function tick() {
   if (state.playing) {
-    state.position = cur();
-    if (!musicOn && audioState === 'ready' && state.position >= MUSIC_START && state.position < state.duration) {
-      syncMusic(false);                                  // the wall clock reached the music's start
+    const now = cur();
+    state.position = refreshAt(now);
+    if (!musicOn && audioState === 'ready' && now >= MUSIC_START && now < state.duration) {
+      syncMusic(false, now);                                // the wall clock reached the music's start
     }
-    if (musicOn && state.position >= song.end && song !== parts.at(-1)) syncMusic(false);      // on to the next part's module
-    if (state.position >= state.duration) { state.position = state.duration; pause(); }
+    if (musicOn && now >= song.end && song !== parts.at(-1)) syncMusic(false, now);      // on to the next part's module
+    if (state.position >= state.duration) pause();
     paint();
     seekBar.value = String(state.position);
     timeLabel.textContent = `${state.position.toFixed(2)} s`;
@@ -402,10 +410,7 @@ async function init() {
   if (timeline) {
     try {
       const { createLive } = await import('./live.js');
-      // ?loads=measured keeps the emulator's scene-load times (the measured table as it is); the default models a
-      // fast machine whose loads take no time (js/render/loadmodel.js)
-      const loads = new URLSearchParams(location.search).get('loads') === 'measured' ? 'measured' : 'fast';
-      live = await createLive('.', { loads });
+      live = await createLive('.');
       liveImage = ctx.createImageData(320, 200);
       const { part2 } = live, S = await import('./data/script.js');
       const table = S.tableOf(part2.entries);
@@ -445,7 +450,6 @@ window.PLAYER = {
   state: () => ({ position: state.position, playing: state.playing, picture: state.picture,
                   source: state.source, sourceTime: state.sourceTime, live: state.liveInfo,
                   duration: state.duration, entry: state.entry, liveFrames: live ? live.frames.length : 0,
-                  loads: live ? (live.loadModel ? 'fast' : 'measured') : null,
                   liveError }),
   seek, play, pause, hash, MUSIC_START,
   /** The demo times of the live frames with this mode, camera record and scene time (fftest seeks to them). */

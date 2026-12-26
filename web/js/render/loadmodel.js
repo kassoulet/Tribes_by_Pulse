@@ -17,17 +17,19 @@
 //   * the driver's first frame zeroes the tick (0x119350 / 0x1187f4, while [0x1959a8] is 0), whatever a SetCam before it set;
 //   * the tick counter advances at 100.00687 Hz from the PIT callback 0x1133b0, whatever the frame rate.
 //
-// The model here ("fast machine"): loading takes no time.  For each scene 1-6, from its Init line to the first reset
-// that the emulator also took on time (the scene's second SetCam, or its DeInit), the frames are derived instead of
-// measured: they start at the Play row at scene time 0, with the record and rate of the SetCam that comes before Play in the
-// file (scenes 1, 2, 4, 6: its start time has no effect), or record 0 and Init's rate (scenes 3, 5).  In scene 5 the SetCam comes
-// after Play on the same row: Play's own frame is drawn first, the next dispatcher call enters the SetCam and its start time counts.
-// One frame per tick (a fast machine draws faster than the 100 Hz tick, so every tick value gets a picture; a choice).  Scene 1's
-// credit fade (0x132e82) is derived the same way: its step start t0 is the counter at the first frame of the step,
-// i.e. at the `showcredit` row.  Each frame's pictures are the same function of (record, time, fade level) that the
-// measured frames use; only *when* they are shown changes.  No capture backs these times: they are what the script
-// and the code say when loads are instant.  Everything else (TitleParticles, scenes after their second SetCam,
-// tatoomorph, eyepeop, the hand pictures) keeps the measured table.
+// The model here ("fast machine"): loading takes no time and every tick gets a picture, for scenes 1-6 from their Play row to their
+// DeInit.  Nothing of it is measured:
+//   * a scene starts at its Play row at scene time 0, with the record and rate of the SetCam that comes before Play in the file (scenes
+//     1, 2, 4, 6: its start time has no effect), or record 0 and Init's rate (scenes 3, 5).  In scene 5 the SetCam comes after Play on
+//     the same row: Play's own frame is drawn first, the next dispatcher call enters the SetCam and its start time counts;
+//   * every later SetCam takes effect on its own row and sets the tick to trunc(start * 100 / rate).  (The emulator, which looks at the
+//     script once per frame, got there 0.12-0.22 s later: it showed the old shot for that long);
+//   * scene 1's credit fade (0x132e82): its step start t0 is the counter at the first frame of the step, at the `showcredit` row;
+//   * TitleParticles (2:32) goes on with the same camera and clock under the driver without the fade;
+//   * tatoomorph (21:0): see morphLevel;
+//   * the depth-of-field stretch (23:0 to 25:0) is dof.js's; the camera of `25 0 SetCam` draws again from the Play on that row.
+// The tick runs at 100 Hz and the screen at 70: the player shows the latest tick at each refresh (player.js), as a machine
+// does that draws faster than its screen.  The original does not wait for the retrace (re/NOTES.md Session 109).
 //
 // eyetun and eyepeop (Session 107).  An Init entry has no loop function (0x1117ef stores 0), so nothing is drawn before the scene's
 // Play entry, one row later; that entry's loop is the scene's driver (0x1195a0 / 0x118a30, set at 0x111ab5 / 0x111a88), whose first
@@ -44,7 +46,7 @@ import { MUSIC_START } from '../data/xmtiming.js';
 import { TICK_HZ, setCamTick, scriptStateAt } from './scenestate.js';
 import { sceneTime, framePending } from './driver.js';
 
-/** The windows the model replaces: one per `Init sceneN.exp` (N = 1..6), from the script alone. */
+/** Scenes 1-6 out of the script: { scene, mode, startT (the Play row), endT (the DeInit row), shots, titleT, morphT, pause }. */
 export function loadWindows(table, clock, musicStart = MUSIC_START) {
   // when the dispatcher passes an entry: the first row at or after (order, row).  `3 65 Init scene2.exp` and `6 64 Init
   // scene4.exp` name rows past their pattern's end (64 rows), so they are entered at the next order's row 0, with the
@@ -54,52 +56,67 @@ export function loadWindows(table, clock, musicStart = MUSIC_START) {
     return musicStart + (r ? r.t : Infinity);
   };
   const out = [];
-  for (let i = 0; i < table.length; i++) {
-    const e = table[i];
-    const m = e.cmd === 'init' && /^scene([1-6])\.exp$/i.exec(e.args[0] || '');
-    if (!m) continue;
-    const n = Number(m[1]);
-    let firstSet = null, end = null, play = null, setFirst = false;
-    for (let j = i + 1; j < table.length && !end; j++) {
-      const x = table[j];
-      if (x.cmd === 'play') { play ??= x; setFirst = !!firstSet; }
-      if (x.cmd === 'deinit' || x.cmd === 'init') end = x;
-      else if (x.cmd === 'setcam') { if (!firstSet) firstSet = x; else end = x; }
-    }
+  table.forEach((init, i) => {
+    const m = init.cmd === 'init' && /^scene([1-6])\.exp$/i.exec(init.args[0] || '');
+    if (!m) return;
+    const stop = table.findIndex((e, j) => j > i && (e.cmd === 'deinit' || e.cmd === 'init'));
+    const lines = table.slice(i + 1, stop), row = (cmd) => { const e = lines.find((x) => x.cmd === cmd); return e ? at(e) : Infinity; };
+    const playAt = lines.findIndex((e) => e.cmd === 'play');
+    const cameras = lines.map((e, j) => ({ e, afterPlay: j > playAt })).filter(({ e }) => e.cmd === 'setcam').map(({ e, afterPlay }) => ({
+      t: at(e), afterPlay, rec: parseInt(e.args[0], 10), start: parseFloat(e.args[1]), rate: parseFloat(e.args[2]),
+    }));
+    // the depth-of-field lines have no 3D driver; the next Play brings it back
+    const again = lines.filter((e) => e.cmd === 'play')[1];
     out.push({
-      scene: n, mode: n === 1 ? 'fade' : `scene${n}`, init: e, initT: at(e),
-      play, startT: at(play), setcam: firstSet, setBeforePlay: setFirst, end, endT: end ? at(end) : Infinity,
+      scene: Number(m[1]), mode: m[1] === '1' ? 'fade' : `scene${m[1]}`, initT: at(init), startT: at(lines[playAt]), endT: at(table[stop]),
+      cameras, titleT: row('titleparticles'), morphT: row('tatoomorph'), pause: [row('initdof1'), again ? at(again) : Infinity],
     });
-  }
+  });
   return out;
 }
 
 const JUST_AFTER = 1e-6;          // s: keeps rounding from putting a row's own frame before the row
 
-/** Frames of one window, derived from the script (see the header). */
+/**
+ * tatoomorph's cross-fade level under frame k of its shot: 0x118970..0x118a18 calls the blend after the walk, so a frame shows the level
+ * of the frame before it.  The command's line comes after the SetCam's on the same row, so frame 1 is the first that sees it (as in
+ * the emulator) and sets t0; its blend is the first, at level 0.  -1 = the texture is still untouched.
+ */
+function morphLevel(k, rate) {
+  return k < 2 ? -1 : Math.min(255, Math.trunc(Math.fround((k - 2) * Math.fround(Math.fround(rate) * Math.fround(0.04)))));
+}
+
+/** The frames of one scene, one per tick, derived from the script (see the header). */
 function windowFrames(w, states, table, clock, musicStart) {
   const frames = [];
   const stAt = (t) => scriptStateAt(states, table, clock, t, musicStart);
-  const cam = w.setcam && { rec: parseInt(w.setcam.args[0], 10), start: parseFloat(w.setcam.args[1]), rate: parseFloat(w.setcam.args[2]) };
-  // the shot of the driver's first frame, which zeroes the tick
-  let shot = w.setBeforePlay ? cam : { rec: 0, rate: stAt(w.initT).rate };
-  let base = 0;
+  // the driver's first frame zeroes the tick, whatever a SetCam before it set
+  const before = w.cameras.filter((c) => !c.afterPlay).at(-1);
+  const shots = [{ t: w.startT, base: 0, ...(before ? { rec: before.rec, rate: before.rate } : { rec: 0, rate: stAt(w.initT).rate }) }];
+  for (const c of w.cameras) if (c.afterPlay) shots.push({ t: c.t, rec: c.rec, rate: c.rate, base: setCamTick(c.start, c.rate) });
   // the credit fade: [0x194380] counts the same ticks and is never reset; t0 is its value at the step's first frame
   let credit = null, t0 = 0;
-  for (let k = 0; ; k++) {
-    const vt = w.startT + JUST_AFTER + k / TICK_HZ;
-    if (vt >= w.endT) break;
-    if (k === 1 && cam && !w.setBeforePlay) { shot = cam; base = setCamTick(cam.start, cam.rate) - k; }   // entered after Play's own frame
-    const tick = base + k;
-    const f = { vt, rec: shot.rec, time: sceneTime(tick, shot.rate), mode: w.mode, model: 'fast', tick };
-    if (w.mode === 'fade') {
-      const st = stAt(vt);
-      const r = Math.floor((vt - w.initT) * TICK_HZ + 1e-9);
-      if (st.credit !== credit) { credit = st.credit; t0 = r; }
-      f.r = r; f.t0 = t0;
+  shots.forEach((shot, i) => {
+    const next = shots[i + 1];
+    const until = next ? Math.max(next.t, shot.t + 1.5 / TICK_HZ) : w.endT;       // scene 5: Play's own frame, then the SetCam of the same row
+    const first = i && shot.t === shots[i - 1].t ? 1 : 0;
+    if (first) shot.base -= 1;
+    for (let k = first; ; k++) {
+      const vt = shot.t + JUST_AFTER + k / TICK_HZ;
+      if (vt >= until || (first === 0 && next && next.t === shot.t && k > 0)) break;
+      if (vt >= w.pause[0] && vt < w.pause[1]) continue;
+      const tick = shot.base + k;
+      const f = { vt, rec: shot.rec, time: sceneTime(tick, shot.rate), mode: vt >= w.titleT ? 'title' : w.mode, model: 'fast', tick };
+      if (f.mode === 'fade') {
+        const st = stAt(vt);
+        const r = Math.floor((vt - w.initT) * TICK_HZ + 1e-9);
+        if (st.credit !== credit) { credit = st.credit; t0 = r; }
+        f.r = r; f.t0 = t0;
+      }
+      if (vt >= w.morphT) f.tl = shot.t === w.morphT ? morphLevel(k, shot.rate) : 255;
+      frames.push(f);
     }
-    frames.push(f);
-  }
+  });
   return frames;
 }
 
@@ -118,36 +135,16 @@ export function eyetunFrames({ states, table, clock }, length, musicStart = MUSI
 }
 
 /**
- * The frame table with the load windows replaced by the fast-machine model.  `frames` is the measured table (sorted by
- * vt), `timeline` = { states, table, clock }.  Measured frames inside a window are dropped, and so are the measured
- * frames just after it that still belong to the window's camera (they carry the probe's own `rec`, which differs from
- * the script's: the emulator entered the next SetCam a frame late).  `eyetunLength`: EYETUN.EXP's length (its frames
- * are replaced too when it is given).  Returns { frames, windows }.
+ * The frame table with scenes 1-6 (and eyetun, if its file's length is given) derived.  `frames` is the measured table (sorted by vt),
+ * `timeline` = { states, table, clock }.  `titleT` (tests) puts the TitleParticles line at another time.  Returns { frames, windows }.
  */
-export function fastLoadFrames(frames, timeline, { musicStart = MUSIC_START, eyetunLength = null } = {}) {
+export function fastLoadFrames(frames, timeline, { musicStart = MUSIC_START, eyetunLength = null, titleT = null } = {}) {
   const { states, table, clock } = timeline;
   const windows = loadWindows(table, clock, musicStart);
-  const drop = new Set();
-  const added = [];
-  for (const w of windows) {
-    const derived = windowFrames(w, states, table, clock, musicStart);
-    w.frames = derived.length;
-    w.measured = frames.filter((f) => f.vt >= w.initT && f.vt < w.endT);
-    w.measuredFirst = w.measured.find((f) => f.mode === w.mode) || null;
-    for (const f of w.measured) drop.add(f);
-    // the window camera's late frames after the next SetCam row
-    for (const f of frames) {
-      if (f.vt < w.endT) continue;
-      if (f.mode !== w.mode || f.rec === undefined) break;
-      const st = scriptStateAt(states, table, clock, f.vt, musicStart);
-      if (f.rec !== st.camera) drop.add(f); else break;
-    }
-    added.push(...derived);
-  }
-  if (eyetunLength !== null) {
-    for (const f of frames) if (f.mode === 'eyetun') drop.add(f);
-    added.push(...eyetunFrames(timeline, eyetunLength, musicStart));
-  }
-  const out = frames.filter((f) => !drop.has(f)).concat(added).sort((a, b) => a.vt - b.vt);
-  return { frames: out, windows, dropped: drop.size, added: added.length };
+  if (titleT !== null) windows[0].titleT = titleT;
+  const derived = windows.flatMap((w) => windowFrames(w, states, table, clock, musicStart));
+  const replaced = new Set([...windows.map((w) => w.mode), 'title']);
+  if (eyetunLength !== null) { replaced.add('eyetun'); derived.push(...eyetunFrames(timeline, eyetunLength, musicStart)); }
+  const out = frames.filter((f) => !replaced.has(f.mode || 'fade')).concat(derived).sort((a, b) => a.vt - b.vt);
+  return { frames: out, windows };
 }

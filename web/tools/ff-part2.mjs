@@ -40,7 +40,7 @@ const musicOf = (json) => async () => {
   return { c, match: !!row && row.order === c.order && row.row === c.row };
 };
 
-export async function part2Checks({ ev, check, sleep, logs }) {
+export async function part2Checks({ ev, check, sleep, logs, part1 }) {
   const json = async (e) => JSON.parse(await ev(`JSON.stringify(${e})`));
   const node = createPart2Live(new Tp7(new Uint8Array(fs.readFileSync(path.resolve(import.meta.dirname, '../assets/tribes.tp7')))));
   const page = new Uint16Array(64000);
@@ -75,8 +75,8 @@ export async function part2Checks({ ev, check, sleep, logs }) {
   let same = 0, visits = 0;
   for (const [k, { f }] of targets.entries()) {
     if (k % 7 === 3) {
-      const { hash } = await seek(143.80);
-      if (hash === 4098451192) visits++; else check(false, `back in part 1 at 143.80 s: ${hash} vs 4098451192`);
+      const { hash } = await seek(part1.t);
+      if (hash === part1.hash) visits++; else check(false, `back in part 1 at ${part1.t} s: ${hash} vs ${part1.hash}`);
     }
     node.drawAfterJump(page, f);
     const next = node.frames[f.i + 1], middle = next ? (f.t + Math.min(next.t, f.t + 0.01)) / 2 : f.t + 0.002;   // scene7's last frame lasts 0.7 ms

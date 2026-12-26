@@ -8,14 +8,9 @@ DOS4GW (Watcom) demo, 320x200 16-bit, USS XM player, 3D scenes driven by `SCRIPT
 Originals (`Tribes.exe`, `TRIBES.TP7`, NFOs) are untouched and git-ignored in the root. The player shows 4:3, pause,
 seek, plays the music (BEGIN.XM through libopenmpt, not the original's XM player; the picture follows its position;
 never listened to by ear, see Status 4), and **every picture drawn live by the readable port** from an archive copy (`web/assets/tribes.tp7`), no
-captured frames: 260 scene-1 fade frames (18.7-35.2 s), 179 TitleParticles frames (35.3-44.3 s), scenes 2-5 (325,
-98, 251, 571 frames), scene 6 (438 frames on the exact path plus 264 tatoomorph-stretch frames with the ported
-morphing texture; the fade's per-frame levels are measured, like the clock ticks), eyetun (250, derived), eyepeop (567), ShowHandy1's still and TheEnd, at the script's camera record, rate and
-credit step and the measured scene clock ticks (and, for eyepeop, the measured hand-picture state per frame). **Scene
-loads are modelled as instant** (a fast machine; Session 103, `js/render/loadmodel.js`, see "Scene loads" below): the
-emulator's 1-3.5 s load pauses for scenes 1-6 are gone, each scene starts at its Play row with its clock derived from
-SCRIPT.UNR; that timing is a model, no capture backs it (`?loads=measured` gives the emulator's timing). eyetun starts at its script row the
-same way (Session 107); the still picture between eyetun and eyepeop is the original's, see "eyetun and eyepeop" below. The **depth-of-field
+captured frames, **one picture per 70 Hz screen refresh** (see "Picture rate" below). When each picture is shown is **derived from the
+script for a fast machine** (`js/render/loadmodel.js`): scene loads take no time, each scene starts at its Play row, each camera change
+takes effect on its row. The still picture between eyetun and eyepeop is the original's, see "eyetun and eyepeop" below. The **depth-of-field
 stretch** (170.44-188.22 s, orders 23-24) is drawn by `js/render/dof.js` (Session 103): it is not 3D but two
 full-screen cross-fades of the archive's kag_p1/p2/p3.raw pictures (kag_p2/p3 converted to RGB565 by 0x110444 through
 0x115242) at level trunc(rate*0.01*tick) (0x1106cc / 0x110768), plus the doftxt1/2.raw overlays of `kidsays` /
@@ -98,7 +93,24 @@ run after them, with other browsers busy on the machine: 47-61 pictures/s, 4 of 
 Scene7 and girl can show at most 50 pictures a second (the two-tick step). A seek costs 4-137 ms in the page by scene (Session 108), at worst 575 ms, in scene8.
 Not checked: the sound (nobody has listened), Chrome, slower machines, a whole uninterrupted play-through.
 
-## Scene loads (Sessions 103 and 108): a fast-machine model, not a measurement
+## Picture rate (Session 109)
+
+The original shows 320x200 in VBE mode 0x410e, a 70 Hz screen (25.175 MHz / 800 / 449 = 70.086 Hz). It counts time in 100 Hz ticks and **does not wait for the
+retrace**: the graphics library's wait (0x13d933, port 0x3da) is not called once in 1461 flips, so its picture rate is the machine's speed (11-20 a second on
+the emulator at 50 MIPS). The player shows what a machine faster than its screen shows: at every 70 Hz refresh the picture of the latest tick. A 60 Hz
+display shows at most 60 of them. There is no other rate.
+
+| stretch | pictures/s before | now | why it was lower |
+|---|---|---|---|
+| scene 1, 27.1-35.3 s | 16.5 | 70 | frame table of the 50 MIPS run |
+| TitleParticles, 35.3-44.2 s | 19.7 | 70 | the same |
+| scene 4 from 74.0 s | 15.7 | 70 | the same |
+| scene 5 from 93.2 s | 13.1 | 70 | the same |
+| scene 6 from 134.9 s | 11.3-16.3 | 70 | the same |
+| eyepeop, 201.5-244.8 s | 13.1 | 13.1 | the same, not changed yet |
+| scene7 and girl (part 2) | 50 | 50 | our choice of two ticks per frame, not changed yet |
+
+## Scene starts and camera changes (Sessions 103, 108, 109): derived for a fast machine
 
 The frame table comes from a Unicorn run at a virtual 50 MIPS, where each `Init sceneN.exp` spends 1-3.5 s of virtual
 time loading inside Init's start function (the dispatcher is blocked, the screen keeps its last picture). Nothing in
@@ -115,33 +127,33 @@ the code waits for a time there, so how long that lasts is the emulator's CPU sp
   frame is drawn at time 0 from record 0, then the SetCam sets the time to 9.68, exactly as the measured table has it.
 - The tick runs at 100.00687 Hz from the PIT callback 0x1133b0 whatever the frame rate.
 
-The model (default page): each scene starts at its Play row and is derived up to the first reset the emulator also took on time (its second
-SetCam or its DeInit), **one frame per tick, which is a choice**; scene 1's credit fade starts its step at the `showcredit` row.
+The model: each scene starts at its Play row at time 0, every later SetCam takes effect on its own row, TitleParticles and tatoomorph
+start on theirs, up to the scene's DeInit; one frame per tick. Scene 1's credit fade starts its step at the `showcredit` row.
 Rows past a pattern's end (`3 65 Init`, `6 64 Init`, `18 41 SetCam`) are entered at the next order's row 0, as the dispatcher's
 `order > next.order` test does.
 
-| scene | Init row | Play row: start in the player | start until Session 107 | first frame, emulator | derived up to |
-|---|---|---|---|---|---|
-| 1 | 14.790 s | **14.929 s** | 14.790 s | 17.13 s (table from 18.74, the fade) | 27.105 s (SetCam 0) |
-| 2 | 44.188 s | **44.188 s, time 0** | 44.188 s, time 20 | 45.268 s | 61.549 s (DeInit) |
-| 3 | 61.688 s | **61.966 s** | 61.688 s | 64.145 s | 70.716 s (DeInit) |
-| 4 | 70.855 s | 70.855 s | 70.855 s | 71.930 s | 74.049 s (SetCam 1) |
-| 5 | 87.799 s | **87.938 s** | 87.799 s | 88.557 s | 93.216 s (SetCam 1) |
-| 6 | 130.299 s | **130.438 s, time 0** | 130.299 s, time 47.88 from 130.438 s | 133.910 s | 134.883 s (SetCam 6) |
-
-713 measured frames are replaced by 5,124 derived ones. TitleParticles ends at 44.188 s (it ran during the emulator's scene-2 load).
+| scene | Play row: start in the player | first frame, 50 MIPS emulator | end (DeInit row) |
+|---|---|---|---|
+| 1 | 14.929 s | 17.13 s | 44.188 s (TitleParticles from 35.299 s) |
+| 2 | 44.188 s | 45.268 s | 61.549 s |
+| 3 | 61.966 s | 64.145 s | 70.716 s |
+| 4 | 70.855 s | 71.930 s | 87.660 s |
+| 5 | 87.938 s | 88.557 s | 130.160 s |
+| 6 | 130.438 s | 133.910 s | 196.966 s (depth of field 170.438-188.216 s) |
 
 Checked:
-- `node web/tools/test-loadmodel.mjs CAPTURES`: **all 580 measured frames of scenes 2-6 in these stretches (325, 98, 40, 90, 27) have a derived
-  frame with the same camera record and scene time, and the player draws the same picture for both**; the 17 captured flips among them
-  (fbS2a 1, fbS3a, fbS4a, fbS5a and fbS6a 4 each) equal the derived frame, 64000/64000 each. Scene 1: 0 of 126, because its camera now runs 2.2 s
-  ahead of the credit fades, so no fade level meets the camera time it had on the emulator.
+- `node web/tools/test-loadmodel.mjs CAPTURES`: the frames of the 50 MIPS run against the derived ones with the same camera record, scene time and
+  fade levels. Scenes 2-6: 1919 of 1949 have one (the other 30 are in the tatoomorph fade, whose level meets another camera time), 1913 give the
+  same picture and the other 6 do too with the zoom and roll the emulator's picture before had left (on its last key the camera keeps them, so they
+  depend on when the picture before was drawn). Scene 1: 103 of 260, all the same picture. TitleParticles: 174 of 179 (5 were drawn during the
+  load of scene 2), at most 179 pixels different: the particles are moved in float32 steps, one per picture. 18 of 18 captured flips equal the
+  derived frame, 64000/64000.
+- `node web/tools/test-measured.mjs`: the renderer on the 50 MIPS schedule equals the captured flips 19/19 (that schedule is for tests only).
 - What the emulator shows from one scene to the next (`re/fbcap.py`, first flip after 17.0, 44.40, 61.60, 70.75, 87.70 and 130.20 s): nothing until the
   new scene's first frame, and that flip is, by checksum, **the picture the player starts scenes 1 to 6 with** (time 0; scene 5 from record 0).
 
-Not checked: the derived times, for which no capture of a fast machine exists. Kept as measured: the 0.13-0.28 s pauses the emulator shows after
-on-time SetCams (its slow first frame after a camera change), and the 12.7 s intro picture before the music (the loader, also CPU-bound),
-since the music start 14.79 s anchors the whole timeline.
+Not modelled: the 12.7 s intro picture before the music (the loader, CPU-bound) is kept as long as in the 50 MIPS run, since the music start
+14.79 s anchors the whole timeline.
 
 **eyetun and eyepeop (Session 107).** The listing: an Init entry has no loop function (0x1117ef stores 0), so nothing is drawn until
 the scene's Play entry, one row after it, whose loop is the scene's driver and whose first frame zeroes the tick; a driver draws nothing any more
@@ -156,7 +168,7 @@ once the scene time reaches the file's length less 0.5 (0x1195fe / 0x118a8e), an
   measured ones, ticks 0-249, where the end test stops it (199.595 s). A PC that loads in under 0.139 s (one row), about 160 million of the
   emulator's instructions per second (disk not counted), starts it there. The cross-fade reads the same tick as the camera (a choice: a
   frame drawn within a tick; 2-4 ticks later on the emulator), so no capture has exactly these pictures; the four captured
-  flips are still exact with `?loads=measured`.
+  flips are still exact on the measured schedule (`test-measured.mjs`, `test-eyes.mjs`).
 - eyepeop: it starts 0.130 s after its Play row, no more than the emulator needs to act on any row, so its load cost it little or nothing (0.13 s
   at most). Left as measured: its trail is blended once per drawn frame, and moving it would replace all ten exact captures for that 0.13 s.
 - eyetun's loader clears the page and flips it (0x117a02..0x117a62, the only scene that does): the player shows black from the Init row to the Play
@@ -349,7 +361,7 @@ missing, with what is measured about each:
    the per-frame level is the one measured on the original's 0x1159c0 calls, field `tl`)), eyetun (36 frames, 197.5-200.0 s, cross-fade to black; replaced by 250 derived ones in the default page),
    eyepeop (567 frames, 201.5-244.8 s, zoom feedback, the music-synced hand picture, the InitHandy0 fade to
    handy0.jpg), ShowHandy1's still (handy1.jpg from 244.81 s) and TheEnd (black from 252.36 s; TheEnd is where part 1 ends and the music stops, part 2 follows). Scenes 1-6's and eyetun's loads are
-   replaced by the fast-machine model (see "Scene loads" at the top; `?loads=measured` keeps them). Across a gap (199.6-201.5 s,
+   replaced by the fast-machine model (see "Scene starts" at the top). Across a gap (199.6-201.5 s,
    where eyetun is over and the original flips nothing; the depth-of-field stretch 170.44-188.22 s is drawn by
    `render/dof.js` since Session 103) the last frame
    is held and the label says so; before the first frame the intro picture comein3.jpg is decoded by the port (its

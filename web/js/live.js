@@ -60,9 +60,9 @@ function cloneRec(rec) {
 }
 
 /** Load the archive asset and the per-frame clock table, and set up the ported scenes once.  `loads` = 'fast' (default)
- *  replaces the emulator's scene-load windows with render/loadmodel.js's fast-machine frames; 'measured' keeps the
- *  measured table as it is (the emulator's 50 MIPS load times). */
-export async function createLive(base = '.', { loads = 'fast' } = {}) {
+ *  takes the frames of scenes 1-6 and eyetun from render/loadmodel.js, as the page does; 'measured' (node tests) keeps the table of an
+ *  emulator run as it is.  `table`: another such table; `titleT`: see fastLoadFrames. */
+export async function createLive(base = '.', { loads = 'fast', titleT = null, table = null } = {}) {
   const [tp7buf, clockJson] = await Promise.all([
     fetch(`${base}/assets/tribes.tp7`).then((r) => { if (!r.ok) throw new Error(`assets/tribes.tp7: ${r.status}`); return r.arrayBuffer(); }),
     fetch(`${base}/assets/timeline/scene1-frames.json`).then((r) => { if (!r.ok) throw new Error(`assets/timeline/scene1-frames.json: ${r.status}`); return r.json(); }),
@@ -133,13 +133,13 @@ export async function createLive(base = '.', { loads = 'fast' } = {}) {
   const creditImages = loadCreditImages(tp7);
   const out = new Uint16Array(320 * 200);
   const cams = new Map();
-  let frames = clockJson.frames || [];
+  let frames = table || clockJson.frames || [];
   let loadModel = null;
   if (loads === 'fast') {
     const entries = parseScript(tp7.open('script.unr'));
     loadModel = fastLoadFrames(frames, { table: tableOf(entries), states: statesOf(entries),
                                          clock: rowClock(parseXm(tp7.open('begin.xm'))) },
-                               { eyetunLength: parseUexp(tp7.open('EYETUN.EXP')).f });
+                               { eyetunLength: parseUexp(tp7.open('EYETUN.EXP')).f, titleT });
     frames = loadModel.frames;
     // the depth-of-field stretch (orders 23-24): picture cross-fades, a pure function of the ticks since each row
     const clk = rowClock(parseXm(tp7.open('begin.xm')));
@@ -349,6 +349,7 @@ export async function createLive(base = '.', { loads = 'fast' } = {}) {
    */
   const keptByMode = new Map();
   function keptCamera(f, parsed) {
+    if (f.kept) return f.kept;                    // test-loadmodel.mjs: what another run of frames had left there
     let kept = keptByMode.get(f.mode);
     if (!kept) {
       keptByMode.set(f.mode, kept = new Map());
@@ -507,5 +508,7 @@ export async function createLive(base = '.', { loads = 'fast' } = {}) {
 
   /** For the tests: the next eyepeop frame is a jump from nowhere. */
   const forgetTrail = () => { if (end) { end.snaps.clear(); end.at = -1; end.prev = freshFeedback(); } };
-  return { frames, frameAt, render, introPicture, loadModel, part2, preload, forgetTrail };
+  /** For the tests: zoom and roll as frame `f` of scenes 1-6 finds them. */
+  const cameraLeft = (f) => keptCamera(f, (f.mode || 'fade') === 'fade' ? parsed1 : playScene(`${f.mode.toUpperCase()}.EXP`).parsed);
+  return { frames, frameAt, render, cameraLeft, introPicture, loadModel, part2, preload, forgetTrail };
 }

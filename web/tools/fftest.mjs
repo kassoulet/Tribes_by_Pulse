@@ -14,8 +14,9 @@ import net from 'net';
 import os from 'os';
 import path from 'path';
 import { part2Checks, part2MusicChecks } from './ff-part2.mjs';
+import { makeLive, drawAt } from './live-node.mjs';
 
-const url = process.argv[2];
+const url = process.argv[2], QUICK = process.argv.includes('--quick');       // --quick: part 1's jumps and playing only
 if (!url) { console.error('usage: node web/tools/fftest.mjs URL'); process.exit(2); }
 // a port nobody listens on: another headless Firefox there would answer in place of ours
 let port;
@@ -66,12 +67,17 @@ const ev = async (e) => {
 };
 
 let fails = 0;
+async function finish() {
+  console.log(fails ? `FAILED: ${fails} check(s)` : 'ALL CHECKS PASSED');
+  ff.kill();
+  await sleep(1500);
+  fs.rmSync(prof, { recursive: true, force: true });
+  process.exit(fails ? 1 : 0);
+}
 const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL ') + msg); if (!ok) fails++; };
 
-// The checks below against emulator captures run on the measured table (?loads=measured: the emulator's own scene-load
-// times); the default page (fast-machine loads, js/render/loadmodel.js) is checked after the music section.
 const withQ = (u, q) => u + (u.includes('?') ? '&' : '?') + q;
-await send('browsingContext.navigate', { context: ctx, url: withQ(url, 'loads=measured'), wait: 'complete' });
+await send('browsingContext.navigate', { context: ctx, url, wait: 'complete' });
 let up = false;
 for (let i = 0; i < 60; i++) { await sleep(250); if (await ev('window.PLAYER && window.PLAYER.ready') === true) { up = true; break; } }
 const err = await ev('window.PLAYER && window.PLAYER.error');
@@ -86,124 +92,24 @@ check(box.cw === 320 && box.ch === 200, `canvas backing store ${box.cw}x${box.ch
 const aspect = box.w / box.h;
 check(Math.abs(aspect - 4 / 3) < 0.005, `displayed box ${box.w.toFixed(1)}x${box.h.toFixed(1)} = ${aspect.toFixed(4)} (4:3 = 1.3333, DOS pixels are 1.2x taller than wide)`);
 
-const FB12_HASH = 647785075;   // the node-rendered fb12 frame (64000/64000 against the emulator)
 const st0 = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
-check(st0.liveFrames > 0 && !st0.liveError, `live renderer loaded: ${st0.liveFrames} measured frames (scene 1 fade, TitleParticles, scenes 2..6)` + (st0.liveError ? ` (error: ${st0.liveError})` : ''));
-// the live renderer at vt 22.10 must draw the same frame the port rendered in node for fb12 (record 5, t=59.04)
-await ev('PLAYER.seek(22.10)');
-await sleep(250);
-const live22 = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
-const liveHash = await ev('PLAYER.hash()');
-check(live22.source === 'live' && live22.live && live22.live.record === 5 && Math.abs(live22.live.time - 59.04) < 1e-3,
-      `22.10 s is drawn live by the port (record ${live22.live && live22.live.record}, t=${live22.live && live22.live.time}, ` +
-      `credit step ${live22.live && live22.live.step}, fade level ${live22.live && live22.live.level})`);
-check(liveHash === FB12_HASH, `live canvas pixels equal the port's node-rendered frame fb12 (${liveHash} vs ${FB12_HASH})`);
-await ev('PLAYER.seek(24.0)');
-await sleep(250);
-const live24 = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
-const hash24 = await ev('PLAYER.hash()');
-check(live24.source === 'live' && hash24 !== liveHash, `24.0 s is a different live frame (record ${live24.live && live24.live.record}, t=${live24.live && live24.live.time})`);
-// TitleParticles at 38.20 s (camera call vt 38.168507, time 432.759979): node-rendered RGBA hash 3421847149
-await ev('PLAYER.seek(38.20)');
-await sleep(400);
-const liveT = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
-const hashT = await ev('PLAYER.hash()');
-check(liveT.source === 'live' && liveT.live && liveT.live.mode === 'title' && liveT.live.particles === 9569 &&
-      Math.abs(liveT.live.time - 432.7599792480469) < 1e-3,
-      `38.20 s is drawn live by the TitleParticles loop (mode ${liveT.live && liveT.live.mode}, ` +
-      `${liveT.live && liveT.live.particles} particles, t=${liveT.live && liveT.live.time})`);
-check(hashT === 3421847149, `live TitleParticles canvas pixels equal the node-rendered fbT1 frame (${hashT} vs 3421847149)`);
-// seek back and forward again: the particle record is reset and replayed, so the same frame comes out
-await ev('PLAYER.seek(35.50)');
-await sleep(250);
-await ev('PLAYER.seek(38.20)');
-await sleep(400);
-const hashT2 = await ev('PLAYER.hash()');
-check(hashT2 === hashT, `TitleParticles seek back/forward replays to the same pixels (${hashT2} vs ${hashT})`);
-// scene 2 at 49.43 s (camera call vt 49.417546, time 112.32): node-rendered RGBA hash 1973706742
-await ev('PLAYER.seek(49.43)');
-await sleep(300);
-const liveS = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
-const hashS = await ev('PLAYER.hash()');
-check(liveS.source === 'live' && liveS.live && liveS.live.mode === 'scene2' && liveS.live.record === 0 &&
-      Math.abs(liveS.live.time - 112.31999969482422) < 1e-3,
-      `49.43 s is drawn live by scene 2's 0x1187dc driver (mode ${liveS.live && liveS.live.mode}, ` +
-      `record ${liveS.live && liveS.live.record}, t=${liveS.live && liveS.live.time})`);
-check(hashS === 1973706742, `live scene 2 canvas pixels equal the node-rendered fbS2a frame (${hashS} vs 1973706742)`);
-await ev('PLAYER.seek(46.60)');
-await sleep(250);
-const liveS2 = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
-check(liveS2.source === 'live' && liveS2.live && liveS2.live.mode === 'scene2' && liveS2.live.time > 30,
-      `46.60 s is another live scene-2 frame (record ${liveS2.live && liveS2.live.record}, t=${liveS2.live && liveS2.live.time})`);
-// scene 3 at 64.21 s (camera call vt 64.209138, time 2.3999998569488525): node-rendered RGBA hash 1654902647
-await ev('PLAYER.seek(64.21)');
-await sleep(300);
-const liveS3 = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
-const hashS3 = await ev('PLAYER.hash()');
-check(liveS3.source === 'live' && liveS3.live && liveS3.live.mode === 'scene3' && liveS3.live.record === 0 &&
-      Math.abs(liveS3.live.time - 2.3999998569488525) < 1e-3,
-      `64.21 s is drawn live by scene 3's 0x1187dc driver (mode ${liveS3.live && liveS3.live.mode}, ` +
-      `record ${liveS3.live && liveS3.live.record}, t=${liveS3.live && liveS3.live.time})`);
-check(hashS3 === 1654902647, `live scene 3 canvas pixels equal the node-rendered fbS3a frame (${hashS3} vs 1654902647)`);
-// scene 4 at 71.98 s (camera call vt 71.965618, time 0.12): node-rendered RGBA hash 1170452517
-await ev('PLAYER.seek(71.98)');
-await sleep(300);
-const liveS4 = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
-const hashS4 = await ev('PLAYER.hash()');
-check(liveS4.source === 'live' && liveS4.live && liveS4.live.mode === 'scene4' && liveS4.live.record === 0 &&
-      Math.abs(liveS4.live.time - 0.11999999731779099) < 1e-3,
-      `71.98 s is drawn live by scene 4's 0x1187dc driver (mode ${liveS4.live && liveS4.live.mode}, ` +
-      `record ${liveS4.live && liveS4.live.record}, t=${liveS4.live && liveS4.live.time})`);
-check(hashS4 === 1170452517, `live scene 4 canvas pixels equal the node-rendered fbS4a frame (${hashS4} vs 1170452517)`);
-// scene 5 at 88.77 s (camera call vt 88.757040, time 16.279999): node-rendered RGBA hash 1821956291
-await ev('PLAYER.seek(88.77)');
-await sleep(300);
-const liveS5 = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
-const hashS5 = await ev('PLAYER.hash()');
-check(liveS5.source === 'live' && liveS5.live && liveS5.live.mode === 'scene5' && liveS5.live.record === 0 &&
-      Math.abs(liveS5.live.time - 16.279998779296875) < 1e-3,
-      `88.77 s is drawn live by scene 5's 0x1187dc driver (mode ${liveS5.live && liveS5.live.mode}, ` +
-      `record ${liveS5.live && liveS5.live.record}, t=${liveS5.live && liveS5.live.time})`);
-check(hashS5 === 1821956291, `live scene 5 canvas pixels equal the node-rendered fbS5a frame (${hashS5} vs 1821956291)`);
-// scene 6 at 134.15 s (camera call vt 134.138874, time 5.87999963760376): node-rendered RGBA hash 1795606875
-await ev('PLAYER.seek(134.15)');
-await sleep(300);
-const liveS6 = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
-const hashS6 = await ev('PLAYER.hash()');
-check(liveS6.source === 'live' && liveS6.live && liveS6.live.mode === 'scene6' && liveS6.live.record === 0 &&
-      Math.abs(liveS6.live.time - 5.87999963760376) < 1e-3,
-      `134.15 s is drawn live by scene 6's 0x1187dc driver (mode ${liveS6.live && liveS6.live.mode}, ` +
-      `record ${liveS6.live && liveS6.live.record}, t=${liveS6.live && liveS6.live.time})`);
-check(hashS6 === 1795606875, `live scene 6 canvas pixels equal the node-rendered fbS6a frame (${hashS6} vs 1795606875)`);
-// scene 6's later cameras: 143.80 s (record 3, t=313.08), 152.74 s (record 2, t=262.80) and 188.35 s (record 6,
-// t=499.95), each sampled against re/fbcap.py captures at 64000/64000 pixels
-for (const [t, rec, time, want] of [[143.80, 3, 313.0799865722656, 4098451192],
-                                     [152.74, 2, 262.79998779296875, 2166074098],
-                                     [188.35, 6, 499.9499816894531, 299486113]]) {
+check(st0.liveFrames > 0 && !st0.liveError, `live renderer loaded: ${st0.liveFrames} frames` + (st0.liveError ? ` (error: ${st0.liveError})` : ''));
+
+// Jumps all over part 1, back and forth: the page must show what the same modules draw in node, where they are compared with the
+// original (test-loadmodel.mjs, test-measured.mjs, test-fastref.mjs).
+const node = await makeLive();
+const spots1 = [15.2, 18.7, 22.1, 27.0, 27.2, 30, 33, 35.29, 35.31, 36, 38.2, 41, 44.1, 44.2, 49.4, 55, 61, 62, 66, 70.7, 70.9, 74.04, 74.06, 77, 81, 85,
+  88, 93.3, 97, 101, 106.7, 110, 115, 119, 123, 128, 130.5, 135, 141, 143.8, 148, 152.7, 153.6, 155, 158, 161.6, 165, 172, 182, 188.3, 193, 197.2, 199,
+  201.6, 203, 215, 227.3, 230, 241, 244.7, 246];
+spots1.sort((a, b) => (a * 7919) % 101 - (b * 7919) % 101);
+let equal1 = 0;
+for (const t of spots1) {
+  const want = drawAt(node, t).hash;
   await ev(`PLAYER.seek(${t})`);
-  await sleep(300);
-  const st = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
   const h = await ev('PLAYER.hash()');
-  check(st.source === 'live' && st.live && st.live.mode === 'scene6' && st.live.record === rec &&
-        Math.abs(st.live.time - time) < 1e-3,
-        `${t.toFixed(2)} s is drawn live by scene 6 (record ${st.live && st.live.record}, t=${st.live && st.live.time})`);
-  check(h === want, `live scene 6 at ${t.toFixed(2)} s equals the node-rendered frame (${h} vs ${want})`);
+  if (h === want) equal1++; else check(false, `${t} s: ${h}, node draws ${want}`);
 }
-// eyetun at 199.70 s (camera call 199.6476, record 0, t=211) and eyepeop at 241.00 s (camera call 240.9440, the
-// feedback trail replayed from the scene's first frame, the InitHandy0 fade at its measured level): both
-// re/eyeref.py captures are 64000/64000 in node (web/tools/test-eyes.mjs); the hashes are the captures' own pixels
-// Session 101: eyepeop at 203.00, 215.00 and 230.00 s too (the hand state per frame from the 0x118de8 / 0x118e20
-// hooks of re/eyeref.py's second run, all 10 eyepeop captures 64000/64000 in node)
-for (const [t, mode, want] of [[199.70, 'eyetun', 3473241276], [241.00, 'eyepeop', 1619752347],
-                                     [203.00, 'eyepeop', 544293660], [215.00, 'eyepeop', 216749639],
-                                     [230.00, 'eyepeop', 2455777488]]) {
-  await ev(`PLAYER.seek(${t})`);
-  await sleep(300);                          // (the seek draws before it returns, a trail replay included)
-  const st = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
-  const h = await ev('PLAYER.hash()');
-  check(st.source === 'live' && st.live && st.live.mode === mode, `${t.toFixed(2)} s is drawn live by ${mode} (${st.live && st.live.mode}, t=${st.live && st.live.time})`);
-  check(h === want, `live ${mode} at ${t.toFixed(2)} s equals the emulator's flip (${h} vs ${want})`);
-}
+check(equal1 === spots1.length, `part 1: ${equal1}/${spots1.length} seeks, shuffled, equal node's pictures`);
 
 // the timeline: the script line the demo was on, from the module's row clock (measured against the emulator in
 // test-timeline.mjs; vt 35.60 was order 2 row 34 - the `2 32 TitleParticles` line)
@@ -218,24 +124,6 @@ check(at.entry && at.entry.cmd === 'titleparticles' && at.entry.scene === 'scene
       `${at.entry ? at.entry.cmd : '-'} in ${at.entry ? at.entry.scene : '-'}`);
 
 // pause and play
-// no captured frames: a load gap holds the last live frame, the intro picture comes from the archive
-await ev('PLAYER.seek(44.80)');
-const gs = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
-check(gs.source === 'live' && gs.live && gs.live.held, `44.80 s (scene-2 load gap) holds the last live frame (${gs.source}, held ${gs.live && gs.live.held})`);
-// the fade itself, with the measured per-frame levels (tl): re/eyeref.py's capture at 155.02 s
-
-// Session 101: the finished tatoomorph (KID TORSE texture = the level-255 cross-fade of kidbody2/kidbody3): the
-// re/fbcap.py captures at 158.06, 161.65 and 165.00 s (hashes of the captures' own pixels)
-// Session 103: the camera call 161.565101 (record 4, t=295, after the SetCam 2 row) is in the table now; the 161.65 s
-// capture (flip 161.6508) is its frame: hash of the capture's own pixels 1160757297
-for (const [t, want] of [[155.00, 49095608], [158.00, 1373400023], [161.60, 1160757297], [165.00, 2092944249]]) {
-  await ev(`PLAYER.seek(${t})`);
-  await sleep(800);
-  const st = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
-  const h = await ev('PLAYER.hash()');
-  check(st.source === 'live' && st.live && st.live.mode === 'scene6' && !st.live.unported, `${t.toFixed(2)} s is drawn live by scene 6 with the finished tatoomorph (${st.live && st.live.unported})`);
-  check(h === want, `live scene 6 at ${t.toFixed(2)} s equals the emulator's flip (${h} vs ${want})`);
-}
 await ev('PLAYER.seek(10.0)');
 const intro = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
 check(intro.source === 'intro', `10.00 s shows the intro picture (${intro.source})`);
@@ -329,16 +217,42 @@ async function musicChecks(wantRate) {
   const p2 = JSON.parse(await ev('JSON.stringify(clockSource())'));
   check(p1.source === 'paused' && p1.musicPos === p2.musicPos, `pause stops the module (music ${p1.musicPos.toFixed(3)} -> ${p2.musicPos.toFixed(3)} s)`);
 }
-await musicChecks(48000);
+if (!QUICK) await musicChecks(48000);
 
-// The default page: scene loads modelled as instant (js/render/loadmodel.js, Session 103).  The derived frames carry the
-// same (record, time) values as the measured ones where both exist, so the verified captures must come out again
-// at their new times; scene 1's fast frames pair the camera with a different fade level (nothing to compare with).
-await send('browsingContext.navigate', { context: ctx, url, wait: 'complete' });
-let upF = false;
-for (let i = 0; i < 60; i++) { await sleep(250); if (await ev('window.PLAYER && window.PLAYER.ready') === true) { upF = true; break; } }
-const stF = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
-check(upF && stF.loads === 'fast' && stF.liveFrames > 7000, `default page: fast-machine loads, ${stF.liveFrames} live frames`);
+// Every scene of part 1 played: pictures a second, and the pictures seen while playing against jumps to the same times.
+async function playChecks() {
+  await ev('PLAYER.seek(16)');
+  await ev('PLAYER.play()');
+  await sleep(2500);
+  for (const [mode, t] of [['fade', 16], ['fade', 28], ['title', 35.4], ['title', 40], ['scene2', 50], ['scene3', 63], ['scene4', 74.3], ['scene4', 84], ['scene5', 95], ['scene5', 106],
+                           ['scene5', 122], ['scene6', 136], ['scene6', 153], ['scene6', 190], ['eyetun', 197.1], ['eyepeop', 206], ['eyepeop', 230], ['eyepeop', 239]]) {
+    const secs = mode === 'eyetun' ? 1.6 : 3;
+    await ev(`PLAYER.seek(${t})`);
+    await sleep(700);
+    const a = JSON.parse(await ev('(() => { PLAYER.played(true); return JSON.stringify({ w: performance.now(), p: PLAYER.state().position }); })()'));
+    await sleep(secs * 1000);
+    const b = JSON.parse(await ev('JSON.stringify({ w: performance.now(), p: PLAYER.state().position, all: PLAYER.played() })'));
+    const s = b.all[mode] || { painted: 0, late: 0, ms: 0, worst: 0, gap: 0 }, wall = (b.w - a.w) / 1000, rate = (b.p - a.p) / wall;
+    // the same place again, noting what is on the screen at every refresh
+    const seen = JSON.parse(await ev(`new Promise((done) => { PLAYER.seek(${t}); const seen = []; let last = null; const end = performance.now() + 900;
+      (function look() { const s = PLAYER.state(); if (s.picture !== last && s.live) { last = s.picture; seen.push([s.position, PLAYER.hash()]); }
+        if (performance.now() < end) requestAnimationFrame(look); else done(JSON.stringify(seen)); })(); })`));
+    await ev('PLAYER.pause()');
+    seen.sort((x, y) => (x[0] * 7919) % 13 - (y[0] * 7919) % 13);
+    const again = JSON.parse(await ev(`JSON.stringify(${JSON.stringify(seen.map((x) => x[0]))}.map((t) => { PLAYER.seek(t); return PLAYER.hash(); }))`));
+    const equal = seen.filter((x, i) => x[1] === again[i]).length;
+    check(Math.abs(rate - 1) < 0.03 && s.painted / wall > 30 && s.late <= s.painted * 0.05 && equal === seen.length && seen.length > 15,
+          `${mode} from ${t} s: ${(s.painted / wall).toFixed(1)} pictures/s, ${s.late} of ${s.painted} later than 50 ms (longest gap ${s.gap.toFixed(0)}), ` +
+          `${(s.ms / s.painted).toFixed(1)} ms each (worst ${s.worst.toFixed(0)}), clock rate ${rate.toFixed(3)}; ${equal}/${seen.length} played pictures equal a jump to their time`);
+    await ev('PLAYER.play()');
+  }
+  await ev('PLAYER.pause()');
+}
+await playChecks();
+if (QUICK) await finish();
+
+// The frames derived from the script (js/render/loadmodel.js) carry the same (record, time) values as captured ones where both exist, so
+// those captures must come out again at their new times.
 for (const [mode, rec, time, want, label] of [['scene2', 0, 112.31999969482422, 1973706742, 'fbS2a'],
                                                ['scene3', 0, 2.3999998569488525, 1654902647, 'fbS3a'],
                                                ['scene4', 0, 0.11999999731779099, 1170452517, 'fbS4a'],
@@ -377,20 +291,6 @@ for (const [t, time, want] of [[197.11, 0, 2323371874], [199.22, 211, 1903394785
 }
 await ev('PLAYER.seek(201.545)');
 check(JSON.parse(await ev('JSON.stringify(PLAYER.state())')).live.mode === 'eyepeop', 'fast: 201.545 s is eyepeop');
-await ev('PLAYER.seek(196.5)');
-await ev('PLAYER.play()');
-await sleep(4500);
-await ev('PLAYER.pause()');
-const eye = JSON.parse(await ev('JSON.stringify(PLAYER.played(true))')).eyetun || { painted: 0 };
-check(eye.painted > 60 && eye.late <= eye.painted * 0.05, `fast: eyetun played: ${eye.painted} of its 250 frames painted, ${eye.late} later than 50 ms, ${(eye.ms / eye.painted).toFixed(1)} ms each (worst ${eye.worst.toFixed(0)})`);
-// outside the windows the measured frames are unchanged
-for (const [t, mode, want] of [[38.20, 'title', 3421847149], [143.80, 'scene6', 4098451192]]) {
-  await ev(`PLAYER.seek(${t})`);
-  await sleep(300);
-  const st = JSON.parse(await ev('JSON.stringify(PLAYER.state())'));
-  const h = await ev('PLAYER.hash()');
-  check(st.live && st.live.mode === mode && !st.live.model && h === want, `fast: ${t.toFixed(2)} s keeps the measured ${mode} frame (${h} vs ${want})`);
-}
 // the depth-of-field stretch (js/render/dof.js): kidtogirldof1's first frame (level 0) is the 179.45 s fbcap capture
 // (flip 179.4707), hash of the capture's own pixels 3119656091
 // Session 103 capture run fbDof.json: every captured cross-fade frame is exact at one level (test-dof.mjs); here the
@@ -418,7 +318,7 @@ await ev('PLAYER.seek(10.0)');
 await sleep(150);
 check(JSON.parse(await ev('JSON.stringify(PLAYER.state())')).source === 'intro', 'fast: 10.00 s still shows the intro picture');
 check(logs.length === 0, `no console errors on the default page (${logs.length})`);
-await part2Checks({ ev, check, sleep, logs });
+await part2Checks({ ev, check, sleep, logs, part1: { t: 143.80, hash: drawAt(node, 143.80).hash } });
 await part2MusicChecks({ ev, check, sleep, logs });
 // The music clock once more, both parts, at the sample rates the page may meet (the whole-sample ticks differ: at 44.1 kHz BEGIN.XM runs
 // 237.264 s instead of 237.408 s).  Each page is fresh, so the first jump into eyepeop has to replay its trail (seconds), and the
@@ -450,10 +350,11 @@ const fresh = async () => {
   await send('browsingContext.navigate', { context: ctx, url, wait: 'complete' });
   for (let i = 0; i < 300; i++) { await sleep(20); if (await ev('window.PLAYER && window.PLAYER.ready') === true) break; }
 };
-for (const [t, want] of [[241, 1619752347], [230, 2455777488]]) {
+for (const t of [241, 230]) {
+  const want = drawAt(node, t).hash;
   await fresh();
   const j = await jumpTo(t);
-  check(j.hash === want && j.ms < 1500, `fresh page, first jump to ${t} s (eyepeop): ${j.ms.toFixed(0)} ms, the capture's picture (${j.hash} vs ${want})`);
+  check(j.hash === want && j.ms < 1500, `fresh page, first jump to ${t} s (eyepeop): ${j.ms.toFixed(0)} ms, node's picture (${j.hash} vs ${want})`);
 }
 const spots = [20, 43, 60, 65, 75, 110, 132, 172, 198, 243, 300, 390, 400.5, 420, 455, 500, 560], cold = [], warm = [];
 for (const t of spots) { await fresh(); cold.push(await jumpTo(t)); }
@@ -466,8 +367,4 @@ console.log('     first jump, ms, fresh page -> prepared page: ' + spots.map((t,
 check(spots.every((_, i) => cold[i].hash === warm[i].hash), `the same ${spots.length} pictures on both`);
 check(logs.length === 0, `no console errors during the jumps (${logs.length})`);
 
-console.log(fails ? `FAILED: ${fails} check(s)` : 'ALL CHECKS PASSED');
-ff.kill();
-await sleep(1500);
-fs.rmSync(prof, { recursive: true, force: true });
-process.exit(fails ? 1 : 0);
+await finish();

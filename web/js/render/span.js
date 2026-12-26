@@ -57,19 +57,43 @@ export function spanAddress(rowBase, x, i) {
  * esi/ebp/cl/ch, which the next block continues from).
  */
 export function drawBlockTexelFold(out, inst, acc, table, count = 16) {
-  let { u, uc, v, vc } = acc;
   const { du, duc, dv, dvc } = acc;
+  // each 40-bit coordinate as its high 24 bits (texel and fraction) and its low 16 (where the texels pile up)
+  let uh = (acc.uc << 16) | (acc.u >>> 16), ul = acc.u & 0xffff, vh = (acc.vc << 16) | (acc.v >>> 16), vl = acc.v & 0xffff;
+  const duh = (duc << 16) | (du >>> 16), dvh = (dvc << 16) | (dv >>> 16), dvl = dv & 0xffff;
+  let at = inst.base + inst.x;
   for (let i = 0; i < count; i++) {
-    const px = table[(uc & 0xff) | ((vc & 0xff) << 8)];   // 0x145276 mov ax,[ecx*2+table]
-    out[inst.base + inst.x + i] = px;                      // 0x145282 mov [edi+edx*2],ax
-    const su = u + (((du & 0xffff0000) | px) >>> 0);        // 0x14527e add esi,eax
-    u = su >>> 0;
-    uc = (uc + duc + (su > 0xffffffff ? 1 : 0)) & 0xff;    // 0x145280 adc cl,bl
-    const sv = v + dv;                                     // 0x145286 add ebp,ebx
-    v = sv >>> 0;
-    vc = (vc + dvc + (sv > 0xffffffff ? 1 : 0)) & 0xff;    // 0x145288 adc ch,bh
+    const px = table[((uh >>> 16) & 0xff) | ((vh >>> 8) & 0xff00)];   // 0x145276 mov ax,[ecx*2+table]
+    out[at++] = px;                                        // 0x145282 mov [edi+edx*2],ax
+    ul += px;                                              // 0x14527e add esi,eax
+    uh = (uh + duh + (ul >>> 16)) | 0;                     // 0x145280 adc cl,bl
+    ul &= 0xffff;
+    vl += dvl;                                             // 0x145286 add ebp,ebx
+    vh = (vh + dvh + (vl >>> 16)) | 0;                     // 0x145288 adc ch,bh
+    vl &= 0xffff;
   }
-  return { u, uc, v, vc, du, duc, dv, dvc };
+  return { u: ((uh << 16) | ul) >>> 0, uc: (uh >>> 16) & 0xff, v: ((vh << 16) | vl) >>> 0, vc: (vh >>> 16) & 0xff, du, duc, dv, dvc };
+}
+
+/**
+ * One row of an affine triangle (0x145eb7 for 16-bit texels, 0x144346 for bytes through a palette), `count` pixels from `at`: what
+ * drawBlockImmediate and drawAffineByteSpan below draw, for the coordinates affine.js hands over.  Those have their low 16 bits clear
+ * (`shl esi,16`), so 24 bits per coordinate, texel and fraction, are the whole of it.  `u`, `v`: { step, integer }.
+ */
+export function drawAffineRow(out, at, count, u, v, step, texels, palette) {
+  let uh = (u.integer << 16) | (u.step >>> 16), vh = (v.integer << 16) | (v.step >>> 16);
+  const du = (step.duc << 16) | (step.du >>> 16), dv = (step.dvc << 16) | (step.dv >>> 16), end = at + count;
+  if (palette) {
+    for (; at < end; at++) {
+      out[at] = palette[texels[((uh >>> 16) & 0xff) | ((vh >>> 8) & 0xff00)]];
+      uh = (uh + du) | 0; vh = (vh + dv) | 0;
+    }
+  } else {
+    for (; at < end; at++) {
+      out[at] = texels[((uh >>> 16) & 0xff) | ((vh >>> 8) & 0xff00)];
+      uh = (uh + du) | 0; vh = (vh + dv) | 0;
+    }
+  }
 }
 
 /**

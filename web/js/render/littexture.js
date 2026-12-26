@@ -22,20 +22,20 @@ export function drawLitTriangle(out, verts, texels, table, rows) {
   const lightSetup = affineSetup(...verts.map((p) => ({ x: p.x, y: p.y, u: p.level, v: 0 })), mat, opt);
   const spans = affineRows(setup, rows, LEFT_END), lights = affineRows(lightSetup, rows, LEFT_END);
   const step = setup.steps, lightStep = stepsOf(lightSetup.duPx, 0);
-  const dvLevel = (step.dv | level88(lightStep.duc, lightStep.du)) >>> 0;
+  const lightBy = level88(lightStep.duc, lightStep.du);
+  const du = (step.duc << 16) | (step.du >>> 16), dv = (step.dvc << 16) | (step.dv >>> 16);
   let painted = 0;
   spans.forEach((span, i) => {
     let px = (span.addr >>> 1) + span.left;
-    let uf = span.u.step, ui = span.u.integer, vi = span.v.integer;
-    let vfLevel = (span.v.step | level88(lights[i].u.integer, lights[i].u.step)) >>> 0;   // v's fraction over the level
+    // u and v as texel and fraction, 24 bits each; the level sits below v's fraction in one register, so its carries go into v
+    let uh = (span.u.integer << 16) | (span.u.step >>> 16), vh = (span.v.integer << 16) | (span.v.step >>> 16);
+    let level = level88(lights[i].u.integer, lights[i].u.step);
     for (let n = span.width; n > 0; n--) {
-      out[px++] = table[(vfLevel & 0xff00) | texels[(vi << 8) | ui]];
-      const u = uf + step.du;
-      uf = u >>> 0;
-      ui = (ui + step.duc + (u > 0xffffffff ? 1 : 0)) & 0xff;
-      const v = vfLevel + dvLevel;
-      vfLevel = v >>> 0;
-      vi = (vi + step.dvc + (v > 0xffffffff ? 1 : 0)) & 0xff;
+      out[px++] = table[(level & 0xff00) | texels[((vh >>> 8) & 0xff00) | ((uh >>> 16) & 0xff)]];
+      uh = (uh + du) | 0;
+      level += lightBy;
+      vh = (vh + dv + (level >>> 16)) | 0;
+      level &= 0xffff;
     }
     painted += span.width;
   });

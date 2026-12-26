@@ -39,7 +39,7 @@ import { dispatch, RASTER } from './dispatch.js';
 import { projectVertex, V, VIEW_320x200 } from './project.js';
 import { affineSetup, affineRows } from './affine.js';
 import { flatRuns, BIAS_16 as FLAT_BIAS } from './flatsetup.js';
-import { drawAffineByteSpan, drawBlockImmediate, fillRun } from './span.js';
+import { drawAffineRow, fillRun } from './span.js';
 import { fadePage } from './colour.js';
 import { drawLitTriangle, drawGouraudTriangle } from './littexture.js';
 import { prepTriangle } from './builder.js';
@@ -258,16 +258,8 @@ export function renderSceneFrame(out, scene, cam, materials, opts) {
         const painted = affineRows(setup, rows);
         const step = setup.steps;
         for (const r of painted) {
-          const px = (r.addr >>> 1) + r.left;
-          const acc = { u: r.u.step, uc: r.u.integer, v: r.v.step, vc: r.v.integer,
-                        du: step.du, duc: step.duc, dv: step.dv, dvc: step.dvc };
-          if (bind.base instanceof Uint8Array) {
-            // 0x144346: a byte texel through the 256-entry palette, walked right to left
-            drawAffineByteSpan(out, { px: px + r.width }, { ...acc, x0: -r.width }, bind.base, bind.palette);
-          } else {
-            // 0x145eb7: a 16-bit texel straight from the table
-            drawBlockImmediate(out, { base: px, x: 0 }, acc, bind.base, r.width);
-          }
+          // a byte texel goes through the 256-entry palette (0x144346), a 16-bit one comes straight from the table (0x145eb7)
+          drawAffineRow(out, (r.addr >>> 1) + r.left, r.width, r.u, r.v, step, bind.base, bind.base instanceof Uint8Array ? bind.palette : null);
           stats.rows++;
           stats.pixels += r.width;
           if (r.width > stats.maxWidth) stats.maxWidth = r.width;

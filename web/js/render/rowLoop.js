@@ -25,7 +25,7 @@
 // encoding itself -- there is no divide by 16 in the code.
 
 import { edgeSetup } from './edge.js';
-import { BIAS_16, drawBlockTexelFold } from './span.js';
+import { BIAS_16 } from './span.js';
 
 export const BIAS_24 = 1.5 * 2 ** 40;      // [0x1963bc], the block step's bias
 export const BLOCK_PIXELS = 16;            // [0x1963c0], the step scale (du16 = duPerPixel * 16)
@@ -69,24 +69,6 @@ export function columnOf(biased) {
 export function walkerOf(value) {
   const d = lowDword(value);
   return { step: ((d & 0xffff) << 16) >>> 0, integer: (d >>> 16) & 0xff };
-}
-
-/**
- * The step a block is painted with: (U16 - U) and (V16 - V) encoded against BIAS_24 (0x144dfb..0x144e15), split the
- * way the pixel loops read them at 0x144e1c..0x144e33: eax carries the u step, and ebx packs the v step's fraction
- * above the *u* step's integer byte (bl) and the v step's integer byte (bh), because the loop does `add esi,eax` /
- * `adc cl,bl` for u and `add ebp,ebx` / `adc ch,bh` for v.
- */
-function stepOf(uStep, vStep) {
-  const d = lowDword(uStep, BIAS_24), e = lowDword(vStep, BIAS_24);
-  const eax = (d << 16) >>> 0;
-  const ebx = (((e << 16) >>> 0) | ((d >>> 16) & 0xff) | (((e >>> 16) & 0xff) << 8)) >>> 0;
-  return {
-    du: eax & 0xffff0000,             // what `add esi,eax` adds with the texel folded into the low half
-    duc: ebx & 0xff,                  // bl: how much the u texel column advances (`adc cl,bl`)
-    dv: ebx >>> 0,                    // `add ebp,ebx`
-    dvc: (ebx >>> 8) & 0xff,          // bh: the v texel row (`adc ch,bh`)
-  };
 }
 
 /**
@@ -262,29 +244,35 @@ export function paintRow(out, row, coef, table) {
   const stepW = f32(coef.dwPerPixel * BLOCK_PIXELS);
 
   let u = row.u, v = row.v, w = row.w;       // the block's start, in 1/w-scaled attribute space
-  let x = left;
-  let acc = null;
+  let at = (addr >> 1) + left;
+  // The last block re-derives its accumulator from its own start too (0x1452a3..0x1452bb reloads [0x19633c]/[0x196344] before 0x1452db
+  // overwrites them with the step), so it only differs from a full block by its length.
   for (;;) {
     const u16 = u + stepU, v16 = v + stepV, w16 = w + stepW;
     const U0 = u * (1 / w), V0 = v * (1 / w);
     const U16 = u16 * (1 / w16), V16 = v16 * (1 / w16);
-    const step = stepOf(U16 - U0, V16 - V0);
-    if (rem > BLOCK_PIXELS) {
-      const a = walkerOf(U0), b = walkerOf(V0);
-      acc = drawBlockTexelFold(out, { base: (addr >> 1) + x, x: 0 },
-        { u: a.step, uc: a.integer, v: b.step, vc: b.integer, ...step }, table, BLOCK_PIXELS);
-      x += BLOCK_PIXELS;
-      rem -= BLOCK_PIXELS;
-      u = u16; v = v16; w = w16;
-      continue;
-    }
-    // The last block re-derives its accumulator from its own start too (0x1452a3..0x1452bb reloads
-    // [0x19633c]/[0x196344] before 0x1452db overwrites them with the step), so it only differs from a full block by
-    // its length.
-    const a = walkerOf(U0), b = walkerOf(V0);
-    acc = { u: a.step, uc: a.integer, v: b.step, vc: b.integer, ...step };
-    drawBlockTexelFold(out, { base: (addr >> 1) + x, x: 0 }, acc, table, rem);
-    return;
+    drawBlock(out, at, Math.min(rem, BLOCK_PIXELS), lowDword(U0), lowDword(V0), lowDword(U16 - U0, BIAS_24), lowDword(V16 - V0, BIAS_24), table);
+    if (rem <= BLOCK_PIXELS) return;
+    at += BLOCK_PIXELS; rem -= BLOCK_PIXELS;
+    u = u16; v = v16; w = w16;
+  }
+}
+
+/**
+ * One block of span.js's drawBlockTexelFold.  `u` and `v` are the texel in bits 16..23 over the fraction in 0..15 (`mov cl`, `shl esi,16`), and
+ * `du`, `dv` the steps the same way: (U16 - U) and (V16 - V) encoded against BIAS_24 (0x144dfb..0x144e15).  Below them the loop adds
+ * what else its registers hold (0x144e1c..0x144e33), whose carries reach the fraction: for u the texel just painted (ax), for v
+ * the two steps' texel bytes (bl, bh).
+ */
+function drawBlock(out, at, count, u, v, du, dv, table) {
+  const belowV = ((du >>> 16) & 0xff) | ((dv >>> 8) & 0xff00);
+  let ul = 0, vl = 0;
+  u |= 0; v |= 0; du |= 0; dv |= 0;
+  for (const end = at + count; at < end; at++) {
+    const texel = table[((u >>> 16) & 0xff) | ((v >>> 8) & 0xff00)];
+    out[at] = texel;
+    ul += texel; u = (u + du + (ul >>> 16)) | 0; ul &= 0xffff;
+    vl += belowV; v = (v + dv + (vl >>> 16)) | 0; vl &= 0xffff;
   }
 }
 

@@ -10,7 +10,7 @@ import { affineSetup, affineRows } from '../js/render/affine.js';
 import { flatRuns, BIAS_16 } from '../js/render/flatsetup.js';
 import { drawTriangle } from '../js/render/rowLoop.js';
 import { drawLitTriangle, drawGouraudTriangle } from '../js/render/littexture.js';
-import { drawAffineByteSpan, drawBlockImmediate, fillRun } from '../js/render/span.js';
+import { drawAffineRow, fillRun } from '../js/render/span.js';
 
 const [mode, IN, OUT, last] = process.argv.slice(2), F = Math.fround;
 const AT = { FLAT: 0x142876, BYTE: 0x1438da, PERSP: 0x14437e, WORD: 0x145386, LIT: 0x149fa6, GOURAUD: 0x14ac82 };
@@ -63,9 +63,7 @@ list.forEach(({ at, v }, k) => {
   else {
     const set = affineSetup(p[0], p[1], p[2], { tables: [words], mips: false }, { mipmapped: false });
     if (set.path === 'rows') for (const r of affineRows(set, rows)) {
-      const px = (r.addr >>> 1) + r.left, st = set.steps, acc = { u: r.u.step, uc: r.u.integer, v: r.v.step, vc: r.v.integer, du: st.du, duc: st.duc, dv: st.dv, dvc: st.dvc };
-      if (at === AT.BYTE) drawAffineByteSpan(page, { px: px + r.width }, { ...acc, x0: -r.width }, bytes, palette);
-      else drawBlockImmediate(page, { base: px, x: 0 }, acc, words, r.width);
+      drawAffineRow(page, (r.addr >>> 1) + r.left, r.width, r.u, r.v, set.steps, at === AT.BYTE ? bytes : words, at === AT.BYTE ? palette : null);
     }
   }
   // the flat colour is whatever the original's global holds, so only the shape is compared there

@@ -1,5 +1,16 @@
 # Tribes (Melon Dezign & Pulse) - reverse engineering / web port (in progress)
 
+<!-- screenshots -->
+<p align="center">
+<a href="https://kassoulet.github.io/Tribes_by_Pulse/"><img src="figures/screenshots/1.webp" width="24%" alt="Screenshot 1"></a>
+<a href="https://kassoulet.github.io/Tribes_by_Pulse/"><img src="figures/screenshots/2.webp" width="24%" alt="Screenshot 2"></a>
+<a href="https://kassoulet.github.io/Tribes_by_Pulse/"><img src="figures/screenshots/3.webp" width="24%" alt="Screenshot 3"></a>
+<a href="https://kassoulet.github.io/Tribes_by_Pulse/"><img src="figures/screenshots/4.webp" width="24%" alt="Screenshot 4"></a>
+</p>
+
+Pictures of the web port. [Play it in the browser](https://kassoulet.github.io/Tribes_by_Pulse/).
+<!-- /screenshots -->
+
 > **Change of approach (2026-12-03):** a static recompile is not accepted as the port - it is a mechanical translation of
 > the machine code. The recompile in `re/rc/` stays as an offline reference; the web port is readable JavaScript written
 > per effect.

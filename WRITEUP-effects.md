@@ -1,144 +1,266 @@
-# Tribes — how the effects work
+# Tribes (Melon Dezign / Pulse, 1997): how the effects work
 
-This file explains each effect of the original and how the readable port reproduces it. It covers the object
-animation stage and the first frame composed from it. The other effects are ported too (`web/js/render/`, `web/porting.html`),
-but not described here.
+Tribes won the PC demo competition at The Party 1997. It is a small film: a kid in a red desert, sailing ships that fly, a hunter with a
+gun, and a black horned creature that the authors' script calls the gafoo. Then comes a second part with a temple, a
+well and the credits. Nearly all of it is textured 3D at 320x200 in 16-bit colour, drawn by the processor alone.
 
-Addresses are the original's, in the unpacked program (the listing is `re/rc/code.dis`); every number below was
-measured from the original, not guessed, and the file names are the port's.
+This page goes through the engine first and then through all scenes in the order they play. File names are those of the web port. Addresses are
+the original's; the most interesting pieces of its code are in [WRITEUP-asm.md](WRITEUP-asm.md). "Exact" always means that all 64,000 pixels of a picture
+are equal to what the original draws in an emulator. The numbers are from the [README](README.md) and [re/NOTES.md](re/NOTES.md).
 
-## The per-object animation stage (0x13083c)
+![A sailing ship in front of red cliffs, the gafoo small at the right edge](figures/screenshots/1.webp)
 
-Every animated object is a 0x1c0-byte record that the scene walk hands to 0x13083c once per frame, with the frame's
-time as its only argument. The routine turns "this object is between two keyframes" into a position, a 3x4 rotation
-basis, a model-to-world matrix and its inverse. The port splits the four steps over `web/js/render/objectinst.js`
-(this file), `web/js/render/anim.js` (the maths the original shares with the camera path), `web/js/render/matrix.js`
-(0x1334dc / 0x133b2c / 0x1339b0 and friends) and `web/js/data/exp.js` (0x13416c).
+*Pictures on this page are taken from the port.*
 
-### Key records
+---
 
-A key track is an array of 13-float (0x34-byte) records:
+## The film script
 
-| offset | meaning |
+The demo is directed by a text file, `SCRIPT.UNR`. Each line names a place in the music (order and row of the XM module) and a command:
+
+```
+; 3 boats sailing alone
+5 62 Init scene3.exp
+6 0 Play 40.0
+6 63 DeInit
+...
+;back of KID tatoo effect 140 ok
+21 0 SetCam 4 120 20.0
+21 0 TatooMorph
+```
+
+`Init` loads a scene, `Play` starts it at a number of time units per second, `SetCam` cuts to another camera, its start time and speed. Other commands start an effect.
+Because everything hangs on the music's rows, picture and sound cannot drift apart. The clock inside a scene is a timer of about 100 ticks a second (0x1133b0),
+and scene time is ticks * rate * 0.01.
+
+The original never waits for the screen; it draws as fast as the machine can. The port shows one picture per 70 Hz refresh of the original's video mode.
+
+Scene loading is modelled as taking no time, since its real length depended on the disk and the processor. So the times on this page are
+the port's times. Port: `web/js/data/script.js`, `web/js/data/xmtiming.js`, `web/js/render/loadmodel.js`, `web/js/live.js`.
+
+**The files** are all in one archive, `TRIBES.TP7`, with 95 entries: some stored, others packed with LZSS or an arithmetic coder, pictures as JPEG or PNG. The port reads
+the same archive with its own decoders (`web/js/data/tp7.js`, `lz.js`, `arith.js`, `jpeg.js`, `png.js`). A scene file holds meshes, objects,
+cameras, lights, materials and animation keys (`web/js/data/exp.js`).
+
+## The 3D engine
+
+One picture goes through these steps:
+
+1. **Animate** every mesh and the camera for the current time (next section). Port: `meshanim.js`, `objectinst.js`, `camera.js`.
+2. **Drop whole meshes** outside the view, by the eight corners of their box. For the others, camera and lights are moved into the mesh's own coordinates, so
+   that the mesh itself need not be turned. Port: `instancing.js`.
+3. **Transform the vertices**, each once per picture. Drop triangles that face away or lie outside one side of the view. Port: `project.js`, `scene.js`.
+4. **Light** the triangle or its vertices, depending on the material. Port: `objshade.js`.
+5. **Sort by depth.** There is no z-buffer: triangles are drawn from far to near, each over what is behind it. Port: `objtable.js`, `walk.js`.
+6. **Clip** at five planes, then fill. Port: `clip.js`, `builder.js` and the rasterisers.
+
+All these files are in `web/js/render/`; `sceneframe.js` runs them in order.
+
+### Sorting, and its price
+
+The depth of a triangle is the sum of the depths of its corners plus an offset per mesh. This is wrong for long triangles next to short ones, and the authors knew: the loader (0x117c1a) gives extra depth to
+meshes with certain names (`GRD`, `GROUND` and `WELL03` farther away, `GLASSES` nearer), so the ground stays behind what stands on it and the glasses in front of the
+face. The script has a note about it as well: "pb of sorting before fr65". The port does the same by the same names (`scenebuild.js`).
+
+### Surfaces
+
+| surface | how it is filled | port |
+|---|---|---|
+| one colour | the light on the triangle picks one of 256 shades | `flatsetup.js`, `web/js/data/ramp.js` |
+| texture | straight steps through a 256x256 picture | `affine.js`, `span.js` |
+| texture with perspective | exact position every 16 pixels, straight steps between | `edge.js`, `rowLoop.js` |
+| texture or colour, lit per vertex | the light changes along each row | `littexture.js` |
+
+The plain texture method bends straight lines when a triangle is seen at an angle. The authors chose the slower correct one per material, where it would show: the grounds and cliffs, the inside of
+the eye, the kid's face in scene7. Per-vertex light is used in one scene only, the well.
+
+Textures without per-vertex light are copied as they are: the shading of faces and rocks is painted into them.
+
+**What is exact.** Six fill routines drew 24,000 random triangles in the emulator and in the port, with no pixel different.
+
+### Moving things: keys, curves and parents
+
+A moving object has two lists of keys, one for the rotation and one for the position. For each picture:
+
+- **Find the place.** The two keys around the current time are searched from where the last search ended, and `t` is how far the time has got from one to the other (0 to 1).
+- **Rotation.** Orientations are quaternions. Between two keys the engine makes three spherical blends ("slerps", 0x12f180): one between the keys' orientations, one between two control orientations stored with the
+  keys, and one between these two results with the weight `2t(1-t)`. That weight is 0 at both keys, so the object passes through every key exactly, and the control
+  orientations bend the way between them smoothly. The method is known as SQUAD.
+- **Position.** A Hermite curve through the two positions, bent by the tangents stored in the keys: `(1 - 3t² + 2t³) p0 + (3t² - 2t³) p1 + (t - 2t² + t³) out0 + (t³ - t²) in1`.
+- **Matrices.** Rotation and position make a 4x4 matrix. If the object hangs on another one, the parent is brought up to date first and its matrix multiplied in. Then follow scale, pivot and the
+  inverse matrix, needed for the lights and the camera.
+
+The camera works in the same way, with four lists: angle of view, roll, position, and the point it looks at (0x1312d4).
+
+These steps take most of the care in a port that wants equal pixels. The original stores some values as 32-bit floats and keeps others at 53 bits in the processor, and it matters which. In
+one curve, x is computed with more precise weights than y and z.
+
+**What is exact.**
+
+| step | result |
 |---|---|
-| +0x00 | time (float32 seconds) |
-| +0x04 | position x, +0x08 y, +0x0c z |
-| +0x10 | in tangent x, +0x14 y, +0x18 z |
-| +0x1c | out tangent x, +0x20 y, +0x24 z |
+| key search, rotation blends, basis, position | 45 of 45 captured objects, all bits equal |
+| the three matrices (7 objects without a parent, 38 with one) | 45 of 45 |
+| camera: position, axis, matrix | 39 of 39 captured calls |
 
-The record holds two arrays: the rotation keys at `[rec+0xa8]` (count in `[rec+0x9c]`) whose records are 0x40 bytes
-with the quaternion at +0x10, and the position keys at `[rec+0xa4]`. Each array opens with a sentinel copy of key 0
-and closes with two sentinels whose times are 65534 and 65535, so the search free-runs.
+One branch is not ported, because no captured object has ever used it: a loop at 0x140c42 that, by our reading, makes a track repeat after its last key.
 
-### Step 1 — the cursor (0x130248)
+---
 
-Before any interpolation the routine asks where the object sits on its rotation track. 0x130248 takes the frame time
-and the record and:
+# Part 1 (music: BEGIN.XM)
 
-1. searches the key array from `[rec+0xd0]` (the object's own cursor, so consecutive frames cost nothing): step back
-   while `key[i].time > time`, step forward while `key[i].time < time && key[i+1].time < time` (0x12f90c);
-2. remembers the pair: `[rec+0xd8] = trunc(key[i+1].time)`, `[rec+0xdc] = trunc(key[i].time)` — both narrowed by
-   0x11338e, an `frndint` under control word 0x1f3f, i.e. truncation — then `[rec+0xd4] = (d8 - dc)` and
-   `[rec+0xe0] = (time - dc) / d4`, both float32;
-3. stores the new index back into `[rec+0xd0]` and into the global 0x1c3c98, which is how the routine's callers read
-   it: the search returns its factor on the x87 stack and leaves the index in memory.
+A picture stands still at first (`comein3.jpg`); the music starts at 14.79 s. This first picture was not compared with the original.
 
-There is a second path: if bit 4 of `[rec+0x1b9]` is set, 0x140c42 wraps the factor with a `fprem` loop. It never
-fired in the 45 captured calls (the flag was 0 in all of them), so the port does not guess at it.
+## Scene 1: the kid and the credits (14.9 to 44.2 s)
 
-`keyCursor(state, keys, time)` in `objectinst.js` is the port; the test compares the index and the factor bit for bit
-on those 45 calls, plus the three span stores.
+A kid with a small pet kneels in the desert, and the camera comes closer from far away. Three credit pictures appear one after the other.
 
-### Step 2 — the rotation: two slerps and a blend (0x1308b9..0x130973)
+**The credits** are full-screen pictures of 24 bits, laid over the finished 3D picture. Where a credit picture is pure green, the 3D stays as it is; elsewhere each pixel fades from the 3D to the credit picture
+and back. The level runs 0 → 255 → 0, 2 steps per tick, and the mixing uses two tables of 256 x 256 bytes: "value * level" and "value * (256 - level)". At load time
+the green value of the empty pixels is changed to a marker (0xc1), so the inner loop tests one byte. Port: `creditImages.js`, `creditFade.js`, `colour.js`. Exact: 251 of 251 pictures
+of the fade.
 
-The record's quaternion is not simply read from a key; four keys are involved. Writing `i` for the cursor's index and
-`t = [rec+0xe0]`:
+**The title** (from 35.3 s) consists of 9,569 dots. A picture of 256x128 pixels, `tribes.pic`, says where they are: each becomes a particle in front of the scene. Each dot is drawn as a small 3x3 sprite whose colour comes
+from a table of 111 steps, and is *added* to the picture, so the dense parts glow. The dots drift, each with a speed from a table of random numbers. They have positions in
+the 3D world and are seen by the moving camera; the depth of all meshes is raised by 10000 for this effect, so that the dots come out in front. Port: `particles.js`, `billboard.js`. Exact: 584 of 584 pictures.
 
-* 0x12f180(key i's quaternion, key i+1's quaternion, t) → A (0x1308b9);
-* the same pair with `t = [rec+0xe0]` over the *next* span, i.e. keys i+1 and i+2 → B (0x1308fc);
-* a third slerp between A and B with the blend weight `t*(2-2t)` (0x130973), which is symmetric about the middle of
-  the span and so keeps the quaternion continuous across key boundaries.
+## Scene 2: ships overhead (44.2 to 61.5 s)
 
-0x12f180 is a shortest-arc slerp: it flips one quaternion into the other's hemisphere when the dot product is
-negative, then interpolates with `sin`/`cos` (0x12f180 calls into the Watcom maths wrappers). Closely dot products
-where `sin` underflows are clamped. `anim.js`'s `slerpQuat` is the port; the reference dump checks 40 calls of each
-of the three slerps, the blend weight separately.
+The kid looks up with the pet on a shoulder, and a ship passes. One camera, 31 meshes. The script calls it "boats on head". Exact: 113 of 115 pictures.
 
-### Step 3 — quaternion to 3x4 basis (0x134aa0)
+## Scene 3: three ships (62.0 to 70.7 s)
 
-The blended quaternion goes through 0x134aa0, which writes a 12-float basis (three rows of four, the fourth column
-being zero) at `[rec+0x168]`: `0x1334dc` first clears it to the identity and the routine then overwrites the nine
-rotation slots. The arithmetic runs in x87 double-extended precision and the products are subtracted in a fixed order,
-so `quatToBasis` in `anim.js` reproduces the nine slots bit for bit on all 45 captured calls (a separate test of the
-0x130fd0 track evaluation pinned the same routine's constants).
+Three sailing ships fly side by side over the desert. This was the first scene where whole objects turn, and it exposed two swapped arguments in the port's rotation code. Exact: 9 of 9 pictures.
 
-### Step 4 — the position and the matrices (0x1309b3..0x130bc6)
+## Scene 4: what the gafoo sees (70.9 to 87.7 s)
 
-Each record either takes the class call at the start of this step or skips it; both paths are ported.
+Four cameras: a slow pan over the rocks (the script says "GAFFO VISION"), the ships coming out from behind a rock, a move to the creature, and the ships again. Exact: 344 of 352 pictures.
 
-* The position track's search (0x12f90c) fills `[rec+0xd0]` and leaves its factor on the stack. The evaluation then
-  builds four coefficients from that factor; the routine itself stores them at `[esp+0xcc..0xd8]` and dumping them at
-  0x130a73 measured them directly: **at t = 0.048 the four are 0.99331, 0.00669, 0.0435 and -0.00219**, which is the
-  textbook Hermite basis `1 + 2t³ - 3t²`, `3t² - 2t³`, `t + t³ - 2t²`, `t³ - t²`. The constants that build it are
-  0x191074 = 2.0f, 0x191078 = 3.0f and 0x19107c = −2.0f.
-* The four keys are key i's position (+0x04), key i+1's position, key i's out tangent (+0x1c) and key i+1's in tangent
-  (+0x10), weighted in that order; the stores narrow to float32. `anim.js`'s `trackPosition(keys, i, time, 2, 3, -2)`
-  is the same shape of evaluation, used by the object phase (0x130fd0) where it is verified.
-* After the position, two 0x1334dc identities are built on the stack: one with `-[rec+0x84..0x8c]` in its translation
-  slot, one with `[rec+0x90]`, `[rec+0x94]`, `[rec+0x98]` on its diagonal (the object's scale). Then 0x133b2c
-  (`out = B * A`, eax = A, edx = B, ebx = out) computes `[rec+0xe8] = [rec+0x44] * [rec+0x168]` first (0x130b7d) and
-  then `[rec+0x168] = scale * [rec+0x168]` (0x130b8a) — e8 is the product with the matrix *before* the scale, which
-  matters as soon as the scale is not 1; 0x1339b0 copies the record's basis into the class table at
-  `[0x1a145c] + ([rec+0x1ba] >> 16) * 0x4d + 5` (index 32 on every captured record); 0x13416c writes
-  `[rec+0x128] = inverse([rec+0xe8])`; and `[rec+0xe4]` gets the frame stamp, which is also the early-out test at
-  0x13085a (a second call in the same frame returns immediately).
-* The coefficients and the field pairing are confirmed by logging the four loads with their effective addresses
-  (`re/objstack.py`, hooks at 0x130a4c / 0x130a6e / 0x130a82 / 0x130a9c): key i's position x, key i+1's in tangent x,
-  key i+1's position y and key i's out tangent y, exactly the pairing above. `tailPosition` reproduces all three
-  coordinates of all 45 captured calls bit-exactly, read back at the stores (0x130a79 for x, 0x130ae1 for all three).
-* **The matrix's last row is the position.** `[rec+0x168]` is a row-major 4x4 whose last row is written by the position
-  store at 0x130a73 into `[rec+0x198]` — the two fields are the same memory. The scale product then leaves that row
-  alone (the scale's last row is 0,0,0,1) and zeroes row 2 whenever `[rec+0x98]` is 0, which is why some captured
-  matrices have a zero third row. `tailMatrices` reproduces +0x168, +0xe8 and +0x128 bit-exactly (all 16 floats) on
-  all 45 captured records that reach this step.
-* **The class call (0x130b53..0x130b65).** When `[rec+0x1bc] >> 16` is not -1 (38 of the 45), the routine calls
-  `[slot+0x49]([slot+0x45], time)` on the class table's slot, then multiplies: `[rec+0x168] = [rec+0x168] * [slot+5]`.
-  The slot is re-read after the call returns, so the product uses the matrix the *update* left there — it differs from
-  the one the call found in 5 of the 38 captured records. Every captured call resolves through the table to fn
-  0x130434, the mesh animation (0x130434 is ported as `meshanim.js`; the object phase and the mesh animation are the
-  only two functions this demo's class slots point at). `tailMatrices` takes that post-call matrix as
-  `rec.classMatrix` and applies the product before the two 0x133b2c products; with it, +0x168, +0xe8 and +0x128 match
-  **38/38**, and the working matrix the call receives is the port's basis + position row in 38/38. Without a class the
-  product is skipped (7/7).
+## Scene 5: the hunt (87.9 to 130.2 s)
 
-## What is exact, and what is not
+The gafoo runs. On one of the ships a woman in dark glasses waits with a gun and raises it. Eight cameras cut between runner and hunter; the creature's gallop comes from keys on its many parts, with the parent
+mechanism described above. Exact: 236 of 236 pictures.
 
-| piece | status |
-|---|---|
-| 0x130248 cursor (index, factor, span stores) | 45/45 captured calls bit-exact (`re/objstack.py`, `web/tools/test-objinst.mjs`) |
-| the three slerps, the blend weight, the blended quaternion | 45/45 bit-exact each |
-| 0x134aa0 basis | 45/45 calls, nine written slots bit-exact |
-| tail position 0x1309b3..0x130adb | **45/45** captured records, all three coordinates bit-exact at the stores |
-| +0x168 / +0xe8 / +0x128 | **45/45** records (7 with no class call, 38 with one), 16 floats each, bit-exact |
-| the class product at 0x130b65 (0x130b53's call, then `+0x168 * [slot+5]`) | **38/38** bit-exact; the slot's fn is 0x130434 on every captured call, the update itself being `slotCall`'s |
-| `[rec+0x1b9]` bit-4 warp of 0x130248 | never taken in the captured calls, not ported |
+## Scene 6: the meeting (130.4 to 197.0 s)
 
-## The frame those values feed (0x119338..0x132b7a)
+The biggest scene of the first part, with 97 meshes. The gafoo stops, the hunter lowers the gun, the ships halt, and the camera circles the kid. Two effects interrupt it. Exact: 632 of 647 pictures. One
+of the others is different in all pixels, and we do not know why; the rest differ in 41 pixels at most.
 
-The port now composes a whole frame from the archive (`render/sceneframe.js`): the mesh animation 0x130434, the camera
-0x1312d4, per mesh 0x14c3d0 (the view matrix mesh . camera, the eight-corner cull, the light chain moved into the mesh's
-frame), the object pass 0x15a824 over each mesh's own 0x3c triangle list, the 0x14c5b8 bucket split and the 0x132a73
-chain walk. What each node then draws is decided by the material the 0x3c record points at: `[material+0x6c]` is the
-kind, `[material]` the texture base and `[material+0x10]` the palette, so a kind-3 object with a texture takes the
-affine entry 0x1322ac (raster 0x1438da), one without takes the perspective entry 0x132118 (0x145386), and a kind-1
-object with no texture takes the flat fill 0x131f80 (0x142876). Scene 1 at scene time 5.351 stages 25 of its 32 meshes,
-inserts 254 objects and draws 95 + 95 + 64 of those three cases with no unported rasteriser. Against the demo's own
-frame at that time, in this early measurement (later frames are identical in all 64000 pixels, see the README), all **62950 lit reference pixels are covered (0 missed)**, 1050 pixels are painted that the
-reference leaves black, and **5282 of the 64000 pixels are bit-identical** - the rest differ because the rebuilt
-scene's vertices drift 1-2 ULP (moving every textured sample) and because the driver's picture setup 0x115496 and fade
-0x11952c are not applied. The camera record is an input, not a derivation: seven are in the scene and the current-shot
-state 0x1154d7 is not ported, so record 6 was picked because it misses no reference pixel.
+### The tattoo (152.8 s)
 
-The numbers above come from the original running under Unicorn (`re/objstack.py 24 …`), whose replay delivers the timer
-ticks at a fixed point in the frame-wait loop, so the captured times are one valid schedule of the demo rather than
-what a real PC interleaves.
+The camera is behind the kid, and a round tattoo appears on the bare back. The script calls this `TatooMorph`, but no shape changes. There are two textures of the kid's body, without
+and with the tattoo (`kidbody3.jpg`, `kidbody2.jpg`), and the engine mixes them in the texture's own memory, a bit further for each picture. The 3D code then draws the kid as always.
+
+It is the same routine (0x1159c0) as for the full-screen fades. That is why it changes 64,000 pixels, a screenful, of the texture's 65,536: the last rows keep the old picture. Port: `tatooMorph` in `web/js/live.js`,
+`pageblend.js`. Exact in the captured pictures during and after the change.
+
+### Depth of field (170.4 to 188.2 s)
+
+Kid and hunter are seen together. First everything is sharp, then only the kid, then only the hunter, and a sentence is written over it: "Let me see thru your eyes!", "I got people inside!".
+
+A processor of 1997 could not blur a 3D scene for real, and the demo does not try. It shows three finished pictures (`kag_p1.raw`, `kag_p2.raw`, `kag_p3.raw`) with different focus and fades from one to the next, one level per tick. The texts
+are two more pictures laid on top. The script regrets the join: "the first picture Normal shouldn't be shown". Port: `dof.js`. Ten pictures were compared, all exact.
+
+## The eye tunnel (197.1 to 199.6 s)
+
+The film moves into the hunter's eye. It is a single mesh with one photograph on it, `EYE2.JPG`, in perspective, and the camera moves through it. At the same time the picture fades to black with the first quarter of a cosine:
+level = 255 * cos(0.006 * tick). Then the last, nearly black picture stays until the next scene; the original does nothing there either. Port: `pageblend.js`. Exact: 62 of 67 pictures; the others differ in 41 pixels at most.
+
+## The people inside (201.6 to 252.2 s)
+
+Figures without any texture move on black and leave trails that grow towards the viewer. On the beat a golden picture of a woman with spread hands flashes up.
+
+**The trail.** Each new picture is mixed half and half with the previous *result*, and that is fetched 10 % enlarged. An old picture thus gets larger and darker with each step until it is gone. The enlargement is a table with one entry
+per pixel, computed once.
+
+**The flashes** come from the music. The XM's patterns contain a special command (effect W), 100 times. Parameter 1 puts `yellohnd.jpg` behind the figures instead of black and hides 15 of the meshes; parameter 2 undoes it two rows later.
+The trail mixes the flash into the following pictures as well.
+
+**The hands.** From 227.4 s the scene fades slowly into a picture of two hands (`handy0.jpg`), and at 244.8 s `handy1.jpg` replaces it. Then the first part ends.
+
+The trail depends on the speed of the machine: the more pictures per second, the shorter it lasts. The port puts only every fifth picture into it, which keeps the length seen in the emulator's run. That is our choice; a fast PC shows a much
+shorter trail. The times of the flashes are measured in the emulator. Port: `eyepeopclock.js`, `web/js/data/xmsync.js`, `pageblend.js`. Exact: 521 of 521 pictures.
+
+**Jumping into a trail** seems to need every picture since the scene's start. But colours have only 5 or 6 bits per channel, so the past disappears completely after a while. The port draws the last 24 to 64 steps twice, once starting from a black and
+once from a white screen. When both give the same picture, any other past would have given it too.
+
+---
+
+# Part 2 (music: ALEX.XM)
+
+The second part has its own script, `SCRIPT2.UNR`, and its own music. In the port it starts at 252.24 s; times below count from there. The original loads files at this point, and how long that took was not measured.
+
+![The kid in the desert, with the tattoo on the chest](figures/screenshots/2.webp)
+
+## Travel (0 to 12.7 s)
+
+The camera rushes over dunes, rock arches and volcanoes, past the running gafoo. 41 meshes, one camera. Exact: 145 of 145 pictures.
+
+## The city and the temple (scene7, 12.7 to 147.9 s)
+
+The longest scene, with 15 cameras in its file. The kid stands in the desert, then comes a city with golden domes; the camera rises to the temple and goes inside. City and temple are in one scene file. The script hides one and shows the other
+by name (`HideObjects CTY`, `UnhideObjects TPL`).
+
+![Inside the temple: a flare with its trail of dots, and the kid](figures/screenshots/4.webp)
+
+**The flares.** Nine lights move between the pillars, on paths that repeat every 240 time units. Each is drawn as a glow: one small picture (`FLARE1.UNR`), scaled by distance and coloured through a table made for that light, added to the screen with each colour stopping at its maximum. Flares are
+sorted with the triangles, so a pillar can hide them. Port: `flare.js`.
+
+**The trails.** Each flare leaves coloured dots behind. It is the particle system of the title again, now with births: a flare emits dots all the time at the place where it is, each with a random speed and a life of 90 to 110
+time units. They sink slowly, and their colour goes from bright to dark in the last 75 units. Port: `trails.js`, `particles.js`.
+
+The positions of single dots cannot be compared with "the" original. They depend on random numbers the first part has used up, and on how many pictures the machine drew. With the state of the emulator's run put in, the port is
+exact: 1807 of 1807 pictures. The player creates dots 50 times a second (our choice).
+
+## The well (scene8, 147.9 to 197.0 s)
+
+The script calls it "the well": the kid in the dark, coming up to a big mask and through it. This is the one scene that uses light per vertex: a corner gets brighter the closer a light is, which needs 1/distance, for which the engine has a
+[fast 1/sqrt](WRITEUP-asm.md#7-one-over-square-root-from-128-bytes-0x15ac3e).
+
+The scene never clears the screen. Where the walls do not quite meet, older pictures show through. The port therefore has to know what was drawn there before, and after a jump it looks back for the last picture that
+painted those pixels. Exact: 714 of 714 pictures in the emulator's order; in the first half second of the player's own run up to 2809 pixels differ, because scene7's last picture is not the same.
+
+From 186.8 s the scene fades into a painting (`ethno.rgb`):
+
+![The painting at the end of the well scene](figures/screenshots/3.webp)
+
+## The girl (197.0 to 233.3 s)
+
+A figure with zebra stripes moves on black, and seven flares fly around it like worms with trails of dots. At the end the picture fades to black. 15 meshes. Exact: 411 of 411 pictures.
+
+The speed is a slip in the script, by our reading. It asks for 40 time units per second, but an extra `Play` line in the temple scene shifts the queue of speeds by one, and the girl gets the well's 70. The port
+follows the original (`part2clock.js`).
+
+## Out of the canyon (scene9, 233.3 to 270.2 s)
+
+One ship leaves a dark canyon, and three more cameras follow it. In the last one a tangle of roots stands in the sky, and "To be continued..." is laid over the picture. Exact: 529 of 529 pictures.
+
+## The cast (creds, 270.2 to 310.2 s)
+
+"Starring Jak & his Szczepan", "Starring the Gafoo", "Starring Wild Wina": three cameras, each with one of the figures on a dark background and a text picture on top (`endjak.raw`, `endgaf.raw`, `endgrl.raw`). Exact: 889 of 889 pictures.
+
+## The last credits (310.2 to 356.3 s)
+
+Finished pictures (`end0.jpg`, `end1`, `end2`, `end3` and `end6`) fade in from black and out again, with the same two-table routine as before. No 3D. All fade steps are exact.
+
+---
+
+# How exact is it all?
+
+The figures above come from two kinds of test:
+
+- **Part 1**: the original ran in short stretches on an emulated machine fast enough to keep up. The port drew the same pictures in the same order.
+- **Part 2**: every picture of two emulator runs, 4495 in the 3D scenes, was drawn again at the run's camera times. All are equal. These runs jumped over part 1, so there is no
+  recording of the whole demo in one go.
+
+The player chooses its own times for the pictures (70 a second, no loading). Where such a picture falls on the same camera and time as a captured one, they are nearly always equal; the README has the table.
+
+**Not exact, or not known:**
+
+- When each picture is shown is derived from script and code, not measured on a real PC.
+- The dots in the temple and girl scenes are in other places than in any capture.
+- The music is played by libopenmpt, not by the original's player, and nobody has listened to the result.
+- The browser tests ran in Firefox only.
+
+Not everything in the engine is in the film. It can also bend a mesh from one shape into another (0x12fbb8), choose smaller textures for distant surfaces, and look a texture up by the direction a
+surface faces, the usual way to fake reflections. No scene uses any of these.

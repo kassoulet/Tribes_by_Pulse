@@ -1,4 +1,4 @@
-# Tribes (Melon Dezign & Pulse) - reverse engineering / web port (in progress)
+# Tribes (Melon Dezign & Pulse) - reverse engineering / web port
 
 <!-- screenshots -->
 <p align="center">
@@ -253,7 +253,7 @@ player has to look far back for the picture behind a gap (575 ms at frame 2707 o
 
 ## Status
 
-Not playable yet, but the renderer now draws a scene frame from the archive alone (`node web/tools/sceneframe.mjs`:
+The player shows both parts of the demo (sections above). What follows was written while the renderer was being built and measured, in that order. The renderer draws a scene frame from the archive alone (`node web/tools/sceneframe.mjs`:
 `render/sceneframe.js` runs the animation, the camera, the per-mesh stage and cull, the object pass, the walk and the
 drawing entries over the archive's own triangle lists, and paints through all three ported rasteriser families). For
 the reference flip fb12.json (the first flip after vt 22.0, drawn by the camera call at vt 22.0485 with camera time
@@ -303,12 +303,12 @@ function-pointer dispatch, and the fill is complete: the quaternion chaining (0x
 tangents (0x130bd8) are ported too, and so is the camera 0x1312d4, and each mesh's display list is now built from the
 archive (`render/objectlist.js`: the 0x3c triangle records 0x12c060 writes, 226/226 objects of scene 1 bit-exact). What
 is still missing for playback is itemised in its own section below; the short version is the 0xf4 scene objects, the
-scene-cycling driver 0x1154d7, the flare draw and audio. All six scenes are rendered live in the player.
+scene-cycling driver 0x1154d7 and the original's own XM player. All six scenes are rendered live in the player.
 
 ## What is left for playback
 
-The renderer draws a scene frame from the archive; between that and the demo playing, these are the pieces still
-missing, with what is measured about each:
+The whole demo plays; these are the pieces of the original's code on the way there, with what is measured about each and
+what of it is still not ported:
 
 1. **The scene's own objects (the 0xf4 records).** The per-object pass 0x13110c (`render/modelmat.js`) is ported and
    measured on a forced-class capture, but its input records are built by the picture/scene setup 0x115496, which is
@@ -411,7 +411,7 @@ missing, with what is measured about each:
    frames before it; how a jump deals with that: see "Jumps" above.
 8. **Seek.** The pose and the mesh animation keep cursor state (key index, fraction) and the class slots keep matrices,
    so a frame is not a pure function of time from a fresh scene; whether a fresh evaluation at a late time reproduces
-   the demo's frame has not been tested, and no checkpoint path exists yet - replay from scene load is the only route.
+   the demo's frame has not been tested against the emulator. How the player jumps, and that its pictures are those of playing: see "Jumps" above.
 9. **Exactness over a run.** One frame is measured, at the demo's own camera for the reference flip (script-derived
    record 5, time 59.03999710083008): **64000/64000 pixels bit-identical**, with the EXP's light chain and the colour
    pass at the script's step 0 and level 0 from `creditLevel(r 717, t0 389)` (equal to the capture's eax). Frames
@@ -426,7 +426,7 @@ missing, with what is measured about each:
    rule from the frame table's camera ticks alone gives 59092/64000 at 153.58 s (the blend reads the tick after the
    walk), so the player carries the measured levels; the player's frame table lacks
    the 161.565 s camera call, so the browser shows the 161.458 s frame at 161.6 s.  Depth of field (170.4-188.2 s)
-   is not ported (see item 7).
+   is drawn by `render/dof.js` (see item 7).
    **eyetun / eyepeop** (`web/tools/test-eyes.mjs ~/tmp/claude/tribes-agent/eyeref.json`, replaying all 604 camera calls
    from 196.5 s): eyetun 198.2, 198.7, 199.2, 199.7 s **64000/64000** (198.2 s had 2 wrong pixels until Session 106); the fade levels of all 210 measured 0x1159c0 calls
    are equal to the port's rules (`eyetunLevel`, `handyLevel`).  **eyepeop: all 10 captured flips 64000/64000** (203,

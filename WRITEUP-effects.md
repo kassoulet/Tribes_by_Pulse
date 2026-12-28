@@ -1,8 +1,8 @@
 # Tribes — how the effects work
 
-This file explains each effect of the original and how the readable port reproduces it. It starts with the object
-animation stage, which is the part of the renderer ported so far; the other effects are still being ported and are
-listed at the end.
+This file explains each effect of the original and how the readable port reproduces it. It covers the object
+animation stage and the first frame composed from it. The other effects are ported too (`web/js/render/`, `web/porting.html`),
+but not described here.
 
 Addresses are the original's, in the unpacked program (the listing is `re/rc/code.dis`); every number below was
 measured from the original, not guessed, and the file names are the port's.
@@ -133,7 +133,7 @@ kind, `[material]` the texture base and `[material+0x10]` the palette, so a kind
 affine entry 0x1322ac (raster 0x1438da), one without takes the perspective entry 0x132118 (0x145386), and a kind-1
 object with no texture takes the flat fill 0x131f80 (0x142876). Scene 1 at scene time 5.351 stages 25 of its 32 meshes,
 inserts 254 objects and draws 95 + 95 + 64 of those three cases with no unported rasteriser. Against the demo's own
-frame at that time, all **62950 lit reference pixels are covered (0 missed)**, 1050 pixels are painted that the
+frame at that time, in this early measurement (later frames are identical in all 64000 pixels, see the README), all **62950 lit reference pixels are covered (0 missed)**, 1050 pixels are painted that the
 reference leaves black, and **5282 of the 64000 pixels are bit-identical** - the rest differ because the rebuilt
 scene's vertices drift 1-2 ULP (moving every textured sample) and because the driver's picture setup 0x115496 and fade
 0x11952c are not applied. The camera record is an input, not a derivation: seven are in the scene and the current-shot

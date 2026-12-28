@@ -35,6 +35,8 @@
   <span class="brand">Tribes</span>
   <a href="index.html">Player</a>
   <a class="on" href="porting.html">How it was ported</a>
+  <a href="writeups/WRITEUP-effects.html">The effects</a>
+  <a href="writeups/WRITEUP-asm.html">The asm</a>
   <a href="https://github.com/kassoulet/Tribes_by_Pulse">Source</a>
 </nav>
 <main>
@@ -43,7 +45,9 @@
 original running in an emulator. The original machine code stays offline, as a reference to diff against.</p>
 
 <p>This page is the overview. The long-form log - every command, every dead end, every measured number - is
-<code>re/NOTES.md</code> in the repository, and the browser player's status and exactness table are in the README.</p>
+<code>re/NOTES.md</code> in the repository, and the browser player's status and exactness table are in the README. How each scene and effect works is in
+<a href="writeups/WRITEUP-effects.html">How the effects work</a>; the best pieces of the original's code are in
+<a href="writeups/WRITEUP-asm.html">asm worth reading</a>.</p>
 
 <h2 id="unpack">1. Unpacking and emulating</h2>
 <p><code>TRIBES.EXE</code> is a DOS4GW (Watcom) program; <code>TRIBES.TP7</code> is its archive. The extender's own stub is run
